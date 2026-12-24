@@ -11,9 +11,9 @@ if [[ $# == 0 ]]; then set -- Web Linux Windows macOS; fi
 for preset in "$@"; do
   case "$preset" in
     Web) out=site/index.html ;;
-    Linux) out=linux/Qinglan.x86_64 ;;
-    Windows) out=win/Qinglan.exe ;;
-    macOS) out=mac/Qinglan.zip ;;
+    Linux) out=linux/Windbell.x86_64 ;;
+    Windows) out=win/Windbell.exe ;;
+    macOS) out=mac/Windbell.zip ;;
     *) echo 'Usage: tools/build.sh [Web] [Linux] [Windows] [macOS]' >&2; exit 2 ;;
   esac
   echo "Exporting $preset"

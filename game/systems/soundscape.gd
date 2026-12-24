@@ -1,0 +1,166 @@
+extends Node
+## Mix the original recordings in layers. There are short stretches of
+## quiet between the cues so walking, water, paws and the bell take a turn.
+const TITLE=["dawn","kitchen","evening","coda"]
+const FX={
+    "walk1":-13.,"walk2":-12.,"walk3":-15.,"walk4":-14.,"pat":-12.,"knead":-9.5,
+    "thud":-10.,"slide":-9.,"coin":-8.4,"paid":-8.7,"stamp":-12.,"letter":-14.,
+    "flutter":-5.1,"flap":-10.5,
+    "engine":-11.4,"horn":-13.1,"strike":-7.4,"chime":-5.1,"tinkle":-16.8,"bell":-13.6,"mew":-16.8,"purr":-18.}
+var clips={}
+var score={}
+var sea:AudioStreamPlayer
+var mill:AudioStreamPlayer
+var trolley:AudioStreamPlayer
+var rolling=0.
+var voices=[]
+var levels=[]
+var cue=""
+var now=""
+var quiet=.0
+var bg_volume=.81
+var fx_volume=.92
+var duck=1.
+var near_sea=.0
+var near_pond=.0
+var age=.0
+var counter=0
+var foot=0
+var awake=false
+var muted=false
+var hero
+var town
+var pending=[]
+var path_rate=.0
+func attach(name:String,loop=false):
+    var a=AudioStreamPlayer.new()
+    a.name=name.capitalize()
+    a.stream=asset(name)
+    a.stream.loop=loop
+    a.volume_db=-72.
+    add_child(a)
+    return a
+func asset(key:String):
+    if not clips.has(key):
+        clips[key]=load("res://assets/sound/"+key+".ogg")
+    return clips[key]
+func setup(village,person):
+    town=village
+    hero=person
+    sea=attach("harbor",true)
+    mill=attach("mill",true)
+    trolley=attach("trolley",true)
+    for k in TITLE: score[k]=attach(k)
+    for k in FX: asset(k)
+    for j in range(13):
+        var a=AudioStreamPlayer.new()
+        a.name="Scene"+str(j)
+        add_child(a)
+        voices.append(a)
+        levels.append(.0)
+func gain():
+    return .0 if muted else 1.
+func start(initial="dawn"):
+    if awake: return
+    awake=true
+    sea.play()
+    mill.play()
+    music(initial)
+func music(name):
+    if cue==name and awake: return
+    cue=name
+    quiet=.0
+func play(key:String,extra=.0,pitch=1.,wait=.0):
+    if key.is_empty() or not awake or muted or fx_volume<.005: return
+    if wait>.0:
+        pending.append([key,extra,pitch,wait])
+        return
+    var a=voices[counter]
+    a.stop()
+    a.stream=asset(key)
+    a.pitch_scale=pitch
+    levels[counter]=db_to_linear(FX.get(key,-12.)+extra)
+    a.volume_linear=fx_volume*levels[counter]
+    a.play()
+    counter=(counter+1)%voices.size()
+func clear():
+    pending.clear()
+    for v in voices: v.stop()
+func step():
+    if hero.stepped==0 or path_rate>0.: return
+    var p=hero.body.position
+    var on_pier=town.land.deck_height(p.x,p.z)>0.
+    var extra=.0 if hero.actual_speed>4.4 else -3.1
+    foot+=1
+    var pitch=1.02+.063*sin(foot*2.16)+.023*hero.actual_speed
+    if on_pier:
+        play("thud",extra-6.,pitch+.13)
+        play("walk"+str(foot%4+1),extra-4.,pitch)
+    else:
+        play("walk"+str(foot%4+1),extra,pitch)
+    path_rate=.115
+func settings(music_amplitude,sounds_amplitude,mute=false):
+    bg_volume=music_amplitude
+    fx_volume=sounds_amplitude
+    muted=mute
+    if mute: clear()
+func tick(dt,place:Vector3,dim=false):
+    if not awake: return
+    age+=dt
+    path_rate-=dt
+    if not pending.is_empty():
+        for note in pending.duplicate():
+            note[3]-=dt
+            if note[3]<=0.:
+                play(note[0],note[1],note[2])
+                pending.erase(note)
+    var edge=maxf(smoothstep(9.,27.,place.z),smoothstep(21.,35.,absf(place.x)))
+    var basin=Vector2(place.x+16.55,place.z-clampf(place.z,-17.6,7.3)).length()
+    var water=1.-smoothstep(1.6,10.,basin)
+    var speed=1.-exp(-dt*1.71)
+    near_sea=lerpf(near_sea,.025+edge*.68,speed)
+    near_pond=lerpf(near_pond,water*maxf(town.race.water,.18*(1.-smoothstep(1.,4.,absf(place.z+18.)))),speed)
+    duck=lerpf(duck,.54 if dim else 1.,1.-exp(-dt*4.))
+    sea.volume_linear=near_sea*fx_volume*duck*gain()
+    if rolling>.033 and not trolley.playing: trolley.play()
+    if trolley.playing:
+        var rail_db=.658*fx_volume*gain()*duck*rolling
+        trolley.volume_linear=lerpf(trolley.volume_linear,rail_db,1.-exp(-dt*4.44))
+        trolley.pitch_scale=.727+.286*rolling
+        if rolling<.008 and trolley.volume_linear<.004: trolley.stop()
+    mill.volume_linear=near_pond*fx_volume*duck*gain()*.63
+    for j in voices.size():
+        if voices[j].playing: voices[j].volume_linear=levels[j]*gain()*fx_volume
+    quiet-=dt
+    if now!=cue and not cue.is_empty():
+        if score[cue].playing:
+            now=cue
+        elif quiet<.0:
+            now=cue
+            score[now].volume_linear=.0
+            score[now].play()
+    if now!="" and not score[now].playing:
+        if now=="evening":
+            cue="coda"
+            quiet=3.6
+        elif now=="coda":
+            cue="evening"
+            quiet=26.
+        else:
+            quiet=8.1 if now=="dawn" else 5.4
+        now=""
+    for k in score:
+        var a=score[k]
+        if a.playing:
+            var active=now==k and cue==k
+            var want=.388*gain()*bg_volume*duck if active else .0
+            a.volume_linear=lerpf(a.volume_linear,want,1.-exp(-dt*(1.8 if active else 2.96)))
+            if not active and a.volume_linear<.001: a.stop()
+func stop_all():
+    awake=false
+    for player in get_children():
+        if player is AudioStreamPlayer:
+            player.stop()
+            player.stream=null
+func _exit_tree():
+    stop_all()

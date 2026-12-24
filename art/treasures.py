@@ -1,0 +1,294 @@
+"""Pocket and counter items. Each has an independent pivot for direct handling."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from props import *
+
+def umbrella(ocean=False):
+    o=Object("Seabloom" if ocean else "Parasol")
+    # The ribs hinge over the grip. Pretty from the top in a glide.
+    m=o.Frame
+    m.line((0,0,-3),(0,0,106),1.87,'ba7036',9)
+    m.line((0,0,-6),(0,0,21),2.69,honey,9)
+    m.tube([(0,0,-3),(0,0,-12),(0,-1,-17),(0,-5,-19),(0,-10,-17),(0,-11,-13)],2.53,honey,n=8,res=2)
+    m.hoop((0,0,18),2.81,.74,straw,12,4)
+    for j in range(12):
+        colors=['298f9f','216c90','46acc6','216c90'] if ocean else [milk,'db462a',milk,'ee5c39']
+        tint=colors[j%4]
+        a=TAU*j/12
+        def panel(t,k):
+            b=a+t*TAU/12
+            r=k*91
+            return V((r*cos(b),r*sin(b),105.-k*9.-k*k*29.+3.21*sin(t*pi)*sin(k*pi)))
+        o.Cloth.paint(.95)
+        rows=[[panel(b/5.,k/7.) for b in range(6)] for k in range(8)]
+        o.Cloth.cloth(rows,lambda p,u,v:pigment(tint,soft,.17*step(.26,0,u)+.19*step(.76,1,u)),reverse=True)
+        o.Cloth.paint(.78)
+        hem=[[panel(b/8,1)-Z*(i*(1.61+sin(pi*b/8)*8.03)) for b in range(9)] for i in (0,1)]
+        o.Cloth.cloth(hem,tint,reverse=True)
+        o.Cloth.paint()
+        o.Brass.tube([panel(k/8.,.914)+Z*.41 for k in range(9)],.64 if ocean else .49,milk if ocean else straw,5)
+        if ocean:
+            # Appliqué daisies, each one laid on the local canopy slope.
+            k=.628 if j%2==0 else .488
+            root=panel(.5,k)+Z*1.77
+            u=(panel(.63,k)-panel(.37,k)).normalized()
+            v=(panel(.5,k+.04)-panel(.5,k-.04)).normalized()
+            n=v.cross(u).normalized()
+            if n.z<0:n=-n
+            for i in range(6):
+                a=TAU*i/6
+                offset=u*sin(a)+v*cos(a)
+                tang=u*cos(a)-v*sin(a)
+                A=root+offset*2
+                B=root+offset*7.41-tang*3.25
+                C=root+offset*11.9
+                D=root+offset*7.41+tang*3.25
+                o.Brass.cloth([[A,B],[D,C]],milk,reverse=True)
+            o.Brass.orb(root+n*.45,3.26,straw,7,4)
+            o.Brass.orb(panel(.5,.805)+Z*1.23,1.71,milk,6,4)
+        m.tube([panel(.0,k/7.)-Z*.7 for k in range(8)],.71,oak,5)
+        m.line((0,0,53),panel(.0,.64),.81,wood,6)
+        o.Brass.orb(panel(0.,1.)-Z*2.,1.76,straw,6,4)
+    o.Brass.rings([(103,9,9),(107,9,9),(109,4,4),(116,2,2)],straw,14)
+    # A little flag makes the heading readable from behind.
+    o.Cloth.paint(.17).cloth([[(0,0,114),(7,24,112),(2,54,116)],[(-.1,0,101),(7,24,102),(2,54,115)]],jade,reverse=True)
+    o.done()
+
+def petal_disk(o,p=(0,0,0),on_side=False):
+    with o.at(p,(0.,pi*.5 if on_side else 0.,0.)):
+        m=o.Brass
+        m.line((0,-2.8,0),(0,2.8,0),8.73,'bc601d',22)
+        for s in [-1,1]:
+            m.line((0,s*2.51,0),(0,s*3.12,0),7.73,'ed9e30',24)
+            m.hoop((0,s*2.63,0),8.31,.84,'ffd065',25,6,X,Z)
+            for j in range(5):
+                a=j*TAU/5.
+                radial=V((sin(a),0.,cos(a)))
+                m.orb(radial*3.72+Y*(s*3.13),(1.74,.46,2.49),'ad4831',9,4,(.0,a,.0))
+                m.orb(radial*4.13+Y*(s*3.48),(1.54,.46,2.26),'ffedd4',9,4,(.0,a,.0))
+            m.orb((0,s*3.47,0),(1.73,.68,1.73),'ffbb33',11,4)
+def bell():
+    o=Object('Bell')
+    m=o.Brass
+    gold='f2b03f'
+    teal='358677'
+    o.Frame.hoop((0,0,-6),7.2,1.3,umber,17,5,X,Z)
+    m.rings([(-47,23,23),(-46,26,26),(-41,26,26),(-37,21,21),(-33,19,19),(-21,17,17),(-12,12,12),(-9,4,4)],
+       gold,24,cap=False,paint=lambda q,t,k:pigment('bb652d','ffd35b',.61+.21*cos(t*5.31)+.16*sin(k*13.)))
+    m.rings([(-47,23,23),(-33,15,15),(-21,12,12),(-13,3,3)],'87422c',24,cap=False)
+    o.Frame.orb((0,0,-41),(23.1,23.1,3.6),'6b3d29',18,5)
+    m.rings([(-39,22.9,22.9),(-33,19.9,19.9)],teal,24,cap=False)
+    for z,r,w in [(-45,25.8,1.53),(-31,19.33,.91),(-20,17.,.61),(-14,13.08,.72)]:
+        m.hoop((0,0,z),r,w,'ffdf7d',24,6)
+    for i in range(9):
+        a=i*TAU/9.
+        for j in range(4):
+            t=TAU*j/4
+            centre=V((18.71*cos(a),18.71*sin(a),-26.16))
+            off=V((-sin(a),cos(a),0))*cos(t)*1.76+Z*sin(t)*1.76
+            m.orb(centre+off,1.49,milk,6,4)
+    m.orb((0,0,-7),4.4,gold,8,5)
+    o.done()
+    o=Object("Clapper")
+    o.Frame.line((0,0,0),(0,0,-29),1.38,chestnut,6)
+    petal_disk(o,(0,0,-23.26))
+    o.Brass.hoop((0,0,-5),3.75,.86,gold,14,6,X,Z)
+    o.Brass.hoop((0,0,-33),2.13,.71,gold,14,6,X,Z)
+    o.Cloth.paint(.66)
+    rows=[]
+    for j in range(7):
+        rows.append([(-5.,sin(j*.72)*3,-34.-j*5.8),(5.,sin(j*.72)*3+.96,-34.-j*5.8)])
+    o.Cloth.cloth(rows,lambda q,u,v:cream if v>.91 else coral,reverse=True)
+    o.Cloth.paint()
+    o.done()
+    # The blossom that was salvaged at sea. Only the repaired version
+    # has a shaft, a woven loop and a paper streamer draping off the hand.
+    o=Object("Blossom")
+    petal_disk(o,(0.,0.,3.))
+    o.done()
+    o=Object("Copper")
+    o.Frame.line((-21,0,3.),(9,0,3.),1.38,chestnut,7)
+    o.Brass.hoop((-21,0,3.),3.18,1.,gold,13,6,X,Z)
+    petal_disk(o,(0.,0.,3.))
+    o.Brass.hoop((10.1,0.,3.),2.,.7,gold,13,5,X,Z)
+    trail=[]
+    for j in range(12):
+        u=j/11.
+        x=11.5+9.*sin(u*1.74)+1.8*sin(u*8.32)
+        z=3.76-32.*u*u
+        trail.append([(x,-5.+sin(u*5.8)*3.1,z+.19),(x,5.+sin(u*5.8)*3.1,z-.26)])
+    o.Cloth.paint(.77).cloth(trail,lambda q,u,v:milk if v>.86 else coral,reverse=True)
+    o.done()
+    o=Object("Hook")
+    m=o.Frame
+    m.box((0,0,0),(15,15,65),oak,edge=1.14)
+    m.box((0,-39,16),(13,88,13),wood,edge=1)
+    timber(m,(0,0,-28),(0,-57,16),9,9,cedar,1)
+    o.Brass.hoop((0,-71,9),8.01,1.38,steel,14,5,X,Z)
+    o.done()
+
+def fruit():
+    o=Object("Apricotgold")
+    m=o.Furnish
+    m.orb((0,0,0),(7.44,7.09,7.28),lemon,16,10,grad=lambda p,t,a:pigment('ffb127','ef6532',.3+.23*sin(t+.51)+.31*sin(a)))
+    m.tube([(0,0,5),(0,0,8.3),(2.51,0,11.73)],[.62,.59,.37],'68442b',6,2)
+    m.tube([(0,-5.1,5.06),(-.72,-7.,1.03),(-.4,-6.58,-3.11),(0,-4.31,-5.71)],[.08,.19,.12,.036],'d97029',5,3)
+    m.orb((-2.3,-5.43,4.02),(.96,.55,.56),'ffdd6b',9,4)
+    m.orb((-3.76,-5.97,1.82),(.37,.28,.52),'ffe554',7,3)
+    m.tube([(1.,0.,8.),(4.,1.21,9.5),(9.,1.21,9.1),(12.,2.16,7.)],[.33,2.46,2.16,.01],'7bb83e',8,2,axis=Y,ratio=.39)
+    o.done()
+    o=Object("Dough")
+    o.Furnish.orb((0,0,3.7),(9.1,8.5,5.),'fff1c9',14,7,grad=lambda p,t,a:pigment('d29458','fff8d7',.53+.48*sin(a)+.14*cos(2.*t)))
+    o.Furnish.tube([(-4.2,-4.1,7.72),(-1,-1,8.86),(3,2,8.37)],[.27,.64,.08],'e3be7e',6,2)
+    o.done()
+    o=Object("Saltbread")
+    bread(o,(0,0,0),1.13,.12)
+    m=o.Furnish
+    for i in range(18):
+        a=rnd(-10.,10.)
+        b=rnd(-5.,5.)
+        m.orb((a,b,13.5-.019*a*a-.057*b*b),(.43,.61,.36),milk,5,3)
+    m.rings([(-2.8,14,9),(-2.,17.,10.01),(1.,18.1,11.43),(1.73,18.1,11.71)],'c97843',18,power=.54)
+    m.box((0,0,1.52),(34,21.18,.87),cream,edge=.23)
+    for i in (-1,1): m.box((14.9*i,0,2),(1.6,21.2,.38),cherry)
+    o.done()
+
+def pastries():
+    # Knotted sweet bun
+    o=Object('Roll')
+    m=o.Furnish
+    m.orb((0,0,4.5),(10.8,9.7,5.67),cream,17,9,grad=lambda p,t,a:pigment('b34a21','ffb338',.67+sin(3.*t)*.09+.33*sin(a)))
+    def spiral(t):
+        a=t*TAU*1.69
+        r=(1.-t)*7.31
+        return V((r*cos(a),r*sin(a),8.21+2.71*t))
+    m.tube([spiral(i/32) for i in range(33)],[2.26-.96*(i/32) for i in range(33)],'f49b31',7,axis=Z,paint=lambda p,t,k:pigment('c25827','ffbc52',.64+.31*sin(t)+.16*k))
+    m.tube([spiral(i/32)+Z*(2.17-.95*i/32) for i in range(33)],[.41+.27*sin(i*.51) for i in range(33)],'ffefca',5)
+    m.orb((.16,0,12.3),(2.41,2.39,1.2),'f77523',9,5)
+    o.done()
+    o=Object('Pie')
+    m=o.Furnish
+    layers=[(.12,10,10),(1.1,11,11),(4.84,12.8,12.8),(6,12.7,12.7),(6.84,10.5,10.5)]
+    m.rings(layers,straw,44,warp=lambda p,t,k:p*(1.+.033*cos(t*22)),paint=lambda p,t,k:pigment('ad4625','ffbd5a',.52+.51*k+.18*cos(t*22)))
+    m.orb((0.,0.,6.7),(10.71,10.92,1.98),'f07522',16,6)
+    m.hoop((0,0,6.14),11.8,1.41,'e59932',33,6)
+    for j in range(8):
+        a=j*TAU/8
+        m.orb((6.44*cos(a),6.44*sin(a),7.46),(3.61,2.53,1.76),'ffaf25',9,5,rot=(0.,-.23,a))
+    for s in [0,1]:
+        with o.at((0,0,0),.47+s*pi*.5):
+            for j in range(5):
+                x=(j-2.)*4.24
+                l=sqrt(11.14**2-x*x)
+                m.tube([(x,-l,6.8),(x,-l*.72,8.71),(x,0,9.81+s*.43),(x,l*.72,8.71),(x,l,6.8)],[.46,.89,1.09,.94,.46],'ffcc70',n=7,res=2,ratio=.594)
+    o.done()
+    o=Object("Pan")
+    m=o.Frame
+    m.box((0,0,1.),(97,55,2.7),steel,edge=.71)
+    for s in (-1,1):
+        m.box((0,27*s,2.87),(97.7,2.8,4.8),dark,edge=.72)
+        m.box((47.7*s,0,2.87),(2.8,54.61,4.8),dark,edge=.63)
+        m.box((0,27*s,5.3),(97.7,2.8,1.21),'97a398',edge=.31)
+        m.box((47.7*s,0,5.3),(2.8,54.61,1.21),'97a398',edge=.31)
+        m.tube([(47*s,-9,3.1),(51*s,-8.7,4.2),(51.54*s,8.2,4.2),(47*s,9,3.1)],1.31,honey,7)
+    m.box((0,0,2.6),(91,49,.44),'ffdda3')
+    o.done()
+    o=Object("Board")
+    o.Frame.orb((0,0,1.7),(27.9,28.5,2.6),honey,18,4,power=.41,tilt=.51)
+    o.Frame.orb((0,0,2.),(26.45,27.23,2.62),cream,18,4,power=.44,tilt=.51)
+    o.done()
+    o=Object("Plate")
+    o.Frame.rings([(0,11,11),(2,14,14),(4,15,15),(4.4,14.7,14.7),(2.1,10,10)],milk,22)
+    o.Frame.hoop((0,0,4.01),14.,.47,jade,22,5)
+    o.done()
+    o=Object("Rolling")
+    o.Frame.line((-21,0,0),(21,0,0),4.1,soft,12)
+    o.Frame.line((-29.,0,0),(29.,0,0),1.9,cedar,9)
+    o.done()
+    o=Object("Basket")
+    o.Frame.rings([(0,19,17),(5,21,18),(14.,25.,22.),(19.,27.,23.),(18.5,25.,21.),(3.,17.,15.)],wood,20)
+    for i in range(6): o.Frame.hoop((0.,0.,3+i*2.94),(20+1.18*i,17+i*1.08),1.33,soft if i%2 else honey,20,4)
+    for j in range(14):
+        a=j*TAU/14
+        o.Frame.line((19*sin(a),-17*cos(a),1),(27*sin(a),-23*cos(a),19),.99,straw,4)
+    o.Frame.hoop((0,0,19),(27.,23.),1.62,soft,20,5)
+    o.done()
+def shells():
+    o=Object("Shell")
+    m=o.Furnish
+    for j in range(13):
+        a=(j-6)*.207
+        v=V((sin(a),cos(a),0))
+        c=['fee7cd','ffb298','fdc898','fff1df'][j%4]
+        m.tube([V((0,-8,0)),v*5-Y*8+Z*4.,v*11-Y*8+Z*4.7,v*17.-Y*8+Z*1.39,v*18.-Y*8+Z*.21],
+          [.86,1.39,1.84,1.97,.66],c,n=6,res=2,axis=v.cross(Z),ratio=.64)
+    m.orb((0,-8,1),(5.46,3.41,2.21),'fc9b81',11,5)
+    o.done()
+    o=Object("Coin")
+    m=o.Brass
+    m.line((0,-1.8,0),(0,1.8,0),10.1,'ffb535',21)
+    for s in [-1,1]:
+        m.hoop((0,s*1.86,0),9.27,.74,'ffe882',21,6,X,Z)
+        for j in range(5):
+            v=V((sin(j*TAU/5),0,cos(j*TAU/5)))
+            m.tube([Y*2*s,v*4+Y*2*s,v*6.48+Y*2*s],[1.21,2.24,.51],'fff1a4',n=6,axis=v.cross(Y),ratio=.54)
+    o.done()
+    o=Object("Heart")
+    m=o.Glow
+    for s in (-1,1):
+        m.tube([(0,0,-7),(s*3,0,-1),(s*4,0,3.61),(s*4,0,7.)],[.6,4.9,4.61,1.91],'fa6855',n=9,res=2,ratio=.57)
+    m.orb((-5.1,-2.31,4.91),(1.1,.44,.91),milk,7,4)
+    o.done()
+def furniture():
+    o=Object("Seat")
+    for j in range(6):
+        o.Frame.box((0,-21.4+j*8.5,43),(163,8.16,6.2),shade('d88248',rnd(.93,1.07)))
+    for s in (-1,1):
+        o.Frame.box((66*s,24,44),(11,11,93),oak)
+        o.Frame.box((66*s,-18,27),(11,11,54),oak)
+        o.Frame.box((66*s,0,39),(12,54,8),cedar)
+        o.Frame.box((66*s,0,56),(12,54,6),soft)
+    for j in (0,1):
+        o.Frame.box((0,19,67+j*19),(163,9,17),jade if j==0 else mint,edge=1)
+        for s in (-1,1):
+            o.Brass.orb((66*s,14,67+j*19),2.1,straw,6,4)
+    o.done()
+    for j,(name,colour) in enumerate([('Daisies',milk),('Poppies',coral),('Lavender','af95e4')]):
+        o=Object(name)
+        pot(o,(0,0,0),28,51,[jade,wood,blue][j],True,[colour,colour,lemon if j==0 else milk])
+        for k in range(5):
+            pos=V((rnd(-24,24),rnd(-15,15),rnd(86,113)))
+            o.Leaves.line(V((pos.x*.61,pos.y*.46,49)),pos,1.12,'668736',5)
+            sunflower(o,pos,11.3,colour)
+        o.done()
+    o=Object('Postbox')
+    m=o.Frame
+    m.box((0,0,44),(18,19,99),oak,edge=2)
+    m.box((0,0,92),(59,69,39),coral,edge=3)
+    m.line((0,-35,107),(0,35,107),29,coral,16)
+    m.box((0,-36,104),(41,3,7),dark)
+    m.box((0,-39,111),(46,9,2.6),milk)
+    m.box((0,-36.8,88),(22,1,11),milk)
+    o.Brass.line((31,0,89),(31,0,149),2.41,steel)
+    o.Frame.box((31,-12,145),(3,29,17),lemon)
+    o.done()
+    o=Object("Camp")
+    m=o.Frame
+    m.rings([(0,38,38),(3,42,42),(8,37,37),(11,19,19)],dark,14)
+    m.line((0,0,6),(0,0,247),4.65,honey,9)
+    for j in range(14):
+        a=j*TAU/14
+        def panel(v,k):
+            t=a+v*TAU/14
+            return V((146*k*cos(t),146*k*sin(t),258-51*k**1.26-3*sin(v*pi)*k))
+        tint=milk if j%2 else 'df4d29'
+        o.Cloth.paint(.92).cloth([[panel(i*.25,k/5) for i in range(5)] for k in range(6)],tint,reverse=True)
+        o.Cloth.paint(.53).cloth([[panel(i*.25,1.)-Z*(k*(7+sin(i*.25*pi)*14)) for i in range(5)] for k in (0,1)],tint,reverse=True)
+        o.Cloth.paint()
+        m.line(V((0,0,249)),panel(0,1.),2.1,wood,6)
+    o.done()
+if __name__=='__main__':
+    begin()
+    umbrella();bell();fruit();pastries();shells();furniture()
+    finish("props/things")

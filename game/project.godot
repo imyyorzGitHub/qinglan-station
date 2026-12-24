@@ -1,12 +1,12 @@
-; Qinglan Station. Open this folder in Godot 4.7.2 (Compatibility).
+; Qinglan Windbell. Open this folder in Godot 4.7.2 (Compatibility).
 config_version=5
 
 [application]
-config/name="晴岚小站"
-config/icon="res://assets/post.svg"
-config/version="0.0.1"
+config/name="晴岚小站 · 风铃面包房"
+config/icon="res://assets/windbell.svg"
+config/version="0.1.0"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="QinglanStation"
+config/custom_user_dir_name="QinglanWindbell"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.047,0.145,0.157,1)
@@ -32,10 +32,10 @@ anti_aliasing/quality/msaa_3d=1
 anti_aliasing/quality/screen_space_aa=0
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
-environment/defaults/default_clear_color=Color(0.46,0.79,0.94,1)
+environment/defaults/default_clear_color=Color(0.62,0.83,0.86,1)
 
 [input_devices]
-pointing/emulate_mouse_from_touch=true
+pointing/emulate_mouse_from_touch=false
 
 [gui]
 theme/default_font_multichannel_signed_distance_field=false
@@ -45,4 +45,39 @@ theme/default_font_antialiasing=1
 common/physics_ticks_per_second=60
 
 [editor]
+import/use_multiple_threads=false
 movie_writer/movie_file="res://capture.avi"
+
+[shader_globals]
+lamp_count={
+"type": "float",
+"value": 0.0
+}
+clear_stage={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+follow_view={
+"type": "float",
+"value": 0.0
+}
+sun_v={
+"type": "vec3",
+"value": Vector3(-0.48, 0.77, 0.51)
+}
+day_phase={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+wind_power={
+"type": "float",
+"value": 0.5
+}
+feet={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+girl_position={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

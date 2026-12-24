@@ -1,0 +1,148 @@
+extends "res://ui/atlas.gd"
+func menu_screen():
+    box(0.,0.,W,H,Color("092c2ab1"))
+    match g.modal:
+        "map": atlas()
+        "ledger": journal()
+        "tickets": tickets()
+        "mail": one_letter()
+        "card": postcard()
+        "pause": paused()
+        "options": options()
+        "help": help()
+        "finish": chapter_end()
+        "sleep","reset": confirm()
+func paused():
+    var w=734.
+    var h=661.
+    leaf(w,h)
+    var y=cy-253.
+    ear(cx-126.,y+6.,.86,HONEY,-1)
+    ear(cx+126.,y+6.,.86,HONEY,1)
+    middle("歇一会儿",cx,y,46,PINE,PEN)
+    var line1="第 %d 天    ·    %s    ·    %d 枚贝币"%[b.day,b.fair()[0],b.tender]
+    if not b.introduced: line1="第一章    等风铃响"
+    middle(line1,cx,y+65.,21+large/2,MUD,SONG)
+    var body=y+151.
+    button("back","回到晴岚",cx,body,490.,70.,0,"play",26+large)
+    button("options","设置",cx-131.,body+91.,224.,60.,1,"settings",22+large)
+    button("help","怎么玩",cx+131.,body+91.,224.,60.,1,"book",22+large)
+    button("save","保存进度",cx-131.,body+175.,224.,60.,1,"check",22+large)
+    button("full","切换全屏",cx+131.,body+175.,224.,60.,1,"",22+large)
+    var native=not OS.has_feature("web")
+    button("title","返回标题",cx-131. if native else cx,body+267.,224. if native else 490.,61.,6,"",22+large)
+    if native: button("exit","保存并退出",cx+131.,body+267.,224.,61.,6,"",22+large)
+    middle("由当前浏览器保存旅程" if not native else "已在这台设备上自动保存",cx,cy+264.,19+large/2,MUD,REG)
+func heading(text,y):
+    var len1=measure(text,42,PEN)
+    middle(text,cx,y,42,PINE,PEN)
+    for side in [-1.,1.]:
+        ear(cx+side*(len1*.5+21.),y+9.,.76,HONEY,side)
+func options():
+    leaf(1091.,678.)
+    var y=cy-266.
+    heading("旅途设置",y)
+    var left=cx-485.
+    var right=cx+32.
+    line(Vector2(cx,y+63.),Vector2(cx,y+515.),LINE,1.37)
+    var t=0
+    var sections=[
+        ["音乐","music"],["环境与动作","effects"],["画面质量","quality"],["镜头灵敏","speed"],["全屏显示","full"],["全部静音","muted"],
+        ["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减弱运镜","reduced"],["反转俯仰","invert"]]
+    for row in sections:
+        var key=row[1]
+        var x=left if t<6 else right
+        var yy=y+96.+(t%6)*74.
+        word(row[0],x,yy,22+large/2,INK)
+        var bool_opt=t>=5
+        var button_x=x+321.
+        var gap=110.
+        var value=g.prefs.get(key)
+        if key=="full":
+            button("full","切换全屏",button_x,yy,183.,45.,1,"",21)
+        elif bool_opt:
+            var full_touch=key=="touch" and DisplayServer.is_touchscreen_available()
+            var set_to=bool(value) or full_touch
+            var k="setting@"+key
+            var bw=106.
+            var bg=GREEN if set_to else Color("aa9772")
+            if hover(k): bg=RUST
+            var dx=1. if set_to else -1.
+            box(button_x-bw*.5,yy-21.,bw,42.,bg,21)
+            dot(button_x+dx*29.,yy,16.6,IVORY)
+            middle("开" if set_to else "关",button_x-dx*16.,yy-1.,19,PARCH)
+            register(k,Rect2(button_x-65.,yy-29.,130.,58.))
+        else:
+            button("decrease@"+key,"−",button_x-gap,yy,50.,45.,1,"",25)
+            if key=="quality":
+                middle(["轻快","均衡","精细"][int(value)],button_x,yy,21+large/2,GREEN)
+            else:
+                middle("%d%%"%roundi(value*100.),button_x,yy,21+large/2,GREEN)
+            button("setting@"+key,"+",button_x+gap,yy,50.,45.,1,"",25)
+        t+=1
+    middle("设置会自动保存。若转身时不流畅，试试「轻快」画质。",cx,cy+284.,20+large/2,MUD,REG)
+func help():
+    leaf(1085.,689.)
+    var y=cy-272.
+    heading("怎么玩",y)
+    var x=cx-454.
+    var z=cx+46.
+    var one=[
+        ["WASD  /  方向键","走路"],["Shift","按住跑步"],["空格","跳跃，空手时长按撑伞"],["拖动  /  滚轮","转动镜头，拉近拉远"],
+        ["E  或 点击","互动，推进对话"],["Q  /  T","找方向，跟着路线走"],["R  /  Esc","镜头回正，返回或暂停"]]
+    var two=[["M  /  B","地图，小满手记"],["G  /  C","布置，呼唤麦粒"],["P  /  H","拍照模式，隐藏提示"],["1  /  2","做杏派，做甜卷"],
+        ["退格  /  E","退回一份，端起烤盘"],["空格","添火，松开降温"],["1 至 4","递出对应的点心"]]
+    var tail="鼠标点地面就能走，点人物或道具会走近互动。长按跳跃，乘着旋风看小镇。"
+    if touch:
+        one=[["左边拖动","走路，推远些就会跑"],["右边拖动","环顾四周"],["跳跃","双手空着时长按撑伞"],["点地面","走到那里"],["点人或物","走过去，互动"],["点左上任务","带路，再点就停"],["点右上地图","挑想去的地方"]]
+        two=[["菜篮","布置小院"],["相机","拍照，点画面藏起按钮"],["猫脸","呼唤麦粒"],["木槽","直接点木槽来旋转"],["烤盘","点做好的点心可撤回"],["石炉","长按添火，松开降温"],["柜台","把客人喜欢的点心递给他"]]
+        tail="长按跳跃，乘着旋风看小镇。点案板两边的样品，能直接做点心。"
+    elif pad:
+        one=[["左摇杆","走路"],["右肩键","按住跑步"],["X","跳跃，空手时长按撑伞"],["右摇杆","转动镜头"],["A","互动，推进对话"],["Y","跟着路线走"],["左肩键 / B","镜头回正，返回"]]
+        two=[["选择键","小镇地图"],["方向键","手记、麦粒、布置、拍照"],["A  /  X","做杏派，做甜卷"],["左肩键  /  Y","撤一份，端起烤盘"],["A","添火，松开降温"],["左右键","选择商品，按 A 递出"],["开始键","暂停"]]
+        tail="方向键切换按钮，按 A 确认。按 B 回到游戏。"
+    for j in 2:
+        var left=x if j==0 else z
+        var items=one if j==0 else two
+        field_label(left,y+73.,412.,"去镇上" if j==0 else "当店长")
+        for i in 7:
+            var top=y+150.+i*53.
+            var item=items[i]
+            word(item[0],left,top,21+large/2,GREEN,BOLD,LEFT,0,UNDER,162.)
+            word(item[1],left+175.,top,21+large/2,INK,REG,LEFT,0,UNDER,267.)
+    middle(tail,cx,cy+281.,20+large/2,MUD,REG,0,UNDER,947.)
+func chapter_end():
+    var y=cy-247.
+    var plate=b.first_bake if not b.first_bake.is_empty() else b.tray
+    var pie=plate.count(Book.PIE)
+    var roll=plate.count(Book.ROLL)
+    leaf(870.,599.)
+    art("bell",cx,y+24.,30.,HONEY,GREEN)
+    for sign_x in [1.,-1.]:
+        ear(cx+42.*sign_x,y+38.,.94,LEAF,sign_x)
+        star(cx+89.*sign_x,y,7.7,HONEY)
+    middle("第一章   ·   等风铃响",cx,y+100.,25,GREEN,SONG)
+    middle("妈妈回家了",cx,y+170.,54,RUST,PEN)
+    var amount=3*pie+2*roll
+    middle("杏派 %d 个    甜卷 %d 个      ·      卖出 %d 枚贝币"%[pie,roll,amount],cx,y+239.,23+large/2,INK,BOLD)
+    var ans="这一炉刚好够修铃。刻着杏花的铜片又有了声音。"
+    if b.trades>0: ans="还有 %d 枚海贝，换来了风铃的最后一点铜料。"%b.trades
+    middle(ans,cx,y+288.,21+large/2,MUD,REG)
+    button("back","再去逛逛",cx,y+382.,324.,72.,0,"sprout",26+large/2)
+    middle("外婆在面包房等你。睡一觉，明天的价目牌就换啦。",cx,y+476.,20+large/2,GREEN,REG)
+func confirm():
+    var sleeping=g.modal=="sleep"
+    leaf(818.,468.)
+    var y=cy-146.
+    heading("明早见" if sleeping else "从头开始",y)
+    if sleeping:
+        var next_day=Book.FAIRS[b.day%5]
+        middle("明天是%s，店长。"%next_day[0],cx,y+92.,28+large/2,GREEN,SONG)
+        middle("杏派每个 %d 枚，甜卷每个 %d 枚。"%[next_day[1],next_day[2]],cx,y+150.,24+large/2,INK)
+        middle("院子、手记和手里的钱都会留着。",cx,y+209.,21+large/2,MUD,REG)
+    else:
+        middle("从小满出门那一刻重新开始吗？",cx,y+101.,25+large/2,INK,BOLD)
+        middle("这会把现在的进度、摆件和日记换成新的。",cx,y+173.,22+large/2,RUST,REG)
+    button("back","再等等" if sleeping else "保留进度",cx-155.,y+294.,246.,61.,1,"",23)
+    button("start_day" if sleeping else "reset","睡到早上" if sleeping else "重新开始",cx+155.,y+294.,246.,61.,0 if sleeping else 5,"",23)
+

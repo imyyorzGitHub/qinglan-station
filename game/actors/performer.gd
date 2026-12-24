@@ -1,0 +1,596 @@
+extends Node3D
+## Centred at the feet, local forward = +Z. All limb transforms use the same
+## rest basis. The stance leg moves backwards one metre per metre travelled.
+const Palette = preload("res://actors/palette.gd")
+var sk:Skeleton3D
+var index={}
+var clock=0.
+var phase=.12
+var gait_speed=0.
+var lean=0.
+var impact=0.
+var airborne=0.
+var spring=0.
+var eye_delay=2.4
+var eye_lid=1.
+var eyes=0.
+var eyes_y=0.
+var jaw=0.
+var joy=0.
+var head_y=0.
+var head_x=0.
+var gesture=""
+var gest_time=0.
+var gest_span=1.
+var mood="calm"
+var talk=false
+var bold=0.
+var hold=0.
+var carry:Node3D
+var garland:Node3D
+var petal_catch=.0
+var item_spot:Node3D
+var target=Vector3.ZERO
+var wind=.5
+var diversity=0.
+var was_air=false
+var resting=true
+var crouch=0.
+var seated=false
+var sit_blend=.0
+var sketch=.0
+var sprinkle=.0
+var hand_in_hand=.0
+var landed=0.
+var outfit=""
+var wardrobe={}
+var drape=Vector2.ZERO
+var trail=Vector2.ZERO
+var paused=false
+var terrain
+var grade=.0
+var planted=.0
+var footprint=.0
+var relying_on_floor=false
+func floor_offset(side:float,z:float)->float:
+    var spot=to_global(Vector3(side*.085,.0,z))
+    var dy=(terrain.support(spot)-position.y)/scale.x
+    return clampf(dy,-.34,.344)
+var root_position=Vector3(0,.73,0)
+var low_detail=false
+var small_lod=false
+func simplification(software:bool):
+    if small_lod==software: return
+    small_lod=software
+    for figure in wardrobe.values():
+        Palette.paint_figure(figure,not low_detail and not small_lod,small_lod)
+var flying=0.
+var sharing=.0
+var hat_angle=.0
+var smile_override=0.
+var desired_load=false
+var step_side=0
+var walk_mode="free"
+
+func dress(resource:PackedScene, outline=true, seed_value=0.):
+    var mesh=resource.instantiate()
+    add_child(mesh)
+    outfit=resource.resource_path.get_file().get_basename()
+    wardrobe[outfit]=mesh
+    sk=mesh.find_child("*Skeleton*",true,false)
+    if not sk:
+        push_error("Actor needs a skeleton")
+        return
+    for k in sk.get_bone_count():
+        index[String(sk.get_bone_name(k))]=k
+    root_position=sk.get_bone_rest(0).origin
+    Palette.paint_figure(mesh,outline)
+    low_detail=not outline
+    item_spot=Node3D.new()
+    item_spot.name="Carrying"
+    add_child(item_spot)
+    diversity=seed_value
+    clock=fmod(seed_value*5.91,12.)
+    phase=fmod(.09+abs(seed_value)*.781,1.)
+    eye_delay=1.9+abs(sin(seed_value*17.))*2.8
+    tick(0.,0.)
+    return self
+
+# Each set of clothes keeps its own binding. The current pose, speed,
+# animation clock, items in the hands and expression stay on the performer.
+func change(resource:PackedScene):
+    var place=resource.resource_path.get_file().get_basename()
+    if place==outfit: return
+    if not wardrobe.has(place):
+        var model=resource.instantiate()
+        add_child(model)
+        Palette.paint_figure(model,not low_detail and not small_lod,small_lod)
+        wardrobe[place]=model
+    wardrobe[outfit].visible=false
+    outfit=place
+    var next=wardrobe[outfit]
+    next.show()
+    sk=next.find_child("*Skeleton*",true,false)
+    index.clear()
+    for k in sk.get_bone_count(): index[sk.get_bone_name(k)]=k
+    root_position=sk.get_bone_rest(0).origin
+    tick(0.,gait_speed)
+
+func bone(key:String) -> Transform3D:
+    return sk.get_bone_global_pose(index[key])
+
+func socket(hand="R") -> Vector3:
+    return bone("Hand"+hand)*Vector3(0,-.054,.026)
+
+func carry_object(obj:Node3D=null):
+    if is_instance_valid(carry):
+        carry.queue_free()
+    carry=obj
+    desired_load=is_instance_valid(obj)
+    if desired_load:
+        item_spot.add_child(obj)
+        obj.position=Vector3.ZERO
+        obj.rotation=Vector3.ZERO
+        _move_carry()
+
+func pose(which:String, seconds=1.):
+    gesture=which
+    gest_span=maxf(seconds,.05)
+    gest_time=0.
+
+func rot(key:String,x:float,y:float=0.,z:float=0.):
+    if index.has(key):
+        sk.set_bone_pose_rotation(index[key],Quaternion.from_euler(Vector3(x,y,z)))
+
+func shrink(key:String,x:float,y:float=1.,z:float=1.):
+    if index.has(key):
+        sk.set_bone_pose_scale(index[key],Vector3(maxf(.001,x),maxf(.001,y),maxf(.001,z)))
+
+# Dress the hat bone, so the flowers follow a nod, a jump or wind in
+# the brim. Each bonnet has a different seam and crown circumference.
+func place_wreath():
+    if not is_instance_valid(garland) or not garland.visible: return
+    var tilt=Vector3(-.201,.0,.066)
+    var origin=Vector3(.0,.019,.023)
+    var k=1.
+    if outfit=="apron":
+        tilt.z=-.132
+        origin.y=-.026
+        k=1.027
+    elif outfit=="sailor":
+        tilt.x=-.137
+        origin.y=-.018
+        k=1.042
+    garland.transform=bone("Hat")*Transform3D(Basis.from_euler(tilt).scaled(Vector3.ONE*k),origin)
+func _move_carry():
+    if not desired_load and not is_instance_valid(carry): return
+    var l=socket("L")
+    var r=socket("R")
+    item_spot.position=(l+r)*.5+Vector3(0,.052,.02)
+    item_spot.rotation=Vector3(-.11+lean*.14, atan2(r.z-l.z,l.x-r.x), (l.y-r.y)*1.8)
+    if sketch>.0:
+        item_spot.position=item_spot.position.lerp(l+Vector3(-.135,.026,.019),sketch)
+        item_spot.rotation=item_spot.rotation.lerp(Vector3(-.285+.028*sin(clock*3.),-.124,.048),sketch)
+    if sprinkle>.0: item_spot.rotation.x+=sprinkle*.683
+
+func _expression(delta, head_pose, wave, act):
+    eye_delay-=delta
+    if eye_delay<-.18:
+        eye_delay=2.05+abs(sin(5.1*clock+diversity*8.6))*3.76
+        if fmod(clock,8.9)<.91: eye_delay=.28
+    var lids=1.-smoothstep(.0,.082,-eye_delay)+smoothstep(.094,.172,-eye_delay)
+    var mood_wish=1. if mood=="laugh" else 0.
+    var wish=maxf(smile_override,maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
+    joy=lerpf(joy,wish,1.-exp(-17.*delta))
+    eye_lid=clampf(lids-joy*1.15,0.,1.)
+    if eye_lid<.18:
+        shrink("Blink",.001,.001,.001)
+        shrink("Happy",1.,.67+joy*.38,1.)
+    else:
+        shrink("Blink",1.,eye_lid,1.)
+        shrink("Happy",.001,.001,.001)
+    if index.has("Look"):
+        var offset=Vector3(eyes,.0,.0)
+        offset.y=eyes_y
+        sk.set_bone_pose_position(index.Look,offset)
+    var say=1. if talk else 0.
+    var vowel=pow(clampf(.4+.55*sin(clock*24.1)+.27*sin(clock*42.6)+.23*cos(clock*10.),0.,1.),.74)
+    jaw=lerpf(jaw,maxf(say*vowel,joy*.49*(1.-sharing)),1.-exp(-30.*delta))
+    if jaw>.13:
+        shrink("Mouth",1.0-.1*jaw,.31+.94*jaw)
+        shrink("Lip",.001,.001,.001)
+    else:
+        shrink("Mouth",.001,.001,.001)
+        shrink("Lip",1.+.16*joy,.94+joy*.42)
+    if index.has("Brow"):
+        var d=1. if mood=="surprise" else 0.
+        sk.set_bone_pose_position(index.Brow,sk.get_bone_rest(index.Brow).origin+Vector3.UP*(.004*joy+.012*d+.003*jaw))
+    rot("Head",head_pose.x+jaw*.044+act*.014,head_pose.y,head_pose.z+.017*wave)
+
+func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
+    if paused or not sk: return
+    clock+=dt
+    sit_blend=move_toward(sit_blend,1. if seated else .0,dt*4.63)
+    gest_time+=dt
+    var t=clampf(gest_time/gest_span,0.,1.)
+    var act=smoothstep(0.,.3,t)*(1.-smoothstep(.68,1.,t))
+    if t>=1.: gesture=""
+    var p=clock
+    var started=air and not was_air
+    if not air and was_air:
+        impact=1.
+        landed=.26
+    if started: spring=1.
+    was_air=air
+    impact=move_toward(impact,0.,dt*4.8)
+    spring=move_toward(spring,0.,dt*3.68)
+    landed=maxf(landed-dt,0.)
+    var land=sin(PI*(1.-impact))*sqrt(impact)
+    airborne=lerpf(airborne,1. if air else 0.,1.-exp(-dt*(14. if air else 22.)))
+    gait_speed=move_toward(gait_speed,velocity,dt*21.)
+    lean=lerpf(lean,clampf(turn_rate*.118,-1.,1.),1.-exp(-dt*6.3))
+    hold=lerpf(hold,1. if desired_load else 0.,1.-exp(-dt*12.))
+    var run=smoothstep(1.36,5.51,gait_speed)
+    var pace=smoothstep(.06,1.08,gait_speed)
+    var moving=pace*(1.-airborne)
+    # The contact points travel ahead of and behind the pelvis. Estimate
+    # the slope across one step, then solve each ankle on its own triangle.
+    relying_on_floor=terrain!=null and not air and sit_blend<.021 and not seated
+    var next_grade=.0
+    if relying_on_floor: next_grade=clampf((floor_offset(.0,.321)-floor_offset(.0,-.321))/.642,-.824,.824)
+    grade=lerpf(grade,next_grade,1.-exp(-dt*16.))
+    var pitch_of_path=atan(grade)
+    var ramp=smoothstep(.033,.741,absf(grade))
+    var stride=clampf(1.18+gait_speed*.33,1.25,3.46)*(1.-.131*ramp)
+    var span=minf(stride*.57,lerpf(.655,.824,run))*(1.-.331*ramp)
+    var contact=span/stride
+    planted=contact
+    footprint=span
+    var prev_phase=phase
+    phase=fposmod(phase+(maxf(velocity,gait_speed*.72)*dt/stride)*(1.-.78*airborne),1.)
+    step_side=0
+    if pace>.43 and not air:
+        if prev_phase<.5 and phase>=.5: step_side=-1
+        elif prev_phase>phase: step_side=1
+    var cycle=(phase-.5*contact)*TAU
+    var push=cos(2.*cycle)
+    var sway=cos(cycle)
+    var swing=sin(cycle)
+    var breath=sin(p*2.37+diversity*1.8)
+    var still=.5+.5*sin(p*1.87+.42)
+    var quiet=1.-maxf(airborne,pace)
+    var dip=0.
+    var reach=0.
+    var lift=0.
+    var point=0.
+    var waving=0.
+    var pat=0.
+    var clap=0.
+    var press=0.
+    var gaze=0.
+    var hunch=0.
+    var kneel=0.
+    var passing=.0
+    match gesture:
+        "wave": waving=act
+        "pick","pat","pull","plant":
+            dip=act*(.74 if gesture=="pull" else 1.)
+            kneel=act
+            pat=act if gesture=="pat" else 0.
+            reach=act*(.8+.2*sin(t*TAU*1.32))
+        "pass":
+            passing=act
+            gaze=-.205*act
+        "hand","serve","taste":
+            reach=act
+            lift=act if gesture=="taste" else 0.
+            gaze=-.14*act
+        "knock","shake","bell","crank":
+            point=act*(.94+.06*cos(t*TAU*2.))
+            gaze=.26*act
+        "cheer": clap=act
+        "knead","work":
+            press=act*(.58+.42*cos(t*TAU*2.4))
+            hunch=act
+            gaze=-.28*act
+        "bow":
+            dip=.55*act
+        "listen":
+            gaze=.23*act
+        "sit":
+            kneel=act
+            dip=act*.27
+        "stretch":
+            lift=act
+            clap=act*.78
+    # Midstance lifts the body at a walk, compresses it on a run.
+    var bob=lerpf(-.063+.036*push,-.061-.054*push,run)*moving
+    var bias=-.015-.006*quiet+.0038*breath+bob
+    bias+=airborne*.016-.147*land-.201*kneel-.068*dip-.044*press-.112*crouch
+    # An extended heel strike cannot reach the earth from the top of a
+    # running arc. Ease the pelvis down along the reachable leg circle.
+    var cycle_to_heel=fposmod(phase+.119,.5)-.119
+    var heel_ratio=clampf(cycle_to_heel/contact,0.,1.)
+    var heel_z=span*(.48-heel_ratio)
+    var heel_roll=-.235*(1.-smoothstep(0.,.21,heel_ratio))+.76*smoothstep(.61,1.,heel_ratio)
+    var heel_lift=(.058 if heel_roll<0 else .138)*abs(sin(heel_roll))+.083*(cos(heel_roll)-1.)
+    var heel_bias=sqrt(maxf(.07,.635*.635-heel_z*heel_z))-.638+heel_lift
+    var landing_ease=smoothstep(-.115,0.,cycle_to_heel)*(1.-smoothstep(.17,.43,heel_ratio))
+    bias=lerpf(bias,minf(heel_bias,bias),landing_ease*moving)
+    if relying_on_floor and moving>.001:
+        var pre=clampf((.5-contact)*.495,.024,.108)
+        var cycle_time=fposmod(phase+pre,.5)-pre
+        var heel=clampf(cycle_time/contact,.0,1.)
+        var distance=(.48-heel)*span
+        var side=1. if fposmod(phase+pre,1.)<.5 else -1.
+        var peak=.76*smoothstep(.61,1.,heel)-.235*(1.-smoothstep(.0,.21,heel))
+        var target_y=floor_offset(side,distance)
+        var up=(.056 if peak<.0 else .142)*absf(sin(peak))+.083*(cos(peak)-1.)
+        var available=sqrt(maxf(.07,.635*.635-distance*distance))-.638+target_y+up
+        var ease=smoothstep(-pre,.0,cycle_time)*(1.-smoothstep(contact,contact+pre,cycle_time))
+        bias-=.038*ramp*moving
+        bias=lerpf(bias,minf(bias,maxf(-.285,available)),moving*ease)
+    bias-=passing*(.027+(scale.x-1.)*.19)
+    var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
+    var pelvis=Vector3(weight,bias,-.045*kneel-.042*dip+.068*passing)
+    pelvis.y-=.148*sit_blend
+    var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
+    var tilt=.034*moving*sway+.015*quiet*breath
+    var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
+    var crouched=bend+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
+    sk.set_bone_pose_position(0,root_position+pelvis)
+    rot("Pelvis",0.,yaw,tilt)
+    var counter=-yaw*1.93
+    rot("Spine",crouched*.63+.011*breath,counter*.46,-.012*breath+.088*lean)
+    rot("Chest",crouched*.37-.017*breath,counter*.54+.09*quiet*sin(p*.61)*.36+.2*waving,-tilt*.86-.07*waving)
+    rot("Neck",-.26*crouched,-.32*yaw,-.029*sin(p*1.14))
+    var look_x=0.
+    var look_y=sin(p*.89+diversity)*.108*quiet
+    if target!=Vector3.ZERO:
+        var toward=to_local(target)-Vector3(0,1.34,0)
+        if toward.length_squared()>.0001:
+            look_y=clampf(atan2(toward.x,toward.z),-1.,1.)
+            look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46)
+    head_x=lerpf(head_x,look_x,1.-exp(-dt*6.5))
+    head_y=lerpf(head_y,look_y,1.-exp(-dt*7.))
+    eyes=lerpf(eyes,clampf((look_y-head_y*.82)*.008,-.0036,.0036),1.-exp(-dt*16.))
+    eyes_y=lerpf(eyes_y,-look_x*.003,1.-exp(-dt*18.))
+    var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
+        head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
+    _expression(dt,head_pose,breath,act)
+    for side in [1,-1]:
+        var suffix="L" if side>0 else "R"
+        var u=fposmod(phase+(.5 if side<0 else 0.),1.)
+        var z=.0
+        var y=.0
+        var pitch=.0
+        if u<contact:
+            var a=u/contact
+            pitch=-.235*(1.-smoothstep(0.,.21,a))+.76*smoothstep(.61,1.,a)
+            z=span*(.48-a)
+            y=(.058 if pitch<0 else .138)*abs(sin(pitch))+.083*(cos(pitch)-1.)
+        else:
+            var b=(u-contact)/(1.-contact)
+            var from=-span*.52
+            var to=span*.48
+            var hold_back=b*(1.-b)*(1.-2.*b)
+            z=lerpf(from,to,smoothstep(.06,.95,b))-(stride-span)*hold_back*.64
+            pitch=.76+.37*sin(PI*b)-1.*smoothstep(.27,.98,b)
+            var lift_height=lerpf(.069,.32,run)
+            y=.071*(1.-smoothstep(0.,.82,b))+.011*smoothstep(.63,1.,b)
+            y+=lift_height*pow(maxf(0.,sin(PI*b)),1.25)*(1.2-.82*b)
+        var slope=.0
+        var sole=.0
+        var idle_z=side*(.054*quiet+.17*kneel)
+        var az=z*moving+idle_z-pelvis.z+yaw*.071*side
+        if relying_on_floor:
+            var toe_line=z*moving+idle_z
+            var at=floor_offset(side,toe_line)
+            var forefoot=floor_offset(side,toe_line+.127)
+            var heel=floor_offset(side,toe_line-.041)
+            var gradient=clampf((forefoot-heel)/.168,-.911,.911)
+            slope=(at+.006*absf(gradient)-.003)*(1.-airborne)
+            sole=-atan(gradient)*.95*(1.-airborne)
+        var ay=clampf(y*moving+slope,-.342,.54)
+        var jump_a=.5+.5*clampf(rising/5.,-1.,1.)
+        ay+=airborne*((.13+.18*jump_a) if side>0 else (.24-.076*jump_a))
+        az+=airborne*(.19*jump_a if side>0 else (-.29+.028*jump_a))
+        pitch=pitch*moving+sole+airborne*(.1 if side>0 else .79)
+        var dy=.637+bias+tilt*.071*side-ay
+        var dist=clampf(sqrt(dy*dy+az*az),.12,.637)
+        var a=.3151
+        var b=.3221
+        var spread=acos(clampf((a*a+dist*dist-b*b)/(2.*a*dist),-1.,1.))
+        var knee=PI-acos(clampf((a*a+b*b-dist*dist)/(2.*a*b),-1.,1.))-.05025
+        var hip=.0254-atan2(az,dy)-spread
+        var legroll=-weight*1.17-tilt+side*(.015+.148*kneel+.115*airborne)
+        if sit_blend>.0:
+            var kick=sin(p*2.96+side*1.46)
+            hip=lerpf(hip,-1.536+.016*kick,sit_blend)
+            knee=lerpf(knee,1.49+.19*kick,sit_blend)
+            pitch+=sit_blend*(.21+.21*kick)
+            legroll+=side*.041*sit_blend
+        rot("Thigh"+suffix,hip,-yaw*.83,legroll)
+        if index.has("Drape"+suffix):
+            var joint=0 if side>0 else 1
+            var follow=minf(.04,hip*.765)-.051+.039*sin(p*3.27+side)*wind
+            var back=maxf(hip*.87,.026+.183*run+.23*airborne)+.015*sin(p*3.71+side)
+            if sit_blend>.0:
+                follow=lerpf(follow,hip+.419,sit_blend)
+                back=lerpf(back,hip+.031,sit_blend)
+            # Snap to a lifting knee. On the return stroke let the fabric
+            # settle a little later than the leg underneath it.
+            drape[joint]=minf(follow,lerpf(drape[joint],follow,1.-exp(-dt*14.1)))
+            trail[joint]=maxf(back,lerpf(trail[joint],back,1.-exp(-dt*15.73)))
+            rot("Drape"+suffix,drape[joint],-yaw*.56,legroll*.71+side*.043)
+            rot("Trail"+suffix,lerpf(trail[joint],back,sit_blend),-yaw*.43,legroll*.88+side*.047)
+        rot("Calf"+suffix,knee)
+        rot("Foot"+suffix,pitch-hip-knee,side*.101-yaw*.15,-legroll-tilt)
+        rot("Toe"+suffix,-.82*maxf(0.,pitch-sole)*smoothstep(.19,.36,u)*(1.-airborne))
+        # Opposing arms. The elbow follows the shoulder by ~1/12 cycle.
+        var arm_swing=sin(cycle+.083)*side
+        var upper=(-.08-.026*breath)+moving*(.18+.34*run-arm_swing*(.57+.38*run))
+        var fore=-.19-.055*still-moving*(.25+run*.81+.26*side*sin(cycle-.49))
+        var arm_z=.026+.048*still+.06*pace
+        var arm_y=.039*sin(p*2.)+.015
+        var wrist=-.08
+        var hand_z=-.086
+        upper=lerpf(upper,-.35+side*.91-.48*jump_a,airborne)
+        fore=lerpf(fore,-.58+.23*side-.21*jump_a,airborne)
+        arm_z+=(.42+.21*side+.29*sin(PI*jump_a))*airborne+.22*land
+        if sit_blend>.0:
+            upper=lerpf(upper,-.1,sit_blend)
+            fore=lerpf(fore,-1.26+.091*sin(p*1.9),sit_blend)
+            arm_y=lerpf(arm_y,-.23,sit_blend)
+            wrist=lerpf(wrist,.2,sit_blend)
+        if hold>.001:
+            upper=lerpf(upper,-.28-.21*run-.55*reach+.061*lift,hold)
+            fore=lerpf(fore,-1.45+.52*reach-.53*lift,hold)
+            arm_y=lerpf(arm_y,-.42,hold)
+            arm_z=lerpf(arm_z,.091,hold)
+            wrist=lerpf(wrist,.23,hold)
+            hand_z=lerpf(hand_z,-.24,hold)
+            if petal_catch>.0:
+                upper-=.74*petal_catch
+                fore+=.58*petal_catch
+        if passing>.0:
+            upper=lerpf(upper,-1.52+(scale.x-1.)*1.32,passing)
+            fore=lerpf(fore,-.639,passing)
+            arm_y=lerpf(arm_y,-.34,passing)
+            arm_z=lerpf(arm_z,.036,passing)
+            wrist=lerpf(wrist,.187,passing)
+        if sketch>.0 and side<0:
+            upper=lerpf(upper,-.41+.054*sin(p*5.2),sketch)
+            fore=lerpf(fore,-1.53+.101*sin(p*4.49),sketch)
+            arm_y=lerpf(arm_y,-.692+.081*sin(p*3.8),sketch)
+            arm_z=lerpf(arm_z,.193+.042*cos(p*3.19),sketch)
+            wrist=lerpf(wrist,.13+.26*sin(p*11.3),sketch)
+        if sprinkle>.0:
+            upper-=.171*sprinkle
+            fore+=.403*sprinkle
+        if side<0 and waving>0.:
+            upper=lerpf(upper,-1.33,waving)
+            fore=lerpf(fore,-1.09,waving)
+            arm_z+=.38*waving
+            arm_y-=.14*waving
+            hand_z+=.46*waving*sin(t*TAU*3.2)
+        if reach>.01 and hold<.5:
+            var contact_reach=maxf(reach,kneel)*(.48 if side>0 and kneel>0. else 1.)
+            upper=lerpf(upper,-1.04-.04*dip-.39*lift,contact_reach)
+            fore=lerpf(fore,-.51-.23*pat*sin(t*TAU*3.)-.98*lift,contact_reach)
+            arm_y-=contact_reach*.19
+            arm_z-=contact_reach*.028
+        if pat>.0 and side<0:
+            upper=lerpf(upper,-1.278+.024*cos(t*TAU*3.),pat)
+            fore=lerpf(fore,-.756-.069*sin(t*TAU*3.),pat)
+            wrist=lerpf(wrist,.437-.21*sin(t*TAU*3.),pat)
+            arm_y=lerpf(arm_y,-.155,pat)
+        if point>0.:
+            var swing_arm=point*(.26 if side>0 and gesture!="shake" else 1.)
+            upper=lerpf(upper,-1.76+.32*sin(t*TAU*2.6),swing_arm)
+            fore=lerpf(fore,-.43+.22*cos(t*TAU*2.6),swing_arm)
+            arm_y-=swing_arm*.14
+        if hunch>0.:
+            upper=lerpf(upper,-.53-.16*press,hunch)
+            fore=lerpf(fore,-.74+.55*press,hunch)
+            arm_y-=.24*hunch
+        if clap>0.:
+            upper=lerpf(upper,-1.86,clap)
+            fore=lerpf(fore,-1.19,clap)
+            arm_z+=.39*clap
+            arm_y-=.21*clap
+        if flying>.001 and side<0:
+            upper=lerpf(upper,.186+.114*sin(p*2.94),flying)
+            arm_z=lerpf(arm_z,1.077+.21*lean+.07*sin(p*2.8),flying)
+            fore=lerpf(fore,-.376-.23*lean,flying)
+            wrist=lerpf(wrist,.23*sin(p*4.),flying)
+            hand_z=lerpf(hand_z,-.22,flying)
+        if flying>.001 and side>0:
+            upper=lerpf(upper,-1.91,flying)
+            fore=lerpf(fore,-.98,flying)
+            arm_y=lerpf(arm_y,.31,flying)
+            arm_z=lerpf(arm_z,.13,flying)
+            hand_z=lerpf(hand_z,.08,flying)
+        if absf(hand_in_hand)>.01 and hand_in_hand*side>0.:
+            var adult=hand_in_hand<.0
+            var k=absf(hand_in_hand)
+            upper=lerpf(upper,.034 if adult else .41,k)
+            fore=lerpf(fore,-.23 if adult else -1.02,k)
+            arm_z=lerpf(arm_z,.24 if adult else .311,k)
+            hand_z=lerpf(hand_z,-.49 if adult else -.58,k)
+            arm_y=lerpf(arm_y,.0,k)
+        if outfit=="apron":
+            arm_z+=.161*(1.-hold)*(1.-.762*maxf(airborne,sit_blend))
+            if side>0 and kneel>.01:
+                fore=lerpf(fore,-1.233,kneel)
+                upper=lerpf(upper,-.974,kneel)
+                arm_z+=.12*kneel
+            elif side<0: arm_z-=.16*pat
+        if sharing>.001 and side<0:
+            upper=lerpf(upper,-.878+.018*breath,sharing)
+            fore=lerpf(fore,-.849-.019*breath,sharing)
+            arm_y=lerpf(arm_y,.057,sharing)
+            arm_z=lerpf(arm_z,.143,sharing)
+            hand_z=lerpf(hand_z,-.097,sharing)
+            wrist=lerpf(wrist,.25,sharing)
+        rot("Arm"+suffix,upper,side*arm_y,side*arm_z)
+        rot("Fore"+suffix,fore,0.,-.045*side)
+        rot("Hand"+suffix,wrist,0.,hand_z*side)
+        if side<0 and sharing>.0:
+            # Supinate the forearm before lifting the palm. The twist is
+            # split across two joints; fingers stay very slightly cupped.
+            var twist=Quaternion(Vector3.UP,-.713*sharing)
+            sk.set_bone_pose_rotation(index.ForeR,sk.get_bone_pose_rotation(index.ForeR)*twist)
+            var open=Basis(Vector3(.0,1.,-.106).normalized(),Vector3(.0,-.106,-1.).normalized(),Vector3.LEFT)
+            var goal=bone("ForeR").basis.inverse()*open
+            var q=sk.get_bone_pose_rotation(index.HandR)
+            sk.set_bone_pose_rotation(index.HandR,q.slerp(goal.orthonormalized().get_rotation_quaternion(),sharing))
+    var lag=sin(2.*cycle-.87)
+    var flap=sin(p*3.8+.41)+.31*sin(p*7.7)
+    rot("Pouch",-.094+.17*sway*moving+.014*sin(p*3.),.016*flap+.11*lean,.51*lean*.3+.132*lag*moving)
+    rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
+    rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)
+    rot("Hat",hat_angle+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
+    rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
+    place_wreath()
+    rot("Strings",.044+.17*run+.071*flap*wind+.057*lag*moving+.348*airborne,.04*lean,.071*flap+.11*sway*moving)
+    rot("Scarf",-.099-.201*run-.1*wind*flap-.069*lag*moving,0.,.166*lean+.088*flap)
+    _move_carry()
+
+# Hand contact on the jetty. Both actors seek the same point *after* their
+# spine, breathing and ground contact have been evaluated. Solve shoulder
+# and elbow separately, preserving limb lengths and the tilt of each palm.
+const CLASP=Vector3(.0,-.048,.009)
+func hand_contact()->Vector3:
+    return to_global(bone("HandR" if hand_in_hand<.0 else "HandL")*CLASP)
+func clasp(point:Vector3, heading:Basis):
+    var k=absf(hand_in_hand)
+    if k<.0001: return
+    var child=hand_in_hand>.0
+    var side=1. if child else -1.
+    var s="L" if child else "R"
+    var first=index["Arm"+s]
+    var second=index["Fore"+s]
+    var third=index["Hand"+s]
+    var upper=sk.get_bone_rest(second).origin
+    var lower=sk.get_bone_rest(third).origin
+    var palm=Basis.from_euler(Vector3(-1.23,.494,.304) if child else Vector3(-.35,-.22,-.146))
+    palm=basis.orthonormalized().inverse()*heading*palm
+    var grasp=point-heading*Vector3(.0152,.008,.002)*side
+    var joint=bone("Arm"+s).origin
+    var seek=to_local(grasp)-palm*CLASP-joint
+    var d=clampf(seek.length(),.009,upper.length()+lower.length()-.00012)
+    var dir=seek.normalized()
+    var pole=Vector3(.29*side,-.123,-1.)
+    var arm=(upper.length_squared()-lower.length_squared()+d*d)/(2.*d)
+    var elbow=dir*arm+pole.slide(dir).normalized()*sqrt(maxf(.0,upper.length_squared()-arm*arm))
+    var fore=dir*d-elbow
+    var roll=Basis(Vector3.UP,-.193 if child else .148)
+    var reach=Basis(Quaternion(upper.normalized(),elbow.normalized()))
+    var curl=Basis(Quaternion((roll*lower).normalized(),fore.normalized()))*roll
+    var a=bone("Chest").basis.orthonormalized().inverse()*reach
+    var b=reach.inverse()*curl
+    var c=curl.inverse()*palm
+    sk.set_bone_pose_rotation(first,sk.get_bone_pose_rotation(first).slerp(a.get_rotation_quaternion(),k))
+    sk.set_bone_pose_rotation(second,sk.get_bone_pose_rotation(second).slerp(b.get_rotation_quaternion(),k))
+    sk.set_bone_pose_rotation(third,sk.get_bone_pose_rotation(third).slerp(c.orthonormalized().get_rotation_quaternion(),k))

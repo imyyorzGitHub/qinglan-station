@@ -1,0 +1,690 @@
+extends RefCounted
+## A single input vocabulary for mouse, keyboard, gamepad and fingers.
+## Pointer positions stay in viewport coordinates, including letterboxing.
+var g
+var quest
+var yard
+var hero
+var lens
+var ui
+var book
+var sound
+var keys={}
+var stick=Vector2.ZERO
+var base=Vector2.ZERO
+var moving_id=-1
+var fan_id=-1
+var jump_id=-1
+var contact={}
+var hovering=""
+var active=""
+var pointer=Vector2(-100.,-100.)
+var pad=false
+var joy=-1
+var pad_confirm=false
+var pad_sprint=false
+var pad_jump=false
+var pad_retouch=.0
+var tab=""
+var camera_id=-1
+var hidden=false
+var grab_key=""
+var sprint_touch=false
+func setup(parent):
+    g=parent
+    quest=g.quest
+    yard=g.yard
+    hero=g.hero
+    lens=g.lens
+    ui=g.ui
+    book=g.book
+    sound=g.sound
+func reset_press():
+    g.craft.stop()
+    g.chime.cancel_motion()
+    g.fairs.reset_touch()
+    g.loft.rail.drag_slot=-1
+    moving_id=-1
+    fan_id=-1
+    jump_id=-1
+    camera_id=-1
+    stick=Vector2.ZERO
+    contact.clear()
+    active=""
+    tab=""
+    hovering=""
+    hidden=false
+    sprint_touch=false
+func clear():
+    reset_press()
+    keys.clear()
+    pad_confirm=false
+    pad_sprint=false
+    pad_jump=false
+func key(code):
+    return keys.has(code)
+func fanning():
+    return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
+func mode_follows():
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram"]
+func mouse_look(v):
+    if not mode_follows(): return
+    lens.can_drift=false
+    var angle=Vector2(v.x*.0053,v.y*.0041*(-1. if g.prefs.invert else 1.))*g.prefs.speed
+    if g.mode=="tram": g.tram.adjust(angle)
+    else: lens.drift(angle.x,angle.y)
+func resize_view(distance):
+    if g.mode=="tram": g.tram.enlarge(distance)
+    else: lens.zoom(distance)
+func looking():
+    return camera_id!=-1 or key(KEY_I) or key(KEY_K) or key(KEY_J) or key(KEY_L) or (joy>=0 and axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y).length_squared()>.001)
+func camera_controls(dt):
+    var r=Vector2(float(key(KEY_L))-float(key(KEY_J)),float(key(KEY_K))-float(key(KEY_I)))
+    if joy>=0: r+=axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
+    if r.length_squared()>.001:
+        mouse_look(Vector2(r.x*489,r.y*417)*dt)
+    if key(KEY_MINUS): resize_view(3.8*dt)
+    if key(KEY_EQUAL): resize_view(-3.8*dt)
+func axis(x,y):
+    if joy<0: return Vector2.ZERO
+    var v=Vector2(Input.get_joy_axis(joy,x),Input.get_joy_axis(joy,y))
+    var reach=clampf((v.length()-.161)/.839,0.,1.)
+    return v.normalized()*reach
+func movement():
+    var v=Vector2(float(key(KEY_D) or key(KEY_RIGHT))-float(key(KEY_A) or key(KEY_LEFT)),float(key(KEY_S) or key(KEY_DOWN))-float(key(KEY_W) or key(KEY_UP)))
+    if joy>=0: v+=axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
+    return (v+stick).limit_length()
+func motion(dt):
+    camera_controls(dt)
+    var v=movement()
+    var real_run=key(KEY_SHIFT) or pad_sprint or sprint_touch
+    var run=not real_run if g.prefs.running else real_run
+    if v.length_squared()>.019:
+        if hero.moving_to:
+            quest.auto_tag=""
+            g.life.stop_trail()
+        if g.mode=="garden":
+            yard.pointer=Vector2.INF
+            yard.aim=Vector3.INF
+        g.flag("walk")
+    if g.mode=="photo": v=Vector2.ZERO
+    hero.tick(dt,v,lens.yaw,run and g.mode=="field",g.mode=="field" and (key(KEY_SPACE) or pad_jump or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo")
+func read(e):
+    if e is InputEventKey:
+        if e.echo: return
+        var code=e.keycode if e.keycode else e.physical_keycode
+        if code in [KEY_META,KEY_ALT,KEY_CTRL] or e.alt_pressed or e.meta_pressed or e.ctrl_pressed:
+            if not e.pressed: keys.erase(code)
+            return
+        if e.pressed:
+            keys[code]=true
+            pad=false
+            press(code,e.shift_pressed)
+        else: keys.erase(code)
+        return
+    if e is InputEventJoypadButton:
+        pad=true
+        joy=e.device
+        gamepad(e.button_index,e.pressed)
+        return
+    if e is InputEventJoypadMotion:
+        if absf(e.axis_value)>.27:
+            pad=true
+            joy=e.device
+        return
+    if e is InputEventScreenTouch:
+        if not g.touch: g.touch=true
+        pad=false
+        if e.pressed: down(e.index,e.position,false,true)
+        else: up(e.index,e.position,e.canceled)
+    elif e is InputEventScreenDrag:
+        drag(e.index,e.position,e.relative)
+    elif e is InputEventMouseButton:
+        pad=false
+        var b=e.button_index
+        if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if mode_follows() and e.pressed:
+                resize_view((-.39 if b==MOUSE_BUTTON_WHEEL_UP else .39)*e.factor)
+            return
+        if b not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: return
+        if e.pressed: down(99+int(b),e.position,b!=MOUSE_BUTTON_LEFT,false)
+        else: up(99+int(b),e.position,e.canceled)
+    elif e is InputEventMouseMotion:
+        pointer=e.position
+        if e.relative.length_squared()>.7:
+            pad=false
+            tab=""
+        hovering=ui.hit_at(pointer)
+        if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="":
+            yard.pointer=pointer
+            yard.aim=Vector3.INF
+        for mouse_id in [100,101,102]:
+            if contact.has(mouse_id): drag(mouse_id,e.position,e.relative)
+func down(i,p,alt,finger):
+    var h=ui.hit_at(p)
+    pointer=p
+    tab=""
+    contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="party" and g.modal=="" and h=="" and not alt:
+        g.fairs.tap(i,p)
+        return
+    if g.mode=="station" and g.modal=="" and not alt and (h.begins_with("price@") or h==""):
+        var rail=g.loft.rail
+        var which=int(h[-1]) if h!="" else rail.hit_scale(p)
+        if which>=0 and rail.drag_slot==-1:
+            rail.drag_slot=which
+            rail.drag_initial=rail.q.part(which)
+            rail.drag_y=p.y
+            rail.drag_id=i
+            active=h
+            return
+    if g.mode=="chime" and g.modal=="" and h=="" and not alt:
+        g.chime.touch(i,p)
+        return
+    if g.modal=="" and g.mode in ["prep","counter"]:
+        if g.craft.pointer!=-1:
+            contact.erase(i)
+            return
+        if g.craft.begin(i,p,h,finger,alt):
+            active=h
+            return
+    if not alt and h!="":
+        active=h
+        if h=="jump" and g.mode=="field":
+            jump_id=i
+            hero.jump()
+        if h=="fan": fan_id=i
+        return
+    if g.modal!="": return
+    if g.mode in ["field","garden","loft"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+        moving_id=i
+        base=p
+    elif g.mode=="bake" and not alt: fan_id=i
+    elif mode_follows() and camera_id==-1: camera_id=i
+func drag(i,p,v):
+    if not contact.has(i): return
+    var record=contact[i]
+    var threshold=15. if record[5] else 7.
+    if p.distance_to(record[0])>threshold: record[2]=true
+    record[1]=p
+    if g.fairs.pointer==i:
+        g.fairs.drag(i,p)
+        return
+    if g.mode=="shelf" and g.modal=="" and record[2] and (record[3]=="" or record[3].begins_with("souvenir@")):
+        g.loft.gifts.turn(v)
+        return
+    if g.mode=="trunk" and g.modal=="" and record[2] and record[3]=="":
+        g.loft.chest.rotate(v.x*.012)
+        return
+    if g.loft.rail.drag_slot!=-1 and g.loft.rail.drag_id==i and record[2]:
+        g.loft.rail.drag_price(p)
+        return
+    if g.chime.drag_id==i:
+        g.chime.drag(i,p)
+        return
+    if g.craft.pointer==i and record[2]:
+        g.craft.drag(i,p)
+        return
+    if i==moving_id:
+        var move=p-base
+        if move.length()>109.: base=p-move.normalized()*109.
+        stick=(move/87.).limit_length()
+        sprint_touch=move.length()>92.
+    if camera_id==i and record[2]:
+        mouse_look(v*(.77 if record[5] else .89))
+func up(i,p,cancelled=false):
+    if not contact.has(i): return
+    var record=contact[i]
+    contact.erase(i)
+    if g.fairs.pointer==i:
+        g.fairs.drop(i,cancelled)
+        return
+    if i==fan_id: fan_id=-1
+    if i==jump_id: jump_id=-1
+    if i==camera_id: camera_id=-1
+    if i==moving_id:
+        stick=Vector2.ZERO
+        moving_id=-1
+        sprint_touch=false
+    active=""
+    if g.loft.rail.drag_slot!=-1 and g.loft.rail.drag_id==i:
+        g.loft.rail.drop_price(cancelled,record[2])
+        return
+    if g.chime.drag_id==i:
+        g.chime.release(i,p,cancelled)
+        return
+    if g.craft.pointer==i:
+        g.craft.release(i,p,cancelled)
+        return
+    if cancelled or record[2]: return
+    var h=record[3]
+    if record[4]:
+        if g.mode=="sluice" and g.modal=="": quest.rotate_gate(quest.closest_gate(p),-1)
+        return
+    if h!="":
+        if h not in ["jump","fan"] and h==ui.hit_at(p): invoke(h)
+        return
+    if g.modal!="": return
+    match g.mode:
+        "chat": g.film.advance()
+        "field": quest.touch_world(p)
+        "loft": g.loft.touch(p)
+        "shelf": g.loft.gifts.touch(p)
+        "station":
+            if g.loft.rail.traffic_light(p): g.loft.rail.dispatch()
+        "window","basket": g.back()
+        "garden":
+            yard.aim=Vector3.INF
+            yard.pointer=p
+            yard.point_to()
+            if not record[5]: plant()
+        "sluice": quest.rotate_gate(quest.closest_gate(p))
+        "prep":
+            var index=g.galley.pick_bun(lens,p)
+            if index!=-1: quest.remove_bun(index)
+            else:
+                var pos=g.galley.table_pos
+                for k in 2:
+                    var at=pos+Vector3(.889*(2*k-1),.94,.31)
+                    if p.distance_to(lens.cam.unproject_position(at))<96.: quest.mixing(k)
+        "counter":
+            var index=g.galley.pick_bun(lens,p,true,1.41)
+            if index!=-1: quest.serve(index)
+        "photo","tram": hidden=not hidden
+        "sit": g.back()
+func walk_or_talk():
+    if g.mode!="field" or not hero.grounded: return
+    quest.focus_targets()
+    quest.interact()
+func guide():
+    if g.mode!="field": return
+    if hero.moving_to:
+        hero.cancel()
+        quest.auto_tag=""
+        g.life.stop_trail()
+    elif hero.grounded:
+        quest.seek("",true)
+func garden():
+    if g.mode=="field":
+        if not hero.grounded: return
+        quest.auto_tag=""
+        g.state("garden")
+        yard.enter()
+        sound.play("letter",-3.8,1.04)
+    elif g.mode=="garden": g.back()
+func plant():
+    if g.mode!="garden": return
+    if not yard.build():
+        g.tell(yard.message if yard.message!="" else "这里放不下，往旁边试试吧。",1.73)
+        sound.play("thud",-4.7,.89)
+        return
+    sound.play("stamp",-1.,1.09)
+    g.reward("摆好了  ·  "+book.NAMES[yard.selected])
+    if yard.selected==4: g.visits.retry.pu=.0
+    if yard.selected in [0,1,2,3]: g.visits.retry.gu=.0
+    g.save_game()
+func reclaim():
+    var j=yard.closest(3.16)
+    if j<0 and not yard.pieces.is_empty(): j=yard.pieces.size()-1
+    if j>=0 and yard.remove_piece(j):
+        sound.play("pat",-2.)
+        g.reward("已收回  ·  花费全部退回")
+        g.save_game()
+    else: g.tell("还没有摆下东西。")
+func photo():
+    if g.mode=="field" and hero.grounded:
+        quest.auto_tag=""
+        hero.hold_still(.091)
+        hero.focus=Vector3.ZERO
+        g.state("photo")
+    elif g.mode=="photo": g.back()
+func follow_cat():
+    if not book.cat_friend:
+        quest.seek("cat",true)
+        return
+    if g.fruit.fetching>=0 or g.fruit.returning>=0:
+        g.tell("麦粒正帮忙捡杏子呢！")
+        return
+    g.pets.call_over()
+    g.tell("麦粒，跟我走！" if g.pets.together else "麦粒，去玩吧！")
+    sound.play("mew",-4.2)
+func full_screen():
+    if OS.has_feature("web"):
+        JavaScriptBridge.eval("if(document.fullscreenElement){document.exitFullscreen()}else{document.documentElement.requestFullscreen().catch(()=>{})}")
+    elif DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN:
+        DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+    else: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+func press(code,shifted=false):
+    var confirm=code in [KEY_ENTER,KEY_KP_ENTER,KEY_E]
+    var number=code-KEY_1 if code>=KEY_1 and code<=KEY_9 else -1
+    if code>=KEY_KP_1 and code<=KEY_KP_9: number=code-KEY_KP_1
+    if code==KEY_F11: full_screen();return
+    if code==KEY_ESCAPE:
+        g.back()
+        return
+    if code==KEY_F1:
+        if g.modal in ["","pause","help"]: g.panel("help")
+        return
+    if g.craft.pointer!=-1: return
+    if code==KEY_TAB:
+        advance_tab(-1 if shifted else 1)
+        return
+    if tab!="" and (confirm or code==KEY_SPACE):
+        invoke(tab)
+        return
+    if g.modal!="":
+        if code==KEY_B and g.modal in ["ledger","card","mail","tickets"]: g.panel("")
+        elif code==KEY_M and g.modal=="map": g.panel("")
+        elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
+        elif code==KEY_V and g.modal=="map" and g.fairs.announced(): invoke("invite")
+        elif code in [KEY_A,KEY_LEFT,KEY_RIGHT,KEY_D]:
+            var by=1 if code in [KEY_RIGHT,KEY_D] else -1
+            if g.modal=="ledger": g.page=posmod(g.page+by,3)
+            elif g.modal=="mail": g.memo=posmod(g.memo+by,maxi(1,book.letters.size()))
+            elif g.modal=="card": card_shift(by)
+            elif g.modal=="tickets": ui.ticket=posmod(ui.ticket+by,5)
+            else: advance_tab(by)
+        elif code in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
+            advance_tab(1 if code in [KEY_DOWN,KEY_S] else -1)
+        elif g.modal=="tickets" and number>=0 and number<5: ui.ticket=number
+        elif g.modal=="ledger" and (code==KEY_R or number==3) and book.departures: invoke("tickets")
+        elif number>=0 and g.modal=="ledger" and number<3: g.page=number
+        elif confirm or code==KEY_SPACE:
+            if g.modal=="sleep": g.start_day()
+            elif g.modal=="map": invoke("itinerary")
+            elif g.modal not in ["reset","erase"]: g.back()
+        return
+    match g.mode:
+        "title":
+            if confirm or code==KEY_SPACE: invoke("play")
+            if code in [KEY_UP,KEY_DOWN]: advance_tab(1 if code==KEY_DOWN else -1)
+        "loft":
+            if confirm or code in [KEY_SPACE,KEY_F]: g.loft.near()
+            elif code==KEY_T: g.loft.go("bed")
+            elif code==KEY_R: g.loft.go("station")
+            elif code==KEY_V: g.loft.go("shelf")
+            elif code==KEY_C: g.loft.go("basket")
+            elif code==KEY_P: g.picture()
+            elif code==KEY_B: g.panel("ledger")
+        "depot":
+            var car=g.tram
+            if number in [0,1,2]: car.choose(number)
+            elif code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+                car.choose(3-car.here-car.dest)
+            elif code==KEY_R and not book.wind_car: car.repair()
+            elif confirm or code==KEY_SPACE:
+                if book.wind_car: car.start()
+                elif car.here!=1: car.link()
+        "party": g.fairs.key(code)
+        "shelf": g.loft.gifts.key(code)
+        "tram":
+            if confirm: g.tram.ring()
+            elif code==KEY_R: g.tram.change_view()
+            elif code==KEY_SPACE: g.tram.jump()
+            elif code==KEY_P: g.picture()
+            elif code==KEY_H: hidden=not hidden
+        "station":
+            var rail=g.loft.rail
+            if code in [KEY_A,KEY_LEFT]: rail.select(rail.selected-1)
+            elif code in [KEY_D,KEY_RIGHT]: rail.select(rail.selected+1)
+            elif code in [KEY_W,KEY_UP,KEY_EQUAL]: rail.adjust(rail.selected,1)
+            elif code in [KEY_S,KEY_DOWN,KEY_MINUS]: rail.adjust(rail.selected,-1)
+            elif number in [0,1]: rail.adjust(number,-1 if shifted else 1)
+            elif code==KEY_R or code==KEY_Q: rail.offer_help()
+            elif code==KEY_B: g.panel("ledger")
+            elif confirm or code==KEY_SPACE: rail.dispatch()
+        "trunk":
+            var chest=g.loft.chest
+            if code==KEY_P: g.picture()
+            elif code==KEY_R: chest.flowers()
+            elif code in [KEY_A,KEY_LEFT]: chest.fit(chest.index-1)
+            elif code in [KEY_D,KEY_RIGHT]: chest.fit(chest.index+1)
+            elif number in [0,1,2]: chest.fit(number)
+            elif confirm or code==KEY_SPACE: g.back()
+        "window","basket","train":
+            if code==KEY_P: g.picture()
+            elif code in [KEY_F,KEY_R]: g.birds.invite()
+            elif confirm or code==KEY_SPACE: g.back()
+        "field":
+            if code==KEY_SPACE: hero.jump()
+            elif confirm or code==KEY_F: walk_or_talk()
+            elif code==KEY_Q: quest.seek("",false,false)
+            elif code==KEY_T: guide()
+            elif code==KEY_V: g.fairs.guide()
+            elif code==KEY_M: g.panel("map")
+            elif code==KEY_R: lens.centre()
+            elif code==KEY_P: photo()
+            elif code==KEY_G: garden()
+            elif code==KEY_C: follow_cat()
+            elif code==KEY_B: g.panel("ledger")
+        "photo":
+            if code==KEY_SPACE or confirm: g.picture()
+            elif code==KEY_H: hidden=not hidden
+            elif code==KEY_R: lens.centre()
+            elif code==KEY_P: photo()
+        "sit":
+            if code==KEY_P: g.picture()
+            elif code in [KEY_F,KEY_R]: g.birds.invite()
+            elif confirm or code in [KEY_SPACE,KEY_W,KEY_A,KEY_S,KEY_D]: g.back()
+        "chat":
+            if confirm or code==KEY_SPACE: g.film.advance()
+        "film":
+            if confirm or code==KEY_SPACE: g.film.skip()
+        "garden":
+            if confirm: plant()
+            elif number>=0 and number<6: yard.select(number)
+            elif code==KEY_R: yard.rotate()
+            elif code==KEY_G: garden()
+            elif code in [KEY_X,KEY_BACKSPACE,KEY_DELETE]: reclaim()
+            elif code in [KEY_Q,KEY_Z]: yard.select(yard.selected-1)
+            elif code==KEY_C: yard.select(yard.selected+1)
+        "chime":
+            if confirm or code in [KEY_SPACE,KEY_W,KEY_UP]: g.chime.action()
+            elif code in [KEY_A,KEY_LEFT]: g.chime.action(-1.)
+            elif code in [KEY_D,KEY_RIGHT]: g.chime.action(1.)
+        "sluice":
+            if number>=0 and number<3: quest.rotate_gate(number,-1 if shifted else 1)
+            elif confirm or code==KEY_SPACE: quest.rotate_gate(quest.shelf)
+            elif code in [KEY_A,KEY_LEFT]: quest.shelf=posmod(quest.shelf-1,3)
+            elif code in [KEY_D,KEY_RIGHT]: quest.shelf=posmod(quest.shelf+1,3)
+        "prep":
+            if number in [0,1]: quest.mixing(number)
+            elif code==KEY_R: g.craft.pair()
+            elif code==KEY_B: g.panel("ledger")
+            elif confirm: quest.quit_prep()
+            elif code in [KEY_X,KEY_BACKSPACE,KEY_DELETE,KEY_Z]: quest.remove_bun()
+        "counter":
+            if number>=0 and number<book.tray.size(): quest.serve(book.tray.size()-1-number)
+            elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+                var slots=book.remaining_slots()
+                if not slots.is_empty():
+                    var n=slots.find(quest.selected_slot)
+                    quest.selected_slot=slots[posmod(n+(1 if code in [KEY_LEFT,KEY_A] else -1),slots.size())]
+            elif confirm or code==KEY_SPACE: quest.serve(quest.selected_slot)
+func advance_tab(by):
+    var choices=ui.available()
+    if choices.is_empty(): return
+    if not choices.has(tab): tab=choices[0] if by>0 else choices[-1]
+    else: tab=choices[posmod(choices.find(tab)+by,choices.size())]
+    sound.play("pat",-13.,1.44)
+func gamepad(button,pressed):
+    if button==JOY_BUTTON_A: pad_confirm=pressed
+    if button==JOY_BUTTON_X: pad_jump=pressed
+    if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
+    if not pressed: return
+    match button:
+        JOY_BUTTON_B: g.back()
+        JOY_BUTTON_START:
+            if g.mode=="title": invoke("play")
+            elif g.modal!="": g.back()
+            else: g.panel("pause")
+        JOY_BUTTON_A:
+            if g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(0)
+            else: press(KEY_E)
+        JOY_BUTTON_X:
+            if g.mode=="party" and g.fairs.season==3 and g.modal=="": g.fairs.key(KEY_X)
+            elif g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(1)
+            else: press(KEY_SPACE)
+        JOY_BUTTON_Y:
+            if g.mode=="prep" and g.modal=="": quest.quit_prep()
+            elif g.mode=="field" and g.modal=="": guide()
+            elif g.mode=="loft" and g.modal=="": press(KEY_T)
+            else: press(KEY_R)
+        JOY_BUTTON_LEFT_STICK:
+            if g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
+        JOY_BUTTON_RIGHT_SHOULDER:
+            if g.mode=="loft" and g.modal=="": press(KEY_V)
+            elif g.mode=="prep" and g.modal=="": g.craft.pair()
+        JOY_BUTTON_LEFT_SHOULDER:
+            if g.mode=="prep" and g.modal=="": quest.remove_bun()
+            else: press(KEY_R)
+        JOY_BUTTON_BACK: press(KEY_M)
+        JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
+            var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
+            if g.modal!="" or g.mode=="title": advance_tab(step)
+            elif g.mode=="garden": yard.select(yard.selected+step)
+            elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.mode in ["station","trunk","shelf"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.mode in ["sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
+            else: press([KEY_B,KEY_C,KEY_G,KEY_P][button-JOY_BUTTON_DPAD_UP])
+func card_shift(by):
+    var list=book.views
+    if list.is_empty(): return
+    g.card=list[posmod(list.find(g.card)+by,list.size())]
+func setting(name,by):
+    match name:
+        "music","effects":
+            g.prefs[name]=clampf(snappedf(g.prefs[name]+.1*by,.1),.0,1.)
+        "quality":
+            g.prefs.quality=posmod(g.prefs.quality+by,3)
+        "speed":
+            g.prefs.speed=clampf(snappedf(g.prefs.speed+.2*by,.2),.4,2.)
+        _:
+            g.prefs[name]=not g.prefs[name]
+    g.apply_prefs(true)
+    sound.play("pat",-7.,1.17)
+func invoke(h):
+    var raw=h.split("@")
+    var cmd=raw[0]
+    var param=raw[1] if raw.size()>1 else ""
+    var num=int(param)
+    tab=""
+    match cmd:
+        "play": g.play(not g.saved.is_empty())
+        "new":
+            if g.mode=="title": g.panel("reset")
+        "reset":
+            g.panel("")
+            g.play(false)
+        "exit":
+            g.save_game(false)
+            g.get_tree().quit()
+        "title":
+            g.save_game(false)
+            g.get_tree().reload_current_scene()
+        "back","skip","close": g.back()
+        "next": g.film.advance()
+        "interact": walk_or_talk()
+        "guide": guide()
+        "invite":
+            if g.modal=="map": g.panel("")
+            g.fairs.guide()
+        "party": g.fairs.key(KEY_E)
+        "again": g.fairs.key(KEY_R)
+        "circlet": g.loft.chest.flowers()
+        "festival_photo": g.picture()
+        "gear_back": g.fairs.key(KEY_X)
+        "gear_tip": g.fairs.key(KEY_R)
+        "gear_clear": g.fairs.key(KEY_C)
+        "station_walk":
+            g.panel("")
+            if g.mode=="field": quest.seek("platform"+param,true)
+        "repair": g.tram.repair()
+        "join": g.tram.link()
+        "ride": g.tram.book_place(num)
+        "signal": g.tram.ring()
+        "forward": g.tram.change_view()
+        "disembark": g.tram.jump()
+        "attic": g.loft.go(param)
+        "souvenir": g.loft.gifts.select(num,true)
+        "fiddle": g.loft.gifts.take()
+        "look_left": g.loft.gifts.turn(Vector2(-82.,.0))
+        "look_right": g.loft.gifts.turn(Vector2(82.,.0))
+        "dress": g.loft.chest.fit(num)
+        "room_use": g.loft.near()
+        "price": g.loft.rail.select(num)
+        "add": g.loft.rail.adjust(num,1)
+        "sub": g.loft.rail.adjust(num,-1)
+        "train": g.loft.rail.dispatch()
+        "advice": g.loft.rail.offer_help()
+        "hint": quest.seek("",false,false)
+        "centre": lens.centre()
+        "cat": follow_cat()
+        "seeds": g.birds.invite()
+        "capture": g.picture()
+        "zoom-in": resize_view(-.76)
+        "zoom-out": resize_view(.76)
+        "hide": hidden=not hidden
+        "photo": photo()
+        "garden": garden()
+        "options","help","pause","ledger","map","sleep": g.panel(cmd)
+        "setting": setting(param,1)
+        "decrease": setting(param,-1)
+        "full": full_screen()
+        "save":
+            g.save_game()
+            if not g.saved_error: g.tell("今天的事，都写进日记了。",1.76)
+        "itinerary":
+            g.panel("")
+            guide()
+        "place":
+            g.panel("")
+            quest.seek(param,param=="fair")
+        "wind":
+            g.panel("")
+            g.air.choose(num)
+        "sail": g.air.toggle()
+        "stack":
+            g.memo=4*int(g.memo/4)+4
+            if g.memo>=book.letters.size(): g.memo=0
+            sound.play("letter",-4.)
+        "try": ui.select_mix(num)
+        "tickets":
+            ui.ticket=posmod(book.day-1,5)
+            for k in 5:
+                if book.departures&(1<<ui.ticket): break
+                ui.ticket=posmod(ui.ticket-1,5)
+            g.panel("tickets")
+        "ticket":
+            ui.ticket=num
+            sound.play("letter",-5.)
+        "compare":
+            ui.compare=not ui.compare
+            sound.play("letter",-5.1)
+        "read":
+            g.memo=num
+            g.panel("mail")
+        "page":
+            g.page=num
+            sound.play("letter",-5.)
+        "mail":
+            g.memo=posmod(g.memo+num,maxi(1,book.letters.size()))
+            sound.play("letter",-5.)
+        "card":
+            g.card=num
+            g.panel("card")
+            g.parent_menu="ledger"
+        "turn": card_shift(num)
+        "start_day": g.start_day()
+        "gate": quest.rotate_gate(num)
+        "mix": quest.mixing(num)
+        "pair": g.craft.pair()
+        "undo": quest.remove_bun()
+        "pack": quest.quit_prep()
+        "sell": quest.serve(num)
+        "sort": quest.remove_bun(num)
+        "select": yard.select(num)
+        "plant": plant()
+        "rotate": yard.rotate()
+        "remove": reclaim()
+

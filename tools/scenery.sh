@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Rebuild the modelling sources and the game assets they generate.
+# This overwrites generated .blend and .glb files. Back up manual edits first.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${BLENDER:=blender}" "${GODOT:=godot}" "${PYTHON:=python3}" "${CXX:=c++}" "${THREADS:=2}"
+mkdir -p build/logs
+workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes)
+make_prop() {
+    local file="$1"
+    local log="build/logs/blender-$file.log"
+    printf 'Modelling %s\n' "$file"
+    if ! "$BLENDER" -b -t "$THREADS" --python-exit-code 1 -P "art/$file.py" > "$log" 2>&1; then
+        tail -30 "$log" >&2
+        return 1
+    fi
+    grep 'Built ' "$log" || true
+}
+bake_loft() {
+    "$BLENDER" -b art/town/attic.blend -t "$THREADS" --python-exit-code 1 -P art/loft_bake.py
+}
+bake_island() {
+    "$GODOT" --headless --path game --script res://tests/occlusion.gd
+    "$CXX" -O3 -std=c++17 -fopenmp art/horizon.cpp -o build/horizon -lembree4
+    OMP_NUM_THREADS="$THREADS" build/horizon
+    "$GODOT" --headless --path game --script res://tests/occlusion.gd -- compress
+    "$GODOT" --headless --path game --script res://tests/bake_daylight.gd
+}
+case "${1:-help}" in
+    all)
+        "$PYTHON" art/landforms.py
+        for file in "${workshops[@]}"; do make_prop "$file"; done
+        bake_loft
+        "$GODOT" --headless --path game --import
+        bake_island ;;
+    outdoors)
+        "$GODOT" --headless --path game --import
+        bake_island ;;
+    attic) bake_loft ;;
+    hills) "$PYTHON" art/landforms.py ;;
+    models)
+        shift
+        if [[ $# -eq 0 ]]; then set -- "${workshops[@]}"; fi
+        for file in "$@"; do
+            [[ " ${workshops[*]} " == *" $file "* ]] || { echo "Unknown workshop: $file" >&2; exit 2; }
+            make_prop "$file"
+        done
+        "$GODOT" --headless --path game --import ;;
+    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | attic" ;;
+esac

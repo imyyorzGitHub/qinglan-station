@@ -1,0 +1,840 @@
+extends RefCounted
+## World interactions and the immediate consequences of a shift. Tap a
+## three-dimensional prop or walk up to it. Keyboard and touch use the
+## same conditions, including cash, inventory and the water connection.
+const Book=preload("res://systems/bakery.gd")
+const Tale=preload("res://systems/tale.gd")
+const BASE=["dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
+const RANGE={"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":1.96,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
+var g
+var town
+var hero
+var nav
+var land
+var book
+var pets
+var crew
+var lens
+var fruit
+var galley
+var yard
+var sound
+var life
+var current=""
+var goal=""
+var label=""
+var hint=""
+var auto_tag=""
+var known=""
+var distance=.0
+var held=.0
+var cast_tag=""
+var zones=[]
+var cool=.0
+var action=""
+var buoy=-1
+var pose_time=.0
+var pose_span=.0
+var hot=.0
+var stovetop=.0
+var close_after=.0
+var welcome=""
+var sold_time=.0
+var last_key=""
+var last_name=""
+var last_price=0
+var buy_kind=-1
+var next_note=.0
+var seen=0
+var hovered=-1
+var tapped=0
+var lock_delay=.0
+var step_bounce=.0
+var gone=false
+var grace=.0
+var clap_done=.0
+var front_door=Vector3.ZERO
+var request=""
+var trail_angle=.0
+var kick=.0
+var shelf=0
+var selected_slot=0
+var left_home=false
+var walk_guide=Vector3.INF
+var wind_spot=-1
+var use_travel=false
+var first_wave=.0
+var hud_message=""
+var headline=""
+var ambient=""
+var pending=""
+var reminder=""
+var idle_t=.0
+var near_kind=""
+var shelf_items=[]
+var overhead=""
+var greet_time=.0
+func setup(parent):
+    g=parent
+    town=g.town
+    hero=g.hero
+    nav=g.nav
+    land=g.land
+    book=g.book
+    pets=g.pets
+    crew=g.crowd
+    lens=g.lens
+    fruit=g.fruit
+    galley=g.galley
+    yard=g.yard
+    sound=g.sound
+    life=g.life
+func point(key):
+    if key=="shell":
+        var j=yard.find_shell()
+        return yard.places[j] if j>=0 else town.landmarks.quay
+    if key=="recover":
+        return yard.pieces[-1].position if yard.pieces else town.landmarks.home
+    if key.begins_with("shell"): return yard.places[int(key.substr(5))]
+    if key.begins_with("apricot"):
+        var j=int(key[-1])
+        if book.fell(j):
+            var b=fruit.nearest(j)
+            if b>=0: return fruit.spot(b)
+        return town.green.trees[j].position
+    if key.begins_with("gift"):
+        var j=int(key.substr(4))
+        return yard.pieces[j].position if j<yard.pieces.size() else hero.body.position
+    if key=="cat": return pets.cat.position
+    if key=="home" and not book.home: return crew.where("lin").position
+    if key=="ferry": return crew.where("lan").position
+    if key.begins_with("say_"): return crew.where(key.substr(4)).position
+    if key=="dock": return crew.where("tao").position
+    return town.landmarks.get(key,hero.body.position)
+func goal_spot(key):
+    if key=="dock" and not book.rang: return town.landmarks.dock
+    if key=="ferry": return land.at(2.49,34.84)
+    if key.begins_with("apricot") and not book.fell(int(key[-1])): return town.landmarks[key]
+    if key.begins_with("say_") or key=="cat" or key=="dock" or key.begins_with("gift") or key=="recover":
+        var dir=hero.body.position-point(key)
+        dir.y=.0
+        return nav.snap(point(key)+dir.normalized()*.92)
+    if key=="home": return land.at(-4.57,-.37)
+    return point(key)
+func station(key):
+    if key.begins_with("platform"): return town.line.labels[int(key[-1])]+Vector3.UP*1.97
+    var p=point(key)
+    if key.begins_with("shell"): return p+Vector3.UP*.14
+    if key.begins_with("apricot"):
+        return p+Vector3.UP*(.21 if book.fell(int(key[-1])) else 1.41)
+    if key=="cat": return p+Vector3.UP*.36
+    if key.begins_with("gift"): return p+Vector3.UP*.69
+    if key.begins_with("say_"): return p+Vector3.UP*1.12
+    match key:
+        "table": return galley.table_target+Vector3.UP*.14
+        "oven": return galley.oven_target+Vector3.UP*.156
+        "counter": return galley.window_pos+Vector3.UP*1.4
+        "bell": return town.bell.global_position-Vector3.UP*.21
+        "mill": return town.sacks[1].global_position+Vector3.UP*.29
+        "tower": return land.at(6.56,-18.89,3.51)
+        "light": return land.at(25.38,14.42,3.43)
+        "source": return town.race.ROOT+Vector3(.91,.28,.73)
+        "dock","ferry": return p+Vector3.UP*1.31
+        "home": return crew.eye("lin") if not book.home else land.at(-5.15,-2.26,1.19)
+    return p+Vector3.UP*1.31
+func marker(key):
+    var h=.49
+    if key in ["dock","ferry","home"] or key.begins_with("say_"): h=.92
+    if key.begins_with("apricot") and not book.fell(int(key[-1])): h=.44
+    if key=="source": h=.88
+    return station(key)+Vector3.UP*h
+func verb(key):
+    if key=="fair": return g.fairs.label() if g.fairs.after_close() else "看看"+g.fairs.label()+"的请柬"
+    if key.begins_with("platform"): return ("乘纸鸢号" if book.wind_car else "看站牌")+"  ·  "+town.line.STOPS[int(key[-1])]
+    if key.begins_with("shell"): return "拾海贝"
+    if key.begins_with("apricot"):
+        var j=int(key[-1])
+        if not book.water: return "看看卷起的叶子"
+        if book.fell(j): return "捡杏子"
+        return "摇杏树"
+    if key.begins_with("gift"):
+        var j=int(key.substr(4))
+        if j>=book.purchases.size(): return ""
+        return ["坐下歇一会","闻闻雏菊","闻闻花香","闻闻紫穗花","打开邮筒","在伞下乘凉"][int(book.purchases[j][0])]
+    if key.begins_with("say_"):
+        return "和%s聊聊"%crew.ALIASES[key.substr(4)]
+    match key:
+        "dock":
+            if not book.delivered: return "递上海盐包"
+            if book.can_pay(): return "付十枚贝币，修风铃"
+            if book.short_by()>0 and book.earned>=book.short_by(): return "用海贝补齐铜料"
+        "bell":
+            if book.rang: return "轻轻摇铃"
+            if not book.repaired: return "看看风铃"
+        "home":
+            if book.home: return "回阁楼休息" if book.phase==Book.CLOSED else "上楼看看"
+            return "和外婆说话"
+        "table":
+            if book.phase==Book.PACKED: return "放下烤盘，换个配法"
+            if not book.ready(): return "看看还缺什么"
+        "oven":
+            if book.phase!=Book.PACKED: return "看看炉子"
+        "counter":
+            if book.phase==Book.OPEN: return "回到窗口"
+            if book.phase!=Book.BAKED: return "看看价格牌"
+        "mill":
+            if not book.water: return "看看水轮"
+    return HINTS.get(key,"走近")
+func available(key):
+    if key.begins_with("apricot"): return not book.picked[int(key[-1])]
+    if key=="mill": return not book.milled
+    if key=="source": return not book.water
+    if key=="oven": return book.phase<=Book.PACKED
+    if key=="table": return book.phase<=Book.PACKED
+    if key=="counter": return book.phase!=Book.CLOSED
+    if key=="home": return book.phase in [Book.CLOSED,Book.WAIT] if book.home else not crew.waiting
+    if key=="bell": return book.repaired or not book.delivered
+    return true
+func priority(key,dist):
+    if key==goal: return 6.
+    if key=="fair": return 3.1 if g.fairs.after_close() else .0
+    if key.begins_with("shell") and goal=="shell": return 6.
+    if key.begins_with("shell"): return 2.2
+    if key.begins_with("gift"): return 1.49
+    if key.begins_with("say_"): return -.34
+    if key=="cat": return 1.31 if dist<1.1 and not book.pet_today else -.81
+    if not book.delivered and key in ["oven","table","counter"]: return -.93
+    if key.begins_with("apricot") and book.water: return 2.31
+    if key=="bell" and not book.repaired: return -.63
+    return .0
+func focus_targets():
+    current=""
+    var best=-INF
+    var p=hero.body.position
+    var dir=hero.body.basis.z
+    zones.clear()
+    for k in BASE:
+        if available(k): zones.append(k)
+    if book.rang and not book.home: zones.append("ferry")
+    if g.fairs.announced(): zones.append("fair")
+    if goal=="recover": zones.append("recover")
+    for i in yard.shells.size():
+        if yard.shells[i].visible: zones.append("shell"+str(i))
+    for j in yard.pieces.size(): zones.append("gift"+str(j))
+    for k in ["su","pu","gu","lan","lin"]:
+        if k=="lan" and not book.home: continue
+        if k=="lin" and not book.home: continue
+        if crew.people[k].line<0 and crew.where(k).visible: zones.append("say_"+k)
+    if not hero.body.desired_load or not book.pet_today: zones.append("cat")
+    if not hero.grounded or cool>.0: return
+    for k in zones:
+        var d=point(k)-p
+        var dist=d.length()
+        if dist>RANGE.get(k,1.88): continue
+        if k.begins_with("shell") and dist>1.37: continue
+        var score=priority(k,dist)-dist+.387*dir.dot(d.normalized())
+        if score>best:
+            current=k
+            best=score
+    if current!="" and cool<=.0 and not hero.moving_to:
+        var at=station(current)
+        if (at-p).normalized().dot(dir)>.17: hero.focus=at
+        else: hero.focus=Vector3.ZERO
+    else: hero.focus=Vector3.ZERO
+func update_goal():
+    goal=book.contract()
+    label=Tale.guide(goal,book)
+    hint=Tale.hint(goal,book)
+    distance=hero.body.position.distance_to(point(goal))
+    if goal!=known:
+        known=goal
+        idle_t=.0
+        life.stop_trail()
+        if hero.moving_to and auto_tag!="" and not auto_tag in zones: auto_tag=""
+func survey(dt):
+    cool=maxf(.0,cool-dt)
+    next_note-=dt
+    idle_t+=dt
+    update_goal()
+    focus_targets()
+    if hero.invalid:
+        hero.cancel()
+        auto_tag=""
+        g.tell("这里过不去，试试从另一边绕。")
+    if hero.arrived:
+        hero.arrived=false
+        var key=auto_tag
+        auto_tag=""
+        life.stop_trail()
+        if key.begins_with("air") and hero.grounded: g.air.arrive(int(key[-1]))
+        if key!="" and hero.grounded and key in zones and cool<=.0:
+            if point(key).distance_to(hero.body.position)<RANGE.get(key,2.)+.26: interact(key)
+            elif key.begins_with("say_") or key=="cat": g.tell("已经跑开了，走近些再打个招呼吧。")
+        if g.mode!="field": return
+    wind_spot=-1
+    for j in hero.UPDRAFTS.size():
+        var v=hero.UPDRAFTS[j]
+        if Vector2(v.x-hero.body.position.x,v.z-hero.body.position.z).length()<2.36:
+            wind_spot=j
+            if hero.grounded and hero.can_fly and g.flag("feathers"):
+                g.tell("看，羽毛在往上飞！",3.19,"站进旋风，按住跳跃，再往前飞")
+            break
+    if hero.dipped and hero.landing_speed>3.1 and book.water and cool<=.0:
+        for j in 3:
+            if book.fell(j): continue
+            if hero.body.position.distance_to(town.green.trees[j].position)<1.62:
+                shake(j,true)
+                break
+    if book.shaken!=0 and book.got_fruit()<6:
+        for i in 6:
+            if book.drop_at(i) and hero.grounded and fruit.ages[i]>.65 and hero.body.position.distance_to(fruit.ends[i])<1.16 and not hero.moving_to:
+                if fruit.pickup(i): got_one(i)
+    if book.water and 1 not in book.views:
+        if hero.body.position.distance_to(Vector3(-17.,3.21,7.21))<3.45: stamp(1)
+    if hero.body.position.distance_to(town.landmarks.light)<2.06: stamp(0)
+    if book.pet_today and not pets.together: pets.avoid=false
+func stamp(i):
+    if book.views.has(i): return
+    book.views.append(i)
+    g.reward("明信片  ·  "+Tale.LABELS[i])
+    sound.play("letter",-.3,1.04)
+    life.fire(hero.body.position+Vector3.UP*.84,13,.67)
+    g.save_game(false)
+func seek(key="",meet=false,walk=true):
+    if key=="": key=book.contract()
+    if key=="shell":
+        var j=yard.find_shell()
+        if j<0: return false
+        key="shell"+str(j)
+    var to=goal_spot(key)
+    var path=nav.route(hero.body.position,to)
+    if path.is_empty():
+        g.tell("路有点窄，往开阔处走几步。")
+        return false
+    life.route(path)
+    if walk:
+        if meet and hero.grounded and hero.body.position.distance_to(point(key))<=RANGE.get(key,1.48):
+            interact(key)
+            return true
+        auto_tag=key if meet else ""
+        hero.go(to,4.39)
+        lens.can_drift=not g.prefs.reduced
+        if lens.can_drift:
+            lens.goal_pitch=.296
+        g.flag("walk")
+    else:
+        if not g.prefs.reduced:
+            var dir=path[mini(1,path.size()-1)]-hero.body.position
+            if dir.length()>.3: lens.goal_yaw=atan2(dir.x,dir.z)+PI
+        if g.flag("guide"): g.tell("沿着金色的光点走，或点左上角的任务带路。",3.7)
+    sound.play("letter",-4.2,1.17)
+    return true
+func walk_to(p):
+    if p==Vector3.INF: return
+    auto_tag=""
+    var dest=nav.snap(p)
+    if dest.distance_to(p)>4.: return
+    if hero.go(dest):
+        lens.can_drift=false
+        life.route(hero.route)
+func near_point(screen:Vector2):
+    var best=INF
+    var key=""
+    var camera=lens.cam
+    var vp=g.get_viewport().get_visible_rect().size
+    for k in zones:
+        var p=station(k)
+        if camera.is_position_behind(p) or p.distance_to(hero.body.position)>24.5: continue
+        var d=p.distance_to(camera.position)
+        var r=.63
+        if k.begins_with("say_") or k in ["ferry","dock","home"]: r=.42
+        if k.begins_with("shell") or k=="cat": r=.29
+        if k.begins_with("apricot") and book.fell(int(k[-1])): r=.22
+        var radius=clampf(r*vp.y/maxf(.36,d),35.,107.)
+        var dist=camera.unproject_position(p).distance_to(screen)
+        if dist>radius: continue
+        var rating=dist/radius+d*.007
+        if rating<best:
+            key=k
+            best=rating
+    return key
+func touch_world(screen):
+    var key=near_point(screen)
+    if key!="":
+        seek(key,true)
+        return
+    walk_to(nav.cast_ground(lens.cam.project_ray_origin(screen),lens.cam.project_ray_normal(screen)))
+func talk(key):
+    if g.fairs.after_close() and g.fairs.guest==crew.people.get(key) and crew.where(key).position.distance_to(g.fairs.program.mark)<2.71:
+        g.fairs.join()
+        return
+    if g.visits.on_talk(key): return
+    g.film.start_chat("small",Tale.hello(key,book),key)
+func interact(key=""):
+    if g.mode!="field" or not hero.grounded or cool>.0: return
+    if key=="": key=current
+    if key=="":
+        if hero.moving_to: hero.cancel()
+        else: seek("",false,false)
+        return
+    hero.hold_still(.11)
+    auto_tag=""
+    life.stop_trail()
+    cool=.21
+    var dest=station(key)
+    hero.turn_to(dest,.0,true)
+    if key=="fair":
+        g.fairs.join()
+        return
+    if key.begins_with("platform"):
+        g.tram.office(int(key[-1]))
+        return
+    if key.begins_with("shell"):
+        var j=yard.find_shell() if key=="shell" else int(key.substr(5))
+        if j<0: return
+        if yard.pick_up(j):
+            g.reward("海贝  +1")
+            sound.play("coin",-5.,1.28,.386)
+            if g.flag("shell"): g.tell("海贝可以换花盆和长椅。",3.34,"打开布置，在你喜欢的地方试试")
+            g.save_game()
+            hero.hold_still(.41)
+        return
+    if key.begins_with("apricot"):
+        var j=int(key[-1])
+        if not book.water:
+            g.tell("叶子都卷起来了，水渠里一滴水也没有。")
+        elif book.fell(j):
+            var k=fruit.nearest(j)
+            if k>=0 and fruit.ages[k]>.48:
+                if fruit.pickup(k): got_one(k)
+        else: shake(j,false)
+        return
+    if key.begins_with("gift"):
+        gift(int(key.substr(4)))
+        return
+    if key.begins_with("say_"):
+        talk(key.substr(4))
+        return
+    match key:
+        "home":
+            if book.home and book.phase in [Book.CLOSED,Book.WAIT]: g.loft.inside()
+            elif not crew.waiting: talk("lin")
+            else: g.tell("店里的街坊正等你呢。")
+        "ferry":
+            g.film.start_chat("return",Tale.RETURN,"lan")
+        "dock":
+            var tag="dock" if not book.delivered else "repair" if book.can_pay() or (book.short_by()>0 and book.short_by()<=book.earned) else "small"
+            g.film.start_chat(tag,Tale.dock(book),"tao")
+        "cat": pat()
+        "source": sluice()
+        "mill": flour()
+        "table": prepare()
+        "oven": oven()
+        "counter": shop()
+        "tower":
+            if hero.can_fly:
+                g.air.choose(0)
+                g.tell("风车把风送上山坡了。",3.63,"走到羽毛中间，按住跳跃撑伞")
+            else: g.tell("两只手都占着，先把手里的东西送到吧。")
+        "light":
+            stamp(0)
+            g.card=0
+            g.panel("card")
+        "recover":
+            if yard.remove_piece(yard.pieces.size()-1):
+                g.reward("收回摆件  ·  海贝已退回")
+                g.save_game()
+        "bell":
+            if not book.repaired:
+                g.tell("屋檐下只有一个空空的铜壳。")
+            elif not book.rang:
+                g.chime.begin()
+            else:
+                hero.body.pose("bell",1.22)
+                g.film.rolling=4.31
+                sound.play("chime",-5.,1.,.39)
+    update_goal()
+func letter(i):
+    if book.letters.has(i): return
+    book.letters.push_front(i)
+    sound.play("letter",-2.,1.02,.21)
+    g.reward("收到一封信  ·  "+Tale.MAIL[i][0])
+    g.save_game(false)
+func gift(j):
+    if j<0 or j>=book.purchases.size(): return
+    var p=yard.pieces[j].position
+    var kind=int(book.purchases[j][0])
+    match kind:
+        0:
+            if hero.body.desired_load:
+                g.tell("还捧着东西呢，送到再来歇脚吧。")
+                return
+            g.state("sit")
+            yard.sit(j)
+            sound.play("pat",-5.,.89)
+            if yard.by_flowers(p) and book.cat_friend:
+                g.tell("麦粒也喜欢花香。",2.74)
+            if yard.sharing:
+                g.visits.retry.gu=.0
+                if not g.visits.active.has("gu"): g.tell("留了个空位，等会儿画画的人会来吗？",3.07)
+            else: g.tell("椅子旁边种盆花，顾先生一定喜欢。",3.14)
+        1,2,3:
+            hero.body.pose("listen",1.07)
+            life.fire(p+Vector3.UP*.57,9,.49,Color("ffe8aa"))
+            sound.play("tinkle",-6.4,1.31)
+            g.visits.retry.su=.0
+            g.tell(["白雏菊闻起来，有点像晒过的被单。","红虞美人的花瓣薄得能透光。","紫穗花里，住着一只打瞌睡的蜂。"][kind-1],3.21)
+        4:
+            hero.body.pose("hand",.6)
+            var note=0
+            for i in book.gifts:
+                if not book.letters.has(i):
+                    note=i
+                    break
+            if not book.letters.has(0): note=0
+            elif book.home and not book.letters.has(1): note=1
+            elif book.letters.has(note): note=book.letters[0]
+            letter(note)
+            g.memo=book.letters.find(note)
+            g.panel("mail")
+        5:
+            hero.body.pose("cheer",1.04)
+            g.tell("帽檐下有一圈阴凉，伞底下又多了一大圈。",3.2)
+    g.save_game(false)
+func pat():
+    if fruit.fetching!=-1 or fruit.returning!=-1:
+        g.tell("麦粒正忙着捡杏子呢！")
+        return
+    var center=pets.cat.position
+    var bearing=2.417
+    var candidate=hero.body.position
+    var best=-INF
+    for j in 16:
+        var a=2.417+TAU*j/16.
+        var q=center-Vector3(-.146,.0,.602).rotated(Vector3.UP,a)
+        q=land.at(q.x,q.z)
+        if not nav.navigable(q,.241): continue
+        var v=Vector3(1.78,.46,2.07).rotated(Vector3.UP,a-2.417)
+        var score=nav.camera_space(center+Vector3.UP*.54,v.normalized(),v.length())-absf(q.y-center.y)*4.-q.distance_to(hero.body.position)*.074
+        var ray_start=center+Vector3(-.23,.0,.33).rotated(Vector3.UP,a-2.417)
+        for step in 9:
+            var test=ray_start.lerp(center+v,.2+.1*step)
+            if nav.inside(test.x,test.z,.34): score-=1.
+        if score>best:
+            best=score
+            candidate=q
+            bearing=a
+    if best==-INF:
+        g.tell("等麦粒走到空地再摸摸它吧。")
+        return
+    g.state("act")
+    action="pat"
+    hero.warp(candidate,bearing)
+    hero.body.carry_object()
+    hero.focus=center+Vector3.UP*.36
+    pets.caress()
+    hero.body.pose("pat",1.92)
+    var cam=center+Vector3(1.78,1.13,2.07).rotated(Vector3.UP,bearing-2.417)
+    var mid=center+Vector3(-.23,.67,.33).rotated(Vector3.UP,bearing-2.417)
+    lens.staging(cam,mid,38.,.4 if not g.prefs.reduced else .0)
+    sound.play("mew",.0,1.,.22)
+    sound.play("purr",-1.3,1.,.52)
+    life.item("Heart",center+Vector3.UP*.514,center+Vector3.UP*1.08,1.18,.736,.151,.73)
+    g.save_game(false)
+func shake(j,jumping=false):
+    if not fruit.hit(j): return
+    hero.turn_to(town.green.trees[j].position,.0,true)
+    if not jumping:
+        hero.hold_still(.45)
+        hero.body.pose("shake",.88)
+    else:
+        g.reward("跳一跳，杏子就掉下来啦！")
+    sound.play("thud",-1.,.86,.081)
+    sound.play("pat",-3.,1.17,.68)
+    sound.play("pat",-3.,1.36,.89)
+    cool=.67
+    if g.flag("apricots"):
+        g.tell("杏子滚到草丛里啦。",3.21,"跑过去就能捡，也可以点地上的果子")
+    update_goal()
+    g.save_game(false)
+func got_one(i):
+    if not book.fruit_bits & (1<<i): return
+    sound.play("coin",-4.,1.03+book.got_fruit()*.061,.16)
+    var title="麦粒叼来了杏子！" if fruit.helper else "熟杏  +1"
+    g.reward(title+"   %d / 6"%book.got_fruit())
+    g.update_hour()
+    update_goal()
+    g.save_game(false)
+    if book.ready():
+        g.banner("齐了！","可以回店揉面啦",2.33)
+        sound.music("kitchen")
+    elif book.got_fruit()==6 and not book.milled:
+        g.tell("六颗杏子都在这儿，去磨坊取面粉吧。",2.72)
+func flour():
+    if not book.water:
+        g.tell("水轮停了，推不动石磨。",3.12,"沿着干涸的水渠上山看看")
+        return
+    if book.milled: return
+    hero.body.pose("hand",.88)
+    hero.hold_still(.47)
+    var at=town.sacks[1].global_position
+    life.item("Sack",at,hero.body.position+Vector3.UP*.86,.67,.0,.54,.76)
+    life.impact(at,12)
+    book.milled=true
+    fruit.refresh()
+    galley.refresh()
+    sound.play("pat",-3.1,.88)
+    sound.play("stamp",-3.,1.02,.38)
+    g.reward("面粉一袋   ·   能揉 4 份面团")
+    if book.ready():
+        g.tell("可以回店，烤第一炉啦。")
+        sound.music("kitchen")
+    g.update_hour()
+    g.save_game()
+func sluice():
+    if book.water: return
+    g.state("sluice")
+    var pt=land.at(-15.36,-17.46)
+    hero.warp(pt,-1.57)
+    hero.focus=town.race.blocks[0].global_position+Vector3.UP*.34
+    lens.staging(pt+Vector3(-2.25,4.72,1.21),pt+Vector3(-1.81,.46,-.97),50.,.52)
+    shelf=town.race.connected
+    sound.play("letter",-6.,.89)
+func rotate_gate(i,by=1):
+    if g.mode!="sluice" or not town.race.rotate_piece(i,by): return
+    shelf=i
+    hero.body.pose("hand",.39)
+    hero.focus=town.race.blocks[i].global_position+Vector3.UP*.24
+    sound.play("slide",-1.7,.91+i*.041)
+func closest_gate(pos):
+    var which=-1
+    var dist=148.
+    for i in 3:
+        var p=lens.cam.unproject_position(town.race.blocks[i].global_position+Vector3.UP*.191)
+        var d=p.distance_to(pos)
+        if d<dist:
+            dist=d
+            which=i
+    return which
+func flow():
+    var race=town.race
+    var old=race.solved_degrees(book.gates)
+    book.gates=race.turns.duplicate()
+    if race.connected>old:
+        for j in range(old,race.connected):
+            life.fire(race.blocks[j].global_position+Vector3.UP*.256,9,.42,Color("abffec"))
+        sound.play("tinkle",-3.4,.98+.052*race.connected)
+        shelf=mini(2,race.connected)
+    else:
+        sound.play("thud",-5.8,.9)
+    if race.locked:
+        book.water=true
+        g.film.begin("water",5.63)
+        g.update_hour()
+    g.save_game(false)
+func prepare():
+    if not book.ready():
+        if not book.delivered:
+            g.tell("先趁热把海盐包送到码头吧。")
+        elif not book.water:
+            g.tell("没有山泉水，面磨不成，杏子也熟不了。")
+        elif not book.milled:
+            g.tell("还得去磨坊取袋面粉。")
+        else:
+            g.tell("面粉够了，还要 %d 颗杏子。"%(6-book.got_fruit()))
+        return
+    if book.phase==Book.PACKED:
+        book.unpack()
+        crew.cancel_line()
+    if book.phase!=Book.WAIT: return
+    g.state("prep")
+    hero.body.carry_object()
+    hero.warp(land.at(-6.62,-.77),.085)
+    hero.body.hat_angle=-.267
+    hero.focus=Vector3(-6.44,3.6,.35)
+    galley.refresh()
+    galley.prep_camera(lens,.0 if g.prefs.reduced else .46)
+    selected_slot=0
+    sound.play("letter",-3.,.94)
+    sound.music("kitchen")
+    g.save_game(false)
+func mixing(k):
+    if g.mode!="prep" or galley.shaping>.0 or k not in [0,1]: return
+    if g.craft.pointer!=-1: return
+    g.craft.discard()
+    g.craft.last_time=.0
+    if not galley.mixing(k):
+        if book.dough()==0: g.tell("面团用完了。点烤盘里的点心可以重做。")
+        elif book.fruit()==0: g.tell("六颗杏都用完了。可以收盘，也可以重做。")
+        else: g.tell("只剩一颗杏。做甜卷刚好，做派差一颗。")
+        sound.play("thud",-6.,.91)
+        return
+    sound.play("knead",.0,.97+.07*k)
+    life.impact(galley.tray_point(book.tray.size()-1),8)
+    g.save_game(false)
+func remove_bun(i=-1):
+    if g.mode!="prep": return
+    if g.craft.pointer!=-1: return
+    if g.craft.placed:
+        g.craft.discard()
+        g.craft.label("面团放回去了")
+        if i<0: return
+    if galley.adjust(i):
+        sound.play("pat",-1.,1.27)
+        g.save_game(false)
+func quit_prep(pack=true):
+    if g.mode!="prep" or galley.shaping>.0: return
+    if pack and not book.pack():
+        g.tell("盘里还能加。用完其中一样原料就能收盘。",2.7)
+        return
+    hero.warp(land.at(-6.38,1.33),-2.28 if pack else PI)
+    hero.body.hat_angle=.0
+    galley.refresh()
+    g.restore_cargo()
+    g.field(.17,.0)
+    g.fade=.56
+    if pack:
+        crew.invite()
+        sound.play("slide",-1.6,.87)
+        g.reward("装好啦  ·  %d 个点心"%book.tray.size())
+        if g.flag("change"): g.tell("趁还没进炉子，想换配方就回到案板。",3.)
+    g.update_hour()
+    g.save_game()
+func oven():
+    if book.phase!=Book.PACKED:
+        g.tell("炉子预热好了，先在右边的案板上配一盘。")
+        return
+    g.state("bake")
+    hero.warp(land.at(-7.36,.52),-1.61)
+    hero.focus=galley.oven_target
+    hero.body.pose("hand",.82)
+    galley.open_oven()
+    galley.bake_camera(lens,.44)
+    sound.play("slide",-2.8,.83)
+    sound.play("thud",-4.8,1.06,.57)
+    hot=0.
+func baked():
+    galley.finish_bake()
+    sound.play("tinkle",-1.6,1.02)
+    sound.play("slide",-3.,1.15,.19)
+    hero.warp(land.at(-8.06,.821),1.22)
+    hero.hold_still(.46)
+    g.field(.34,.65)
+    life.fire(hero.body.position+Vector3.UP*1.14,19,.96)
+    g.reward(["","热腾腾出炉","飘出杏香","金黄酥脆！"][book.warmth])
+    crew.invite()
+    g.update_hour()
+    g.save_game()
+func shop():
+    if not book.phase in [Book.OPEN,Book.BAKED]:
+        g.tell("今日牌价   ·   杏派 %d 枚，甜卷 %d 枚"%[book.price(0),book.price(1)],3.29,book.fair()[3])
+        return
+    if book.phase==Book.BAKED:
+        book.set_out()
+        galley.refresh()
+        hero.body.carry_object()
+        crew.next_in_line()
+        sound.play("bell",-3.,1.1)
+        g.update_hour()
+    g.state("counter")
+    hero.warp(land.at(-2.86,-1.016),1.98)
+    hero.focus=crew.eye(crew.order_key())
+    galley.counter_camera(lens)
+    sold_time=.0
+    last_key=""
+    last_price=0
+    welcome=""
+    selected_slot=book.remaining_slots()[0]
+    g.fade=.61
+    g.save_game()
+func serve(slot,hand_pos=null):
+    if g.mode!="counter" or book.phase!=Book.OPEN: return
+    if g.craft.pointer!=-1 or slot<0 or slot>=book.tray.size() or slot in book.sold: return
+    if not crew.can_serve():
+        if sold_time<=.0: g.tell("稍等一会儿，客人就到啦。",1.34)
+        return
+    var who=crew.order_key()
+    var good=book.order()
+    var amount=book.sell(slot)
+    if amount<=0:
+        var label_text=book.name_of(good)
+        g.tell("我想要的是"+label_text+"，谢谢！",1.57)
+        sound.play("pat",-5.3,.86)
+        crew.where(who).pose("listen",.74)
+        return
+    g.toast_time=.0
+    last_key=who
+    last_name=crew.ALIASES[who]
+    last_price=amount
+    buy_kind=good
+    sold_time=1.36
+    welcome=Tale.thanks(who,book.warmth)
+    crew.collect(who,good,hand_pos if hand_pos!=null else galley.bread_slots[slot].global_position)
+    if g.fairs.announced():
+        if g.fairs.host_paid() or book.phase==Book.CLOSED: g.fairs.welcome()
+        else: g.fairs.program.purchases()
+    galley.refresh()
+    hero.body.pose("hand",.76)
+    sound.play("paid",-1.7,1.+book.sold.size()*.021,.24)
+    sound.play("coin",-2.5,1.+book.sold.size()*.036,.46)
+    if book.phase==Book.OPEN: selected_slot=book.remaining_slots()[0]
+    else: close_after=1.87
+    g.update_hour()
+    g.save_game(false)
+func transaction(dt):
+    sold_time=maxf(.0,sold_time-dt)
+    if book.phase==Book.CLOSED:
+        close_after-=dt
+        if close_after>.0: return
+        crew.cancel_line()
+        hero.warp(land.at(-2.41,.52),1.48)
+        g.field(.164,.0)
+        g.fade=.71
+        hero.body.pose("cheer",1.56)
+        sound.play("stamp",-1.,1.12)
+        life.fire(hero.body.position+Vector3.UP*1.24,24,1.04)
+        var msg="明天的牌价又会不一样。"
+        if book.day==1:
+            msg="去码头找陶叔吧！"
+            if book.short_by()>0:
+                msg="还差 %d 枚。陶叔说，沙滩的海贝也能换铜料。"%book.short_by()
+            elif book.warmth==3: msg="刚好十枚！陶叔还在码头，去找他修铃吧。"
+        else:
+            sound.music("evening")
+            if not book.wind_car and book.tender>=book.SERVICE_COST:
+                msg="够换风叶了！打开地图，去风车坡站。"
+        if g.fairs.after_close() and (book.wind_car or book.day!=2): msg=crew.ALIASES[g.fairs.guest.name]+"约你"+g.fairs.invitation()+"。"
+        g.banner("售罄  ·  收入 %d 枚"%book.projected(),msg,3.74)
+        update_goal()
+        g.save_game()
+    else:
+        var key=crew.order_key()
+        if key=="": return
+        if sold_time<.71: hero.focus=crew.eye(key)
+        if crew.can_serve() and sold_time<=.0:
+            welcome=Tale.customers(key,book.order(),book)
+            crew.where(key).talk=crew.buyer_age<1.15
+        elif crew.buyer_age>1.42: crew.where(key).talk=false
+func actions(dt):
+    match g.mode:
+        "act":
+            if action=="pat" and g.elapsed>=2.09:
+                g.restore_cargo()
+                g.field(null,.54)
+                g.hero.body.smile_override=.0
+                if g.flag("kitten"): g.tell("麦粒跟上来了！它也会帮忙捡杏子。",3.17)
+        "counter":
+            transaction(dt)
+        "bake":
+            var held_fire=g.hands.fanning()
+            if galley.heating(dt,held_fire):
+                baked()
+            elif held_fire:
+                hot-=dt
+                if hot<=.0:
+                    hot=.384
+                    hero.body.pose("hand",.38)
+                    sound.play("letter",-13.,1.28)
+                    life.impact(galley.oven_target+Vector3.UP*.11,3,false,Color("ffde92"))
+

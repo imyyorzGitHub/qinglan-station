@@ -1,0 +1,927 @@
+extends "res://ui/home.gd"
+var camera
+var first_t=.0
+var focus=""
+var last_mode=""
+var display_marker=Vector2.ZERO
+var mode_height=0.
+var shot_delay=.0
+func _draw():
+    if g==null: return
+    begin()
+    if not g.loaded:
+        loading()
+        return
+    camera=g.lens.cam
+    q=g.quest
+    b=g.book
+    if g.modal=="":
+        if g.mode in ["field","sit"] and g.visits.talk_time>0. and g.toast_time<=0.:
+            aside()
+        match g.mode:
+            "title": cover()
+            "field": roam()
+            "chat": say()
+            "film": film()
+            "act": pass
+            "prep": make_food()
+            "bake": furnace()
+            "counter": serve()
+            "sluice": water()
+            "chime": ribbon()
+            "sit": seat()
+            "party": after_hours()
+            "tram","depot": riding()
+            "photo": viewfinder()
+            "garden": decorate()
+            "loft","station","train","window","basket","trunk","shelf": home()
+    else:
+        menu_screen()
+    flashes()
+    if g.fade>.001: box(.0,.0,W,H,colour(DARK,g.fade))
+    if last_mode!=g.mode: last_mode=g.mode
+func loading():
+    box(0,0,W,H,Color("17453f"))
+    art("bell",cx,cy-42.+3.*cos(4.*now),43.,SUNNY,GREEN)
+    middle("清晨，面包刚刚出炉",cx,cy+48,29,IVORY,SONG)
+    for i in 3:
+        var x=cx+(i-1)*25.
+        dot(x,cy+104.+3.*sin(now*4.-i*.73),4.,SUNNY)
+func cover():
+    var anchor=W*.263
+    var y=cy-24.
+    shade(.0,.0,W*.716,H,Color("0a3531c4"),Color("0a353100"),true)
+    shade(.0,0.,W,H*.32,Color("10272448"),Color("10272400"))
+    shade(.0,H*.7,W,H*.3,CLEAR,Color("0c281f71"))
+    var ta=clampf(g.elapsed*1.7,.0,1.)
+    var dy=21.*pow(1.-ta,2)
+    var swing=sin(now*1.19)*.061 if not g.prefs.reduced else .0
+    draw_set_transform(Vector2(anchor,y-225.+dy),swing,Vector2.ONE)
+    art("bell",.0,.0,32.,SUNNY,GREEN)
+    canvas_reset()
+    star(anchor-42.,y-235.+dy,5.74+1.4*sin(now*2.71),IVORY)
+    star(anchor+42.,y-217.+dy,7.36+1.7*sin(now*2.19),SUNNY)
+    middle("晴  岚  小  站",anchor,y-156.+dy,32,PARCH,SONG,5,Color("183d38c9"))
+    for side in [-1,1]:
+        line(Vector2(anchor+side*121.,y-154.+dy),Vector2(anchor+side*191.,y-154.+dy),SUNNY,1.8)
+        star(anchor+side*197.,y-154.+dy,6.,SUNNY)
+    var title="风铃面包房"
+    var scale=clampf(W/1460.,1.,1.161)
+    for j in 5:
+        var angle=[-.115,-.021,.011,-.04,.081][j]
+        var offset=[3.,-13.,-12.,-10.,-2.][j]
+        var a=Vector2(anchor+(j-2)*124.*scale,y-54.+offset+dy)
+        draw_set_transform(a,angle,Vector2.ONE*scale)
+        var n=[142,141,128,135,134][j]
+        middle(title[j],3.,6.,n,Color("693721"),PEN,12,Color("173b34d9"))
+        middle(title[j],.0,.0,n,Color("fff5c9") if j!=1 else Color("ffdb7e"),PEN,5,Color("544227"))
+    canvas_reset()
+    var base=y+48.
+    for s in [-1,1]: ear(anchor+141.*s,base+9.,1.04,SUNNY,s)
+    middle("第一章   等风铃响",anchor,base+dy,30,LIGHT,SONG,6,Color("19352cce"))
+    var resume=not g.saved.is_empty()
+    var go=cy+167.+dy
+    var label="继续旅程" if resume else "走进晴岚"
+    var hot=hover("play")
+    var bg=Color("ffe59a") if hot else PARCH
+    var rw=337.+(12. if hot else .0)
+    box(anchor-rw*.5,go-35.,rw,82.,Color("15312ee3"),41,PINE,2,12)
+    box(anchor-rw*.5,go-40.,rw,80.,bg,40,Color("fff6cd"),3)
+    box(anchor-rw*.5+7.,go-33.,rw-14.,66.,CLEAR,33,Color("b78646"),2)
+    flower(anchor-rw*.5+45.,go,13.71,SCARLET,SUNNY)
+    middle(label,anchor,go-1.,33,Color("184d43"),SONG)
+    arrow(anchor+121.+2.7*sin(now*3.72),go,12.,RUST)
+    register("play",Rect2(anchor-rw*.5,go-42.,rw,87.))
+    if resume:
+        tagged("new","从头开始",anchor,go+83.,22)
+        middle("第 %d 天    ·    %s"%[int(g.saved.day),Book.FAIRS[(int(g.saved.day)-1)%5][0]],anchor,go+131,21,PARCH,BOLD,4,SHADOW)
+    elif not touch:
+        middle("按回车开始" if not pad else "按  A  开始",anchor,go+79,20,PARCH,BOLD,4,UNDER)
+    icon_button("options","settings",W-59.,54.,28.)
+    icon_button("setting@muted","mute" if g.prefs.muted else "audio",W-132.,54.,28.)
+    word("v"+g.VERSION,36.,H-29.,17,colour(IVORY,.87),REG,LEFT,3,SHADOW)
+func bob(n):
+    return .0 if g.prefs.reduced else sin(n)
+func say():
+    var f=g.film
+    var n=31+large
+    var lines=rows(f.line,906.,n,BOLD)
+    var amount=1. if g.elapsed>.3 else smoothstep(.0,.29,g.elapsed)
+    var line_y=H-(122. if lines.size()>1 else 102.)+13.*(1.-amount)
+    var name_x=cx-433.
+    var offset=42. if lines.size()>1 else 28.
+    shade(.0,H-296.,W,296.,Color("0c191700"),Color("081d1ae8"))
+    shade(.0,.0,W,129.,Color("102d304e"),Color("12292500"))
+    box(.0,.0,W,21.,Color("091f1b"))
+    box(.0,H-21.,W,21.,Color("091f1b"))
+    var sw=measure(f.name,24)+65.
+    var ly=line_y-58.
+    spray(name_x-13.,ly-19.,sw,38.,Color("ffdf89"))
+    flower(name_x+7.,ly,9.,RUST,IVORY)
+    word(f.name,name_x+27.,ly-1.,24,DARK,BOLD)
+    var count=f.visible_chars()
+    for s in lines:
+        if count>0:
+            word(s.left(count),name_x,line_y,n,IVORY,BOLD,LEFT,6,Color("172721c2"))
+        line_y+=45.+large
+        count-=s.length()
+    if f.visible_chars()==f.line.length():
+        var x=cx+463.
+        arrow(x,H-65.+bob(now*4.1)*4.,13.,SUNNY,TAU*.25,true)
+    register("next",Rect2(.0,87.,W,H-87.))
+    button("skip","跳过",W-89.,64.,121.,43.,2,"",20)
+func film():
+    var f=g.film
+    if f.animation=="rest": return
+    var t=clampf(minf(f.timer,f.duration-f.timer)*3.4,0.,1.)
+    var h=t*43.
+    box(0,0,W,h,Color("081f1b"))
+    box(0,H-h,W,h,Color("081f1b"))
+    if f.animation=="end" and f.timer>.8:
+        shade(.0,H-204.,W,201.,CLEAR,Color("0a242093"))
+        middle("她终于把风铃声带回了家。",cx,H-100.,29+large,IVORY,SONG,6,SHADOW)
+    if touch or hands.hovering=="skip": tagged("skip","跳过",W-89.,74.,20)
+    else: register("skip",Rect2(W-169,22,161,82))
+func statuses():
+    var r=W-46.
+    icon_button("pause","pause",r,50.,27.)
+    icon_button("map","map",r-68.,50.,27.)
+    icon_button("ledger","book",r-136.,50.,27.)
+    var x=W-243.
+    var shell=b.earned>0 or b.short_by()>0 or b.home or g.mode=="garden"
+    var amount=str(b.tender)
+    if b.delivered and not b.repaired: amount+=" / 10"
+    var tw=measure(amount,23)+74.
+    var extra=60.+measure(b.earned,22) if shell else 0.
+    box(x-tw-extra,27.,tw+extra,46.,UNDER,23,Color("ffe6a975"),1,6)
+    art("coin",x-tw-extra+28.,50.,19.)
+    word(amount,x-tw-extra+53.,48.,23,IVORY)
+    if shell:
+        art("shell",x-extra+16.,50.,18.)
+        word(str(b.earned),x-18.,48.,22,IVORY,BOLD,RIGHT)
+    if b.water and b.phase==Book.WAIT and g.mode=="field":
+        var py=104.
+        box(x-179.,py-21.,179.,42.,UNDER,21)
+        art("dough",x-152.,py,17.)
+        word(str(b.dough()),x-126,py-1.,22)
+        art("fruit",x-79.,py,17.)
+        word("%d/6"%b.fruit(),x-59.,py-1.,21,Color("ffde77") if g.fruit.flash>.0 else IVORY)
+    if g.saved_now>.0:
+        var a=minf(1.,g.saved_now*2.67)
+        art("check",W-122.,105.,13.8,colour(IVORY,a))
+        word("已保存",W-35.,104.,17,colour(IVORY,a),BOLD,RIGHT,4,colour(UNDER,a))
+func signpost():
+    var hero=g.hero
+    var navigating=hero.moving_to
+    var label=q.label if not navigating or q.auto_tag!="" else "朝选好的位置走"
+    var primary=q.goal
+    var near=q.distance<1.86
+    var tint=Color("ffed9a") if not navigating else Color("d9ffbd")
+    var h=111.
+    var text=label
+    var name=23+large
+    var span=clampf(measure(text,name,BOLD)+162.,365.,493.)
+    var x=24.
+    var y=19.
+    shade(.0,.0,W,165.,Color("12343557"),Color("12343500"))
+    shade(x-28.,y,span+38.,h-8.,Color("113b35ef"),Color("133b3500"),true)
+    shade(x-28.,y+1.,span-16.,h-10.,Color("143832c3"),Color("14383200"),true)
+    var pulse=1.8*bob(now*3.9)
+    var a=x+36.
+    var c=y+43.
+    dot(a,c,30.,PINE)
+    dot(a,c,27.5,SUNNY,1.7)
+    var symbol="bell"
+    if primary=="shell": symbol="shell"
+    elif primary=="source": symbol="wind"
+    elif primary.begins_with("apricot"): symbol="fruit"
+    elif primary=="mill": symbol="dough"
+    if navigating: symbol="pause"
+    art(symbol,a,c+pulse,18.,tint,PINE)
+    if near and not navigating: star(a+22.,c-22.,6.8,IVORY)
+    var left=x+82.
+    word(text,left,y+29.,name,tint if hover("guide") else IVORY,BOLD,LEFT,4,SHADOW,363.)
+    var prompt="点此带路" if touch else "点此带路  ·  T"
+    if pad: prompt="带路  Y"
+    if navigating: prompt="轻点停下" if touch else "点此停下"
+    elif q.current==primary: prompt="就在这里"
+    var road="%d 米    "%maxi(0,roundi(q.distance)) if q.distance>2.1 else ""
+    word(road+prompt,left,y+66.,19+int(large*.5),tint,BOLD,LEFT,4,SHADOW)
+    register("guide",Rect2(4.,7.,span,h+6.))
+    if g.fairs.open_today() and not navigating and g.banner_time<.09:
+        var cmd="" if touch else "    "+("L3" if pad else "V")
+        var task=g.fairs.invitation()+cmd
+        var width_inv=measure(task,20+large)+81.
+        button("invite",task,30.+width_inv*.5,145.,width_inv,45.,1,"wind",20+large)
+    elif g.prefs.hints and not navigating and q.idle_t>15. and not near:
+        word(q.hint,x+9.,y+119.,19+int(large/2),PARCH,BOLD,LEFT,5,UNDER)
+func marker():
+    if q.goal=="" or q.current==q.goal or q.distance<1.76 or not g.prefs.hints: return
+    var point=q.marker(q.goal)
+    var behind=camera.is_position_behind(point)
+    var pt=camera.unproject_position(point)
+    var visible_pin=not behind and pt.x>=63. and pt.x<=W-57. and pt.y>=147. and pt.y<H-166.
+    var span=15.
+    if not visible_pin:
+        var v=point-g.hero.body.position
+        var bearing=atan2(v.x,v.z)-g.lens.yaw
+        var dir=Vector2(sin(bearing),cos(bearing))
+        var radius=minf((cx-54.)/maxf(.001,absf(dir.x)),(cy-145.)/maxf(.001,absf(dir.y)))
+        pt=Vector2(cx,cy)+dir*radius
+        if pt.y<H-299. or absf(pt.x-cx)>445.:
+            dot(pt.x,pt.y,23.,Color("183b33b6"))
+            arrow(pt.x,pt.y,14.,SUNNY,dir.angle(),true)
+            register("hint",Rect2(pt-Vector2.ONE*31,Vector2.ONE*62))
+        return
+    pt.y+=4.86*bob(now*3.67)
+    var r=clampf(27.-q.distance*.242,14.,24.)
+    dot(pt.x,pt.y,r*.96,Color("142d27b3"))
+    dot(pt.x,pt.y,r*.928,SUNNY,2.2)
+    star(pt.x,pt.y,r*.693,Color("ffe690"))
+    arrow(pt.x,pt.y+r+9.,9.,SUNNY,PI*.5,true)
+    register("guide",Rect2(pt-Vector2.ONE*32,Vector2.ONE*64))
+
+func roam():
+    var new_day=g.banner_time>.0
+    var is_flying=g.hero.glide>.14
+    var pilot=g.air.nearest
+    if not new_day:
+        if not is_flying: marker()
+        if not is_flying or pilot<0: signpost()
+    statuses()
+    if g.hero.glide>.04:
+        var flight=g.hero.body.position-g.hero.jump_at
+        var length=Vector2(flight.x,flight.z).length()
+        if pilot>=0 and g.prefs.hints:
+            var fly=g.air.boxes[pilot][0].position
+            if not camera.is_position_behind(fly):
+                var p=camera.unproject_position(fly+Vector3.UP*.86)
+                if p.x>125. and p.x<W-125. and p.y>104. and p.y<H-130.:
+                    var centre=camera.unproject_position(g.hero.body.position+Vector3.UP*1.22)
+                    if absf(centre.x-p.x)<54.: p.x=centre.x+82.
+                    star(p.x,p.y-16.+sin(now*3.7)*4.,15.,SUNNY)
+                    star(p.x,p.y-16.+sin(now*3.7)*4.,8.,IVORY)
+            var ready=g.hero.body.position.y>g.hero.UPDRAFTS[pilot].y+6.12
+            var lift=g.air.lift
+            var word1="接住风里的信    %d / 3"%b.wind_mail()
+            if lift>=0:
+                if ready: word1="出发！往信的方向飞"
+                else: word1="按住跳跃，继续上升"
+            toast_label(word1,cx,69.,22,true)
+        else: toast_label("借风    %.1f 米"%length,cx,75.,22,true)
+    var first=g.prefs.hints and (not "walk" in b.tutorial or b.seconds<34. and not b.delivered)
+    var action=q.current
+    if touch:
+        var p=hands.base if hands.moving_id!=-1 else Vector2(162.,H-146.)
+        dot(p.x,p.y,88.,Color("143e364d"))
+        dot(p.x,p.y,83.,Color("fffae0b1"),2.2)
+        var grab=p+hands.stick*57.
+        dot(grab.x,grab.y,31.,Color("fff8dfcb"))
+        dot(grab.x,grab.y,26.,Color("486754ad"),2.)
+        icon_button("jump","jump",W-87.,H-101.,47.,false,"跳跃")
+        icon_button("centre","turn",W-65.,H-237.,29.)
+        icon_button("garden","garden",63.,197.,31.)
+        icon_button("photo","camera",63.,279.,31.)
+        if b.cat_friend: icon_button("cat","cat",62.,361.,31.)
+        if action!="":
+            var t=q.verb(action)
+            button("interact",t,W-247.,H-178.,maxf(187.,measure(t,24)+58.),72.,3,"",24)
+        if first and g.elapsed>2.38 and not g.hero.moving_to:
+            toast_label("左侧拖动走路，右侧拖动看四周",cx,H-62.,20)
+    else:
+        if first and g.elapsed>1.31 and action=="":
+            var y=H-52.
+            var s="左摇杆  移动     右摇杆  视角     X  跳跃     Y  带路" if pad else "WASD  走路     Shift  跑     空格  跳     拖动  看四周     Q  寻路"
+            toast_label(s,cx,y,21+large/2)
+        if action!="":
+            var label=q.verb(action)
+            var w=measure(label,25+large)+134.
+            var x=cx
+            var y=H-108.
+            box(x-w*.5,y-32.,w,64.,SUNNY if hover("interact") else Color("113e38ed"),32,Color("ffde92"),2,9)
+            keycap("A" if pad else "E",x-w*.5+39.,y,22,true)
+            word(label,x-w*.5+75.,y-1.,25+large,PINE if hover("interact") else IVORY)
+            arrow(x+w*.5-28.,y-1.,9.,DARK if hover("interact") else SUNNY)
+            register("interact",Rect2(x-w*.5,y-36.,w,72.))
+        if not first or action!="":
+            icon_button("garden","garden",W-53.,H-69.,26.,false,"布置")
+            icon_button("photo","camera",W-121.,H-69.,26.,false,"相机")
+            if b.cat_friend: icon_button("cat","cat",W-189.,H-69.,26.,false,"麦粒")
+            if g.prefs.hints and action=="":
+                var s="按住跳跃，乘风而起" if q.wind_spot>=0 and g.hero.can_fly else ""
+                if s=="": s="按住空格撑伞    ·    M  地图    B  手记" if not pad and g.hero.can_fly else "M  地图    B  手记    F1  操作"
+                if pad: s="长按 X 撑伞     Y 带路     A 互动"
+                word(s,36.,H-39.,18,IVORY,BOLD,LEFT,5,Color("183020dd"))
+func flashes():
+    if not g.modal.is_empty():
+        if g.toast_time>0. and g.modal=="pause": toast_label(g.toast,cx,H-48.,21)
+        return
+    if g.mode in ["title","chat","film"]: return
+    if g.banner_time>0. and g.mode=="field":
+        var a=minf(smoothstep(.0,.31,g.banner_time),smoothstep(.0,.46,g.quest_time-g.banner_time))
+        var y=141.-(1.-a)*12.
+        var w=minf(840.,maxf(measure(g.splash,56,PEN),measure(g.title_text,27,BOLD))+178.)
+        shade(cx-w*.5,y-78.,w*.5,144.,Color("0f373200"),colour(Color("0f3732b7"),a),true)
+        shade(cx,y-78.,w*.5,144.,colour(Color("0f3732b7"),a),Color("0f373200"),true)
+        middle(g.splash,cx,y-24.,56,colour(PARCH,a),PEN,7,colour(UNDER,a))
+        line(Vector2(cx-w*.371,y+12.),Vector2(cx+w*.371,y+12.),colour(SUNNY,a),1.6)
+        for side in [-1.,1.]:
+            star(cx+side*w*.389,y+12.,6.,colour(SUNNY,a))
+        middle(g.title_text,cx,y+39.,27+large,colour(IVORY,a),BOLD,5,colour(UNDER,a),888.)
+    if g.gain_time>0. and g.mode in ["field","garden","act","sit"]:
+        var a=minf(smoothstep(.0,.31,g.gain_time),smoothstep(.0,.25,1.71-g.gain_time))
+        var y=cy-128.-(1.65-g.gain_time)*21.5
+        var x=cx
+        if g.hero.moving_to: y-=25.
+        if g.hero.glide>.1 or g.air.lift>=0 or g.mode=="sit": y=139.
+        var tw=measure(g.gained,23+large)
+        star(x-tw*.5-18.,y,11.,colour(SUNNY,a))
+        star(x+tw*.5+18.,y-9.,6.,colour(SUNNY,a))
+        middle(g.gained,x,y,23+large,colour(IVORY,a),BOLD,6,colour(UNDER,a))
+    if g.toast_time>.0:
+        var a=clampf(minf((g.toast_span-g.toast_time)*8.,g.toast_time*4.5),.0,1.)
+        var y=H-193.
+        if g.mode in ["prep","counter","sluice","bake"]: y=H*.241
+        if g.mode=="garden": y=H*.31
+        if g.mode=="sit": y=H-70.
+        if g.mode=="depot": y=H-231.
+        if g.mode=="photo": y=H-146.
+        var n=22+large
+        var tw=minf(962.,maxf(measure(g.toast,n),measure(g.detail,n-2))+64.)
+        var height1=54 if g.detail=="" else 86
+        box(cx-tw*.5,y-27.,tw,height1,colour(Color("11332fe6"),a),26,colour(LINE,a*.52),1)
+        middle(g.toast,cx,y-1.,n,colour(IVORY,a),BOLD,0,UNDER,tw-36.)
+        if g.detail!="": middle(g.detail,cx,y+32.,n-2,colour(SUNNY,a),REG)
+func make_food():
+    shade(.0,.0,W,135.,Color("132f2dc4"),Color("192d2c00"))
+    shade(.0,H-213.,W,213.,Color("17251f00"),Color("142b29cf"))
+    edge_buttons()
+    icon_button("ledger","book",W-56.,52.,28.)
+    word("今日   "+b.fair()[0],109.,49.,25+large,PARCH,SONG,LEFT,5,UNDER)
+    word("小满手记",W-104.,50.,19+large,IVORY,BOLD,RIGHT,4,SHADOW)
+    var total=b.projected()
+    var title="修铃还差 %d 枚"%maxi(0,10-total) if b.day==1 and total<10 else "够修风铃啦！" if b.day==1 else "今天能卖出多少？"
+    var forecast=g.craft.plan
+    var show_drop=not forecast.is_empty()
+    var rhs=forecast.amount if show_drop else total
+    var extra=61. if show_drop else .0
+    var after_color=SUNNY if rhs<=total else Color("b6ff94")
+    box(cx-151.-extra,16.,302.+2*extra,72.,Color("0e443def"),36,Color("ffd892"),2,6)
+    art("coin",cx-111.-extra,51.,25.)
+    word("预计收入",cx-74.-extra,49.,23+large,IVORY)
+    if show_drop:
+        word("%d"%total,cx+35.,50.,26,PARCH,BOLD,RIGHT)
+        arrow(cx+56.,50.,12.,IVORY,.0,true)
+    word("%d"%rhs,cx+83.+extra,49.,35,after_color,BOLD,RIGHT)
+    word("枚",cx+91.+extra,50.,22,after_color)
+    for k in 2:
+        var resource=(b.dough()-int(g.craft.placed)) if k==0 else b.fruit()
+        var max_n=4 if k==0 else 6
+        var x=cx+(1 if k==1 else -1)*minf(H*.53,cx-174.)
+        var y=H*.361
+        var c=Color("17483be0") if resource>0 else Color("653728db")
+        box(x-113.,y-26.,226.,51.,c,26,Color("fff4c8cb"),1,5)
+        art(["dough","fruit"][k],x-81.,y,19.)
+        word(["面团","杏子"][k],x-50.,y-1.,23+large,PARCH)
+        var next=forecast.left[k] if show_drop else resource
+        if next!=resource:
+            word(str(resource),x+25.,y-1.,22,IVORY,BOLD,RIGHT)
+            arrow(x+44.,y,9.1,IVORY,.0,true)
+            word(str(next),x+86.,y-1.,25,SUNNY,BOLD,RIGHT)
+        else: word("%d / %d"%[resource,max_n],x+86.,y-1.,24,IVORY,BOLD,RIGHT)
+        for j in max_n:
+            var px=x+(j-(max_n-1)*.5)*24.
+            dot(px,y+25.,8.,DARK)
+            dot(px,y+25.,5.24,IVORY if j<resource else Color("537971"))
+            if j<resource and k==1: dot(px,y+25.,5.36,SUNNY)
+            if j>=next and j<resource: line(Vector2(px-5.,y+30.),Vector2(px+5.,y+20.),SCARLET,2.63)
+            if j<next and j>=resource: dot(px,y+25.,5.4,MINT)
+        var top=H-148.
+        x=cx+(1 if k==1 else -1)*minf(H*.548,cx-217.)
+        var id="mix@"+str(k)
+        var ready=b.room(k)
+        var edge=SUNNY if hover(id) else LINE if ready else Color("c9b68d")
+        var card=Color("fff8df") if ready else Color("e8d8bd")
+        if hover(id) and ready: card=Color("ffea9b")
+        var r=Rect2(x-190.,top,380.,115.)
+        box(x-190.,top+4.,380.,115.,Color("322721ae"),24)
+        box(x-190.,top,380.,115.,card,24,edge,3,7)
+        var head=b.GOODS[k]
+        var key=("A" if k==0 else "X") if pad else str(k+1)
+        if not touch:
+            keycap(key,x-155.,top+35.,21,false,hover(id))
+            word(head,x-125.,top+32.,31+large,PINE,SONG)
+        else:
+            art("sprout",x-151.,top+34.,18.,LEAF)
+            word("做"+head,x-124.,top+33.,29+large,PINE,SONG)
+        art("coin",x+71.,top+32.,18.)
+        word("%d 枚"%b.price(k),x+159.,top+31.,23+large,RUST,BOLD,RIGHT)
+        line(Vector2(x-157.,top+58.),Vector2(x+157.,top+58.),LINE,1.7)
+        var need="面团 1 份    杏子 %d 颗"%(2-k)
+        word(need,x-158.,top+83.,21+large,INK if ready else MUD)
+        if ready: arrow(x+151.,top+83.,10.,RUST)
+        else: word("不足",x+165.,top+84.,20,RUST,BOLD,RIGHT)
+        register(id,r.grow(4.))
+    var good=b.close_tray()
+    var ty=H-181.
+    if g.craft.placed: title="再加一颗杏，做成甜卷"
+    if show_drop and rhs!=total: title="松手后多 %d 枚"%(rhs-total) if rhs>total else "松手后少 %d 枚"%(total-rhs)
+    middle(title,cx,ty,23+large,IVORY,BOLD,5,UNDER)
+    if not b.tray.is_empty() or g.craft.placed:
+        var key="退格" if not pad else "LB"
+        var redo="撤回上一个" if touch else key+"  撤回"
+        button("undo",redo,cx,ty+48.,208.,43.,2,"turn",19+large)
+    var pack="收起烤盘" if touch else "收盘   "+("Y" if pad else "E")
+    button("pack",pack if good else "还可以再做",cx,H-60.,298.,66.,3 if good else 4,"check" if good else "",24+large)
+    for j in b.tray.size():
+        var p=camera.unproject_position(g.galley.tray_point(j))
+        var id="sort@"+str(j)
+        register(id,Rect2(p-Vector2(46.,46.),Vector2(92.,99.)))
+        if hover(id) and not g.craft.moving:
+            dot(p.x,p.y-58.,17.,RUST)
+            art("close",p.x,p.y-58.,11.)
+    if g.craft.moving and g.craft.target>=0:
+        var at=camera.unproject_position(g.galley.tray_point(g.craft.target))
+        dot(at.x,at.y,56.,SUNNY,3.)
+    if g.toast_time<=0.:
+        if g.craft.moving:
+            toast_label(g.craft.subtitle,cx,136.,21,true)
+        elif g.craft.last_time>0.:
+            toast_label(g.craft.last,cx,136.,21,true)
+        elif g.craft.shortcut()!="" and (b.close_tray() or b.tray.size()>=2) and not g.craft.placed and (pad or not g.prefs.hints or b.fruit()==0):
+            var split=g.craft.shortcut()=="split"
+            var text="用剩下的面团，把杏派分成两卷" if split else "两卷合成一派，收回一份面团"
+            var prefix="" if touch else "RB    " if pad else "R    "
+            var n=20+large/2
+            button("pair",prefix+text,cx,132.,measure(prefix+text,n)+87.,49.,2,"turn",n)
+        elif g.prefs.hints and not pad and g.elapsed>1.1:
+            var how="把面团和杏子拖进盘里，也可以点下方食谱"
+            if Book.ROLL in b.tray and b.fruit()>0: how="往甜卷上再拖一颗杏，试试改成杏派"
+            elif Book.PIE in b.tray: how="把杏派拖到杏篮退一颗杏，点一下则全部退回"
+            if g.craft.placed: how="把杏篮里的果子拖到面团上"
+            elif b.tray.count(Book.PIE)==2 and b.dough()>=1: how="把面团拖到杏派上，能分出两个甜卷"
+            middle(how,cx,127.,20+large/2,IVORY,BOLD,5,UNDER)
+func furnace():
+    var stove=g.galley
+    edge_buttons()
+    shade(0.,H-236.,W,236.,Color("14241f00"),Color("132922d8"))
+    var hot=stove.in_zone>.54
+    var speed="慢慢烤" if not hot else "香气冒出来了！"
+    if stove.temp>.76: speed="先松手，歇一歇"
+    var r=Rect2(cx-243.,26.,486.,57.)
+    box(r.position.x,r.position.y,r.size.x,r.size.y,UNDER,29,Color("ffeda0c8"),2)
+    word("出炉",cx-207.,54.,22+large,IVORY)
+    box(cx-129.,46.,335.,16.,Color("0c302f"),8,Color("ffda8a73"),1)
+    box(cx-129.,46.,335.*stove.browning,16.,SUNNY,8)
+    star(cx-129.+335.*stove.browning,54.,10.,IVORY)
+    var y=H-144.
+    var x=cx-329.
+    middle(speed,cx,y-54.,27+large,SUNNY if hot else IVORY,BOLD,5,UNDER)
+    var span=658.
+    box(x-7.,y-13.,span+14.,35.,Color("4d3028"),19,Color("ffda94"),2,8)
+    box(x,y-6.,span,21.,Color("c1623c"),10)
+    box(x,y-6.,span*.578,21.,Color("749ead"),10)
+    box(x+span*.437,y-6.,span*.32,21.,Color("ffcf60"),6)
+    var pos=x+span*stove.temp
+    dot(pos,y+4.,19.,Color("8b502c"))
+    dot(pos,y+4.,16.,IVORY)
+    dot(pos,y+4.,9.1,SUNNY if hot else RUST)
+    arrow(pos,y-26.,9.,PARCH,TAU*.25,true)
+    word("温",x-30.,y+4.,20,IVORY,BOLD,RIGHT,4,SHADOW)
+    word("旺",x+span+26.,y+4.,20,IVORY,BOLD,LEFT,4,SHADOW)
+    var hint="按住添火，松手降温，让白点留在金色区"
+    if not touch: hint="按住"+(" A " if pad else "空格")+"添火，松手降温，留在金色区"
+    button("fan",hint,cx,H-61.,581.,69.,3 if hands.fanning() else 2,"wind",22+large)
+    if hot:
+        for i in 3:
+            var t=fposmod(now*.8+float(i)/3.,1.)
+            star(pos-45.+i*33.,y-18.-t*54.,6.,colour(SUNNY,1.-t))
+func serve():
+    edge_buttons()
+    shade(0.,H-172.,W,172.,Color("1c291e00"),Color("151f1cbc"))
+    var spoken=q.sold_time>.0
+    var client=g.crowd.order_key()
+    var pen=IVORY
+    var n=23+large
+    var name1="街坊"
+    var say1="我闻到了面包香……"
+    var c=q.sold_time
+    var ready=g.crowd.can_serve() and not spoken
+    if spoken:
+        say1=q.welcome
+        name1=q.last_name
+    elif ready:
+        name1=g.crowd.ALIASES[client]
+        say1=Tale.customers(client,b.order(),b)
+    var span=measure(say1,n)
+    var x=cx-12.
+    var y=76.+bob(now*2.63)*1.91
+    var w=maxf(319.,span+151.)
+    var blurb=spoken or ready
+    if blurb:
+        var l=x-w*.5
+        poly([Vector2(x-46.,y+27.),Vector2(x-8.,y+32.),Vector2(x+4.,y+64.)],IVORY)
+        box(l,y-37.,w,74.,IVORY,36,Color("f5d28a"),2,5)
+        word(name1,l+24.,y-1.,n,RUST,SONG)
+        line(Vector2(l+110.,y-18.),Vector2(l+110.,y+19.),LINE,2.)
+        word(say1,l+129.,y-1.,n,INK,BOLD)
+    else:
+        toast_label("客人来啦",cx,y,22)
+    var money_x=W-127.
+    box(money_x-95.,30.,191.,54.,UNDER,26,Color("ffde8abc"),1)
+    art("coin",money_x-63.,57.,19.6)
+    var cash=str(b.tender)+(" / 10" if b.day==1 else "   枚")
+    word(cash,money_x+67.,56.,24,SUNNY,BOLD,RIGHT)
+    if spoken:
+        middle("+ %d  枚"%q.last_price,money_x,109.-(1.36-c)*18.,26,SUNNY,BOLD,5,UNDER)
+    for j in b.tray.size():
+        if b.sold.has(j): continue
+        var pos=camera.unproject_position(g.galley.hand_positions(j))
+        var id="sell@"+str(j)
+        var type=b.tray[j]
+        var pick=hover(id) or ((pad or not touch and hands.key(KEY_LEFT)) and q.selected_slot==j)
+        var title=b.GOODS[type] if touch or pad else "%d   %s"%[b.tray.size()-j,b.GOODS[type]]
+        var py=clampf(pos.y+108.,cy+172.,cy+272.)
+        var bw=minf(164.,W*.148)
+        button(id,title,pos.x,py,bw,54.,3 if pick else 1,"",22+large)
+        register(id,Rect2(pos.x-bw*.65,pos.y-64.,bw*1.3,154.))
+    if not spoken and b.phase==Book.OPEN:
+        var how="点选点心，或把它拖到客人手里" if touch else "把点心拖给客人，也可以点击或按数字键"
+        if g.craft.moving: how=g.craft.subtitle
+        if pad: how="左右选择柜台上的点心，按 A 递给客人"
+        middle(how,cx,H-47.,21+large,IVORY,BOLD,5,UNDER)
+    elif b.phase==Book.CLOSED:
+        middle("这一炉卖完啦！",cx,H-70.,36+large,SUNNY,SONG,6,UNDER)
+func water():
+    var race=g.town.race
+    edge_buttons()
+    shade(0.,H-131.,W,131.,Color("15292500"),Color("152925c3"))
+    var x=186.
+    var y=151.
+    box(26.,y-36.,320.,136.,Color("103f38e8"),25,Color("ffe49ea1"),1,8)
+    word("把山泉引到磨坊",56.,y-4.,26,IVORY,SONG)
+    for j in 3:
+        var px=64.+j*48.
+        dot(px,y+38.,14.,TIDE if race.connected>j else Color("315452"))
+        if race.connected>j: art("check",px,y+38.,12.,PINE)
+        else: dot(px,y+38.,12.,PARCH,1.67)
+    word("已接通 %d 段"%race.connected,319.,y+39.,18,PARCH,BOLD,RIGHT)
+    word("先接住水，再看它往哪儿走。",54.,y+77.,18+large/2,Color("f6dfa6"),REG)
+    if g.elapsed>.32:
+        for j in 3:
+            var pt=race.blocks[j].global_position+Vector3.UP*.28
+            var loc=camera.unproject_position(pt)
+            var id="gate@"+str(j)
+            var hot=hover(id) or q.shelf==j and pad
+            var c=SUNNY if hot else UNDER
+            var face=PINE if hot else IVORY
+            var off=Vector2(-59.,-50.) if j==0 else Vector2(65.,-52.) if j==1 else Vector2(74.,11.)
+            var p=loc+off
+            dot(p.x,p.y+2.,25.,Color("2d281c89"))
+            dot(p.x,p.y,24.,c)
+            dot(p.x,p.y,23.,SUNNY if not hot else PARCH,2.)
+            if touch: art("turn",p.x,p.y,15.,face)
+            else: middle(str(j+1),p.x,p.y-1.,22,face)
+            register(id,Rect2(p.x-29.,p.y-29.,58.,58.))
+    var subtitle="点木槽转向，直到三段都流过水" if touch else "点木槽或按 1、2、3 转动    ·    右键反转"
+    if pad: subtitle="左右换一段，按 A 转动木槽"
+    toast_label(subtitle,cx,H-54.,23+large)
+func aside():
+    var a=g.visits
+    var who=g.crowd.eye(a.speaker)+Vector3.UP*.519
+    if camera.is_position_behind(who): return
+    var at=camera.unproject_position(who)
+    if at.x<.0 or at.x>W or at.y>H: return
+    var message=a.small_line
+    var n=21+large
+    var width=measure(message,n)+56.
+    var x=clampf(at.x,width*.5+61.,W-width*.5-61.)
+    var y=clampf(at.y-36.,134.,H-277.)
+    if g.mode=="sit": y=H-63.
+    var opacity=smoothstep(.0,.32,a.talk_time)
+    box(x-width*.5,y-29.,width,58.,colour(IVORY,opacity),28,colour(LINE,opacity),2,5)
+    middle(message,x,y-1.,n,colour(INK,opacity),BOLD)
+func seat():
+    var crumbs=not b.first_bake.is_empty() and g.birds.stage=="wait"
+    if (g.elapsed>(6.31 if crumbs else 3.44) or g.birds.stage!="wait") and not hover("back") and not hover("capture") and not hover("seeds"):
+        register("back",Rect2(W-222.,H-136.,211.,128.))
+        register("capture",Rect2(22.,H-131.,131.,115.))
+        if crumbs: register("seeds",Rect2(32.,19.,217.,75.))
+        return
+    if crumbs:
+        var label="喂山雀" if touch else "喂山雀   "+("Y" if pad else "F")
+        button("seeds",label,143.,58.,204.,55.,1,"dough",21+large)
+    button("back","起身",W-131.,H-70.,157.,55.,2,"",23)
+    icon_button("capture","camera",69.,H-70.,31.)
+func viewfinder():
+    if hands.hidden: return
+    var d=49.
+    for qx in [-1,1]:
+        for qy in [-1,1]:
+            var p=Vector2(cx+qx*(cx-d),cy+qy*(cy-d))
+            stem([p-Vector2(0.,41.*qy),p,p-Vector2(41.*qx,0.)],IVORY,3.)
+    var s="拖动环视，轻点隐藏界面" if touch else "拖动环视    ·    滚轮变焦    ·    H 隐藏    ·    空格拍照"
+    middle(s,cx,64.,21+large,IVORY,BOLD,5,UNDER)
+    icon_button("capture","camera",cx,H-92.,43.,true)
+    button("back","返回",W-173.,H-87.,145.,52.,2,"",21)
+    if touch:
+        icon_button("centre","turn",W-91.,cy,31.)
+        icon_button("zoom-in","star",W-91.,cy-78.,29.,false,"拉近")
+        icon_button("zoom-out","wind",W-91.,cy+83.,29.,false,"拉远")
+func decorate():
+    var yard=g.yard
+    var names=Book.NAMES
+    var n=yard.selected
+    var cost=Book.COSTS[n]
+    edge_buttons()
+    var budget=b.yard_funds()
+    var label="可用海贝  %d"%budget if not b.home else "海贝与贝币  %d"%budget
+    var price="用去 %d 枚"%cost
+    button("remove","收回附近",W-157.,53.,204.,55.,2,"turn",22)
+    box(104.,23.,300.,61.,Color("153d34ed"),31,Color("fbdda78d"),1)
+    art("shell",137.,54.,19.)
+    word(label,168.,51.,22,IVORY)
+    word("%d / %d"%[b.purchases.size(),b.LIMIT],446.,50.,21,IVORY,BOLD,LEFT,5,UNDER)
+    var suggest=yard.DECOR_TIPS[n]
+    middle(suggest,cx,121.,21+large,PARCH,BOLD,5,UNDER)
+    var y=H-76.
+    var touch_pad=minf(H*.124,106.) if touch else 0.
+    var dx=minf(187.,(W-81.-touch_pad*2.)/6.)
+    var sw=dx-9.
+    var px=cx+touch_pad
+    shade(.0,H-211.,W,211.,Color("0d211600"),Color("0d261fcc"))
+    for k in 6:
+        var id="select@"+str(k)
+        var x=px+(k-2.5)*dx
+        var ty=y-(13. if k==n else .0)
+        var a=SUNNY if k==n else IVORY if hover(id) else Color("153d35e5")
+        var c=DARK if k==n or hover(id) else PARCH
+        box(x-sw*.5,ty-45.,sw,91.,a,19,Color("ffdf8bb5"),2,4)
+        middle(names[k],x,ty-17.,21+large,c,BOLD,0,UNDER,sw-18.)
+        var tint=[Color("65acc1"),IVORY,SCARLET,Color("b899e9"),SCARLET,Color("e2ae54")][k]
+        if k in [1,2,3]: flower(x-23.,ty+18.,14.,tint,HONEY)
+        else: art(["garden","","","","mail","sun"][k],x-23.,ty+18.,14.,tint,a)
+        middle(str(Book.COSTS[k]),x+16.,ty+16.,23,c)
+        register(id,Rect2(x-sw*.5,ty-49.,sw,101.))
+    var state="放下   ·   "+price if yard.valid else yard.message
+    var amount=clampf(measure(state,23)+85.,246.,444.)
+    var offset=px+56.
+    button("plant",state,offset,H-196.,amount,61.,3 if yard.valid else 4,"check" if yard.valid else "",23+large/2)
+    icon_button("rotate","turn",offset-amount*.5-51.,H-196.,29.)
+    if not touch:
+        var s="移动鼠标预览     E  放下     R  旋转     X  收回     G  返回"
+        if pad: s="方向键切换     A  放下     左肩键旋转     B  返回"
+        middle(s,px,H-260.,19+large,IVORY,BOLD,5,UNDER)
+    else:
+        var p=hands.base if hands.moving_id!=-1 else Vector2(126.,H-129.)
+        dot(p.x,p.y,78.,Color("143e3653"))
+        dot(p.x,p.y,72.,Color("fffae0a1"),2.2)
+        var touch_stick=p+hands.stick*53.
+        dot(touch_stick.x,touch_stick.y,28.,IVORY)
+
+
+func ribbon():
+    var r=g.chime
+    if r.step!=r.ANSWER: edge_buttons()
+    shade(.0,H-130.,W,130.,Color("18251500"),Color("1825158e"))
+    var inset=97.
+    var y=51.
+    if r.step==r.TIE:
+        var p=r.eye()
+        var q=r.disc()
+        if not r.lifting:
+            var play=smoothstep(.14,1.26,r.elapsed)
+            dot(p.x,p.y,24.+5.*cos(now*4.),colour(SUNNY,play*.29))
+            dot(p.x,p.y,21.+4.*cos(now*4.),colour(IVORY,play*.95),2.6)
+            if q.distance_to(p)>84.:
+                for j in 5:
+                    var v=fposmod(now*.58+j/5.,1.)
+                    var pt=q.lerp(p,v)
+                    dot(pt.x,pt.y,3.61,colour(PARCH,sin(PI*v)*play))
+        toast_label("杏花……朝着海。",inset+119.,y,23,true)
+        var task="把铜片往上拖，挂回铃里"
+        if pad: task="按 A 把铜片挂回铃里"
+        elif not touch: task+="    ·    空格"
+        toast_label(task,cx,H-45.,21)
+    elif r.step==r.PULL:
+        box(inset,y-25.,174.,50.,UNDER,26.,Color("ffeab67e"),1.,6.)
+        for j in 3:
+            var glow=(r.pulse if j==r.count-1 else .0)
+            var x=inset+36.+51.*j
+            art("bell",x,y,17.+glow*4.,SUNNY if j<r.count else Color("759b8e"),UNDER)
+            if glow>0.: dot(x,y,22.+(1.-glow)*23.,colour(PARCH,glow),2.1)
+        var task="拉动红纸带，响三声"
+        if pad: task="按 A 拉动纸带，响三声"
+        elif not touch: task+="    ·    空格"
+        toast_label(task,cx,H-45.,21)
+        if r.drag_id==-1 and r.cooldown<.08 and r.age>.6:
+            var tag=r.ribbon()
+            var way=Vector2(r.side,0.)
+            var glow=.58+.34*sin(now*4.3)
+            var tip=tag+way*(91.+8.*sin(now*4.3))
+            var colour_=colour(IVORY,glow)
+            line(tag+way*45.,tip,colour_,3.)
+            for k in [-1,1]:
+                line(tip,tip-way*13.+Vector2.UP*9.*k,colour_,3.3)
+    else:
+        middle("第三声，飘过了防波堤。",cx,H-67.,27+large,PARCH,SONG,4,DARK)
+
+
+func riding():
+    var car=g.tram
+    var rail=g.town.line
+    if hands.hidden or car.stage in ["step","down","leap","fix","call"]: return
+    var y=H-66.
+    var names=rail.STOPS
+    if g.mode=="depot":
+        shade(.0,H-271.,W,271.,Color("14342b00"),Color("102f2ad6"))
+        var note=""
+        if b.wind_car:
+            var j=0
+            for i in 3:
+                if i==car.here: continue
+                var option="去"+names[i]
+                if not touch and not pad: option=str(i+1)+"   "+option
+                button("ride@"+str(i),option,cx-139.+j*278.,y,253.,62.,3 if car.dest==i else 1,"",23+large)
+                j+=1
+            note="纸鸢号    ·    "+names[car.here]+" 站"
+            if not touch: note+="      "+("方向键选择  A 上车" if pad else "左右选择  E 上车")
+        elif car.here!=1:
+            note="站牌上贴着一张便条，纸鸢号正在风车坡等新风叶。"
+            button("join","去风车坡站" if touch else "去风车坡站    "+("A" if pad else "E"),cx,y,305.,62.,1,"pin",23+large)
+        else:
+            note="风叶不见了，车头上就剩一根光秃秃的轴。"
+            if b.day>1:
+                note="陶叔磨好了新风叶，料钱要八枚贝币。   手上有 %d 枚"%b.tender
+                var price="装上风叶    −8"
+                if not touch: price=("Y    " if pad else "R    ")+price
+                button("repair",price,cx,y,314.,62.,3 if b.tender>=b.SERVICE_COST else 4,"coin",23+large)
+            else:
+                note="妈妈会带一片风叶回来。到时候，纸鸢号又能跑啦。"
+                y+=59.
+        middle(note,cx,y-84.,25+large,IVORY,BOLD,5,UNDER)
+        button("back","离开",W-116.,H-66.,153.,54.,2,"",22)
+        return
+    var amount=clampf((car.distance-car.begin_at)/(car.end_at-car.begin_at),.0,1.)
+    var span=206.
+    var sx=121.
+    var top=59.
+    box(30.,top-25.,390.,50.,Color("09342ee1"),25,Color("e5cd9980"),1)
+    middle(names[car.here],sx-43.,top-1.,19,IVORY)
+    middle(names[car.dest],sx+span+43.,top-1.,19,IVORY)
+    line(Vector2(sx,top),Vector2(sx+span,top),TIDE,2.)
+    line(Vector2(sx,top),Vector2(sx+span*amount,top),SUNNY,3.)
+    for i in 3:
+        var part=(rail.stations[i]-car.begin_at)/(car.end_at-car.begin_at)
+        if part>=.0 and part<=1.: dot(sx+span*part,top,5.3,IVORY)
+    dot(sx+span*amount,top,9.,PINE)
+    dot(sx+span*amount,top,6.8,HONEY)
+    button("back","直接到站",W-132.,top,180.,50.,2,"",20)
+    var size=23+large
+    var text="看车窗" if car.pov else "看前方"
+    var s0="摇铃"
+    var s1="跳下车"
+    if not touch:
+        text+=("   Y" if pad else "   R")
+        s0+=("   A" if pad else "   E")
+        s1+=("   X" if pad else "   空格")
+    icon_button("capture","camera",68.,y,31.)
+    button("forward",text,229.,y,206.,57.,2,"turn",size)
+    button("signal",s0,W-410.,y,178.,57.,2,"bell",size)
+    if g.hero.can_fly: button("disembark",s1,W-172.,y,256.,59.,1,"wind",size)
+    if touch and not car.pov:
+        icon_button("zoom-in","star",W-68.,cy-52.,29.,false,"拉近")
+        icon_button("zoom-out","wind",W-68.,cy+52.,29.,false,"拉远")
+    if car.age<4.9:
+        var tip="拖动环视，轻点隐藏界面" if touch else ("右摇杆环视" if pad else "拖动环视   ·   滚轮变焦   ·   H 隐藏")
+        middle(tip,cx,y,19,IVORY,BOLD,5,UNDER)
+
+
+func after_hours():
+    var f=g.fairs
+    var ev=f.program
+    if f.hidden or ev==null: return
+    icon_button("back","back",49.,52.,27.)
+    icon_button("festival_photo","camera",W-49.,52.,27.)
+    if f.stage=="meet":
+        toast_label("和"+g.crowd.ALIASES[f.guest.name]+"在"+f.label()+"碰头",cx,H-72.,23)
+        return
+    if f.stage=="celebrate":
+        if f.age<.69: return
+        if f.season==4 and f.age<6.14:
+            if f.age<.97: return
+            if f.age<3.451: toast_label("妈妈，明年我也想去海上值一回夜。",cx,H-67.,24+large)
+            else: toast_label("好呀。我们给外婆留一盏灯。",cx,H-67.,24+large,true)
+            return
+        shade(.0,.0,W,168.,Color("163734a2"),CLEAR)
+        var text="小满的收藏  ·  "+f.MEMENTO[f.season]
+        if f.season==1: text="小小的船队  ·  %d 艘蜡纸船"%b.tray.size()
+        if f.season==2: text="把春天戴在帽子上"
+        if f.season==3: text="风又回到集市啦"
+        if f.season==4: text="今夜，岸上有人醒着"
+        middle(text,cx,62.,45+large,PARCH,PEN,6,UNDER)
+        var line="带回阁楼  ·  "+f.MEMENTO[f.season]
+        if f.season==2: line="杏核珠 %d 颗   ·   在海员箱换戴花环"%ev.total
+        if f.season==3: line="%d 架风车    ·    带回阁楼一架小的"%ev.mechanism.active.size()
+        if f.season==4: line="港口亮了 %d 盏灯   ·   带一盏星灯回阁楼"%ev.lit
+        if f.win: line+="    ✦    金边纪念章"
+        middle(line,cx,121.,21+large,SUNNY,BOLD,4,UNDER)
+        if f.age>1.17:
+            var loop_key="" if touch else "    "+("Y" if pad else "R")
+            var leave_key="" if touch else "    "+("A" if pad else "E")
+            button("again","再玩一次"+loop_key,cx-132.,H-66.,224.,59.,2,"",23)
+            button("party","回小镇"+leave_key,cx+131.,H-66.,228.,59.,0,"check",23)
+        return
+    if f.age<.667: return
+    if f.season==1:
+        var total=b.tray.size()
+        var width_slot=194.+38.*total
+        box(cx-width_slot*.5,22.,width_slot,58.,UNDER,29,Color("ffe4a9c2"),2,4)
+        word("纸船野餐",cx-width_slot*.5+29.,50.,25+large,IVORY)
+        for j in total:
+            var x=cx-width_slot*.5+176.+j*38.
+            star(x,50.,15.,SUNNY if j<ev.stamps else Color("527268"),.17*sin(now*2.81+j))
+        if f.age<5.4 or ev.stamps==0:
+            var action="方向键或 WASD 把船开到星星旁边"
+            if touch: action="点水面或拖动，开到星星旁边"
+            elif pad: action="拨左摇杆，把船开到星星旁边"
+            toast_label(action,cx,H-51.,21+large)
+        var ready=ev.recover<.01
+        var label="鼓风" if ready else "接风"
+        var hot="" if touch else "  "+("A" if pad else "空格")
+        button("party",label+hot,W-141.,H-65.,207.,62.,0 if not ready else 3,"wind",22+large)
+        if ev.aiming.is_finite():
+            var p=camera.unproject_position(ev.ground(ev.aiming))
+            dot(p.x,p.y,14.+2.94*sin(now*8.41),IVORY,2.1)
+            star(p.x,p.y,6.,SUNNY)
+
+    if f.season==2:
+        var w=181.+36.*ev.total
+        box(cx-.5*w,22.,w,58.,UNDER,29,Color("ffe4a9c2"),2,4)
+        word("杏花树下",cx-w*.5+27.,50.,25+large,IVORY)
+        for j in ev.total:
+            var x=cx-w*.5+161.+36.*j
+            var scale=13.86
+            if ev.gathered==j+1: scale+=5.*sin(ev.pulse*PI)
+            flower(x,51.,scale,Color("ffa69a") if j<ev.gathered else Color("6d877b"),SUNNY if j<ev.gathered else Color("435f56"))
+        if ev.pulse>.26 and ev.catch_caption!="":
+            middle(ev.catch_caption,cx,115.-18.*(1.-ev.pulse),24+large,SUNNY,BOLD,5,UNDER)
+        if f.age<7.3 or ev.gathered==0:
+            var msg="走到金圈里，用篮子接花"
+            if touch: msg="点花朵或金圈，跑去接住它"
+            elif pad: msg="拨左摇杆，跑到金圈里接花"
+            toast_label(msg,cx,H-51.,21+large)
+        var hot="" if touch else "  "+("A" if pad else "空格")
+        button("party","跳起"+hot,W-141.,H-65.,207.,62.,3,"flower",22+large)
+
+    if f.season==3:
+        var m=ev.mechanism
+        var key="  " if touch else ("  Y" if pad else "  R")
+        var unkey="" if touch else ("  X" if pad else "  Z")
+        var total=m.active.size()
+        var status="风车  %d / %d"%( [m.count,total] )
+        var desc="铜轮还剩 %d 枚"%m.left()
+        var w=404.
+        box(cx-w*.5,18.,w,55.,UNDER,28,Color("ffe4a9c2"),2,4)
+        middle(status,cx-95.,46.,23+large/2,IVORY)
+        dot(cx-7.,46.,3.,SUNNY)
+        middle(desc,cx+85.,46.,23+large/2,SUNNY)
+        button("gear_tip","问顾先生"+key,W-126.,H-61.,202.,58.,2,"",21+large/2)
+        button("gear_back","退一步"+unkey,116.,H-61.,186.,58.,2,"",21+large/2)
+        var help="把红轮和风车连起来"
+        if ev.reminder>.0: help=ev.tip
+        elif ev.flying: help="转起来啦！"
+        elif touch: help="点空轴装轮子，点铜轮能取下"
+        elif pad: help="方向键选轴    A  装上或取下"
+        else: help="点轴装卸铜轮    ·    也可用方向键和 E"
+        toast_label(help,cx,H-48.,21+large/2)
+
+    if f.season==4:
+        if ev.stage<0: return
+        var sky=ev.caster
+        box(cx-177.,22.,354.,57.,UNDER,28,Color("ffe4a9b5"),2,4)
+        word("长夏星图",cx-149.,50.,25+large/2,IVORY)
+        for j in 3:
+            star(cx+8.+55.*j,50.,15.,SUNNY if j<ev.count else TIDE if j==ev.count else Color("557571"),.154*cos(now*3.+j))
+        if sky.solved:
+            var text=sky.VIEWS[ev.stage][2]
+            if sky.found>.24: toast_label(text,cx,H-52.,23+large,true)
+            return
+        if sky.time<.48: return
+        var c=["ffca58","80efff"]
+        for i in 2:
+            var d=camera.unproject_position(sky.front if i==0 else sky.rear)
+            var ring=18.+4.*cos(now*4.21)-5.*i
+            dot(d.x,d.y,ring,colour(Color(c[i]),.914),1.81)
+            if i==0:
+                for j in 4:
+                    var v=Vector2.RIGHT.rotated(j*PI*.5)
+                    line(d+v*(ring+4.),d+v*(ring+9.),SUNNY,2.)
+        var text="拖动星图，让金星和蓝星重合"
+        if pad: text="用左摇杆，让金星和蓝星重合"
+        elif not touch: text="用方向键或拖动，让金星和蓝星重合"
+        if sky.time<6.7: toast_label(text,cx,H-53.,21+large/2)
+        if sky.time>4.17:
+            var hot="" if touch else "  "+("A" if pad else "E")
+            button("party","和妈妈一起"+hot,W-144.,H-68.,226.,58.,2,"",21+large/2)
+

@@ -1,0 +1,41 @@
+// Day phase: x = afternoon, y = dusk, z = cool night.
+global uniform vec3 sun_v;
+global uniform vec3 day_phase;
+global uniform float wind_power;
+global uniform vec3 girl_position;
+float sat(float v){return clamp(v,0.,1.);}
+vec3 to_srgb(vec3 c){return max(1.055*pow(max(c,vec3(.000001)),vec3(.416666667))-.055,vec3(.0));}
+vec3 mist_color(){
+    vec3 sky=vec3(.687,.852,.912);
+    sky=mix(sky,vec3(1.,.759,.624),day_phase.y);
+    return mix(sky,vec3(.29,.38,.554),day_phase.z);
+}
+float mist(float d){return clamp((1.-exp(-max(0.,d-10.)*.008))*.94,0.,.94);}
+vec3 fill_color(){
+    vec3 c=mix(vec3(.665,.741,.816),vec3(.702,.652,.727),day_phase.y);
+    return mix(c,vec3(.446,.489,.681),day_phase.z);
+}
+vec3 sun_color(){
+    vec3 c=mix(vec3(1.045,1.023,.97),vec3(1.18,.888,.684),day_phase.y);
+    return mix(c,vec3(.711,.759,.991),day_phase.z);
+}
+float dapple_light(float light){
+    return max(0.,.56*sat(light*1.71+.085)+.37*smoothstep(.01,.21,light)+.07*smoothstep(.6,.81,light));
+}
+float breeze(vec3 p,float t){
+    return sin(p.x*.73+p.z*.29-t*1.72)*.55+cos(p.z*.84-p.x*.24-t*1.33)*.31+sin(p.x*1.72+p.y*1.25-t*3.16)*.26;
+}
+global uniform vec4 clear_stage;
+float open_view(vec3 p,vec3 camera){
+    bool playing=clear_stage.w>.01;
+    vec3 axis=(playing?clear_stage.xyz:girl_position+vec3(0.,1.,0.))-camera;
+    float t=dot(p-camera,axis)/max(dot(axis,axis),.0001);
+    vec3 dir=p-camera-axis*clamp(t,0.,1.);
+    float extent=clear_stage.w*clamp(t+.085,.29,1.);
+    float fade=playing?smoothstep(extent,extent+.52,length(dir)):smoothstep(1.12,1.56,length(dir)*(.68+.74*t));
+    fade*=smoothstep(1.29,1.766,length(p-camera));
+    return mix(fade,1.,smoothstep(.86,1.039,t));
+}
+float screen_dither(vec2 p){
+    return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));
+}

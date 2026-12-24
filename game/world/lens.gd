@@ -1,0 +1,150 @@
+extends RefCounted
+## Orbit, follow and staged shots use one camera. The velocity look-ahead is
+## clamped so cancelling a run or jumping does not abruptly drag the horizon.
+var cam:Camera3D
+var hero
+var paths
+var yaw=0.
+var pitch=.273
+var radius=4.43
+var goal_yaw=.0
+var goal_pitch=.273
+var goal_radius=4.43
+var focus=Vector3.ZERO
+var inertia=Vector3.ZERO
+var clear_radius=4.43
+var elapsed=0.
+var style="follow"
+var shot_start=Vector3.ZERO
+var shot_end=Vector3.ZERO
+var shot_at=Vector3.ZERO
+var shot_src:Quaternion
+var shot_age=0.
+var shot_time=0.
+var shot_fov=49.
+var from_fov=49.
+var roll=0.
+var smooth_pan=false
+var can_drift=true
+var offset=Vector3.ZERO
+var from_dir=Vector3.ZERO
+var shoulder=.0
+var cinema_speed=1.
+var stop_motion=false
+func setup(parent,mover,routes):
+    hero=mover
+    paths=routes
+    cam=Camera3D.new()
+    cam.name="Film"
+    cam.near=.047
+    cam.far=330.
+    cam.fov=50.
+    parent.add_child(cam)
+    cam.make_current()
+    pursuit(0.,0.)
+func drift(dx,dy):
+    if style!="follow": return
+    goal_yaw-=dx
+    goal_pitch=clampf(goal_pitch+dy,-.169,1.17)
+func zoom(f):
+    goal_radius=clampf(goal_radius+f,2.18,7.71)
+func centre():
+    goal_yaw=hero.body.rotation.y+PI
+    goal_pitch=.246
+func snap_angle(angle,up=.25,distance=4.43):
+    goal_yaw=angle
+    goal_pitch=up
+    goal_radius=distance
+    yaw=goal_yaw
+    pitch=goal_pitch
+    radius=goal_radius
+    clear_radius=radius
+func blend(seconds):
+    shot_start=cam.position
+    shot_src=cam.basis.get_rotation_quaternion()
+    from_fov=cam.fov
+    shot_age=0.
+    shot_time=maxf(.0,seconds)
+func staging(p:Vector3,at:Vector3,field=46.,duration=.51):
+    style="frame"
+    RenderingServer.global_shader_parameter_set("follow_view",.0)
+    blend(duration)
+    track(p,at,field)
+    if duration<=.0: render(0.)
+func track(p:Vector3,at:Vector3,field=46.):
+    shot_end=p
+    shot_at=at
+    shot_fov=field
+func pursuit(duration=.44,bearing=null):
+    style="follow"
+    RenderingServer.global_shader_parameter_set("follow_view",1.)
+    if bearing!=null: snap_angle(bearing)
+    blend(duration)
+    shoulder=.0
+    focus=hero.body.position+Vector3.UP*1.024
+    inertia=Vector3.ZERO
+    if duration<=0.: tick(.3)
+var feeding=.0
+func still_moving():
+    return shot_age+.008<shot_time
+func tick(delta:float):
+    var dt=minf(delta,.136)
+    elapsed+=dt
+    if style=="follow":
+        yaw=lerp_angle(yaw,goal_yaw,1.-exp(-dt*17.))
+        pitch=lerpf(pitch,goal_pitch,1.-exp(-dt*15.3))
+        radius=lerpf(radius,goal_radius,1.-exp(-dt*13.))
+        var speed=hero.actual_speed
+        var a=hero.body.position
+        var key=hero.velocity*.056
+        if hero.moving_to and can_drift:
+            var heading=hero.body.rotation.y+PI
+            goal_yaw=lerp_angle(goal_yaw,heading,1.-exp(-dt*2.28))
+        if hero.glide>.04:
+            key*=1.54
+        inertia=inertia.lerp(key,1.-exp(-dt*5.1))
+        var target=a+Vector3.UP*(1.04+.051*hero.glide)+inertia+offset
+        var quiet=.0 if stop_motion or not hero.body.seated else hero.body.sharing
+        feeding=lerpf(feeding,quiet,1.-exp(-dt*(2.11 if quiet>feeding else 5.62)))
+        if feeding>.001:
+            var seat=a+hero.body.basis*Vector3(-.112,.999,.168)
+            target=target.lerp(seat,feeding)
+        var v=focus.y
+        focus=focus.lerp(target,1.-exp(-dt*23.17))
+        focus.y=lerpf(v,target.y,1.-exp(-dt*(6.66 if not hero.grounded else 11.21)))
+        focus.y=clampf(focus.y,a.y+.69,a.y+1.41)
+        var u=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
+        var dist=radius+hero.glide*1.27+smoothstep(3.23,5.6,speed)*.32
+        var safe=maxf(minf(2.37,dist),paths.camera_space(focus,u,dist,true))
+        clear_radius=lerpf(clear_radius,safe,1.-exp(-dt*(5.3 if clear_radius<safe else 9.36)))
+        var close=1.-smoothstep(2.27,3.71,clear_radius)
+        var extra=close*.082
+        # Pan to one side when the parasol opens, leaving the skyline
+        # and the object the player is flying towards visible side by side.
+        shoulder=lerpf(shoulder,hero.glide if not stop_motion else .0,1.-exp(-dt*4.6))
+        var shoulder_axis=Vector3(cos(yaw),.0,-sin(yaw))
+        var slide=shoulder*minf(clear_radius*.236,1.39)
+        var aim=focus+Vector3.UP*(extra+.214*shoulder)+shoulder_axis*slide
+        shot_end=focus+u*clear_radius+Vector3.UP*extra+shoulder_axis*slide
+        shot_end.y=maxf(shot_end.y,paths.land.floor_y(shot_end.x,shot_end.z)+.22)
+        shot_at=aim
+        shot_fov=49.7+smoothstep(3.31,5.58,speed)*3.36+hero.glide*3.17+close*11.
+        if feeding>.001: shot_fov=lerpf(shot_fov,27.74,feeding)
+    if style=="frame":
+        RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)
+    render(dt)
+func render(dt:float):
+    shot_age+=dt
+    var q=1. if shot_time<=0. else smoothstep(0.,shot_time,shot_age)
+    var goal=Basis.looking_at((shot_at-shot_end).normalized(),Vector3.UP).get_rotation_quaternion()
+    cam.basis=Basis(shot_src.slerp(goal,q))
+    cam.position=shot_start.lerp(shot_end,q)
+    # Retain the full width of the workbench, counter and conversation
+    # on a tablet. Follow mode favours a readable character in portrait.
+    var view=cam.get_viewport().get_visible_rect().size
+    var ratio=view.x/maxf(.1,view.y)
+    var width=16./9. if style=="frame" else 1.16
+    var scale_factor=maxf(1.,width/ratio)
+    var target_fov=rad_to_deg(2.*atan(tan(deg_to_rad(shot_fov*.5))*scale_factor))
+    cam.fov=lerpf(from_fov,minf(119.,target_fov),q)
+    if absf(roll)>.001: cam.rotate_object_local(Vector3.BACK,roll)

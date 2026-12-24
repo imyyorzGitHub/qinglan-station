@@ -1,136 +1,130 @@
-"""Local integration test. Run after 'bash tools/build.sh Web'.
+"""Playwright smoke test of a locally exported Godot Web package.
 
-The isolated browser only visits a loopback server for this build. No user
-storage is touched. It uses normal keyboard, clicks and exported save files.
+A disposable browser profile and loopback server keep existing saves separate.
+Use --touch to exercise real touch events, with no mouse emulation in Godot.
 """
 from pathlib import Path
-import argparse, json, shutil, sys
-import functools
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from playwright.sync_api import sync_playwright
-
-root = Path(__file__).resolve().parents[1]
+import argparse,functools,shutil,sys,time,traceback
+root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'tools'))
 from serve import Handler
 
-parser = argparse.ArgumentParser()
+parser=argparse.ArgumentParser()
 parser.add_argument('--root',type=Path,default=root/'build/site')
 parser.add_argument('--out',type=Path,default=root/'build/qa/web')
 parser.add_argument('--chromium',default=shutil.which('chromium') or None)
+parser.add_argument('--path',default='',help='Local preview path from server root')
 parser.add_argument('--touch',action='store_true')
-args = parser.parse_args()
-site = args.root.resolve()
-out = args.out.resolve()
-out.mkdir(exist_ok=True, parents=True)
-assert (site/'index.html').is_file(), f'export the Web preset to {site}'
+parser.add_argument('--size',default='960x540')
+parser.add_argument('--short',action='store_true')
+parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
+args=parser.parse_args()
+site=args.root.resolve()
+out=args.out.resolve()
+out.mkdir(exist_ok=True,parents=True)
+prefix=args.path.strip('/')
+path=prefix+'/' if prefix else ''
+assert (site/prefix/'index.html').is_file(),f'export the Web preset to {site}'
 errors=[]
-
-def test(browser,url):
-    page=browser.new_page(viewport={'width':1152,'height':648},has_touch=args.touch,locale='zh-CN')
-    page.set_default_timeout(55000)
+since=time.time()
+def record(*values):
+    print('%7.2f'%(time.time()-since),*values,flush=True)
+def run(browser,url):
+    w,h=map(int,args.size.split('x'))
+    page=browser.new_page(viewport={'width':w,'height':h},has_touch=args.touch,locale='zh-CN')
+    page.set_default_timeout(165000)
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.on('filechooser',lambda event:print('file chooser opened',flush=True))
     page.on('requestfailed',lambda req:errors.append(str(req.url)+' '+str(req.failure)))
-    def console(msg):
-        if msg.type in ['error','warning']:print(msg.text[:700],flush=True)
-        if 'SCRIPT ERROR' in msg.text or 'FATAL' in msg.text:errors.append(msg.text)
-    page.on('console',console)
+    def note(msg):
+        if msg.type in ('warning','error') or any(k in msg.text for k in ('Windbell','OpenGL','Godot')):
+            record(msg.type,msg.text[:460])
+        if any(x in msg.text for x in ('SCRIPT ERROR','FATAL','Parse Error','Error compiling','Linking program failed','SHADER ERROR')): errors.append(msg.text)
+    page.on('console',note)
     wait=page.wait_for_timeout
-    def click(x,y,delay=500):
-        if args.touch:page.touchscreen.tap(x*.8,y*.8)
-        else:page.mouse.click(x*.8,y*.8)
-        wait(delay)
-    def key(k,delay=680):
+    def click(x,y):
+        if args.touch:page.touchscreen.tap(x*w/1440,y*h/810)
+        else:page.mouse.click(x*w/1440,y*h/810)
+    def key(k):
         page.keyboard.press(k)
-        wait(delay)
+    def next_frames(count=3):
+        period=page.evaluate('''count=>new Promise(done=>{let r=performance.now(),left=count;function step(t){if(left-->0)requestAnimationFrame(step);else done((t-r)/count)}requestAnimationFrame(step)})''',count)
+        record('presentation frame, ms',round(period,2))
     def capture(name):
-        wait(400)
         page.screenshot(path=str(out/(name+'.png')))
-        print(name,flush=True)
+        record(name)
     def ready():
         page.wait_for_selector('#gate',state='detached')
-        wait(550)
-    def save(name,suffix,button_y):
-        with page.expect_download(timeout=18000) as response:click(430,button_y)
-        download=response.value
-        assert download.suggested_filename.endswith(suffix)
-        path=out/(name+suffix)
-        download.save_as(str(path))
-        return path
-    page.goto(url,wait_until='domcontentloaded')
-    ready()
-    capture('title')
-    click(499,672,720)
-    click(630,682)
-    capture('outline')
-    click(436,585,850)
-    capture('start_dual')
-    key('Escape',1000)
-    key('m')
-    key('1',1050)
-    key('3',1100)
-    capture('market')
-    for x in [323,891,1318]:click(x,567)
-    click(1240,721,700)
-    capture('receipt_03')
-    key('Escape',950)
-    key('j')
-    click(745,505,650)
-    capture('my_solution')
-    key('Escape')
-    click(440,699)
-    capture('backup')
-    progress=save('first','.json',362)
-    obj=json.loads(progress.read_text(encoding='utf8'))
-    assert obj['done']=={'2':'1.3'},obj['done']
-    report=save('first','.md',521)
-    notes=report.read_text(encoding='utf8')
-    assert '21 MOP' in notes and '40.6' not in notes
-    for filename,tag in [(report,'invalid'),(progress,'valid')]:
-        wait(1100)
-        with page.expect_file_chooser(timeout=22000) as chooser:
-            click(420,444)
-            capture('picker_'+tag)
-        chooser.value.set_files(str(filename))
-        wait(1150)
-        capture(tag)
-    click(914,539,1180)
-    capture('restored')
-    wait(2000)
-    page.reload()
-    ready()
-    key('m')
-    key('4',1200)
-    key('4',1020)
-    click(941,256)
-    click(1225,721)
-    capture('gap_feedback')
-    click(957,367)
-    click(1225,721)
-    key('Enter',930)
-    capture('report')
-    click(935,558)
-    click(1227,718)
-    capture('receipt_14')
-    key('Escape',960)
-    key('j')
-    capture('journal')
-    click(440,697)
-    progress=save('second','.json',362)
-    second=json.loads(progress.read_text(encoding='utf8'))
-    assert second['done']=={'2':'1.3','13':'3.S3'},second['done']
-    assert second['errors'].get('13.0')==1,second['errors']
-    assert len(second['solved'])==3,second['solved']
-    assert not errors,errors
-    print('WEB PASS. Stamps, diagnostics, report, backup, restore and reload.',flush=True)
-
+        wait(660)
+        record('ready',page.title())
+    try:
+        page.goto(url,wait_until='domcontentloaded')
+        ready()
+        capture('title')
+        next_frames(7)
+        click(382,572)
+        next_frames(7)
+        capture('bell')
+        if args.touch: click(1353,60)
+        else: key('Escape')
+        next_frames(7)
+        wait(1610)
+        capture('world')
+        if args.short:
+            assert not errors,errors[:4]
+            return
+        if args.touch: click(1328,50)
+        else: key('m')
+        next_frames(3)
+        capture('island')
+        if args.touch: click(1287,67)
+        else: key('Escape')
+        next_frames(2)
+        if args.touch:
+            finger=page.context.new_cdp_session(page)
+            def contact(stage,y):
+                finger.send('Input.dispatchTouchEvent',dict(type=stage,touchPoints=[dict(x=w*.136,y=h*y,id=0)] if y is not None else []))
+            contact('touchStart',.849)
+            contact('touchMove',.617)
+            next_frames(17)
+            contact('touchEnd',None)
+        else:
+            page.keyboard.down('w')
+            next_frames(17)
+            page.keyboard.up('w')
+        next_frames(3)
+        capture('walk')
+        click(1394,50)
+        next_frames(4)
+        capture('pause')
+        click(589,429)
+        wait(3300)
+        page.reload(wait_until='domcontentloaded')
+        ready()
+        capture('reload')
+        click(382,572)
+        next_frames(12)
+        capture('continued')
+    except Exception:
+        traceback.print_exc()
+        if not page.is_closed():
+            capture('failure')
+            record(page.locator('body').inner_text()[:450])
+        raise
+    finally:
+        page.close()
+    assert not errors,errors[:4]
+    record('Web input and reload test done')
 with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(site))) as server:
     Thread(target=server.serve_forever,daemon=True).start()
     try:
         with sync_playwright() as pw:
-            browser=pw.chromium.launch(headless=True,executable_path=args.chromium,
-                args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage','--disable-background-timer-throttling'])
-            try:test(browser,'http://127.0.0.1:%d/'%server.server_port)
-            finally:browser.close()
+            graphics=['--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl'] if args.gl else ['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']
+            b=pw.chromium.launch(headless=not args.gl,executable_path=args.chromium,
+                args=graphics+['--disable-dev-shm-usage','--disable-background-timer-throttling'])
+            try:run(b,'http://127.0.0.1:%d/'%server.server_port+path)
+            finally:b.close()
     finally:server.shutdown()
+

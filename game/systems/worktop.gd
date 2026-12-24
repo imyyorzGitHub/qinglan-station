@@ -1,0 +1,339 @@
+extends RefCounted
+## Direct manipulation of the same stock that the recipe shortcuts use.
+## The drag is only a preview. A valid drop commits a single transaction.
+const Book=preload("res://systems/bakery.gd")
+var g
+var tray
+var stock
+var camera
+var pointer=-1
+var type=""
+var spot=-1
+var source
+var original:Transform3D
+var moving=false
+var placed=false
+var blank
+var flour
+var point=Vector2.ZERO
+var finger=false
+var subtitle=""
+var last="+1"
+var last_time=.0
+var target=-1
+var plan={}
+var heat=.0
+var right_button=false
+func setup(owner):
+    g=owner
+    tray=g.galley
+    stock=g.book
+    camera=g.lens.cam
+func reset():
+    stop()
+    discard()
+    last_time=.0
+func stop():
+    if moving and is_instance_valid(source):
+        source.global_transform=original
+    if moving:
+        if g.mode=="prep": g.hero.focus=tray.table_pos+Vector3(-.04,1.04,.21)
+        elif g.mode=="counter":
+            var who=g.crowd.order_key()
+            if who!="": g.hero.focus=g.crowd.eye(who)
+    moving=false
+    source=null
+    pointer=-1
+    type=""
+    target=-1
+    spot=-1
+    subtitle=""
+    plan.clear()
+func discard():
+    if not placed: return
+    if is_instance_valid(blank): blank.free()
+    if is_instance_valid(flour): flour.visible=true
+    blank=null
+    flour=null
+    placed=false
+func tick(dt):
+    last_time=maxf(.0,last_time-dt)
+    heat=maxf(.0,heat-dt)
+    if moving and is_instance_valid(source):
+        position_drag()
+    if placed and is_instance_valid(blank) and heat>0.:
+        blank.scale.y=1.14-.29*sin(heat*PI/.25)
+func label(msg):
+    last=msg
+    last_time=2.24
+func projected(node):
+    if not is_instance_valid(node): return Vector2.INF
+    return camera.unproject_position(node.global_position+Vector3.UP*.045)
+func nearest_ingredient(kind:int,place:Vector2):
+    var best=INF
+    var obj
+    for j in range(0 if kind==0 else 4,4 if kind==0 else 10):
+        var item=tray.ingredients[j]
+        if not item.visible: continue
+        var delta=projected(item).distance_squared_to(place)
+        if delta<best: obj=item;best=delta
+    return obj
+func slot_at(p:Vector2):
+    var y=minf(1.,g.ui.height()/810.)
+    var closest=89.*maxf(.81,y)
+    var slot=-1
+    for i in 4:
+        var at=camera.unproject_position(tray.tray_point(i))
+        var d=Vector2(p.x-at.x,(p.y-at.y)*.89).length()
+        if d<closest:
+            closest=d
+            slot=i
+    return slot
+func bin(kind:int):
+    var pt=tray.table_pos+Vector3(-.873,.98,-.03) if kind==0 else tray.table_pos+Vector3(.857,1.121,-.09)
+    return camera.unproject_position(pt)
+func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
+    if pointer>=0 or g.modal!="" or g.mode not in ["prep","counter"]: return false
+    if key!="" and not key.begins_with("sell@") and not key.begins_with("sort@"): return false
+    if tray.shaping>.0 or g.lens.still_moving() and g.elapsed<.287: return false
+    stop()
+    if g.mode=="counter":
+        if stock.phase!=Book.OPEN: return false
+        var j=int(key.get_slice("@",1)) if key!="" else tray.pick_bun(g.lens,p,true,1.21)
+        if j<0 or j>=stock.tray.size() or j in stock.sold: return false
+        type="serve"
+        spot=j
+        source=tray.bread_slots[spot]
+    else:
+        var j=int(key.get_slice("@",1)) if key!="" else slot_at(p)
+        if j>=0 and j<stock.tray.size():
+            type="bun"
+            spot=j
+            source=tray.slices[j]
+        elif placed and j==stock.tray.size():
+            type="loose"
+            source=blank
+        else:
+            var best=113.
+            for n in 2:
+                var piece=nearest_ingredient(n,p)
+                if piece!=null:
+                    var d=projected(piece).distance_to(p)
+                    if d<best:
+                        best=d
+                        source=piece
+                        type="flour" if n==0 else "fruit"
+                        spot=n
+                var sample=tray.examples[n]
+                var r=projected(sample).distance_to(p)
+                if r<best:
+                    best=r
+                    source=sample
+                    type="example"
+                    spot=n
+    if not is_instance_valid(source): return false
+    point=p
+    pointer=i
+    finger=touch
+    right_button=right
+    original=source.global_transform
+    return true
+func position_drag():
+    var depth=2.136 if type=="serve" else 1.931
+    var pos=camera.project_position(point,depth)
+    var lift=1.+.041*sin(g.clock*11.)
+    var base=original.basis
+    var twist=Vector3.UP if type in ["fruit","flour"] else Vector3.FORWARD
+    var factor=lift*(1.114 if type in ["flour","fruit"] else .913)
+    source.global_transform=Transform3D(base.rotated(twist,.156*sin(g.clock*6.)).scaled(Vector3.ONE*factor),pos)
+    g.hero.focus=pos
+func over_buyer():
+    var buyer=g.crowd.order_key()
+    if buyer=="" or not g.crowd.can_serve(): return false
+    var head=camera.unproject_position(g.crowd.eye(buyer))
+    var hand=camera.unproject_position(g.crowd.where(buyer).item_spot.global_position)
+    var reach=810.
+    return absf(point.x-lerpf(head.x,hand.x,.38))<reach*.205 and point.y<maxf(head.y+.226*reach,hand.y+.105*reach) and point.y>head.y-reach*.325
+func idea(dx,dy):
+    var x=stock.tray.count(Book.PIE)+dx
+    var y=stock.tray.count(Book.ROLL)+dy
+    if x<0 or y<0 or x+y>4 or 2*x+y>6: return
+    plan={"amount":x*stock.price(Book.PIE)+y*stock.price(Book.ROLL),"left":[4-x-y,6-2*x-y]}
+func splitting(index):
+    return stock.dough()>0 and index>=0 and index<stock.tray.size() and stock.tray[index]==Book.PIE
+func joining(i,j):
+    return i!=j and i>=0 and i<stock.tray.size() and j>=0 and j<stock.tray.size() and stock.tray[i]==Book.ROLL and stock.tray[j]==Book.ROLL
+func drag(i:int,p:Vector2):
+    if pointer!=i or not is_instance_valid(source): return
+    if not moving:
+        moving=true
+        g.sound.play("pat",-6.,1.08)
+        if g.mode=="prep": g.hero.body.pose("hand",.78)
+    point=p-(Vector2(0.,49.) if finger else Vector2.ZERO)
+    position_drag()
+    target=slot_at(point)
+    var existing=target>=0 and target<stock.tray.size()
+    plan.clear()
+    match type:
+        "serve":
+            if over_buyer(): subtitle="松开，递给"+g.crowd.ALIASES[g.crowd.order_key()]
+            else: subtitle="拖到客人身边，松开手"
+        "example":
+            subtitle="放进盘里，做一份"+Book.GOODS[spot]
+            if target>=0: idea(1-spot,spot)
+        "flour","loose":
+            if splitting(target):
+                subtitle="用这份面团，把一只杏派分成两个甜卷"
+                idea(-1,2)
+            elif type=="loose": subtitle="拖回面板，收回面团"
+            elif stock.fruit()==0: subtitle="杏子用完了。把面团拖到杏派上，试着分一分"
+            else: subtitle="放进烤盘，再添杏子"
+        "fruit":
+            if existing and stock.tray[target]==Book.ROLL: subtitle="再添一颗，改成杏派"
+            elif existing: subtitle="杏派里已经有两颗杏啦"
+            elif target>=0 and not stock.room(Book.ROLL): subtitle="放到甜卷上，改成杏派"
+            else: subtitle="放进盘里，裹成甜卷"
+            if target>=0:
+                if existing and stock.tray[target]==Book.ROLL: idea(1,-1)
+                elif not existing: idea(0,1)
+        "bun":
+            var side=point.x-g.ui.width()*.5
+            if joining(spot,target) and not right_button:
+                subtitle="两只甜卷合成杏派，退回一份面团"
+                idea(1,-2)
+            elif stock.tray[spot]==Book.PIE: subtitle="拖到杏篮退一颗杏，拖到面板全部收回"
+            elif side>98. and stock.fruit()>0: subtitle="拖到杏篮，再加一颗杏"
+            else: subtitle="拖到面板，收回原料"
+            if right_button or side>237.:
+                var dx=1 if stock.tray[spot]==Book.ROLL else -1
+                idea(dx,-dx)
+                subtitle="还一颗杏，改成甜卷" if dx<0 else "再添一颗，改成杏派" if not plan.is_empty() else "篮子里没杏子啦"
+            elif side< -231.:
+                idea(stock.tray[spot]-1,-stock.tray[spot])
+                subtitle="放回全部原料"
+func stage():
+    if placed:
+        label("再往面团上放一颗杏")
+        return
+    if not stock.room(Book.ROLL):
+        label("没有多余的原料啦")
+        return
+    var j=stock.tray.size()
+    flour=tray.ingredients[stock.dough()-1]
+    flour.visible=false
+    blank=tray.kit.make("Dough",tray.pan,tray.SLOTS[j],.23,1.14)
+    g.life.impact(tray.tray_point(j),5)
+    g.hero.body.pose("knead",.62)
+    g.sound.play("knead",-1.71,.91)
+    placed=true
+    heat=.25
+    label("往面团上放一颗杏")
+func swap_pastry(i):
+    if i<0 or i>=stock.tray.size(): return
+    var before=stock.projected()
+    var next=Book.ROLL if stock.tray[i]==Book.PIE else Book.PIE
+    if not stock.change_pastry(i,next):
+        label("一颗杏都不剩啦")
+        return
+    discard()
+    var p=tray.tray_point(i)
+    tray.refresh()
+    var change=stock.projected()-before
+    var words="多放一颗杏" if next==Book.PIE else "退回一颗杏"
+    if change!=0: words+="    预计收入  %s%d 枚"%["+" if change>0 else "−",absi(change)]
+    else: words+="    收入不变"
+    label(words)
+    var basket=tray.table_pos+Vector3(.842,1.176,-.09)
+    var adding=next==Book.PIE
+    g.life.item("Apricotgold",basket if adding else p,p if adding else basket,.329,.0,.176,1.21)
+    g.life.impact(p,7)
+    g.hero.body.pose("knead",.49)
+    g.sound.play("knead",-1.9,1.106 if adding else .876)
+    tray.shaping=.227
+    g.save_game(false)
+func shortcut():
+    if stock.dough()>0 and Book.PIE in stock.tray: return "split"
+    if stock.tray.count(Book.ROLL)>1: return "join"
+    return ""
+func pair():
+    if g.mode!="prep" or pointer!=-1 or tray.shaping>.0: return
+    match shortcut():
+        "split": reshape(stock.tray.rfind(Book.PIE))
+        "join": reshape(stock.tray.rfind(Book.ROLL),stock.tray.find(Book.ROLL))
+func reshape(index,other=-1):
+    var before=stock.projected()
+    if not stock.reshape(index,other): return
+    discard()
+    var split=other==-1
+    var end=index if split else (other-1 if other>index else other)
+    var src=tray.tray_point(index)
+    var also=tray.tray_point(stock.tray.size()-1) if split else tray.tray_point(other)
+    tray.refresh()
+    var dest=tray.tray_point(end)
+    var origin=tray.ingredients[stock.dough() if split else stock.dough()-1].global_position
+    var packet=tray.kit.make("Dough",tray.layer,origin if split else src,.19)
+    var goal=tray.slices[end]
+    goal.scale=Vector3.ONE*.001
+    tray.moving.append([packet,origin if split else src,also if split else origin,.0,goal])
+    if split:
+        var second=tray.slices[-1]
+        second.scale=Vector3.ONE*.001
+        var fruit=tray.kit.make("Apricotgold",tray.layer,src,.46)
+        tray.moving.append([fruit,src,also,-.039,second])
+    else:
+        var fruit=tray.kit.make("Apricotgold",tray.layer,src,.43)
+        tray.moving.append([fruit,src,dest,.0,goal])
+    tray.shaping=.341
+    g.life.impact(dest,8)
+    g.hero.body.pose("knead",.54)
+    g.sound.play("knead",-1.22,1.17 if split else .886)
+    g.sound.play("pat",-4.,1.08,.228)
+    var gain=stock.projected()-before
+    var text="多用一份面团" if split else "退回一份面团"
+    text+="    预计收入  %s%d 枚"%["+" if gain>0 else "−",absi(gain)] if gain!=0 else "    收入不变"
+    label(text)
+    g.save_game(false)
+func release(i:int,p:Vector2,cancelled=false):
+    if i!=pointer: return
+    if cancelled or not is_instance_valid(source):
+        stop()
+        return
+    if moving: drag(i,p)
+    var origin=source.global_position
+    var over=target
+    if moving and finger and over<0: over=slot_at(p)
+    var gesture=moving
+    var mode=type
+    var index=spot
+    var side=point.x-g.ui.width()*.5
+    var is_right=right_button
+    var serving=mode=="serve" and over_buyer()
+    stop()
+    last_time=.0
+    match mode:
+        "serve":
+            if not gesture or serving: g.quest.serve(index,origin if gesture else null)
+        "loose":
+            if gesture and splitting(over): reshape(over)
+            elif not gesture or over<0: discard()
+        "example":
+            if not gesture or over>=0: g.quest.mixing(index)
+        "flour":
+            if gesture and splitting(over): reshape(over)
+            elif not gesture or over>=0: stage()
+        "fruit":
+            if not gesture:
+                if placed or stock.room(Book.ROLL): g.quest.mixing(Book.ROLL)
+                elif Book.ROLL in stock.tray: swap_pastry(stock.tray.find(Book.ROLL))
+                return
+            if over<0: return
+            if over<stock.tray.size():
+                if stock.tray[over]==Book.ROLL: swap_pastry(over)
+                else: label("这份杏派已经放满了")
+            else: g.quest.mixing(Book.ROLL)
+        "bun":
+            if is_right or (gesture and side>237.):
+                swap_pastry(index)
+            elif gesture and joining(index,over): reshape(index,over)
+            elif not gesture or side< -231.: g.quest.remove_bun(index)
+

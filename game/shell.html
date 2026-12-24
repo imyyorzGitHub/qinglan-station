@@ -1,132 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#123F40">
-<title>晴岚小站 · 运筹学手记</title>
+<meta name="theme-color" content="#17443f">
+<title>晴岚小站 · 风铃面包房</title>
 <style>
-*{box-sizing:border-box}html,body,#canvas{padding:0;margin:0;width:100%;height:100%;border:0}
-html,body{background:#103e40;color:#fef3d4;overflow:hidden;touch-action:none;overscroll-behavior:none}
-body{font:16px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
-#canvas{display:block;outline:none}
-#gate{transition:opacity .44s ease;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;z-index:2;background:radial-gradient(ellipse at 48% 38%,#246451,#0b3539 90%)}
-#gate:before,#gate:after{content:"";border:1px solid #e6c68980;border-radius:23px;position:absolute;inset:min(3%,25px);pointer-events:none}
-#gate:after{border-radius:19px;inset:calc(min(3%,25px) + 6px);opacity:.52}
-#seal{width:min(37vw,220px,39vh);height:auto;animation:fly 3s ease-in-out infinite}
-@keyframes fly{0%,100%{transform:translateY(4px) rotate(-3deg)}50%{transform:translateY(-6px) rotate(2deg)}}
-h1{font:600 clamp(29px,7vh,58px) STKaiti,"KaiTi","Songti SC","Noto Serif CJK SC",serif;letter-spacing:.14em;text-indent:.14em;margin:.12em 0 .13em}
-#sub{letter-spacing:.27em;color:#f7dba2;font-size:clamp(12px,2.6vh,18px)}
-#line{margin:6vh 0 1.8vh;background:#092f31;border:1px solid #d4b37880;border-radius:8px;height:9px;width:min(374px,75vw);overflow:hidden}
-#fill{height:100%;width:0;border-radius:6px;transition:width .2s linear;background:#ffd377}
-#msg{font-size:clamp(12px,2.4vh,16px);line-height:1.7;max-width:80vw;letter-spacing:.05em}
-#gate.out{opacity:0;pointer-events:none}#again{margin-top:14px;background:#ffe4ad;color:#14423e;border-radius:30px;cursor:pointer;border:0;padding:10px 26px;font:inherit}
-@media(prefers-reduced-motion:reduce){#seal{animation:none}#gate{transition:none}}
+*{box-sizing:border-box}
+html,body,canvas{width:100%;height:100%;padding:0;margin:0}
+html,body{background:#153b37;overflow:hidden;color:#fff5d9;touch-action:none;overscroll-behavior:none}
+body{font:16px/1.5 'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+canvas{outline:0;border:0;display:block}
+#gate,#rotate{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;z-index:3;text-align:center;background:radial-gradient(ellipse at 50% 33%,#2b715d,#143a36 80%);transition:opacity .39s ease}
+#gate:before,#gate:after{content:"";position:absolute;inset:min(3vh,23px);border:1px solid #ffda8380;border-radius:24px;pointer-events:none}
+#gate:after{inset:calc(min(3vh,23px) + 6px);opacity:.4;border-radius:18px}
+#bell{width:min(147px,29vh,32vw);height:auto;overflow:visible}
+#chime{animation:air 3.8s infinite ease-in-out;transform-origin:120px 39px}
+@keyframes air{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(13deg)}}
+h1{font:700 clamp(31px,7.8vh,67px) 'STKaiti','KaiTi','Songti SC','Noto Serif CJK SC',serif;letter-spacing:.12em;text-indent:.12em;margin:-.06em 0 .21em;text-shadow:0 4px 1px #193229}
+.sub{font-size:clamp(13px,2.71vh,20px);letter-spacing:.28em;color:#ffdc98;text-indent:.28em}
+#track{width:min(390px,76vw);background:#123a33;box-shadow:0 0 0 1px #f8cf8875;border-radius:8px;height:9px;overflow:hidden;margin:3vh 0 .3vh}
+#ink{width:0;height:100%;background:linear-gradient(90deg,#faac52,#ffdf78);transition:width .26s ease-out;border-radius:7px}
+#msg{font-size:clamp(13px,2.35vh,17px);max-width:min(86vw,590px);line-height:1.72;letter-spacing:.06em}
+#gate.out{opacity:0;pointer-events:none}
+button{cursor:pointer;background:#fff1c8;color:#193c39;padding:.67em 1.76em;outline:0;border:2px solid #eeb953;border-radius:32px;font:inherit}
+button:focus-visible{outline:3px solid #fff}
+#rotate{display:none;z-index:4;padding:32px}#rotate b{font-size:23px}#rotate svg{width:78px;height:auto}
+@media(orientation:portrait) and (max-aspect-ratio:9/11){body:not(.portrait) #rotate{display:flex}}
+@media(max-height:438px){#gate{gap:5px}}
+@media(prefers-reduced-motion:reduce){#chime{animation:none}#gate,#ink{transition:none}}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
-<canvas id="canvas" tabindex="0" aria-label="晴岚小站，运筹学三维教学游戏">请使用支持 WebGL 2 的浏览器。</canvas>
+<canvas id="canvas" tabindex="0" aria-label="晴岚小站，风铃面包房三维经营游戏。回车开始，F1 打开操作说明。">请使用支持 WebGL 2 的浏览器。</canvas>
 <div id="gate">
-<svg id="seal" viewBox="0 0 320 187" aria-hidden="true">
-<g fill="none" stroke="#efdb9f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M16 98h65M34 109h44M54 120h25M247 64h25M247 76h44"/>
-<path d="M96 124Q26 125 34 53Q57 69 101 78L96 124M224 124Q294 125 286 53Q263 69 219 78L224 124" fill="#ffeccb" stroke="#9c6b43"/>
-<path d="M35 61Q41 94 89 96M285 61Q279 94 231 96M46 98Q60 111 85 110M274 98Q260 111 235 110" stroke="#cb965c"/>
-<g transform="rotate(-7 160 97)" stroke="#825a37" stroke-width="4">
-<rect x="78" y="43" width="164" height="110" rx="9" fill="#ffe4ac"/>
-<path d="M82 149l65-55 24-1 67 56" fill="#ffecc6" stroke="#cb965c"/>
-<path d="M81 47l72 56q7 7 14 0l72-56" fill="#fff8dc"/>
-<circle cx="160" cy="102" r="21" fill="#be4827"/>
-<path d="M160 88Q162 101 174 102Q161 104 160 116Q158 104 146 102Q158 100 160 88" fill="#ffe5a0" stroke="none"/>
-</g><path d="M68 26v22M57 37h22M269 135v19M259 145h19M246 14v11M240 20h12"/>
+<svg id="bell" viewBox="0 0 240 230" aria-hidden="true" fill="none">
+<g stroke="#fee2a4" stroke-width="3" stroke-linecap="round"><path d="M0 89h40M19 102h19M212 144h25M208 157h12"/><path d="M174 16v26M161 29h26M40 164v16M32 172h16"/></g>
+<g id="chime">
+<path d="M128 143q53 9 29 57l-25 19q2-37-26-62Z" fill="#e9663c" stroke="#722e25" stroke-width="3"/>
+<ellipse cx="120" cy="48" rx="18" ry="20" stroke="#ffc666" stroke-width="8"/>
+<path d="M48 152q13-12 16-42a56 56 0 0 1 112 0q1 26 17 42q9 17-73 18q-78-1-72-18Z" fill="#ffd176" stroke="#7a472a" stroke-width="3"/>
+<path d="M64 112q55-13 112 0l4 15q-57-13-120 0Z" fill="#3d9480"/>
+<ellipse cx="120" cy="155" rx="68" ry="12" fill="#a9602e" stroke="#ffed9e" stroke-width="4"/>
+<circle cx="112" cy="161" r="14" fill="#ffe186" stroke="#8e5534" stroke-width="3"/>
+<path d="M82 94q1-13 23-21" stroke="#fff1c0" stroke-width="7" stroke-linecap="round"/>
+<path d="M120 99q0-15 14-15q0 13-14 15M120 99q0-15-14-15q0 13 14 15" fill="#fff9e3"/>
 </g></svg>
-<h1>晴岚小站</h1>
-<div id="sub">运筹学手记 · 海风集市</div>
-<div id="line"><div id="fill"></div></div>
-<div id="msg" role="status">正在整理邮袋…</div>
-<button id="again" type="button" hidden onclick="location.reload()">重新出发</button>
+<div class="sub">晴岚小站</div>
+<h1>风铃面包房</h1>
+<div id="track" role="progressbar" aria-label="载入晴岚岛" aria-valuemin="0" aria-valuemax="100"><div id="ink"></div></div>
+<div id="msg" role="status">正在生火，等第一炉海盐包出炉…</div>
+<button id="retry" hidden>重新打开</button>
 </div>
-<noscript>请启用 JavaScript。</noscript>
+<div id="rotate">
+<svg viewBox="0 0 90 80" aria-hidden="true" fill="none" stroke="#ffda8d" stroke-width="4" stroke-linecap="round"><rect x="11" y="23" width="68" height="42" rx="6" transform="rotate(-18 45 44)"/><path d="M12 19Q22 7 47 7l-7-4m7 4-8 6M69 42l2 7"/></svg>
+<b>横过来，和小满一起看海</b><div>横屏能看清烤盘和街坊们的脸。</div>
+<button id="landscape">横屏全屏</button><button id="portrait">继续用竖屏</button>
+</div>
+<noscript>这座小镇需要 JavaScript 和 WebGL 2。</noscript>
 <script src="$GODOT_URL"></script>
 <script>
 'use strict';
-const GODOT_CONFIG = $GODOT_CONFIG;
-const gate = document.getElementById('gate'), msg = document.getElementById('msg'), fill = document.getElementById('fill');
-let shown=false,failed=false,completed=0;
-function fail(error){
-  if (shown) return;
-  console.error(error);
-  failed=true;
-  document.getElementById('line').hidden=true;
-  msg.innerText=location.protocol==='file:'?'需要通过本地服务器运行。请按说明启动，或下载桌面版。':'暂时无法打开小站。请检查网络，并使用已开启硬件加速、支持 WebGL 2 的新版浏览器。';
-  document.getElementById('again').hidden=false;
-}
-// The selected save exists only in this page's memory until Godot checks it.
-window.qinglanSaveInbox='';
-window.qinglanPickSave=()=>{
-  const picker=document.createElement('input');
-  document.getElementById('save-file')?.remove();
-  picker.id='save-file';
-  picker.type='file';
-  picker.accept='.json,application/json';
-  picker.hidden=true;
-  document.body.append(picker);
-  window.qinglanSaveInbox='';
-  picker.oncancel=()=>{window.qinglanSaveInbox='cancel';picker.remove()};
-  picker.onchange=async()=>{
-    const file=picker.files[0];
-    picker.remove();
-    if(!file){window.qinglanSaveInbox='cancel';return}
-    if(file.size>131072){window.qinglanSaveInbox='invalid';return}
-    try{window.qinglanSaveInbox='data'+await file.text()}
-    catch(e){window.qinglanSaveInbox='invalid'}
-  };
-  if(typeof picker.showPicker==='function')picker.showPicker();
-  else picker.click();
+const config=$GODOT_CONFIG;
+const $=id=>document.getElementById(id);
+let seen=false,failed=false,shown=0;
+$('portrait').onclick=()=>document.body.classList.add('portrait');
+$('landscape').onclick=async()=>{
+    try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){
+        document.querySelector('#rotate div').textContent='请打开屏幕自动旋转，再将设备横过来。';
+    }
 };
-window.qinglanReady=()=>{
-  if(shown||failed)return;
-  shown=true;
-  fill.style.width='100%';
-  msg.innerText='海风已到，欢迎来信';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    gate.classList.add('out');
-    document.getElementById('canvas').focus();
-    setTimeout(()=>gate.remove(),600);
-  }));
+$('retry').onclick=()=>location.reload();
+function progress(p,words){
+    shown=Math.max(shown,p);
+    $('ink').style.width=shown+'%';
+    $('track').setAttribute('aria-valuenow',String(shown));
+    $('msg').innerText=words;
+}
+function problem(err){
+    if(seen||failed)return;
+    console.error(err);
+    failed=true;
+    $('track').hidden=true;
+    $('retry').hidden=false;
+    $('msg').innerText=location.protocol==='file:'?'网页版要通过本地服务器运行。请按随附的启动说明打开。':'暂时进不去小镇。请检查网络，用支持 WebGL 2 的新版浏览器打开，并启用硬件加速。';
+}
+window.windbellReady=()=>{
+    if(seen||failed)return;
+    seen=true;
+    progress(100,'面包出炉了，早安！');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        $('gate').classList.add('out');
+        $('canvas').focus();
+        setTimeout(()=>$('gate')?.remove(),450);
+    }));
 };
 try{
-  // Cache the world layer between interactions on software-only WebGL.
-  // The GPU check runs on this device. Nothing is sent to a server.
-  window.qinglanSoftware=false;
-  try {
-    const gl=document.createElement("canvas").getContext("webgl2");
+    window.windbellSoftware=false;
+    const gl=document.createElement('canvas').getContext('webgl2');
     if(gl){
-      const ext=gl.getExtension("WEBGL_debug_renderer_info");
-      if(ext)window.qinglanSoftware=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
-      const lost=gl.getExtension("WEBGL_lose_context");
-      if(lost)lost.loseContext();
+        const info=gl.getExtension('WEBGL_debug_renderer_info');
+        if(info)window.windbellSoftware=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
-  } catch(ignored) {}
-  const missing=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
-  if(missing.length)fail(missing.join(', '));
-  else{
-    const engine=new Engine(GODOT_CONFIG);
-    engine.startGame({onProgress:(c,t)=>{
-      if(failed||shown||!t)return;
-      completed=Math.max(completed,Math.floor(94*c/t));
-      fill.style.width=completed+'%';
-      msg.innerText=completed>=94?'正在打开小镇地图…':'正在整理邮袋　'+completed+'%';
-    }}).then(()=>{
-      if(!shown){
-        fill.style.width='97%';
-        msg.innerText='正在准备第一班列车…';
-        setTimeout(window.qinglanReady,30000);
-      }
-    },fail);
-  }
-}catch(error){fail(error)}
+    const absent=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
+    if(absent.length)problem(absent.join(', '));
+    else {
+        const engine=new Engine(config);
+        engine.startGame({onProgress:(c,t)=>{
+            if(failed||seen||!t)return;
+            const p=Math.min(95,Math.floor(c/t*95));
+            progress(p,p<95?'正在载入晴岚岛　  '+Math.max(p,shown)+'%':'把烤箱烧热，打开小店的窗…');
+        }}).then(()=>{
+            if(!seen&& !failed)progress(97,'清晨的雾就要散开了…');
+        },problem);
+    }
+}catch(e){problem(e)}
 </script>
 </body>
 </html>

@@ -1,348 +1,655 @@
 extends Node
-const U=preload("res://ui/paper.gd")
-const J=preload("res://core/journal.gd")
-const Book=preload("res://lessons/book.gd")
-const SOUND=preload("res://core/sound.gd")
-const WORLD=preload("res://world/coast.gd")
-const Home=preload("res://ui/home.gd")
-const Travel=preload("res://ui/travel.gd")
-const Route=preload("res://ui/route.gd")
-const Workbook=preload("res://ui/workbook.gd")
-const Popups=preload("res://ui/popups.gd")
-var book:Array=Book.make()
-var journal=J.new()
-var coast:WORLD
-var sound:SOUND
-var layer:CanvasLayer
-var stage:Control
-var screen
-var mode:="title"
-var from_title:=true
-var modal
-var veil:ColorRect
-var toasty:Control
-var save_timer:=0.0
-var portrait:Control
-var test_mode:=false
-var ready_to_play:=false
-var last_stop:=0
-var origin:="title"
-var cpu_view:SubViewport
-var cpu_surface:TextureRect
-
-func setup_world():
-    var cpu:=false
-    if OS.has_feature("web"):
-        cpu=bool(JavaScriptBridge.eval("!!window.qinglanSoftware",true))
-    elif DisplayServer.get_name()!="headless":
-        var gpu:=RenderingServer.get_video_adapter_name().to_lower()
-        cpu=("llvmpipe" in gpu or "swiftshader" in gpu or "softpipe" in gpu) and not test_mode and not OS.get_cmdline_user_args().has("--full")
-    if OS.get_cmdline_user_args().has("--cached"):cpu=true
-    coast=WORLD.new()
-    if cpu:
-        cpu_view=SubViewport.new()
-        cpu_view.own_world_3d=true
-        cpu_view.render_target_update_mode=SubViewport.UPDATE_ONCE
-        cpu_view.handle_input_locally=false
-        add_child(cpu_view)
-        cpu_surface=TextureRect.new()
-        cpu_surface.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-        cpu_surface.texture=cpu_view.get_texture()
-        cpu_surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
-        add_child(cpu_surface)
-        cpu_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-        coast.cached=cpu_view
-        fit_cpu_view()
-        cpu_view.add_child(coast)
-    else:add_child(coast)
-    coast.reached.connect(walked_in)
-
-func fit_cpu_view():
-    if not cpu_view:return
-    var dims=get_viewport().get_visible_rect().size
-    var desired=960. if mode=="walk" or journal.prefs.lite else 1360.
-    var scale_factor=minf(desired/dims.x,get_viewport().get_screen_transform().get_scale().x)
-    cpu_view.size=Vector2i((dims*scale_factor).round().max(Vector2(128,72)))
-    coast.render_scale=Vector2(cpu_view.size)/dims
-    cpu_view.render_target_update_mode=SubViewport.UPDATE_ONCE
-
+## First day in Qinglan. The world, actors and kitchen live for the whole
+## session. Loading a save rebuilds their visible state from one ledger.
+const Land=preload("res://world/land.gd")
+const Town=preload("res://world/town.gd")
+const Paths=preload("res://world/paths.gd")
+const Lens=preload("res://world/lens.gd")
+const Life=preload("res://world/life.gd")
+const Traveler=preload("res://actors/traveler.gd")
+const Crowd=preload("res://actors/crowd.gd")
+const Flock=preload("res://actors/sparrows.gd")
+const Wildlife=preload("res://actors/wildlife.gd")
+const Book=preload("res://systems/bakery.gd")
+const Tale=preload("res://systems/tale.gd")
+const Windbell=preload("res://systems/windbell.gd")
+const Direction=preload("res://systems/direction.gd")
+const Garden=preload("res://systems/garden.gd")
+const Visits=preload("res://systems/visits.gd")
+const Kitchen=preload("res://systems/kitchen.gd")
+const Worktop=preload("res://systems/worktop.gd")
+const Fruit=preload("res://systems/fruit.gd")
+const Airmail=preload("res://systems/airmail.gd")
+const Sound=preload("res://systems/soundscape.gd")
+const Journey=preload("res://systems/journey.gd")
+const Tram=preload("res://systems/tram.gd")
+const Loft=preload("res://systems/loft.gd")
+const Fairs=preload("res://systems/fairs.gd")
+const Hands=preload("res://systems/hands.gd")
+const Hud=preload("res://ui/hud.gd")
+const VERSION="0.1.0"
+const PREF="user://settings-windbell.cfg"
+var prefs={"music":.81,"effects":.92,"quality":2,"muted":false,"large":false,
+    "speed":1.,"touch":false,"hints":true,"reduced":false,"invert":false,"running":false}
+var land=Land.new()
+var town=Town.new()
+var nav=Paths.new()
+var lens=Lens.new()
+var hero=Traveler.new()
+var crowd=Crowd.new()
+var pets=Wildlife.new()
+var birds=Flock.new()
+var book=Book.new()
+var film=Direction.new()
+var chime=Windbell.new()
+var yard=Garden.new()
+var visits=Visits.new()
+var galley=Kitchen.new()
+var craft=Worktop.new()
+var fruit=Fruit.new()
+var air=Airmail.new()
+var sound=Sound.new()
+var life=Life.new()
+var quest=Journey.new()
+var hands=Hands.new()
+var loft=Loft.new()
+var tram=Tram.new()
+var fairs=Fairs.new()
+var ui=Hud.new()
+var mode="boot"
+var modal=""
+var parent_menu=""
+var clock=.0
+var elapsed=.0
+var hour=.19
+var goal_hour=.19
+var loaded=false
+var touch=false
+var test_mode=false
+var auto_save=.0
+var saved_now=.0
+var saved_error=false
+var fade=1.
+var saved={}
+var slot=Book.PATH
+var take_a_walk=false
+var page=0
+var day_count=0
+var just_opened=false
+var toast=""
+var toast_time=.0
+var toast_span=1.
+var detail=""
+var gained=""
+var gain_time=.0
+var splash=""
+var title_text=""
+var banner_time=.0
+var quest_time=.0
+var memo=0
+var card=0
+var video_target=false
+var preview_quality=-1
+var foot_since=.0
+var action_t=0.
+var sleep_score=""
+var saving_disabled=false
+var benchmark=false
+var no_input=false
+var mouse_wait=.0
+var welcome_text=""
+var fast=false
+var options_return=""
+var launch_time=0
+var initial_quality=2
+var software_web=false
+var soft=false
+var last_shadow_map=0
+var ready_sent=false
+signal booted
 func _ready():
-    U.fonts()
-    var recording:=OS.has_feature("editor") and OS.get_cmdline_user_args().has("--film")
-    test_mode=OS.has_feature("editor") and (OS.get_cmdline_user_args().has("--test") or recording)
-    journal.disabled=test_mode
-    journal.open(book)
-    setup_world()
-    sound=SOUND.new()
-    add_child(sound)
-    sound.setup(journal.prefs)
-    if not OS.has_feature("web") and DisplayServer.get_name()!="headless":sound.unlock()
-    layer=CanvasLayer.new()
-    layer.layer=3
+    launch_time=Time.get_ticks_msec()
+    var flags=OS.get_cmdline_user_args()
+    if flags.has("--check"): test_mode=true
+    if flags.has("--fast"): fast=true
+    if flags.has("--bench"): benchmark=true
+    if flags.has("--small"): preview_quality=0
+    if OS.has_feature("web") or OS.has_feature("mobile"): prefs.quality=1
+    if OS.has_feature("web"):
+        software_web=bool(JavaScriptBridge.eval("!!window.windbellSoftware"))
+        if software_web: prefs.quality=0
+    if flags.has("--software"):
+        software_web=true
+        prefs.quality=0
+    if OS.has_feature("mobile"): prefs.quality=0
+    if not test_mode:
+        var config=ConfigFile.new()
+        if config.load(PREF)==OK:
+            for k in prefs:
+                var v=config.get_value("settings",k,prefs[k])
+                if typeof(v)==typeof(prefs[k]): prefs[k]=v
+        var candidate=Book.read_data(slot)
+        if candidate.get("introduced",false): saved=candidate
+    if preview_quality>=0: prefs.quality=preview_quality
+    prefs.quality=clampi(prefs.quality,0,2)
+    prefs.speed=clampf(prefs.speed,.4,2.)
+    for k in ["music","effects"]: prefs[k]=clampf(prefs[k],.0,1.)
+    initial_quality=prefs.quality
+    touch=DisplayServer.is_touchscreen_available() or prefs.touch
+    var layer=CanvasLayer.new()
+    layer.name="Watercolour"
     add_child(layer)
-    veil=ColorRect.new()
-    layer.add_child(veil)
-    veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    stage=U.node(layer)
-    get_viewport().size_changed.connect(reframe)
-    reframe()
-    apply_settings()
-    reflect()
-    home()
-    ready_to_play=true
-    if OS.has_feature("web"):start_web()
-    if journal.backup_loaded:toast("已从备用存档恢复旅程。")
-    if test_mode:
-        var QA=load("res://tests/film.gd" if recording else "res://tests/playthrough.gd")
-        if QA:
-            var runner=QA.new()
-            add_child(runner)
-            runner.call_deferred("run",self)
-
-func start_web():
-    await RenderingServer.frame_post_draw
-    JavaScriptBridge.eval("window.qinglanReady && window.qinglanReady()",true)
-
-func reframe():
-    fit_cpu_view()
-    var size:=get_viewport().get_visible_rect().size
-    stage.position=((size-Vector2(1440,810))*.5).round()
-    if is_instance_valid(portrait):
-        portrait.queue_free()
-        portrait=null
-    if size.y>size.x:
-        portrait=U.panel(layer,0,0,size.x,size.y,Color("#123d42f4"))
-        portrait.z_index=50
-        portrait.mouse_filter=Control.MOUSE_FILTER_STOP
-        U.stamp(portrait,1,(size.x-450)/2,size.y*.42-380,450,450)
-        U.text(portrait,"晴岚小站",0,size.y*.42+84,size.x,150,111,U.PAPER,U.BRUSH,U.MID)
-        U.text(portrait,"请将屏幕转到横向，展开小镇地图",0,size.y*.42+273,size.x,108,46,U.SUN,U.BOLD,U.MID)
-
-func switch_to(next_mode:String,ui:Control):
-    if is_instance_valid(modal):close_popup()
-    if is_instance_valid(toasty):
-        toasty.queue_free()
-        toasty=null
-    if is_instance_valid(screen):
-        stage.remove_child(screen)
-        screen.queue_free()
-    mode=next_mode
-    screen=ui
-    U.place(stage,screen,0,0,1440,810)
-    screen.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    coast.can_walk=mode=="walk"
-    coast.title=mode=="title"
-    coast.focus=-1
-    coast.stop()
-    coast.target_index=-1
-    # Pause the outdoor set while reading or solving.
-    var pause_world=mode in ["study","log","map"]
-    coast.visible=not pause_world
-    coast.set_process(not pause_world)
-    if cpu_view:
-        if pause_world:
-            cpu_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-        else:
-            fit_cpu_view()
-            coast.redraw_scene()
-            coast.detail(not journal.prefs.lite,mode=="walk")
-        cpu_surface.visible=not pause_world
-    sound.duck(mode in ["study","log"])
-    veil.color=Color("#102f36bb") if pause_world else (Color("#0d232c26") if mode=="stop" else U.CLEAR)
-    if mode=="study":veil.color=Color("#0d363ce5")
-
-func home():
-    from_title=true
-    switch_to("title",Home.new())
-    coast.current=Vector2(-4.37,4.08)
-    coast.courier.rotation.y=2.64
-    coast.heading=0.
-    coast._update_camera(0,true)
-    screen.build(self)
-
-func begin():
-    sound.unlock()
-    sfx("bell")
-    if not journal.begun:
-        journal.begun=true
-        journal.write()
-        travel()
-        welcome()
-    else:
-        travel()
-        if journal.current(journal.last)>0 or journal.draft.has(journal.key(journal.last,journal.current(journal.last))):
-            study(journal.last)
-        elif journal.total()==book.size():finish_postcard()
-        else:toast("旅程已恢复。点信封接委托，按 M 打开地图。")
-
-func travel(index:int=-1,walk_to:=false):
-    var was_title:=from_title
-    var warm=mode=="stop" or mode=="study"
-    from_title=false
-    journal.begun=true
-    switch_to("walk",Travel.new())
-    if was_title or not warm:coast.current=coast.restrict_pos(journal.position)
-    if index>=0:coast.go_to(index,not walk_to)
-    if not warm or was_title:coast._update_camera(0,true)
-    screen.build(self)
-    journal.position=coast.current
-    journal.write()
-
-func walked_in(i:int):
-    if mode=="walk" and not is_instance_valid(modal):at_stop(i)
-
-func at_stop(i:int):
-    from_title=false
-    journal.begun=true
-    last_stop=i
-    var oldmode=mode
-    switch_to("stop",Route.new())
-    if oldmode!="walk" or coast.current.distance_to(coast.DOORS[i])>3.9:coast.go_to(i,true)
-    journal.position=coast.current
-    journal.write()
-    coast.focus=i
-    coast.heading=0.
-    coast.courier.rotation.y=PI
-    coast._update_camera(0,oldmode!="walk")
-    screen.stop_view(self,i)
-    sfx("letter")
-
-func map_screen():
-    if mode=="walk":journal.position=coast.current
-    if mode not in ["log","map"]:origin=mode
-    switch_to("map",Route.new())
-    screen.map_view(self)
-    sfx("letter")
-
-func log_screen():
-    if mode=="walk":journal.position=coast.current
-    if mode not in ["log","map"]:origin=mode
-    switch_to("log",Route.new())
-    screen.log_view(self,book[journal.last].site)
-    sfx("letter")
-
-func return_main():
-    if from_title:home()
-    elif mode in ["log","map"] and origin=="stop":at_stop(last_stop)
-    else:travel()
-
-func study(m:int,part:int=-1):
-    from_title=false
-    last_stop=book[m].site
-    switch_to("study",Workbook.new())
-    coast.go_to(last_stop,true)
-    journal.position=coast.current
-    screen.build(self,m,journal.current(m) if part<0 else part)
-    sfx("letter")
-
-func reflect():
-    if is_instance_valid(coast):coast.set_stamps(journal,Book.RANGES)
-
-func sfx(key:String):
-    sound.effect(key)
-
-func popup():
-    if is_instance_valid(modal):close_popup()
-    modal=Popups.new()
-    U.place(stage,modal,0,0,1440,810)
-    modal.create(self)
-    coast.can_walk=false
-    coast.stop()
-    if mode=="walk":
-        screen.moving=false
-        screen.drag=false
-        if screen.grip:screen.grip.position=Vector2(47,47)
-    sfx("letter")
-    return modal
-
-func close_popup():
-    if is_instance_valid(modal):
-        stage.remove_child(modal)
-        modal.queue_free()
-        modal=null
-    coast.can_walk=mode=="walk"
-
-func settings():popup().settings()
-func reference(m:int):popup().reference(m)
-func welcome():popup().welcome()
-func next_letter():popup().letter()
-func finish_postcard():popup().ending()
-func neighbour(i:int):popup().cat(i)
-func apply_settings():
-    sound.apply(false)
-    coast.lessen(journal.prefs.reduced)
-    var lite:bool=journal.prefs.lite
-    coast.sun.shadow_enabled=not lite and not cpu_view
-    get_viewport().msaa_3d=Viewport.MSAA_DISABLED if lite or cpu_view else Viewport.MSAA_2X
-    get_viewport().scaling_3d_scale=.73 if lite and not cpu_view else 1.
-    fit_cpu_view()
-    coast.detail(not lite,mode=="walk")
-    coast.redraw_scene()
-
-func mute():
-    journal.prefs.sound=not journal.prefs.sound
-    journal.write()
-    sound.apply()
-    if mode=="title":home()
-    toast("声音已开启" if journal.prefs.sound else "静音")
-
-func toast(msg:String,sec:float=2.5):
-    if is_instance_valid(toasty):toasty.queue_free()
-    toasty=U.panel(stage,377,99,686,62,Color("#103f3aef"),23,Color("#d8ba75"),1,5)
-    U.text(toasty,msg,14,0,658,60,18,U.PAPER,U.BOLD,U.MID)
-    var tw=toasty.create_tween()
-    tw.tween_interval(sec)
-    tw.tween_property(toasty,"modulate:a",0.,.25)
-    tw.tween_callback(toasty.queue_free)
-
-func _process(dt:float):
-    if not ready_to_play or mode!="walk":return
-    save_timer+=dt
-    if save_timer>2.:
-        save_timer=0.
-        if coast.current.distance_to(journal.position)>.2:
-            journal.position=coast.current
-            journal.write()
-
-func _input(event):
-    if not ready_to_play:return
-    if event is InputEventMouseButton and event.pressed or event is InputEventKey and event.pressed or event is InputEventScreenTouch and event.pressed:sound.unlock()
-    if event is InputEventMouseButton and not event.pressed and mode=="walk":
-        if event.button_index==MOUSE_BUTTON_LEFT:
-            screen.moving=false
-            coast.pad=Vector2.ZERO
-            if screen.grip:screen.grip.position=Vector2(47,47)
-        elif event.button_index==MOUSE_BUTTON_RIGHT:screen.drag=false
-    if not event is InputEventKey or not event.pressed or event.echo:return
-    var handled:=false
-    if is_instance_valid(modal):
-        if event.keycode==KEY_ESCAPE:
-            close_popup()
-            handled=true
-    elif mode=="study":handled=screen.handle(event)
-    elif screen.has_method("key_event") and screen.key_event(event):handled=true
-    elif event.keycode==KEY_M:
-        if mode=="map":return_main()
-        else:map_screen()
-        handled=true
-    elif event.keycode==KEY_J:
-        if mode=="log":return_main()
-        else:log_screen()
-        handled=true
-    elif event.keycode==KEY_ESCAPE and mode=="title":
-        settings()
-        handled=true
-    if handled:get_viewport().set_input_as_handled()
-
-func _unhandled_input(event):
-    if mode=="walk" and is_instance_valid(screen) and not is_instance_valid(modal):
-        screen.pointer(event)
-
+    layer.add_child(ui)
+    ui.setup(self)
+    hands.setup(self)
+    call_deferred("load_harbor")
+func load_harbor():
+    if not test_mode: await get_tree().process_frame
+    add_child(land)
+    land.add_child(town)
+    land.setup()
+    town.kit.software=software_web
+    town.setup(land,true,prefs.quality)
+    nav.setup(town)
+    hero.setup(town,land,nav)
+    lens.setup(land,hero,nav)
+    galley.setup(town,hero,book)
+    craft.setup(self)
+    crowd.setup(town,nav,hero,book)
+    pets.setup(town,hero,nav,book)
+    birds.setup(self)
+    life.setup(town,hero,book,lens,pets,galley)
+    yard.setup(town,hero,nav,book,lens,life,pets,crowd)
+    visits.setup(self)
+    fruit.setup(self)
+    air.setup(self)
+    film.setup(self)
+    chime.setup(self)
+    quest.setup(self)
+    loft.setup(self)
+    add_child(sound)
+    sound.setup(town,hero)
+    tram.setup(self)
+    fairs.setup(self)
+    town.race.restore(book.gates)
+    land.daylight(hour)
+    apply_prefs()
+    state("title")
+    film.title()
+    loaded=true
+    fade=.92
+    booted.emit()
+    print("Windbell ",VERSION," ready in ",Time.get_ticks_msec()-launch_time," ms, quality ",prefs.quality," (software=",soft,")")
+func apply_prefs(save_pref=false):
+    if not is_instance_valid(land.root_sun): return
+    var quality=clampi(prefs.quality,0,2)
+    var view=get_viewport()
+    soft=software_web and quality==0
+    var limit=564. if soft else [888.,1360.,2080.][quality]
+    var rect=DisplayServer.window_get_size()
+    var ratio=clampf(limit/float(maxi(1,rect.x)),.188 if soft else .32,1.)
+    view.scaling_3d_scale=ratio
+    view.msaa_3d=Viewport.MSAA_2X if quality>0 else Viewport.MSAA_DISABLED
+    view.mesh_lod_threshold=5.1 if soft else [2.8,1.67,1.][quality]
+    if land.using_soft!=soft:
+        land.lighting(soft)
+        town.kit.lighting(soft)
+        town.meadow.mat.shader=preload("res://shaders/soft_meadow.gdshader") if soft else town.meadow.SHADER
+        if soft: town.meadow.mat.set_shader_parameter("day_field",land.soil_light)
+    hero.body.simplification(soft)
+    for p in crowd.people.values(): p.actor.simplification(soft)
+    land.root_sun.shadow_enabled=not soft
+    var atlas=[1024,1536,2048][quality]
+    if last_shadow_map!=atlas:
+        last_shadow_map=atlas
+        RenderingServer.directional_shadow_atlas_set_size(atlas,true)
+    land.root_sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL if quality==0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+    land.root_sun.directional_shadow_max_distance=[18.7,28.,40.][quality]
+    town.kit.distance_models(lens.cam.position,quality)
+    lens.stop_motion=prefs.reduced
+    life.quality=quality
+    pets.low=quality==0
+    crowd.light_work=quality==0
+    touch=DisplayServer.is_touchscreen_available() or prefs.touch
+    sound.settings(prefs.music,prefs.effects,prefs.muted)
+    if save_pref and not test_mode:
+        var config=ConfigFile.new()
+        for k in prefs: config.set_value("settings",k,prefs[k])
+        config.save(PREF)
 func _notification(what):
-    if not ready_to_play or test_mode:return
-    if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
-        if mode=="walk":
-            journal.position=coast.current
-            coast.stop()
-        journal.write()
+    if not loaded: return
+    match what:
+        NOTIFICATION_APPLICATION_FOCUS_OUT:
+            hands.clear()
+            if mode not in ["title","boot"]:
+                save_game(false)
+                if not test_mode and modal=="" and mode not in ["chat","film"]: panel("pause")
+        NOTIFICATION_WM_CLOSE_REQUEST:
+            save_game(false)
+        NOTIFICATION_WM_SIZE_CHANGED:
+            apply_prefs()
+func save_game(visible=true):
+    if not loaded or not book.introduced or mode=="title" or saving_disabled: return
+    auto_save=.0
+    book.indoors=[]
+    if loft.active:
+        book.indoors=[hero.body.position.x,hero.body.position.z,hero.body.rotation.y]
+    var p=loft.previous.origin if loft.active else hero.safe
+    var roof=not loft.active and hero.grounded and nav.rooftop(hero.body.position)>0.
+    if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit"]:
+        p=hero.body.position
+    if mode=="sit": p=yard.standing
+    if mode in ["tram","depot"]:
+        roof=false
+        p=town.line.anchor[book.terminus if mode=="tram" else tram.here]
+    elif mode=="field" and not roof:
+        var place=town.line.deck(p.x,p.z)
+        if place.x>.0 and absf(land.floor_y(p.x,p.z)-p.y)>.54:
+            p=town.line.anchor[town.line.nearest(place.y)]
+    if not nav.navigable(p) and not roof: p=nav.snap(p)
+    var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
+    book.player_pos=[p.x,p.z,angle,lens.goal_yaw,lens.goal_pitch,lens.goal_radius,p.y]
+    saved=book.save_data()
+    if test_mode: return
+    saved_error=not book.save(slot)
+    if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
+    if visible: saved_now=1.76
+func sync():
+    visits.reset()
+    loft.chest.restore(self)
+    town.race.restore(book.gates)
+    if book.water!=town.race.locked:
+        book.water=town.race.locked
+    town.clapper.visible=book.rang
+    town.ferry.visible=book.rang
+    town.docking=1. if book.rang else .0
+    if book.home: crowd.settle_mother()
+    elif book.rang: film.arrival()
+    pets.together=book.cat_friend
+    pets.waiting=false
+    yard.restore()
+    tram.reset()
+    air.set_sail()
+    fruit.refresh()
+    galley.refresh()
+    galley.swing=galley.counter_wish
+    galley.move_awning()
+    crowd.cancel_line()
+    if book.phase in [book.PACKED,book.BAKED,book.OPEN]: crowd.invite(true)
+    if book.phase==book.OPEN: crowd.next_in_line(true)
+    fairs.prepare()
+    restore_cargo()
+    update_hour(true)
+func restore_cargo():
+    hero.body.carry_object()
+    if not book.delivered:
+        hero.body.carry_object(town.kit.make("Saltbread",null,Vector3.ZERO,0.,1.09))
+    elif book.phase in [book.PACKED,book.BAKED]:
+        galley.give_tray()
+    elif book.repaired and not book.rang:
+        var reel=town.kit.make("Copper",null,Vector3.ZERO,0.,.926)
+        hero.body.carry_object(reel)
+    hero.can_fly=not hero.body.desired_load
+func play(resume=false):
+    if mode!="title": return
+    sound.start()
+    sound.play("letter",-1.)
+    film.clear()
+    if resume and not saved.is_empty() and book.restore(saved):
+        var at=book.player_pos
+        var p=land.at(-4.23,1.42)
+        var bearing=-2.51
+        if at.size()>=4:
+            p=land.at(at[0],at[1])
+            bearing=at[3]
+        var roof=false
+        if at.size()>=7:
+            var height=nav.rooftop(Vector3(p.x,at[6],p.z))
+            roof=height>0. and absf(height-at[6])<.17
+            if roof: p.y=height
+        if not roof and not nav.navigable(p): p=nav.snap(p)
+        hero.warp(p,at[2] if at.size()>=3 else .26)
+        sync()
+        if not roof and not nav.navigable(p): hero.warp(nav.snap(p),hero.body.rotation.y)
+        state("field")
+        lens.snap_angle(bearing,clampf(at[4],.06,.65) if at.size()>=5 else .24,clampf(at[5],3.,6.8) if at.size()>=6 else 4.43)
+        lens.pursuit(.0)
+        sound.music(track_for_shift())
+        if book.home and book.indoors.size()==3: loft.inside(true)
+        else: banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],"欢迎回来，小满",2.31)
+        fade=1.
+        return
+    saved={}
+    film.start_chat("intro",Tale.OPENING,"lin")
+func track_for_shift():
+    if book.rang and book.day==1: return "evening"
+    if book.phase==Book.CLOSED: return "evening" if book.home else "dawn"
+    return "kitchen" if book.ready() else "dawn"
+func state(next):
+    var before=mode
+    craft.reset()
+    mode=next
+    elapsed=.0
+    hands.reset_press()
+    life.show_places=next in ["field","garden","sit","photo"]
+    if next not in ["field","garden"]: life.stop_trail()
+    if next=="field":
+        hero.body.hat_angle=.0
+        hero.can_fly=not hero.body.desired_load
+    if before=="counter" and next!="counter": lens.cam.near=.047
+func field(bearing=null,seconds=.49):
+    if mode=="garden": yard.leave()
+    elif mode=="sit":
+        birds.lift()
+        yard.rise()
+    hero.focus=Vector3.ZERO
+    hero.hold_still(.09)
+    state("field")
+    lens.cam.near=.047
+    lens.pursuit(seconds,bearing)
+func banner(title,subtitle="",hold=2.42):
+    splash=title
+    title_text=subtitle
+    banner_time=hold
+    quest_time=hold
+func tell(text,seconds=2.32,sub=""):
+    toast=text
+    detail=sub
+    toast_time=seconds
+    toast_span=seconds
+func reward(text):
+    gained=text
+    gain_time=1.71
+func flag(key):
+    if not key in book.tutorial:
+        book.tutorial.append(key)
+        return true
+    return false
+func panel(next):
+    var old=modal
+    if old==next: next=""
+    if next!="" and old=="":
+        if mode in ["field","garden"]: hero.hold_still(.11)
+        hands.clear()
+        quest.auto_tag=""
+    if next in ["options","help","reset"] and old=="pause": parent_menu="pause"
+    elif next in ["mail","tickets"] and old=="ledger": parent_menu="ledger"
+    else: parent_menu=""
+    if next=="ledger":
+        book.opened_book=true
+        if old not in ["mail","card","tickets"]:
+            page=1 if mode=="prep" else 0
+            memo=0
+            ui.candidate=Vector2i(-1,-1)
+            ui.compare=false
+    if next=="pause": save_game(false)
+    modal=next
+    ui.appear=.0
+    sound.play("letter",-4.,1.03 if next!="" else .94)
+func back():
+    if not modal.is_empty():
+        var dest=parent_menu
+        if modal=="finish":
+            banner("晚风正好","还有一整个傍晚，可以慢慢逛。",2.9)
+        panel(dest)
+        return
+    match mode:
+        "title": pass
+        "loft","station","train","window","basket","trunk","shelf": loft.back()
+        "field": panel("pause")
+        "tram","depot": tram.cancel()
+        "party": fairs.back()
+        "chat","film": film.skip()
+        "chime": chime.leave()
+        "sluice":
+            if not town.race.locked and town.race.rotating==-1:
+                field(.11)
+                save_game()
+        "prep":
+            if galley.shaping<.002: quest.quit_prep(false)
+        "bake":
+            galley.working=false
+            galley.refresh()
+            restore_cargo()
+            field(.28,.42)
+            tell("烤盘拿出来了，想好再烤。")
+        "counter":
+            if book.phase==book.OPEN:
+                field(.12,.0)
+                fade=.67
+                tell("客人们等着你，回窗口就能继续。")
+        "garden","sit": field()
+        "photo":
+            state("field")
+            lens.centre()
+func update_hour(snap=false):
+    if book.day==1:
+        goal_hour=.184
+        if book.delivered: goal_hour=.279
+        if book.water: goal_hour=.365+.015*book.got_fruit()
+        if book.ready(): goal_hour=.51
+        if book.phase>=Book.PACKED: goal_hour=.566
+        if book.phase==Book.OPEN: goal_hour=.604+.032*book.sold.size()
+        if book.phase==Book.CLOSED: goal_hour=.742
+        if book.repaired: goal_hour=.81
+        if book.rang: goal_hour=.907
+        if book.home: goal_hour=.931
+    else:
+        goal_hour=.157+.038*book.got_fruit()+(.079 if book.milled else .0)
+        if book.phase!=Book.WAIT: goal_hour=.52+.077*book.phase
+        if book.phase==Book.CLOSED:
+            goal_hour=[.898,.898,.741,.802,.965][book.season()]
+            if book.season()==4 and (book.outing==book.day or (mode=="party" and fairs.season==4 and fairs.stage=="play")): goal_hour=1.
+    if snap:
+        hour=goal_hour
+        land.daylight(hour)
+func after_chat(tag):
+    match tag:
+        "intro":
+            book.introduced=true
+            crowd.where("lin").carry_object()
+            crowd.people.lin.travel(land,nav,Crowd.WALKS.lin[0],1.47)
+            crowd.people.lin.greeting=7.1
+            restore_cargo()
+            hero.warp(land.at(-1.22,2.14),.183)
+            field(-3.08,.0)
+            fade=.84
+            banner("第一章","等风铃响",3.15)
+            sound.play("knead",-4.,.86)
+        "dock":
+            book.delivered=true
+            crowd.where("tao").carry_object()
+            restore_cargo()
+            hero.turn_to(town.landmarks.quay,.0,true)
+            field(.011,.0)
+            fade=.73
+            banner("小满的第一天","卖面包，凑齐修铃的十枚贝币",3.37)
+            if book.ready(): sound.music("kitchen")
+        "repair":
+            var debt=book.short_by()
+            if debt>0: book.trade(debt)
+            book.mend()
+            crowd.where("tao").carry_object()
+            restore_cargo()
+            hero.turn_to(town.landmarks.quay,.0,true)
+            field(.024,.0)
+            fade=.68
+            banner("杏花铜铃舌","刻着杏花的一面，朝着海",2.73)
+            life.fire(hero.body.position+Vector3.UP*1.01,17,.84)
+            sound.play("paid")
+        "bell":
+            crowd.people.lin.travel(land,nav,Crowd.WALKS.lin[0],1.4)
+            restore_cargo()
+            film.begin("ship",6.67 if not prefs.reduced else 4.1)
+        "outing": fairs.begin()
+        "return":
+            book.home=true
+            book.letters.push_front(4)
+            film.begin("end",5.29)
+        _:
+            field(null,.32)
+    update_hour()
+    save_game()
+func after_film(tag):
+    match tag:
+        "water":
+            book.water=true
+            book.gates=town.race.turns.duplicate()
+            town.race.restore(book.gates)
+            fruit.refresh()
+            hero.turn_to(town.landmarks.mill,.0,true)
+            field(2.63,.0)
+            fade=.77
+            banner("泉水回来了","去磨坊取面粉，或先去摘杏子",2.74)
+            sound.play("letter",-1.)
+        "ship":
+            town.docking=1.
+            town.tick(.0)
+            film.arrival()
+            hero.warp(land.at(-.784,.639),.45)
+            field(-2.72,.0)
+            fade=.76
+            banner("晴岚号靠岸了","去接妈妈吧",2.63)
+            sound.music("evening")
+        "end":
+            hero.warp(land.at(2.61,35.03),.78)
+            crowd.people.lan.step=0
+            crowd.people.lan.wait=4.16
+            crowd.people.lan.face=-2.16
+            field(3.07,.0)
+            fade=.7
+            panel("finish")
+            sound.play("letter",-2.)
+        "rest":
+            if not book.dawn():
+                field()
+                return
+            sound.clear()
+            sync()
+            hero.warp(land.at(-4.12,.72),.98)
+            field(-.62,.0)
+            fade=1.
+            sound.music("dawn")
+            banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],book.fair()[3],3.81)
+    update_hour()
+    save_game()
+func start_day():
+    if not book.home or book.phase!=Book.CLOSED: return
+    panel("")
+    if loft.active: loft.leave(true)
+    film.begin("rest",1.26)
+    sound.play("letter",.0,.73)
+func _input(event):
+    if not loaded or no_input: return
+    hands.read(event)
+func _process(delta):
+    if not loaded:
+        clock+=delta
+        ui.queue_redraw()
+        return
+    if benchmark: return
+    advance(minf(.115,delta))
+    if OS.has_feature("web") and not ready_sent and fade<.045:
+        ready_sent=true
+        JavaScriptBridge.eval("window.windbellReady && window.windbellReady()")
+func advance(dt):
+    clock+=dt
+    fade=move_toward(fade,.0,dt*1.91)
+    ui.appear=minf(1.,ui.appear+5.34*dt)
+    saved_now=maxf(.0,saved_now-dt)
+    toast_time=maxf(.0,toast_time-dt)
+    if modal=="":
+        elapsed+=dt
+        banner_time=maxf(.0,banner_time-dt)
+        gain_time=maxf(.0,gain_time-dt)
+        if mode not in ["title","boot"]:
+            book.seconds+=dt
+            auto_save+=dt
+            if auto_save>17. and ((mode=="field" and hero.grounded) or loft.active): save_game(false)
+        simulation(dt)
+    sound.tick(dt,hero.body.global_position,modal!="" or mode=="chat")
+    ui.queue_redraw()
+func simulation(dt):
+    var start_mode=mode
+    if absf(hour-goal_hour)>.00036:
+        hour=lerpf(hour,goal_hour,1.-exp(-dt*.88))
+        land.daylight(hour)
+    if loft.active:
+        loft.tick(dt)
+        return
+    var turn_done=town.tick(dt)
+    if turn_done: quest.flow()
+    galley.tick(dt)
+    craft.tick(dt)
+    film.tick(dt)
+    tram.tick(dt)
+    if mode=="chime": chime.tick(dt)
+    if mode in ["field","photo","garden"]:
+        hands.motion(dt)
+        yard.tick(dt)
+        if mode=="field": quest.survey(dt)
+    elif mode=="party" and fairs.season==2 and fairs.stage=="play":
+        fairs.program.run(dt)
+    elif mode=="tram":
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
+    elif mode=="sit":
+        hero.body.tick(dt,0.)
+        hands.camera_controls(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
+    else:
+        hero.tick(dt,Vector2.ZERO,lens.yaw,false,false,false)
+        quest.actions(dt)
+    var take=fruit.tick(dt,mode=="field" and hero.grounded)
+    if take>=0: quest.got_one(take)
+    fairs.tick(dt)
+    visits.tick(dt)
+    crowd.tick(dt,lens.cam.position)
+    film.hands(dt)
+    pets.tick(dt,lens.cam.position)
+    if tram.cat_on: tram.keep_cat()
+    birds.tick(dt,lens.cam.position)
+    air.tick(dt)
+    lens.tick(dt)
+    if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
+    town.kit.distance_models(lens.cam.position,prefs.quality)
+    town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
+    crowd.draw_crowd(lens,fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null)
+    life.tick(dt,lens.cam.position)
+    air.draw()
+    visits.draw()
+    fairs.draw()
+    birds.draw()
+    life.pool.visible_instance_count=life.used
+    if start_mode=="field" and mode=="field":
+        sound.step()
+        if hero.stepped!=0: book.steps+=1
+        if hero.dipped: sound.play("thud",-9.2,.84)
+        if hero.splash:
+            tell("浪把小满送回了岸边，东西都在。")
+            quest.auto_tag=""
+            life.fire(hero.body.position+Vector3.UP*.27,18,.86,Color("c2fbff"))
+        if hero.glide>.46:
+            if not book.ever_glide:
+                book.ever_glide=true
+                tell("抓住风啦！松开跳跃就会收伞。",2.8)
+            var distance=hero.body.position-hero.jump_at
+            book.best_flight=maxf(book.best_flight,Vector2(distance.x,distance.z).length())
+            if distance.y>3.6: quest.stamp(2)
+func picture():
+    ui.visible=false
+    await RenderingServer.frame_post_draw
+    var image=get_viewport().get_texture().get_image()
+    var file="Windbell-"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")+".png"
+    ui.visible=true
+    if OS.has_feature("web"):
+        JavaScriptBridge.download_buffer(image.save_png_to_buffer(),file,"image/png")
+        tell("照片正在下载")
+        return
+    var place=OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+    if test_mode: place=ProjectSettings.globalize_path("res://../build")
+    if place.is_empty() or not DirAccess.dir_exists_absolute(place): place=OS.get_user_data_dir()
+    var result=image.save_png(place.path_join(file))
+    if result!=OK:
+        place=OS.get_user_data_dir()
+        result=image.save_png(place.path_join(file))
+    tell("照片已存到  "+place if result==OK else "这次没有存下照片。",3.8)

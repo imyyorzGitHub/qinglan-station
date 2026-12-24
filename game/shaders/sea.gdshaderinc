@@ -1,0 +1,214 @@
+#include "res://shaders/atmosphere.gdshaderinc"
+uniform sampler2D terrain : filter_linear, repeat_disable;
+uniform sampler2D brush : source_color,filter_linear_mipmap,repeat_enable;
+uniform sampler2D tidal : filter_linear_mipmap, repeat_disable;
+global uniform float lamp_count;
+uniform vec4 moored[8]; // harbour x, z, yaw, signed scale (+ for a sail)
+varying vec3 world;
+// Centre, heading, wash. Negative w until the packet rounds the point.
+uniform vec4 packet = vec4(0.,0.,0.,-1.);
+void vertex(){
+    world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+}
+float nf(vec2 v) {
+    vec3 p=fract(v.xyx*vec3(.1031,.1099,.1187));
+    p+=dot(p,p.yzx+33.33);
+    return fract((p.x+p.y)*p.z);
+}
+float fleck(vec2 uv) {
+    vec2 cell=floor(uv);
+    vec2 fr=fract(uv);
+    fr=fr*fr*(3.-2.*fr);
+    return mix(mix(nf(cell),nf(cell+vec2(1.,0.)),fr.x),mix(nf(cell+vec2(0.,1.)),nf(cell+vec2(1.)),fr.x),fr.y);
+}
+vec3 boats(vec3 water,vec2 p,vec3 ray,float grain,float strokes,float wave,float noise,vec3 white){
+    // Intersect the reflected view ray with each little sail and hull.
+    // This needs no mirrored viewport, and the masts narrow in an end view.
+    for(int j=0;j<8;j++){
+        vec4 ship=moored[j];
+        vec2 offset=p-ship.xy;
+        float r=length(offset);
+        if(r>25. || ship.w==0.) continue;
+        vec2 f=vec2(cos(ship.z),-sin(ship.z));
+        vec2 across=vec2(-f.y,f.x);
+        vec2 wharf=vec2(dot(f,offset),dot(across,offset))/abs(ship.w);
+        vec2 dir=vec2(dot(f,ray.xz),dot(across,ray.xz));
+        float hull=length(wharf*vec2(.429,1.438));
+        float trace=1.-smoothstep(.964,1.728,hull+.157*noise);
+        water=mix(water,water*vec3(.247,.431,.485)+vec3(.018,.043,.067),trace*.93);
+        vec2 ripple=wharf+vec2(.251*wave+.21*noise,.116*grain);
+        vec2 q=ripple-dir*(.327/max(.126,ray.y));
+        float inside=length(q*vec2(.376,1.07));
+        float back=1.-smoothstep(.8,1.116,inside);
+        water=mix(water,vec3(.111,.306,.359),back*(.48+.41*strokes));
+#ifndef SOFTWARE
+        if(ship.w>0. && abs(dir.y)>.01 && dir.y*wharf.y>.0){
+            float t=ripple.y/dir.y;
+            float h=ray.y*t;
+            float x=ripple.x-dir.x*t-.26;
+            float foot=1.24+.153*noise+.071*wave;
+            float side=.139+1.631*(1.-(h-foot)/(x>.0?3.62:3.25));
+            float limb=smoothstep(.0,.177,side-abs(x));
+            float sail=smoothstep(.11,.48,abs(dir.y))*limb*smoothstep(foot-.1,foot+.1,h);
+            float spar=(1.-smoothstep(.018,.143,abs(x)))*smoothstep(.8,1.1,h)*(1.-smoothstep(4.9,5.61,h));
+            vec3 wool=mix(vec3(.879,.371,.162),white,smoothstep(1.76,2.,h));
+            if(x<.0) wool=white;
+            water=mix(water,mix(wool,vec3(.239,.293,.312),spar),max(.34*spar,.696*sail)*(.18+.77*strokes)*(1.-smoothstep(9.,25.,r)));
+        }
+#endif
+        float foam=(1.-smoothstep(.031,.188,abs(hull-.991+.071*noise+.058*grain)))*(.281+.664*strokes);
+        water=mix(water,white,foam);
+    }
+    return water;
+}
+void fragment(){
+    vec2 p=world.xz;
+    float time=TIME*.94;
+    float distance_m=length(world-CAMERA_POSITION_WORLD);
+    vec3 ray=normalize(CAMERA_POSITION_WORLD-world);
+    vec2 uv=p/96.4+vec2(.5);
+    vec2 harbor=p/192.+vec2(.5);
+    vec4 shoals=texture(tidal,harbor);
+    float edge_m=10.*mix(shoals.r,1.,smoothstep(92.,96.,max(abs(p.x),abs(p.y))));
+    float height=texture(terrain,uv).r;
+    height=mix(height,-6.,smoothstep(39.2,47.8,max(abs(p.x),abs(p.y))));
+#ifdef SOFTWARE
+    float curl=texture(brush,p*.058+vec2(.017,.031)*time).g*3.45-2.182;
+    float broad=texture(brush,p*.028+vec2(-.013,.014)*time).r*3.91-2.188;
+#else
+    float curl=fleck(p*.27+vec2(.041,.073)*time);
+    float broad=fleck(p*.132+vec2(-.017,.021)*time);
+#endif
+    vec2 q=p+vec2(.346*sin(p.y*1.1-time*.7),.472*cos(p.x*.87+time*.35));
+    q+=vec2(.79,-.29)*(curl-.5)*2.;
+    float v=texture(brush,q*vec2(.087,.253)+vec2(-.016,.038)*time).g;
+    float u=texture(brush,q.yx*vec2(.171,.054)+vec2(.027,-.036)*time).r;
+    float noise=(v-.78)*3.46+(u-.675)*2.81+.34*(curl-.5);
+    float wave=.044*sin(time*1.831+p.y*2.+p.x*.4+noise*.7)+.061*cos(p.x*.71-time*1.36+noise);
+    float depth=world.y-height+.1*noise;
+    float outer=smoothstep(38.,57.,length(p));
+    depth=min(depth,max(.0,edge_m)*mix(1.53,.686,outer)+.223+.12*noise);
+    vec3 shallow=vec3(.444,.931,.854);
+    vec3 shoal=vec3(.112,.803,.795);
+    vec3 sea=vec3(.048,.644,.826);
+    vec3 blue=vec3(.064,.477,.773);
+    vec3 c=mix(shallow,shoal,smoothstep(-.1,.55,depth));
+    c=mix(c,sea,smoothstep(.31,2.65,depth));
+    c=mix(c,blue,smoothstep(1.7,5.6,depth));
+    c=mix(c,vec3(.24,.711,.804),smoothstep(16.,94.,distance_m)*.76);
+    c+=vec3(.076,.142,.104)*(broad-.5);
+    c+=vec3(.031,.039,.047)*smoothstep(.561,.785,curl);
+    float warm=pow(sat(dot(normalize(ray.xz),-normalize(sun_v.xz))),10.);
+    vec3 orange=mix(vec3(.456,.493,.651),vec3(1.,.753,.466),warm*.7+.18);
+    c=mix(c,orange,day_phase.y*(.62+.28*warm));
+    c=mix(c,vec3(.113,.236,.363),day_phase.z);
+    vec3 white=mix(vec3(.902,1.,.978),vec3(1.,.889,.622),day_phase.y);
+    white=mix(white,vec3(.488,.715,.973),day_phase.z);
+    // Small broken strokes instead of synchronous parallel stripes.
+    vec2 axial=vec2(p.x+.116*p.y,p.y-.116*p.x);
+    vec2 brush_uv=axial*vec2(.884,4.38)+vec2(time*.38,time*-1.07);
+    brush_uv.y+=curl*3.28+.536*noise+.28*sin(time+p.x*1.38);
+#ifdef SOFTWARE
+    float strokes=clamp(texture(brush,brush_uv*.125).g*5.933-4.18,0.,1.);
+    float soft=1.-strokes;
+#else
+    float strokes=fleck(brush_uv);
+    float soft=fleck(brush_uv*.614+vec2(.31*time,.76*time));
+#endif
+    float ripples=(strokes-.5)*2.;
+    float fade=1.-smoothstep(28.,92.,distance_m);
+    float glints=smoothstep(.738,.923,strokes+.109*noise+.22*(soft-.46))*smoothstep(.31,.66,curl);
+    float streaks=smoothstep(.79,.868,soft)*smoothstep(.25,.65,strokes);
+    float mirror=.0;
+    float drift=clamp(.494+noise+.329*ripples,.0,1.);
+    float veil=1.-smoothstep(.41,.991,ray.y);
+#ifndef SOFTWARE
+    // March through a blurred height field of the cliffs, in the reflected
+    // direction. Taper distant strokes and break them with the local swell.
+    if(distance_m<112. && veil>.01){
+        float k=1.33+.197*drift;
+        vec2 turn=vec2(-ray.z,ray.x);
+        for(int j=0;j<9;j++){
+            vec2 m=harbor+(turn*(.187*ripples+.1*noise)-ray.xz)*(k/192.);
+            float h=textureLod(tidal,m,clamp(.58+.076*k,.0,2.81)).g*23.;
+            mirror=max(mirror,smoothstep(.07,1.09,h-ray.y*k)*(.337+.663*exp(-k*.086)));
+            k*=1.519;
+        }
+    }
+    mirror*=veil*(1.-smoothstep(91.,111.,distance_m));
+    vec3 shadow=mix(vec3(.056,.384,.447),vec3(.199,.311,.381),day_phase.y);
+    c=mix(c,shadow,mirror*(.621-.25*drift));
+#endif
+    float light_mask=mix(shoals.b,shoals.a,day_phase.y);
+    c+=noise*.051+(ripples*.034+glints*vec3(.393,.354,.299)+streaks*vec3(.187,.165,.123))*fade;
+    c*=vec3(1.)-light_mask*vec3(.51,.342,.229);
+    float reflection=smoothstep(.982,.9998,dot(normalize(ray.xz),-normalize(sun_v.xz))+.018*noise);
+    c=mix(c,white,smoothstep(.244,.573,noise+.346*ripples)*reflection*(.83-.68*day_phase.z)*fade*(1.-mirror*.69));
+    float foam=1.-smoothstep(.06,.161,abs(depth+wave-.071));
+    float breaker=(1.-smoothstep(.018,.063,abs(depth+wave-.413)))*smoothstep(-.47,.12,noise+wave);
+    float tideline=(1.-smoothstep(.044,.287,edge_m+.133*noise-.172*wave))*(.416+.73*strokes);
+    float ink=(1.-smoothstep(.058,.29,abs(edge_m-.334*noise-.48-.313*wave)))*smoothstep(.418,.735,soft);
+    c=mix(c,white,clamp(max(.92*max(foam,breaker),max(tideline,.81*ink)),.0,1.));
+    if(day_phase.z>.02){
+        float lunar=smoothstep(.983,.999,dot(normalize(ray.xz),normalize(vec2(.497,-.865)))+.023*noise);
+        c=mix(c,vec3(.687,.788,.992),day_phase.z*lunar*glints*(.097+.584*soft));
+    }
+    // A broken ribbon of fire on the bay, directly below each paid lamp.
+    if(lamp_count>.5 && day_phase.y>.42 && p.y>11. && abs(p.x-3.2)<26.){
+        for(int k=0;k<3;++k){
+            float fk=float(k);
+            vec2 centre=vec2(3.2,24.25+4.44*fk);
+            float reach=k==2?2.92:1.51;
+            vec2 q2=p-centre;
+            vec2 view=normalize(ray.xz+vec2(.00001));
+            vec2 side=vec2(view.y,-view.x);
+            float along=dot(q2,view);
+            float across=dot(q2,side);
+            float count=clamp(lamp_count-5.*fk,0.,5.);
+            float col=clamp(round((across/(max(.07,abs(side.x))*sign(side.x)+.0001))/(reach*.394)),-2.,2.);
+            float off=col*reach*.394;
+            float dist=abs(across-side.x*off+.247*noise+.211*ripples);
+            float line=(1.-smoothstep(.091,.674,dist))*step(col+2.5,count);
+            float foot=along-view.x*off;
+            float want=3.78*length(ray.xz)/max(.05,ray.y);
+            float stroke=1.-smoothstep(.1,1.7,abs(foot-want*(.67+.29*soft+.16*noise))/(1.+.207*want));
+            float glitter=line*stroke*(.27+.69*strokes)*smoothstep(.44,1.,day_phase.y);
+            c=mix(c,vec3(1.,.633,.245),glitter);
+        }
+    }
+    if(distance_m<98.) c=boats(c,p,ray,ripples,strokes,soft,noise,white);
+    if(packet.w>=0. && distance(p,packet.xy)<35.){
+        vec2 f=vec2(cos(packet.z),-sin(packet.z));
+        vec2 r=vec2(-f.y,f.x);
+        vec2 at=p-packet.xy;
+        vec2 boat=vec2(dot(f,at),dot(r,at));
+        float dx=3.35-boat.x;
+        float width=abs(boat.y);
+        float hull=length(boat*vec2(.266,.696));
+        float shadow=1.-smoothstep(.7,1.55,hull+.053*noise);
+        c=mix(c,c*vec3(.32,.47,.52)+vec3(.018,.031,.043),shadow*.79);
+        // Two interrupted golden reflections for the lit cabin windows.
+        vec2 side=ray.xz;
+        vec2 mir=boat-vec2(dot(side,f),dot(side,r))*(1.41+2.6*soft+.93*ripples);
+        float pane=1.-smoothstep(1.28,2.,abs(mir.x+.51+noise*.34));
+        float glow=1.-smoothstep(.15,1.,abs(abs(mir.y)-1.04));
+        float flash=smoothstep(.36,.68,strokes+.162*noise)*smoothstep(-.12,.54,cos(mir.x*7.86+.49+noise*1.21));
+        c=mix(c,vec3(1.,.734,.332),glow*pane*(.24+.71*flash)*day_phase.y);
+        // A narrow bow wave opens into two fading, broken brushstrokes.
+        float motion=packet.w;
+        float tail=smoothstep(-.15,.47,dx)*(1.-smoothstep(4.,26.,dx));
+        float crest=width-sqrt(max(0.,dx))*.789-dx*.133;
+        float bend=.16*sin(boat.x*3.6+time*9.1+curl*4.7)+.351*noise+.168*ripples;
+        float edge=crest+bend;
+        float primary=1.-smoothstep(.13,.54,abs(edge));
+        float outer=(1.-smoothstep(.029,.162,abs(edge-.669-.22*cos(time+boat.x))))*.61;
+        float trailing=smoothstep(5.86,7.38,dx)*(1.-smoothstep(7.18,20.,dx))*(1.-smoothstep(.1,1.51+dx*.154,width));
+        float churn=(.46+.41*strokes+.19*curl)*max(primary*.99,outer)*tail+trailing*(.28+.65*strokes);
+        float ring=(1.-smoothstep(.00,.12,abs(hull-.815-bend*.159)))*(.22+.6*strokes);
+        float bow=1.-smoothstep(.0,.237,abs(hull-.88+noise*.23));
+        c=mix(c,vec3(.443,.834,.891),.41*motion*tail*(1.-smoothstep(.13,.84,crest)));
+        vec3 wash=mix(white,vec3(.871,1.,.991),.785);
+        c=mix(c,wash,min(1.,max(ring*.69,motion*max(churn,bow*.69))));
+    }
+    ALBEDO=mix(c,mist_color(),smoothstep(56.,215.,distance_m));
+}
