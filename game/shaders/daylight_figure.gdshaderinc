@@ -113,6 +113,22 @@ void fragment(){
             float gold=smoothstep(.778,.926,glint)*(.62+.38*N.y);
             lit+=vec3(.089,.067,.044)*(.66*line+1.12*gold)*fall;
             lit+=vec3(.112,.082,.062)*edge*sun*fall;
+            if(UV2.y>.026 && UV2.y<.978){
+                // Brush marks run around the sculpted surface in the same
+                // direction as the comb, including quick turns at the ends.
+                vec2 strand=(UV2-vec2(.03,.057))/vec2(.94,.88);
+                float across=strand.x+.0131*sin(10.13*strand.y+7.4*thread.x);
+                float path=6.2831853*across;
+                float hairline=1.-smoothstep(.01,.043,length(fwidth(strand)));
+                float rib=cos(7.*path+.91*sin(path*3.67))+.39*sin(12.*path);
+                float tip=smoothstep(.04,.43,strand.y)*(1.-smoothstep(.827,.992,strand.y));
+                lit+=hairline*tip*vec3(.022,.013,.009)*rib;
+                float notch=cos(5.*path)+.55*cos(14.*path);
+                float flash=abs(strand.y-.498-.047*sin(3.*path)-.155*thread.x);
+                float window=1.-smoothstep(.011,.066,flash);
+                float silk=window*smoothstep(-.39,.873,notch)*(.274+.51*gold+.304*sun);
+                lit+=vec3(.196,.116,.081)*silk*fall;
+            }
         }
         if(fabric==4) lit+=.265*vec3(1.,.93,.64)*smoothstep(.89,.96,dot(N,normalize(L+eye_vec)))*fall;
         if(fabric==5){

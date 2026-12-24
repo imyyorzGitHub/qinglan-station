@@ -26,9 +26,10 @@ func sample(seconds):
         time+=step
         test(actor.joy>=-.000001 and actor.joy<=1.00001 and is_finite(actor.eyes_y) and is_finite(actor.eyes),"gaze")
         test(actor.eye_lid>=-.000001 and actor.eye_lid<=1.00001 and actor.jaw>=-.00001 and actor.jaw<=1.00001,"lids")
-func pose(label,angle=.06,pitch=.0,gap=.0266):
+func pose(label,angle=.06,pitch=.0,gap=.0266,lift=.0):
     if DisplayServer.get_name()=="headless" or not ("all" in args or label in args):return
     var aim=actor.global_transform*actor.bone("Head")*Vector3(.0,.109+(-.064 if id in ["lan","gu","su","lin"] else .0),.071)
+    aim.y+=lift
     cam.position=aim+Vector3(sin(angle),pitch,cos(angle))*gap*35.
     cam.look_at(aim)
     await process_frame
@@ -68,6 +69,11 @@ func shoot():
         await pose("profile",1.423)
         await pose("top",.67,.43)
         await pose("body",-.37,.01,.071)
+        await pose("back",PI-.153,.16,.062,-.238)
+        await pose("collar",.281,-.011,.029,-.31)
+        await pose("button",-.717,.33,.031,-.323)
+        await pose("ribbon",2.267,.443,.059,-.121)
+        await pose("allover",.716,.18,.107,-.51)
         actor.target=Vector3(.86,1.81,1.846)
         actor.mood="surprise"
         sample(.137)

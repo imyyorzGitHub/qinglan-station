@@ -107,6 +107,9 @@ class Figure:
         from portrait_light import shade as paint_light
         paint_light(objects)
         self.projection(objects)
+        if not self.lod:
+            from strand import chart
+            chart(self,objects)
         print([(m.name,len(m.v),sum(len(f)-2 for f in m.f)) for m in self.meshes])
         finish('actors/'+self.name.lower(), not self.lod)
     def loose_ends(self,m,j,joint,x,y,z):
@@ -308,18 +311,21 @@ class Figure:
         m.set('Bob')
         m.rings([(117.8,6.4,2.2,0,9.1),(119,13,6.3,0,8.25),(123.6,17.73,9.85,0,7.53),(128.6,17.24,11,0,6.97),(135.2,16.2,13.07,0,5.14),(140.1,15.32,14.85,0,2.37),(145.6,14.46,13.6,0,2.92)],
                 self.hair,20,paint=paint)
+        self.brush={}
         def lock(pts,widths,col,axis,ratio=.52,silk=False,back=False):
             def high(v,t,k):
-                streak=.25*step(-.4,1.,cos(t-.67))+.42*exp(-((k-.33-.078*sin(t*2))/.088)**2)
+                streak=.237*step(-.4,1.,cos(t-.67))+.293*exp(-((k-.33-.078*sin(t*2))/.139)**2)
                 tone=pigment(col,self.hair_lit,streak)
                 return pigment(tone,self.hair_dark,.53*step(.44,1,k))
-            m.tube(pts,widths,col,n=7 if not self.lod else 5,res=3 if not self.lod else 2,axis=axis,ratio=ratio,paint=high)
+            start=len(m.v)
+            m.tube(pts,widths,col,n=8 if not self.lod else 5,res=4 if not self.lod else 2,axis=axis,ratio=ratio,paint=high)
+            for idx in range(start,len(m.v)):self.brush[idx]=m.uv[idx]
             if (not self.lod) and silk:
                 norm=V((0,1 if back else -1,0))
                 if abs(axis.y)>.72: norm=V((1 if pts[1][0]>0 else -1,0,0))
                 path=[V(p)+norm*(ratio*w+.013)+axis*(.18*w) for p,w in zip(pts,widths)]
                 accents.set(m.bone)
-                accents.tube(path,[.015,.094]+[.083]*(len(path)-3)+[.004],pigment(col,self.hair_lit,.65),n=4,res=3,axis=axis,ratio=.56)
+                accents.tube(path,[.014,.072]+[.069]*(len(path)-3)+[.003],pigment(col,self.hair_lit,.592),n=4,res=4,axis=axis,ratio=.56)
         for index in range(17 if self.lod==0 else 11):
             u=index/(16 if not self.lod else 10)
             a=(u-.5)*3.4
@@ -328,22 +334,26 @@ class Figure:
             def p(h,r,sw):
                 return direction*r+tangent*sw+V((0,3.15,h))
             r=1.12*sin(index*2.08)
-            pts=[p(150,13.9,.8),p(141,14.31,1.52),p(131.37,15.04,-.82),p(124.,16.21+.91*r,.4),p(119.71+r,14.6,1.63),p(118.6+1.29*r,11.33,2.16),p(120.2+r,9.27,.66)]
-            lock(pts,[2.12,3.53,3.65,3.64,2.53,1.38,.016],pigment(self.hair,self.hair_dark,random.random()*.48),tangent,.61,index%3==1,True)
+            d=sin(1.83*index)
+            b=cos(.981*index)
+            pts=[p(150,13.9,.8),p(141,14.31,1.52),p(131.37,15.04,-.82+.326*b),
+                 p(124.,16.21+.91*r,.4+.669*d),p(119.71+r,14.6+.772*b,1.63+1.071*d),
+                 p(118.6+1.41*r,11.6+.772*b,2.26+1.971*d),p(120.2+r,10.27+1.169*b,.66+2.138*d)]
+            lock(pts,[2.12,3.53,3.38,3.24,2.13,1.11,.016],pigment(self.hair,self.hair_dark,random.random()*.48),tangent,.61,index%3==1,True)
         for s in (-1,1):
             m.set('Bob')
             def side(coords,widths,c=None,axis=Y,ratio=.66,silk=False):
                 lock([(s*x,y,z) for x,y,z in coords],widths,c or self.hair,axis,ratio,silk)
             side([(13,0,143),(15.1,3,136),(16.6,4.2,129.7),(17.5,2.2,124),(15.9,.67,120.9),(12.42,.9,119.83),(11.5,.55,121.06)],[1.7,3.,3.21,3.52,2.11,1.24,.04],silk=True)
             side([(13.51,4.5,136),(16.4,4.75,131.56),(18.1,5.2,127.1),(19.82,5.08,124.52),(20.71,4.17,124.72)],[1.82,2.07,1.85,1.01,.02],ratio=.48)
-            side([(15.7,.44,135),(15.02,1.49,129.84),(15,-.56,126.8),(13.43,-2.08,123.35),(13.75,-2,121.5),(14.58,-1.87,121.17)],[.36,1.3,1.95,1.51,.63,.02],axis=X,ratio=.74)
+            side([(15.7,.98,135),(15.02,1.79,129.84),(15,-.56,126.8),(13.43,-2.08,123.35),(13.75,-2,121.5),(14.58,-1.87,121.17)],[.36,1.3,1.95,1.51,.63,.02],axis=X,ratio=.74)
             side([(14.77,.7,135.9),(16.6,1.45,128.3),(19.26,.84,124.9),(19.61,-1.82,123.44),(18.9,-3.21,122.79)],[.26,.75,.82,.49,.025],axis=X)
             if not self.lod:
                 # Thin, swept highlights that break the silhouette at the
                 # ears and above the collar when the girl pivots in place.
                 side([(14.74,4.15,131.04),(18.41,4.82,126.21),(19.81,3.36,121.59),(18.69,1.66,119.21),(16.67,.56,119.33)],[.14,.46,.62,.295,.014],self.hair,axis=Y,ratio=.78)
                 side([(14.72,8.16,132.49),(17.52,9.64,127.73),(18.89,11.24,123.74),(20.43,10.91,122.66),(21.86,9.71,123.24)],[.09,.58,.763,.481,.021],self.hair_dark,axis=Y,ratio=.69)
-                side([(15.7,9.53,131.38),(17.62,13.96,126.43),(16.32,14.31,119.35),(14.03,12.22,117.86),(11.37,11.52,118.16)],[.14,.99,1.32,.97,.021],self.hair,axis=Y,ratio=.71)
+                side([(15.5,9.23,131.38),(17.02,13.32,126.43),(15.71,13.69,119.94),(13.97,11.98,118.41),(11.37,11.52,118.16)],[.12,.83,.71,.49,.021],self.hair,axis=Y,ratio=.71)
                 side([(15.56,-.58,130.33),(16.79,-.65,125.72),(15.78,-2.43,122.29),(15.19,-3.06,120.71)],[.13,.414,.267,.014],self.hair_dark,axis=Y)
             m.set('Locks')
             side([(7,-10.71,151),(11.2,-10,147),(13.96,-8.02,142),(13.92,-7.14,137.9),(12.68,-7.68,134.5),(13.22,-8,131.13)],[2.36,3.31,2.74,2.25,1.07,.03],axis=X,ratio=.81,silk=True)
@@ -354,12 +364,16 @@ class Figure:
         # Windswept, asymmetrical fringe. Preserve the line of the eyebrows.
         lock([(4,-7,153.86),(2,-12.45,150),(-2.8,-14.54,146.4),(-6.77,-13.63,143.6),(-10.3,-10.7,140.47),(-11.7,-9.68,136.9)],[1.62,3.38,3.52,2.58,1.47,.055],self.hair,X,.73,True)
         lock([(5.5,-8,152),(4.8,-13.4,148.55),(2.06,-14.73,144.94),(-.9,-14.62,141.51),(-2.95,-14.36,139.44)],[1.26,2.95,1.97,1.03,.022],self.hair,X,.8,True)
-        lock([(3.02,-12.6,149.2),(1.33,-14.14,146.8),(-.58,-14.67,144),(-4.75,-14.03,141.41),(-6.47,-12.93,139.68)],[1.2,1.69,1.31,.67,.018],pigment(self.hair,self.hair_lit,.12),X,.7)
-        lock([(4.25,-11.24,150.42),(5.18,-13.37,147.9),(4.37,-14.65,144.5),(3.91,-14.71,142.41),(2.07,-14.18,140.17)],[1.21,1.73,1.02,.61,.029],self.hair,X,.73)
+        lock([(3.02,-12.6,149.2),(1.33,-14.14,146.8),(-.58,-14.97,144),(-4.75,-14.29,141.41),(-6.83,-13.47,140.26)],[1.2,1.69,1.31,.67,.018],pigment(self.hair,self.hair_lit,.12),X,.7)
+        lock([(4.25,-11.24,150.42),(5.18,-13.37,147.9),(4.37,-14.95,144.5),(3.91,-14.85,142.41),(1.97,-14.34,140.563)],[1.21,1.73,1.02,.61,.029],self.hair,X,.73)
         lock([(3.42,-9.2,153),(6.66,-13.28,149),(8.63,-12.51,145.73),(9.37,-11.66,142),(10.91,-10.5,138.51)],[1.88,2.83,2.77,1.32,.034],self.hair,X,.78,True)
         lock([(-2,-10.71,151),(-5.41,-13.65,147.5),(-8.27,-12.68,145.2),(-11.57,-10.14,143.6),(-14.36,-7.39,141.42),(-15,-6.78,138.6)],[1.6,3.41,2.92,2.46,1.58,.02],self.hair,X,.7)
         lock([(2.98,-14.03,148.41),(-.38,-16.08,145.41),(-2.1,-15.63,143.81),(-3.34,-14.44,141.08),(-3.21,-14.35,139.42)],[.46,.61,.42,.2,.018],self.hair_dark,X,.6)
         lock([(-3.14,-13.61,150.83),(-8.24,-14.18,147.32),(-10.15,-12.31,144.12),(-11.01,-10.65,141.64),(-10.34,-10.46,140.08)],[.63,1.38,1.41,.8,.014],self.hair,X,.58)
+
+        if not self.lod:
+            from strand import guides
+            guides(self,m)
 
     def straw(self):
         m=self.weave
@@ -399,18 +413,22 @@ class Figure:
             for j,(r,z) in enumerate([(15.99,157.28),(15.32,158.5),(14.26,159.75),(13.23,160.8),(11.9,162.05),(10.35,162.97),(8.29,163.71),(6.31,164.48),(4.4,164.86)]):
                 dash(r+.038,z-.038,int(r*3.3),.18*j)
         # Pin with a field daisy and two leaves.
-        c=brim((-14.,-11.7,154.6))
-        u=V((.67,-.74,.02)); v=V((-.06,.1,1)).normalized()
+        c=brim((-13.09,-12.45,155.61))
+        u=V((.746,-.663,.02)); v=V((-.06,.1,1)).normalized()
         normal=u.cross(v).normalized()
         for angle in (-.37,.15,2.85):
             ray=u*cos(angle)+v*sin(angle)
             m.tube([c-normal*.34,c+ray*3.2,c+ray*5.93-normal*.3],[.38,1.28,.017],'74924b',n=6,axis=normal.cross(ray),ratio=.22)
-        c+=normal*.86+v*.48
+        m.line(c-normal*1.626,c+normal*1.24+v*.59,.698,'e2982a',9)
+        c+=normal*.829+v*.59
         for j in range(10):
             t=j*TAU/10
             vec=u*cos(t)+v*sin(t)
-            m.tube([c,c+vec*1.89+normal*.11,c+vec*3.05+normal*.28,c+vec*3.36+normal*.22],[.18,.72,.52,.05],'fff6d6',n=5,axis=normal.cross(vec),ratio=.33)
-        m.orb(c+normal*.56,1.02,'ffbb27',10,6)
+            m.tube([c,c+vec*2.19+normal*.29,c+vec*3.45+normal*.517,c+vec*(3.82+.11*sin(j*1.742))+normal*.421],[.18,.817,.674,.083],'fff9e4',n=6,res=2,axis=normal.cross(vec),ratio=.33)
+        m.orb(c+normal*.61,1.114,'f99e19',12,8)
+        for j in range(9):
+            t=j*TAU/9
+            m.orb(c+normal*1.431+(u*cos(t)+v*sin(t))*.531,.211,'ffda5e',6,4)
         if not self.bows: return
         # Back bow, two loose swallowtails. Bones are moved by the wind and gait.
         m.set('Bows')
@@ -488,22 +506,9 @@ class Figure:
             met.hoop((s*8.94,-8.89,102.27),(2.13,1.65),.19,'f0ad52',n=12,m=5,u=X,v=Z)
             m.strap([(s*9,-9.12,101.77),(s*9.35,-8.6,103.76),(s*9.5,-7.56,105.65)],2.17,self.cuff,thick=.35)
             self.arm(s)
-        # Loose red neckerchief tails are skinned separately.
-        m.set('Chest')
-        def kerchief(q,t,k):
-            q.z-=2.92*max(cos(t),0)**3
-            return q
-        m.rings([(108.36,8.51,8.94),(109.82,10.41,9.34),(111.43,9.62,8.62),(113.91,7.62,6.74),(114.43,7.12,6.34)],
-            self.coat,22,warp=kerchief,paint=lambda p,t,k:pigment('af3226',self.coat,.66+.28*sin(k*8.1+sin(t*2)*.59)))
-        m.set('Scarf')
-        m.orb((0,-9.54,106.68),(2.13,1.86,2.07),self.coat,12,6,(.3,.3,.2))
-        m.tube([(-.62,-9.87,106.6),(-2.23,-10.68,105),(-3.4,-11.18,102.3),(-4.97,-11.3,100.83),(-5.88,-11.45,99.45)],
-               [.82,1.65,1.3,.89,.025],self.band,n=8,res=2,ratio=.36)
-        m.tube([(.72,-9.8,106.79),(1.36,-10.73,104),(2.76,-11.57,101.53),(3.9,-11.65,99.86),(4.6,-11.91,97.74)],
-               [.73,1.92,1.62,.85,.032],self.coat,8,2,ratio=.37)
-        lines.set('Scarf')
-        lines.tube([(-.91,-11.11,105.81),(-1.64,-11.86,104.02),(-2.9,-11.65,103.02)],[.06,.21,.016],'ae3425',n=5,res=2)
-        lines.tube([(.7,-11.22,106.25),(1.41,-11.79,104.8),(2.73,-12.17,102.2)],[.06,.25,.026],'a63822',n=5,res=2)
+        from tailoring import neckerchief
+        neckerchief(self,m,lines)
+
     def arm(self,i):
         m=self.main
         s='R' if i<0 else 'L'
@@ -521,7 +526,10 @@ class Figure:
         def pleat(v,t,k):
             c=(.46*sin(t*6+k*2.17)+.29*sin(t*9.1-k*.21))*(1-k)**.66
             return v+V((sin(t)*c,-cos(t)*c,0))
-        if getattr(self,'puffed',True):
+        if not self.lod and getattr(self,'puffed',True):
+            from tailoring import sleeve
+            sleeve(self,m,i)
+        elif getattr(self,'puffed',True):
             m.rings([(91.75,4.02,4.35,17.42*i,.08),(94.11,4.51,4.97,17.47*i,.12),(95.31,6.11,6.41,17.18*i,.12),(98,6.99,7.11,16.98*i,.08),(101.8,6.86,6.86,16.4*i,0),(106.6,6.1,5.97,15.5*i,0),(109.12,4.1,4.01,14.39*i,.21),(109.77,1.36,1.95,13.22*i,0)],
               self.linen,22,smooth=2,warp=pleat,paint=lambda p,t,k:pigment(self.linen,'d9b392',.12+.16*sin(t*6.3+k*2)+.33*step(.43,.12,k)))
             m.rings([(90.79,4.08,4.22,17.63*i,.06),(91,4.8,4.86,17.63*i,.06),(93.43,5.14,5.29,17.55*i,.03),(94.43,5.23,5.41,17.42*i,.02),(94.96,4.97,4.97,17.4*i,.11)],
@@ -649,14 +657,8 @@ class Figure:
         # Cross-body satchel. Its back remains readable in a follow shot.
         m.set(self.body_weight)
         path=[(-14.42,6.01,79.32),(-14.98,-.63,79.29),(-13.32,-5.96,79.97),(-10.31,-8.61,81.7),(-6.97,-10.81,85.36),(-2.16,-11.94,90.61),(2.29,-11.76,95.71),(6.31,-10.82,100.21),(9.94,-8.31,104.62),(11.73,-5.29,108.71),(12.07,-.33,110.65),(11.83,4.1,109.56),(9.35,7.41,106.02),(5.41,9.35,100.51),(.73,10.11,94.61),(-5.07,10.17,89.17),(-10.81,8.41,84.51),(-14.41,6.24,80.64)]
-        m.strap(path,1.62,self.belt,res=2,thick=.41)
-        line.set(self.body_weight)
-        for s in (-1,1):
-            coords=[(x+s*.95,y+(.38 if y>0 else -.38),z+(.38-s*.68)) for x,y,z in path]
-            line.tube(coords,.076,'e09c58',n=4,res=2)
-        met.set(self.body_weight)
-        met.hoop((2.48,-12.24,96.08),(2.61,1.88),.288,'ffbd5e',n=12,m=6,u=V((.64,0,.76)),v=V((-.76,0,.64)))
-        met.hoop((-4.46,10.73,89.63),(2.49,2.21),.25,'f8af54',n=12,m=6,u=V((.71,0,.71)),v=V((-.71,0,.71)))
+        from tailoring import satchel_strap
+        satchel_strap(self,path)
         m.set('Pouch')
         # Slant the bag to rest behind the right hip.
         def local(mesh):
