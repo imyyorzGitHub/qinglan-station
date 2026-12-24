@@ -139,6 +139,8 @@ func run():
     print("Curios: ",count," checks, ",errors," failures")
     g.sound.stop_all()
     g.queue_free()
+    # Let the audio driver consume the queued stop requests even under
+    # an uncapped headless SceneTree, before destroying the driver.
     await process_frame
-    await process_frame
+    await create_timer(.24).timeout
     quit(1 if errors else 0)
