@@ -144,7 +144,6 @@ def cloth(k):
         # Round, overlapping panels with the cords held taut.
         def ridge(u):
             return 2.7*sin(pi*u)
-        m.paint(.891)
         path=[(0.,.0),(-29.,-1.),(-65.,-7.),(-92.,-16.),(-118.,-27.),(-142.,-43.)]
         rows=[[(x+29.*i/12.,y,z+ridge(i/12.)) for i in range(13)] for y,z in path]
         m.cloth(rows,c,reverse=True)
@@ -166,14 +165,13 @@ def cloth(k):
             elif k==3:h=13.73+9.38*sin(pi*u)**.69
             else:h=14.+9.66*sin(pi*u)
             return V((x+29.*u,-142.-f*6.41,-43.-f*h+ridge(u)*(1.-f)))
-        m.paint(.891)
         for v,w,colour in [(0.,.682,c),(.682,.735,shade(c,.69)),(.735,.815,c),(.815,1.,cord)]:
             m.cloth([[skirt(i/12.,t) for i in range(13)] for t in (v,w)],colour,reverse=True)
         seam(m,k,(x+14.5,-146.49,-51.37),5.627,j%2)
         for d in range(5):
             u=(d+.231)/5.
             m.line(skirt(u,.913)-Y*.431,skirt(u+.087,.913)-Y*.431,.265,thread,5)
-    m.paint()
+    tension(m)
     o.done()
 
 def plaque(o,k):

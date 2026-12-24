@@ -378,12 +378,12 @@ def awning():
         rows=[]
         for k,(y,z) in enumerate(profile):
             rows.append([(a+29.*i/8.,y,z+sin(i/8.*pi)*2.7) for i in range(9)])
-        o.Cloth.paint(.891).cloth(rows,tint,reverse=True)
+        o.Cloth.cloth(rows,tint,reverse=True)
         rows=[]
         for t in (0.,.5,1.):
             rows.append([(a+29.*k/8,-142.-t*6.41,-43.-t*(14.+sin(pi*k/8.)*9.66)+(1.-t)*sin(pi*k/8.)*2.7) for k in range(9)])
-        o.Cloth.paint(.891).cloth(rows,shade(tint,.96),reverse=True)
-    o.Cloth.paint()
+        o.Cloth.cloth(rows,shade(tint,.96),reverse=True)
+    tension(o.Cloth)
     for s in (-1,1):
         o.Frame.line((s*177,0,-48),(s*177,-135,-48),3.12,oak,6)
         o.Frame.line((s*177,0,-9),(s*177,-127,-46),2.46,honey,6)

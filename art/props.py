@@ -57,6 +57,15 @@ class Object:
             if m.v: m.object()
             n+=sum(len(f)-2 for f in m.f)
         print(self.name,n)
+def tension(m):
+    # Stitch by position. The rigid wall is fastened along the whole width
+    # and each point shared between canvas, hem and embroidery receives
+    # exactly the same weight, including points on a neighbouring panel.
+    for i,(_,y,z) in enumerate(m.v):
+        k=clamp(-y/1.42)
+        hem=step(-.43,-.678,z)
+        m.c[i]=(*m.c[i][:3],1.-.109*k-.117*hem)
+
 def timber(m,a,b,w,d,c,edge=0):
     a,b=V(a),V(b); v=b-a
     m.box((a+b)*.5,(w,d,v.length),c,Z.rotation_difference(v.normalized()),edge=edge)

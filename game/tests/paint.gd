@@ -4,7 +4,8 @@ extends SceneTree
 const REQUIRED={
     "props/things":{"Pie_Furnish":4,"Roll_Furnish":4,"Saltbread_Furnish":4,"Parasol_Cloth":2},
     "town/landmarks":{"Ferry_Cloth":2,"Jetty_Cloth":2},
-    "town/village":{"Awning_Cloth":2,"Bakery_Leaves":2},
+    "town/village":{"Awning_Cloth":6,"Bakery_Leaves":2},
+    "props/festoons":{"Blind1_Cloth":6,"Blind2_Cloth":6,"Blind3_Cloth":6,"Blind4_Cloth":6},
     "town/attic":{"Loft_Cloth":3},
     "town/kite":{"Kite_Cloth":3},
     "props/airmail":{"Seabloom_Cloth":2}
