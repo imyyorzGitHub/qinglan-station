@@ -814,15 +814,15 @@ func checkout_camera():
     hero.focus=crew.eye(crew.order_key())
     galley.counter_camera(lens)
     g.fade=.61
-func serve(slot,hand_pos=null):
-    if g.mode!="counter" or book.phase!=Book.OPEN or galley.sash.active: return
+func serve(slot,hand_pos=null,glazed=false):
+    if g.mode!="counter" or book.phase!=Book.OPEN or galley.sash.active or g.glaze.active: return
     if g.craft.pointer!=-1 or slot<0 or slot>=book.tray.size() or slot in book.sold: return
     if not crew.can_serve():
         if sold_time<=.0: g.tell("稍等一会儿，客人就到啦。",1.34)
         return
     var who=crew.order_key()
     var good=book.order()
-    var amount=book.sell(slot)
+    var amount=book.sell(slot,glazed)
     if amount<=0:
         var label_text=book.name_of(good)
         g.tell("我想要的是"+label_text+"，谢谢！",1.57)
@@ -836,6 +836,12 @@ func serve(slot,hand_pos=null):
     buy_kind=good
     sold_time=1.36
     welcome=Tale.thanks(who,book)
+    if glazed:
+        var gift=book.Nectar.orders(book.day)[book.sold.size()-1][1]
+        welcome=["甜得像放暑假！","我家雏菊的味道！","这朵花，真舍不得咬。","唔，像你妈妈小时候做的。"][book.sold.size()-1]
+        if book.Nectar.unlocked(book.rosettes)>book.Nectar.unlocked(book.rosettes-gift):
+            sound.play("chime",-7.64,1.21,.922)
+        life.fire(crew.eye(who)+Vector3.UP*.102,12,.636,Color("ffe192"))
     var item=galley.bread_slots[slot]
     hero.body.pose("sale",.911)
     crew.collect(who,good,hand_pos if hand_pos!=null else item.global_position,item)

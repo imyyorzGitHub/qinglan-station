@@ -9,6 +9,10 @@ var q
 var candidate=Vector2i(-1,-1)
 var compare=false
 var ticket=0
+var sample_mask=0
+var sample_top=false
+var flutter=-1
+var hop=.0
 var last_id=""
 var index_page=0
 var postcards={}
@@ -61,7 +65,15 @@ func day_book():
         word(str(bag[j][2]),xx+25.,y+358.,24,INK)
         word(bag[j][1],xx-20.,y+402.,19+large/2,MUD,REG)
     var initial=b.phase==Book.WAIT and b.tray.is_empty()
-    word("备齐后有 4 份面团、6 颗杏子。" if initial else "这里记的是烤盘之外的余量。",x,y+468.,20+large/2,GREEN,REG)
+    if b.honey and b.phase==Book.CLOSED:
+        var key="" if touch or pad else "  F"
+        var gifts=b.Nectar.petals(b.day,b.poured)
+        button("honeybook","花蜜小账  ·  收到 %d 朵绣花"%gifts+key,x+213.,y+471.,416.,53.,3,"",20+large/2)
+    elif b.honey or b.morning_jar or b.rosettes:
+        var msg=("明早的蜜" if b.phase==Book.CLOSED else "花蜜")+"   %d 勺     ·     绣花共 %d 朵"%[b.Nectar.jars(b.Nectar.budget(b)),b.rosettes]
+        word(msg,x,y+468.,20+large/2,GREEN)
+    else:
+        word("备齐后有 4 份面团、6 颗杏子。" if initial else "这里记的是烤盘之外的余量。",x,y+468.,20+large/2,GREEN,REG)
     field_label(z,y,439.,"晴岚来信","%d 封"%b.letters.size())
     var n=b.letters.size()
     if n==0:
@@ -372,3 +384,67 @@ func tickets():
     for j in 5:
         var flag=(b.departures&(1<<j))!=0
         button("ticket@"+str(j),Book.FAIRS[j][0],cx+(j-2)*192.,y+534.,174.,56.,3 if ticket==j else 1 if flag else 2,"check" if flag else "",21+large/2)
+
+func taste(i):
+    if i<0 or i>=g.book.tray.size():return
+    sample_mask^=1<<i
+    flutter=i
+    hop=now
+    g.sound.play("pop",-5.3,1.13 if sample_mask&(1<<i) else .837)
+func honey_book():
+    var n=Book.Nectar
+    var x=cx-493.
+    var y=cy-231.
+    var stock=n.jars(b.honey)
+    var actual=n.petals(b.day,b.poured)
+    var used=n.used(b.day,sample_mask)
+    var score=n.petals(b.day,sample_mask)
+    var top=n.best(b.day,b.tray.size(),stock)
+    var ok=used<=stock
+    var visitors=b.tray.size()
+    var pitch=240.
+    var open_amount=score-actual
+    leaf(1094.,611.)
+    word("花蜜小账",x,y,41,PINE,PEN)
+    word("第 %d 天    ·    %d 份点心   /   %d 勺蜜"%[b.day,visitors,stock],x+210.,y+4.,22+large/2,MUD)
+    word("实收   %d 朵绣花"%actual,x+961.,y+4.,24+large/2,RUST,BOLD,RIGHT)
+    line(Vector2(x,y+48.),Vector2(x+982.,y+48.),LINE,1.6)
+    var left=cx-pitch*(visitors-1)*.5
+    for i in visitors:
+        var p=left+pitch*i
+        var now_on=(sample_mask&(1<<i))!=0
+        var was=(b.poured&(1<<i))!=0
+        var row=n.orders(b.day)[i]
+        var id="taste@"+str(i)
+        var time=clampf((now-hop)/.321,.0,1.)
+        var lift=-7.*sin(time*PI) if i==flutter else .0
+        if hover(id):lift-=3.
+        var q1=y+82.+lift
+        var col=PINE if now_on else PARCH
+        var pen=PARCH if now_on else MUD
+        var gold=SUNNY if now_on else RUST
+        box(p-105.,q1,210.,214.,col,20,HONEY if hover(id) or now_on else LINE,2,6)
+        var label=n.CLIENTS[i] if pad or touch else str(i+1)+"   "+n.CLIENTS[i]
+        middle(label,p,q1+36.,24+large,pen,SONG)
+        for k in row[0]:treacle(p+33.*(k-(row[0]-1.)*.5),q1+85.,17.7,HONEY)
+        line(Vector2(p-73.,q1+116.),Vector2(p+73.,q1+116.),LINE,1.3)
+        for k in row[1]:rosette(p+32.*(k-(row[1]-1.)*.5),q1+151.,13.61)
+        middle("添蜜" if now_on else "原味",p,q1+190.,20+large/2,gold)
+        register(id,Rect2(p-105.,q1,210.,214.))
+        var tag="今天淋了蜜" if was else "今天吃原味"
+        middle(tag,p,y+326.,18+large/2,GREEN if was else MUD,REG)
+    var pen=RUST if not ok else GREEN
+    treacle(x+28.,y+385.,19.)
+    word("%d / %d 勺"%[used,stock],x+56.,y+384.,25+large,pen)
+    rosette(x+221.,y+383.,17.)
+    word("%d 朵"%score if ok else "暂不计",x+253.,y+384.,24+large,pen)
+    var note="点选街坊，试试把蜜分给不同的人。"
+    if not ok:note="还差 %d 勺，试着换一份原味吧。"%(used-stock)
+    elif sample_top:note="最多能收 %d 朵。每个人要的蜜都得给足。"%top
+    elif open_amount>0: note="同一炉面包，换个分法多收了 %d 朵。"%open_amount
+    elif open_amount<0: note="这回少了 %d 朵。要多留点蜜给后面的人吗？"%(-open_amount)
+    elif sample_mask!=b.poured: note="换了一份心意，绣花还是一样多！"
+    word(note,x+407.,y+385.,21+large/2,pen,REG,LEFT,0,UNDER,581.)
+    button("memento","今天的分法",cx-254.,y+468.,218.,57.,1,"",21+large/2)
+    button("maximum","再想一想" if sample_top else "看上限",cx,y+468.,207.,57.,0,"",21+large/2)
+    button("back","合上小账",cx+254.,y+468.,218.,57.,3,"",21+large/2)

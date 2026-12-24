@@ -5,6 +5,7 @@ func menu_screen():
         "map": atlas()
         "ledger": journal()
         "tickets": tickets()
+        "honeybook": honey_book()
         "mail": one_letter()
         "card": postcard()
         "pause": paused()

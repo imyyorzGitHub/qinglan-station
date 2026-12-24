@@ -144,6 +144,35 @@ def scout():
     o.Glow.orb((0,0,0),(1.01,.956,.886),gold,10,5)
     o.Glow.orb((0,-.816,.291),.38,shine,7,3)
     o.done()
+
+def caddy():
+    # A bee-shaped serving trolley on four swivelling wooden casters.
+    # Base ring just fits the two-centimetre gap beside a full saucer.
+    o=Object("Honeybus")
+    m=o.Held
+    m.rings([(2.62,7.09,8.22),(3.17,7.99,9.31),(4.1,8.11,9.35),
+             (4.57,7.91,8.96),(4.73,7.48,8.36)],willow,25,
+            paint=lambda p,t,k:gold if .22<k<.49 else willow)
+    m.hoop((0.,0.,4.77),7.49,.318,bronze,22,6)
+    for s in [-1.,1.]:
+        m.line((1.34*s,6.51,3.74),(2.38*s,8.84,7.43),.417,wood,7)
+        for t in [-1.,1.]:
+            m.line((5.66*s,5.73*t,1.67),(5.66*s,5.73*t,3.56),.57,bronze,7)
+    m.orb((0.,-8.37,4.15),(1.385,1.871,1.18),butter,10,6)
+    m.line((0.,-8.84,4.64),(0.,-9.43,8.43),.457,bronze,10)
+    m.orb((0.,-9.68,8.75),(1.49,1.48,1.622),butter,11,7)
+    m.hoop((0.,-9.68,8.75),1.48,.18,bronze,11,5)
+    o.done()
+    o=Object("Tinywheel")
+    m=o.Held
+    m.line((-.596,0,0),(.596,0,0),1.383,brown,13)
+    for s in [-1,1]:
+        m.line((s*.56,.0,.0),(s*.721,.0,.0),1.06,wax,12)
+        m.orb((s*.812,.0,.0),(.239,.464,.467),gold,8,5)
+        for j in range(4):
+            m.line((.724*s,0.,0.),(.724*s,cos(j*pi*.5)*.882,sin(j*pi*.5)*.882),.111,butter,6)
+    o.done()
+
 def bottle():
     # Half-dipped stoneware, foot at zero. The fill reaches the
     # adhesive neck at 11.4 cm. A lid is only put on after turning off.
@@ -222,5 +251,6 @@ if __name__=='__main__':
     begin()
     house()
     scout()
+    caddy()
     bottle()
     finish('props/honeysuckle')

@@ -1,4 +1,4 @@
-extends "res://ui/postroad.gd"
+extends "res://ui/counter.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -525,6 +525,9 @@ func furnace():
             var t=fposmod(now*.8+float(i)/3.,1.)
             star(pos-45.+i*33.,y-18.-t*54.,6.,colour(SUNNY,1.-t))
 func serve():
+    if g.glaze.active:
+        glaze_station()
+        return
     if g.galley.sash.active:
         roll_window()
         return
@@ -576,8 +579,11 @@ func serve():
         var bw=minf(164.,W*.148)
         button(id,title,pos.x,py,bw,54.,3 if pick else 1,"",22+large)
         register(id,Rect2(pos.x-bw*.65,pos.y-64.,bw*1.3,154.))
+    if g.glaze.idle():small_order()
     if not spoken and b.phase==Book.OPEN:
         var how="点选点心，或把它拖到客人手里" if touch else "把点心拖给客人，也可以点击或按数字键"
+        if g.glaze.idle() and b.Nectar.available(b)>0:
+            how="点选点心送原味，也可以把它拖到蜜罐旁。"
         if g.craft.moving: how=g.craft.subtitle
         if pad: how="左右选择柜台上的点心，按 A 递给客人"
         middle(how,cx,H-47.,21+large,IVORY,BOLD,5,UNDER)

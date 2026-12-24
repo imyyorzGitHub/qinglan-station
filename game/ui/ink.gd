@@ -434,3 +434,21 @@ func edge_buttons():
 func canvas_reset():
     draw_set_transform(Vector2.ZERO,0.,Vector2.ONE)
 
+
+func treacle(x,y,r,c=HONEY):
+    var base=Vector2(x,y)
+    var shape=[]
+    for j in 24:
+        var a=TAU*j/24.
+        var w=sin(a)*(.64+.26*cos(a))
+        shape.append(base+r*Vector2(w,.954*cos(a)))
+    poly(shape,c)
+    oval(x-r*.235,y+r*.057,r*.085,r*.236,Color("fff5ce"),.374)
+func rosette(x,y,r,tint=SCARLET):
+    var p=Vector2(x,y)
+    for side in [-1.,1.]:
+        poly([p+Vector2(-.087,.0)*r,p+Vector2(.641*side,.0)*r,
+            p+Vector2(.866*side,1.349)*r,p+Vector2(.581*side,1.133)*r,
+            p+Vector2(.309*side,1.464)*r],RUST)
+    flower(x,y-.086*r,r,tint,SUNNY)
+    dot(x,y-.086*r,.51*r,colour(PARCH,.934),maxf(1.,.087*r))

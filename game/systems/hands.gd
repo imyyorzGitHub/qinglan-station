@@ -46,6 +46,7 @@ func reset_press():
     g.film.porch.drop()
     g.fairs.reset_touch()
     g.tea.clear_touch()
+    g.glaze.clear_touch()
     g.galley.sash.release()
     g.courier.clear_touch()
     g.loft.rail.drag_slot=-1
@@ -172,6 +173,10 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="counter" and g.modal=="" and g.glaze.active:
+        if not alt and h=="": g.glaze.drag_start(i,p)
+        elif h!="":active=h
+        return
     if g.mode=="counter" and g.galley.sash.active and g.modal=="" and not alt and h=="":
         g.galley.sash.grip(i,p)
         return
@@ -234,6 +239,9 @@ func drag(i,p,v):
     if g.mode=="bake" and g.modal=="" and fan_id==i and record[3]=="":
         g.galley.draught.stroke(v,g.get_viewport().get_visible_rect().size.y)
         return
+    if g.glaze.pointer==i:
+        g.glaze.drag(p)
+        return
     if g.galley.sash.pointer==i:
         g.galley.sash.pull(i,p,ui.height())
         return
@@ -281,6 +289,9 @@ func up(i,p,cancelled=false):
     if g.mode=="bake" and fan_id==i:
         g.galley.draught.drag_vector=Vector2.ZERO
         if cancelled: g.galley.draught.drag=.0
+    if g.glaze.pointer==i:
+        g.glaze.release(p,cancelled)
+        return
     if g.galley.sash.pointer==i:
         g.galley.sash.release()
         return
@@ -444,7 +455,7 @@ func press(code,shifted=false):
         invoke(tab)
         return
     if g.modal!="":
-        if code==KEY_B and g.modal in ["ledger","card","mail","tickets"]: g.panel("")
+        if code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
         elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
         elif code==KEY_G and g.modal=="finish": invoke("teagarden")
@@ -459,6 +470,9 @@ func press(code,shifted=false):
         elif code in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
             advance_tab(1 if code in [KEY_DOWN,KEY_S] else -1)
         elif g.modal=="tickets" and number>=0 and number<5: ui.ticket=number
+        elif g.modal=="ledger" and code==KEY_F and book.honey and book.phase==book.CLOSED:invoke("honeybook")
+        elif g.modal=="honeybook" and number>=0:ui.taste(number)
+        elif g.modal=="honeybook" and code==KEY_R:invoke("memento")
         elif g.modal=="ledger" and (code==KEY_R or number==3) and book.departures: invoke("tickets")
         elif number>=0 and g.modal=="ledger" and number<3: g.page=number
         elif confirm or code==KEY_SPACE:
@@ -578,7 +592,15 @@ func press(code,shifted=false):
             if g.galley.sash.active:
                 if confirm or code==KEY_SPACE:g.galley.sash.tug=1.
                 return
-            if number>=0 and number<book.tray.size(): quest.serve(book.tray.size()-1-number)
+            if g.glaze.active:
+                if confirm or code in [KEY_SPACE,KEY_F]:g.glaze.confirm()
+                elif number in [0,1,2]:g.glaze.choose(number)
+                elif code==KEY_LEFT:g.glaze.choose(g.glaze.pattern-1)
+                elif code==KEY_RIGHT:g.glaze.choose(g.glaze.pattern+1)
+                elif code in [KEY_R,KEY_BACKSPACE]:g.glaze.redo()
+                return
+            if code in [KEY_F,KEY_R]:g.glaze.begin()
+            elif number>=0 and number<book.tray.size(): quest.serve(book.tray.size()-1-number)
             elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
                 var slots=book.remaining_slots()
                 if not slots.is_empty():
@@ -745,6 +767,19 @@ func invoke(h):
             if g.memo>=book.letters.size(): g.memo=0
             sound.play("letter",-4.)
         "try": ui.select_mix(num)
+        "honeybook":
+            ui.sample_mask=book.poured
+            ui.sample_top=false
+            ui.flutter=-1
+            g.panel("honeybook")
+        "taste": ui.taste(num)
+        "memento":
+            ui.sample_mask=book.poured
+            ui.flutter=-1
+            sound.play("letter",-4.8)
+        "maximum":
+            ui.sample_top=not ui.sample_top
+            sound.play("letter",-4.2)
         "tickets":
             ui.ticket=posmod(book.day-1,5)
             for k in 5:
@@ -778,6 +813,10 @@ func invoke(h):
         "undo": quest.remove_bun()
         "pack": quest.quit_prep()
         "sell": quest.serve(num)
+        "glaze": g.glaze.begin()
+        "swirl": g.glaze.confirm()
+        "pattern": g.glaze.choose(num)
+        "rewind": g.glaze.redo()
         "sort": quest.remove_bun(num)
         "select": yard.select(num)
         "plant": plant()

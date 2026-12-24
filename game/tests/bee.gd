@@ -150,3 +150,5 @@ func outing():
         check(b.morning_jar==0 and b.honey==7,"saved for breakfast")
         resume("morning")
     print("Apiary ",b.day," day, ",v.Nectar.available(b)," spoons")
+    await serve_honey()
+func serve_honey():pass

@@ -58,6 +58,7 @@ var loft=Loft.new()
 var tram=Tram.new()
 var fairs=Fairs.new()
 var tea=preload("res://systems/teatime.gd").new()
+var glaze=preload("res://actors/glaze.gd").new()
 var bees=preload("res://systems/apiary.gd").new()
 var rain=preload("res://systems/sunshower.gd").new()
 var ui=Hud.new()
@@ -184,6 +185,7 @@ func load_harbor():
     yard.setup(town,hero,nav,book,lens,life,pets,crowd)
     visits.setup(self)
     bees.setup(self)
+    glaze.setup(self)
     pack.setup(self)
     fruit.setup(self)
     courier.setup(self)
@@ -312,6 +314,7 @@ func sync():
     pets.waiting=false
     yard.restore()
     bees.restore()
+    glaze.reset()
     visits.revive()
     tram.reset()
     air.set_sail()
@@ -427,11 +430,11 @@ func panel(next):
         hands.clear()
         quest.auto_tag=""
     if next in ["options","help","reset"] and old=="pause": parent_menu="pause"
-    elif next in ["mail","tickets"] and old=="ledger": parent_menu="ledger"
+    elif next in ["mail","tickets","honeybook"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":
         book.opened_book=true
-        if old not in ["mail","card","tickets"]:
+        if old not in ["mail","card","tickets","honeybook"]:
             page=1 if mode=="prep" else 0
             memo=0
             ui.candidate=Vector2i(-1,-1)
@@ -465,6 +468,9 @@ func back():
         "bake":
             galley.transfer.retrieve(self,true)
         "counter":
+            if glaze.active:
+                glaze.cancel()
+                return
             if galley.sash.active:
                 galley.sash.finish(self,true)
                 return
@@ -667,6 +673,8 @@ func simulation(dt):
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="counter" and galley.sash.active:
         galley.sash.step(self,dt)
+    elif mode=="counter" and glaze.active:
+        glaze.step(dt)
     elif mode=="hive":
         bees.step(dt)
     elif mode=="tea":
@@ -686,6 +694,7 @@ func simulation(dt):
     courier.tick(dt)
     visits.tick(dt)
     bees.tick(dt)
+    glaze.tick(dt)
     rain.walk(dt)
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)

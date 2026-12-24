@@ -32,6 +32,10 @@ include story 'tea hold' 'tea touch large slow roll' 'tea day=5 sailor pad fine'
         'tea --software reduced slow day=2 apron morning' 'tea day=4 hold pie' 'tea day=3 touch slow'
 include garden 'bee remove pause cancel' 'bee turn=2 touch large slow' 'bee turn=4 fine pad' 'bee turn=6 other' \
         'bee turn=1 other slow --software night' 'bee turn=3 help slow' 'bee turn=5 day=3 morning' 'bee turn=7 apron reduced slow'
+include garden 'honey from_garden night slow remove pause cancel' 'honey drag manual redo touch plan=0110' \
+        'honey day=3 morning plan=0100 pad slow' 'honey plan=1010 slow touch large manual' \
+        'honey day=4 morning plan=1100 pies apron slow' 'honey day=5 morning plan=0010 rolls sailor fine' \
+        'honey day=6 morning little plan=1000 reduced --software slow' 'honey open slow'
 include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
 include courier 'courier together' 'courier together duck slow'
 include courier 'courier locked change_mind' 'courier touch large slow' \
