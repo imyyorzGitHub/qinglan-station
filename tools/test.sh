@@ -17,6 +17,7 @@ include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastr
         'exchange swift' 'exchange touch' 'exchange hold'
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
+include outside 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
 include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
 include courier 'courier locked change_mind' 'courier touch large slow' \
         'courier pad slow default' 'courier fine' 'courier help' 'courier partial' \

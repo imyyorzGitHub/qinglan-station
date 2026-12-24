@@ -3,6 +3,16 @@ render_mode use_debanding;
 uniform sampler2D mural : source_color,filter_linear_mipmap,repeat_disable;
 global uniform vec3 sun_v;
 global uniform vec3 day_phase;
+global uniform vec4 sunshower;
+// A 42-degree bow on the antisolar side of the clearing, lighter sky
+// inside, a second faint reversed band to the outside.
+vec3 bow(float k){
+    vec3 hue=vec3(1.,.626,.529);
+    hue=mix(hue,vec3(1.,.892,.391),smoothstep(.018,.235,k));
+    hue=mix(hue,vec3(.619,1.,.612),smoothstep(.285,.48,k));
+    hue=mix(hue,vec3(.524,.869,1.),smoothstep(.493,.668,k));
+    return mix(hue,vec3(.738,.519,.978),smoothstep(.674,.946,k));
+}
 float sat(float t){return clamp(t,0.,1.);}
 // Tiny stars in two angular strata. The paper cloud painting is still
 // visible between the stars, cooled and lit from the horizon.
@@ -23,13 +33,15 @@ void sky(){
     float az=atan(d.z,d.x)/6.28318530718+.5;
     float up=asin(clamp(d.y,-1.,1.));
     float x=fract(az*2.+.148+TIME*.00053)*.889;
-    float y=clamp(.994-1.36*up,.001,.998);
+    // Ease into the zenith before the top row of the painting.
+    float arc=min(up,.525)+.207*(1.-exp(-max(.0,up-.525)/.207));
+    float y=clamp(.994-1.36*arc,.001,.998);
     vec3 c=textureLod(mural,vec2(x,y),.26).rgb;
     if(x<.111){
         vec3 other=textureLod(mural,vec2(x+.889,y),.26).rgb;
         c=mix(other,c,smoothstep(.0,.111,x));
     }
-    c=mix(c,vec3(.105,.426,.818),smoothstep(.65,1.07,up));
+    c=mix(c,vec3(.105,.426,.818),smoothstep(.553,.966,up));
     vec3 sun=normalize(vec3(sun_v.x,mix(.65,.118,day_phase.y),sun_v.z));
     float facing=sat(dot(d,sun));
     float cloud=smoothstep(.276,.982,c.r);
@@ -58,5 +70,27 @@ void sky(){
     c=mix(c,vec3(1.,.993,.863),smoothstep(.99916,.99934,facing)*(1.-smoothstep(.0,.47,day_phase.z)));
     float horizon=smoothstep(-.016,.031,d.y);
     vec3 haze=mix(mix(vec3(.687,.852,.912),vec3(1.,.759,.624),day_phase.y),vec3(.29,.38,.554),day_phase.z);
+    if(sunshower.x>.001){
+        float pale=smoothstep(.41,.94,cloud);
+        float peak=smoothstep(.0,.85,up);
+        vec3 veil=mix(vec3(.637,.754,.813),vec3(.269,.412,.601),peak);
+        veil=mix(veil,vec3(.767,.851,.906),pale*(.85-.21*peak));
+        vec3 light=vec3(.45,.31,.116)*pow(facing,6.);
+        c=mix(c,veil+light,sunshower.x*.713);
+        haze=mix(haze,vec3(.782,.864,.894),sunshower.x*.72);
+    }
+    if(sunshower.z>.001){
+        vec3 opposite=normalize(vec3(.779,-.176,-.613));
+        float radiance=dot(d,opposite);
+        float k=(radiance-.7218)*23.1;
+        float other=(.6579-radiance)*23.13;
+        float under=smoothstep(.74,.893,radiance);
+        float fade=sunshower.z*smoothstep(.016,.269,up)*(.974-.339*cloud);
+        c*=1.+.11*under*fade;
+        float a=smoothstep(-.19,.154,k)*(1.-smoothstep(.856,1.24,k));
+        c=mix(c,.759*bow(k)+c*.423+vec3(.043,.031,.027),a*fade*.928);
+        float b=smoothstep(-.1,.24,other)*(1.-smoothstep(.841,1.23,other));
+        c=mix(c,.39*bow(other)+c*.73,b*fade*.348);
+    }
     COLOR=mix(haze,c,horizon);
 }

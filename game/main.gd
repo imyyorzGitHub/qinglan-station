@@ -56,6 +56,7 @@ var hands=Hands.new()
 var loft=Loft.new()
 var tram=Tram.new()
 var fairs=Fairs.new()
+var rain=preload("res://systems/sunshower.gd").new()
 var ui=Hud.new()
 var mode="boot"
 var modal=""
@@ -190,6 +191,7 @@ func load_harbor():
     sound.setup(town,hero)
     tram.setup(self)
     fairs.setup(self)
+    rain.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
     apply_prefs()
@@ -306,6 +308,7 @@ func sync():
     courier.reset()
     restore_cargo()
     update_hour(true)
+    rain.reset()
 func restore_cargo():
     hero.body.carry_object()
     if not book.delivered:
@@ -510,6 +513,9 @@ func after_chat(tag):
             restore_cargo()
             film.begin("ship",6.67 if not prefs.reduced else 4.1)
         "outing": fairs.begin()
+        "shower":
+            field(null,.45)
+            rain.join()
         "return":
             book.home=true
             book.letters.push_front(4)
@@ -520,6 +526,9 @@ func after_chat(tag):
     save_game()
 func after_film(tag):
     match tag:
+        "swallows":
+            field(null,.37)
+            rain.show_wish()
         "water":
             book.water=true
             book.gates=town.race.turns.duplicate()
@@ -602,6 +611,7 @@ func simulation(dt):
     if absf(hour-goal_hour)>.00036:
         hour=lerpf(hour,goal_hour,1.-exp(-dt*.88))
         land.daylight(hour)
+    rain.tick(dt)
     if loft.active:
         loft.tick(dt)
         return
@@ -632,18 +642,21 @@ func simulation(dt):
     fairs.tick(dt)
     courier.tick(dt)
     visits.tick(dt)
+    rain.walk(dt)
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
     pets.tick(dt,lens.cam.position)
     if tram.cat_on: tram.keep_cat()
     birds.tick(dt,lens.cam.position)
     air.tick(dt)
+    rain.cast(dt)
     lens.tick(dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     crowd.draw_crowd(lens,fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null,courier.inspected())
     life.tick(dt,lens.cam.position)
+    rain.draw(dt)
     air.draw()
     visits.draw()
     fairs.draw()

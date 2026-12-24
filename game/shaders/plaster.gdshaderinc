@@ -18,6 +18,12 @@ void vertex() {
     face=normalize(MODEL_NORMAL_MATRIX*NORMAL);
     dabs=vec2(q.x-q.z,q.y+.382*q.x+.39*q.z)+vec2(.31,.73);
     haze=mist(distance(CAMERA_POSITION_WORLD,point));
+    if(kind==19){
+        float flag=1.-smoothstep(.239,.576,COLOR.a);
+        float sway=breeze(point,TIME)*wind_power*flag;
+        VERTEX.x+=.072*sway;
+        VERTEX.y+=.034*sway;
+    }
     if(kind==2 || kind==3 || kind==8){
         float w=breeze(point,TIME)*wind_power;
         float k=1.-COLOR.a;
@@ -75,6 +81,14 @@ void fragment(){
     if(kind==15 || kind==16){
         c=base*(.998+grain*.451);
         ambient=mix(ambient,vec3(.81,.853,.889),.52);
+    }
+    if(kind==19){
+        // A thin layer of canvas backlit by the sky. The silhouette
+        // stays solid even when the camera rises over a swept brim.
+        ambient=mix(ambient,vec3(.927,.962,.988),.493);
+        c+=vec3(.037,.044,.051)*(1.-sat(nd));
+        vec3 spec=normalize(normalize(CAMERA_POSITION_WORLD-point)+sun_v);
+        c+=sunshower.x*.06*pow(sat(dot(spec,n)),16.);
     }
     if(kind==9){
         // Golden pastry, warm even in the shadow of the awning.
@@ -138,6 +152,14 @@ void fragment(){
     ambient*=1.-atten*.749;
     additive*=1.-atten*.286;
     float haze_here=haze;
+    if(sunshower.y>.001 && (kind==0 || kind==7 || kind==11)){
+        float wet=sunshower.y*smoothstep(.42,.88,n.y);
+        vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
+        float glint=pow(sat(dot(n,normalize(sun_v+eye))),22.);
+        float rim=pow(1.-sat(dot(n,eye)),4.);
+        c*=mix(vec3(1.),vec3(.781,.816,.867),wet);
+        c+=vec3(.431,.561,.611)*wet*(rim*.293+glint*.51);
+    }
     if(kind==14){
         vec2 valley=vec2(point.x+.64*point.z,point.y+.08*point.x);
         float paper=texture(texture_a,valley*vec2(.043,.071)).g-.767;

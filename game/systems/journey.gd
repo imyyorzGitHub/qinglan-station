@@ -5,7 +5,7 @@ extends RefCounted
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
 const BASE=["dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":1.96,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const RANGE={"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":1.96,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -125,6 +125,7 @@ func goal_spot(key):
     if key=="home": return land.at(-4.57,-.37)
     return point(key)
 func station(key):
+    if key=="swallows": return g.rain.face_of_mobiles()
     if key.begins_with("platform"): return town.line.labels[int(key[-1])]+Vector3.UP*1.97
     var p=point(key)
     if key.begins_with("shell"): return p+Vector3.UP*.14
@@ -153,6 +154,8 @@ func marker(key):
     if key=="source": h=.88
     return station(key)+Vector3.UP*h
 func verb(key):
+    if key=="swallows": return "逗逗小布燕"
+    if key=="say_lan" and g.rain.offer(): return "和妈妈撑一把伞"
     if key=="courier": return g.courier.hint()
     if key=="fair": return g.fairs.label() if g.fairs.after_close() else "看看"+g.fairs.label()+"的请柬"
     if key.begins_with("platform"): return ("乘纸鸢号" if book.wind_car else "看站牌")+"  ·  "+town.line.STOPS[int(key[-1])]
@@ -202,11 +205,14 @@ func available(key):
     return true
 func priority(key,dist):
     if key==goal: return 6.
+    if key=="swallows": return 1.67
     if key=="courier": return 1.21 if g.courier.offered() else -1.01
     if key=="fair": return 3.1 if g.fairs.after_close() else .0
     if key.begins_with("shell") and goal=="shell": return 6.
     if key.begins_with("shell"): return 2.2
     if key.begins_with("gift"): return 1.49
+    if key=="say_lan" and g.rain.offer() and book.milled: return 1.95
+    if key=="say_lan" and g.rain.together(): return -2.96
     if key.begins_with("say_"): return -.34
     if key=="cat": return 1.31 if dist<1.1 and not book.pet_today else -.81
     if not book.delivered and key in ["oven","table","counter"]: return -.93
@@ -222,6 +228,7 @@ func focus_targets():
     for k in BASE:
         if available(k): zones.append(k)
     if book.rang and not book.home: zones.append("ferry")
+    if g.rain.covered and not hero.body.desired_load: zones.append("swallows")
     if g.fairs.announced(): zones.append("fair")
     if g.courier.live() and is_instance_valid(g.courier.van): zones.append("courier")
     if goal=="recover": zones.append("recover")
@@ -229,7 +236,7 @@ func focus_targets():
         if yard.shells[i].visible: zones.append("shell"+str(i))
     for j in yard.pieces.size(): zones.append("gift"+str(j))
     for k in ["su","pu","gu","lan","lin"]:
-        if k=="lan" and not book.home: continue
+        if k=="lan" and (not book.home or (g.rain.together() and (hero.moving_to or hero.actual_speed>.45))): continue
         if k=="lin" and not book.home: continue
         if crew.people[k].line<0 and crew.where(k).visible: zones.append("say_"+k)
     if not hero.body.desired_load or not book.pet_today: zones.append("cat")
@@ -375,6 +382,12 @@ func touch_world(screen):
         return
     walk_to(nav.cast_ground(lens.cam.project_ray_origin(screen),lens.cam.project_ray_normal(screen)))
 func talk(key):
+    if key=="lan" and g.rain.offer():
+        g.film.start_chat("shower",Tale.RAIN,"lan")
+        return
+    if key=="lan" and g.rain.together():
+        g.film.start_chat("small",[["lan","店长今天要烤点什么？我来帮你把火生起来。","laugh","pair"]],"lan")
+        return
     if g.fairs.after_close() and g.fairs.guest==crew.people.get(key) and crew.where(key).position.distance_to(g.fairs.program.mark)<2.71:
         g.fairs.join()
         return
@@ -427,6 +440,7 @@ func interact(key=""):
         return
     match key:
         "courier": g.courier.hello()
+        "swallows": g.film.begin("swallows",3.67)
         "home":
             if book.home and book.phase in [Book.CLOSED,Book.WAIT]:
                 g.loft.inside()

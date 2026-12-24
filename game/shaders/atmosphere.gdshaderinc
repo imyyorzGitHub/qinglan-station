@@ -2,21 +2,26 @@
 global uniform vec3 sun_v;
 global uniform vec3 day_phase;
 global uniform float wind_power;
+// Falling rain, wet ground, clearing sky, local simulation time.
+global uniform vec4 sunshower;
 global uniform vec3 girl_position;
 float sat(float v){return clamp(v,0.,1.);}
 vec3 to_srgb(vec3 c){return max(1.055*pow(max(c,vec3(.000001)),vec3(.416666667))-.055,vec3(.0));}
 vec3 mist_color(){
     vec3 sky=vec3(.687,.852,.912);
     sky=mix(sky,vec3(1.,.759,.624),day_phase.y);
+    sky=mix(sky,vec3(.782,.864,.894),sunshower.x*.72);
     return mix(sky,vec3(.29,.38,.554),day_phase.z);
 }
-float mist(float d){return clamp((1.-exp(-max(0.,d-10.)*.008))*.94,0.,.94);}
+float mist(float d){return clamp((1.-exp(-max(0.,d-10.)*(.008+.014*sunshower.x)))*.94,0.,.94);}
 vec3 fill_color(){
     vec3 c=mix(vec3(.665,.741,.816),vec3(.702,.652,.727),day_phase.y);
+    c=mix(c,vec3(.536,.637,.731),sunshower.x);
     return mix(c,vec3(.446,.489,.681),day_phase.z);
 }
 vec3 sun_color(){
     vec3 c=mix(vec3(1.045,1.023,.97),vec3(1.18,.888,.684),day_phase.y);
+    c=mix(c,vec3(.812,.889,.952),sunshower.x*.966);
     return mix(c,vec3(.711,.759,.991),day_phase.z);
 }
 float dapple_light(float light){

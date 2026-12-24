@@ -5,6 +5,7 @@ const TITLE=["dawn","kitchen","evening","coda"]
 const FX={
     "walk1":-13.,"walk2":-12.,"walk3":-15.,"walk4":-14.,"pat":-12.,"knead":-9.5,
     "thud":-10.,"slide":-9.,"coin":-8.4,"paid":-8.7,"stamp":-12.,"letter":-14.,
+    "splash1":-6.6,"splash2":-7.1,"splash3":-7.3,
     "flutter":-5.1,"flap":-10.5,
     "engine":-11.4,"horn":-13.1,"strike":-7.4,"chime":-5.1,"tinkle":-16.8,"bell":-13.6,"mew":-16.8,"purr":-18.}
 var clips={}
@@ -12,6 +13,8 @@ var score={}
 var sea:AudioStreamPlayer
 var mill:AudioStreamPlayer
 var trolley:AudioStreamPlayer
+var shower:AudioStreamPlayer
+var showers=.0
 var rolling=0.
 var voices=[]
 var levels=[]
@@ -50,6 +53,7 @@ func setup(village,person):
     sea=attach("harbor",true)
     mill=attach("mill",true)
     trolley=attach("trolley",true)
+    shower=attach("shower",true)
     for k in TITLE: score[k]=attach(k)
     for k in FX: asset(k)
     for j in range(13):
@@ -128,6 +132,10 @@ func tick(dt,place:Vector3,dim=false):
         trolley.volume_linear=lerpf(trolley.volume_linear,rail_db,1.-exp(-dt*4.44))
         trolley.pitch_scale=.727+.286*rolling
         if rolling<.008 and trolley.volume_linear<.004: trolley.stop()
+    if showers>.004 and not shower.playing: shower.play()
+    if shower.playing:
+        shower.volume_linear=lerpf(shower.volume_linear,showers*fx_volume*duck*gain()*.671,1.-exp(-dt*4.26))
+        if showers<=.004 and shower.volume_linear<.002: shower.stop()
     mill.volume_linear=near_pond*fx_volume*duck*gain()*.63
     for j in voices.size():
         if voices[j].playing: voices[j].volume_linear=levels[j]*gain()*fx_volume

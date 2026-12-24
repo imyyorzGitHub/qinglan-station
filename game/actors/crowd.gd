@@ -41,6 +41,7 @@ class Neighbor:
     var simulate=.0
     var lead=.0
     var visiting=false
+    var strolling=false
     var joining=false
     func travel(ground,routes,pos,rate=1.63,delay=0.):
         target=ground.at(pos.x,pos.y)
@@ -72,6 +73,10 @@ func draw_crowd(camera,host=null,watch=Vector3.INF):
         var d=v.position+Vector3.UP*1.04-pov
         var depth=axis.dot(d)/sq
         var block=camera.style=="follow" and depth>-.162 and depth<.889 and (d-axis*depth).length_squared()<.287
+        if p.strolling:
+            # A walking companion can approach from behind. Keep
+            # her on screen while the follow camera moves to one side.
+            block=block and depth<.45
         if host!=null and p!=host and camera.style=="frame":
             # Keep late arrivals outside an over-the-shoulder shot.
             var local=camera.cam.to_local(v.position+Vector3.UP*(.87 if p.name=="pu" else 1.11))
@@ -288,7 +293,7 @@ func tick(dt,point:Vector3):
     for k in people:
         var p=people[k]
         var v=p.actor
-        if not v.visible: continue
+        if not v.visible or p.strolling: continue
         if k=="lan" and on_deck:
             # The deck bobs and rolls. Feet, torso, hand and hat all inherit it.
             v.terrain=null

@@ -138,6 +138,7 @@ func atlas():
     if target=="ferry": target="dock"
     for s in sites:
         pin_at(g.town.landmarks[s[0]],s[1],s[0],s[2],s[3],s[0]==target)
+    if g.rain.offer(): pin_at(q.point("say_lan"),"雏菊伞", "say_lan",49.,31.,false)
     if q.goal!="":
         var pt=coord(q.point(q.goal))
         dot(pt.x,pt.y,15.+2.7*sin(now*3.82),PARCH,2.)

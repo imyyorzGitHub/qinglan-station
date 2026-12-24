@@ -658,7 +658,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param=="fair")
+            quest.seek(param,param in ["fair","say_lan"])
         "wind":
             g.panel("")
             g.air.choose(num)

@@ -40,6 +40,16 @@ void fragment(){
     c*=1.-vec3(.836,.858,.739)*min(sheltering,.626);
     vec3 ambient=fill_color()*(.88+.13*normal.y);
     additive=(sun_color()-ambient)*dapple_light(nd);
+    float rain=sunshower.y;
+    if(rain>.005){
+        vec3 view=normalize(CAMERA_POSITION_WORLD-point);
+        vec3 glint=normalize(sun_v+view);
+        float shine=smoothstep(.82,.996,dot(glint,normal)+.079*bits);
+        float darken=max(.37*travel,.177);
+        c*=1.-rain*vec3(.949,.939,.731)*darken;
+        c+=rain*vec3(.194,.204,.217)*shine*travel*(.631+bits);
+        c+=rain*vec3(.026,.042,.079)*(1.-shine);
+    }
     float heel=length((girl_position.xz-point.xz)*vec2(1.,1.27));
     float ao=(1.-smoothstep(0.,.534,heel))*(1.-smoothstep(.19,.99,abs(point.y-girl_position.y)));
     ambient*=mix(vec3(1.),vec3(.49,.481,.58),ao);

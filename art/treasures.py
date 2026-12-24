@@ -5,8 +5,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from props import *
 import boulangerie as kitchen
 
-def umbrella(ocean=False):
-    o=Object("Seabloom" if ocean else "Parasol")
+def umbrella(ocean=False,name=None,palette=None):
+    o=Object(name or ("Seabloom" if ocean else "Parasol"))
     # The ribs hinge over the grip. Pretty from the top in a glide.
     m=o.Frame
     m.line((0,0,-3),(0,0,106),1.87,'ba7036',9)
@@ -15,7 +15,7 @@ def umbrella(ocean=False):
     m.hoop((0,0,18),2.81,.74,straw,12,4)
     for j in range(12):
         colors=['298f9f','216c90','46acc6','216c90'] if ocean else [milk,'db462a',milk,'ee5c39']
-        tint=colors[j%4]
+        tint=(palette or colors)[j%4]
         a=TAU*j/12
         def panel(t,k):
             b=a+t*TAU/12
@@ -38,9 +38,10 @@ def umbrella(ocean=False):
             n=v.cross(u).normalized()
             if n.z<0:n=-n
             for i in range(6):
-                a=TAU*i/6
-                offset=u*sin(a)+v*cos(a)
-                tang=u*cos(a)-v*sin(a)
+                if j==2 and i==1: continue  # Leave a little room for the sun.
+                angle=TAU*i/6
+                offset=u*sin(angle)+v*cos(angle)
+                tang=u*cos(angle)-v*sin(angle)
                 A=root+offset*2
                 B=root+offset*7.41-tang*3.25
                 C=root+offset*11.9
@@ -53,7 +54,7 @@ def umbrella(ocean=False):
         o.Brass.orb(panel(0.,1.)-Z*2.,1.76,straw,6,4)
     o.Brass.rings([(103,9,9),(107,9,9),(109,4,4),(116,2,2)],straw,14)
     # A little flag makes the heading readable from behind.
-    o.Cloth.paint(.17).cloth([[(0,0,114),(7,24,112),(2,54,116)],[(-.1,0,101),(7,24,102),(2,54,115)]],jade,reverse=True)
+    if name is None: o.Cloth.paint(.17).cloth([[(0,0,114),(7,24,112),(2,54,116)],[(-.1,0,101),(7,24,102),(2,54,115)]],jade,reverse=True)
     o.done()
 
 def petal_disk(o,p=(0,0,0),on_side=False):

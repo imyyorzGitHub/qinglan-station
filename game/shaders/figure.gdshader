@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back, skip_vertex_transform;
 global uniform vec3 day_phase;
+global uniform vec4 sunshower;
 uniform vec3 light_dir = vec3(-0.60, 0.73, 0.41);
 uniform int fabric = 0;
 uniform float evening = 0.0;
@@ -92,6 +93,7 @@ void fragment(){
     vec3 under=mix(vec3(.793,.848,.943),vec3(.827,.784,.884),evening);
     if(fabric==1 || fabric==2) under=mix(under,vec3(1.),.37);
     lit=mix(lit,lit*under+vec3(.014,.015,.028),shade);
+    lit=mix(lit,lit*vec3(.851,.884,.941)+edge*vec3(.089,.092,.103),sunshower.x*.884);
     vec3 moon=base*vec3(.622,.679,.896)+.012;
     float lamp=smoothstep(-.62,.44,dot(N,normalize(vec3(-.91,-.31,.371))));
     moon+=lamp*base*vec3(.343,.14,.021)+edge*vec3(.263,.209,.232);

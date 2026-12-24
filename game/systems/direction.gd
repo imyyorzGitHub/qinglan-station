@@ -278,6 +278,9 @@ func next():
             hero.focus=bell
         "boat":
             stage_shot(center+Vector3(-1.,1.81,-4.71),center+Vector3(.0,1.34,.29),41.)
+        "daisy":
+            var shots=g.rain.daisy()
+            stage_shot(shots[0],shots[1],44.,.0)
         "face":
             var gaze=crew.eye(speaker)
             var dir=tangent*(1. if speaker=="man" else -1.)
@@ -328,6 +331,8 @@ func begin(key,seconds):
         center=land.at(3.15,35.29)
         g.fade=.66
         stage_shot(center+Vector3(.31,1.59,-2.68),center+Vector3(-.17,1.16,.0),43.,.0)
+    if key=="swallows":
+        g.rain.sing()
     if key=="rest":
         g.fade=.0
 func chat(dt):
@@ -343,13 +348,19 @@ func chat(dt):
         var turn=smoothstep(.0,.31,t)*(1.-smoothstep(.83,1.54,t)) if is_instance_valid(sender) else .0
         hero.turn_to(active.position+facing*lerpf(.86,.028,turn),dt)
     var ease=sin(age*.53)
-    lens.track(from+Vector3(.024*ease,.003*sin(age*1.2),.0),target,zoom-.66*ease)
+    if frame=="daisy":
+        var shots=g.rain.daisy()
+        var across=1.-smoothstep(.0,1.97,t)
+        lens.track(shots[0]+Vector3.UP*.106*across,shots[1],zoom-.66*ease)
+    else:
+        lens.track(from+Vector3(.024*ease,.003*sin(age*1.2),.0),target,zoom-.66*ease)
     if id=="dock" and number==0 and active.gesture=="" and t>1.38 and active.hold>.9 and not events.has("taste"):
         events["taste"]=true
         active.pose("taste",1.21)
 func film(dt):
     var t=timer
     match animation:
+        "swallows": g.rain.flutter(t)
         "water":
             if t<1.72:
                 var run=smoothstep(.0,1.82,t)

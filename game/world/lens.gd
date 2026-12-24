@@ -85,6 +85,9 @@ func pursuit(duration=.44,bearing=null):
     inertia=Vector3.ZERO
     if duration<=0.: tick(.3)
 var feeding=.0
+var tandem=.0
+var wait_at_mill=.0
+var passenger=Vector3.ZERO
 func still_moving():
     return shot_age+.008<shot_time
 func tick(delta:float):
@@ -98,12 +101,14 @@ func tick(delta:float):
         var a=hero.body.position
         var key=hero.velocity*.056
         if hero.moving_to and can_drift:
-            var heading=hero.body.rotation.y+PI
-            goal_yaw=lerp_angle(goal_yaw,heading,1.-exp(-dt*2.28))
+            var heading=hero.body.rotation.y+PI+.617*tandem
+            heading=lerp_angle(heading,.286,wait_at_mill)
+            goal_yaw=lerp_angle(goal_yaw,heading,1.-exp(-dt*(2.28+3.74*wait_at_mill)))
         if hero.glide>.04:
             key*=1.54
         inertia=inertia.lerp(key,1.-exp(-dt*5.1))
         var target=a+Vector3.UP*(1.04+.051*hero.glide)+inertia+offset
+        target+=passenger
         var quiet=.0 if stop_motion or not hero.body.seated else hero.body.sharing
         feeding=lerpf(feeding,quiet,1.-exp(-dt*(2.11 if quiet>feeding else 5.62)))
         if feeding>.001:
@@ -114,7 +119,7 @@ func tick(delta:float):
         focus.y=lerpf(v,target.y,1.-exp(-dt*(6.66 if not hero.grounded else 11.21)))
         focus.y=clampf(focus.y,a.y+.69,a.y+1.41)
         var u=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
-        var dist=radius+hero.glide*1.27+smoothstep(3.23,5.6,speed)*.32
+        var dist=radius+hero.glide*1.27+.414*tandem+smoothstep(3.23,5.6,speed)*.32
         var safe=maxf(minf(2.37,dist),paths.camera_space(focus,u,dist,true))
         clear_radius=lerpf(clear_radius,safe,1.-exp(-dt*(5.3 if clear_radius<safe else 9.36)))
         var close=1.-smoothstep(2.27,3.71,clear_radius)
