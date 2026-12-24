@@ -11,6 +11,7 @@ const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,
 var parts={}
 var scenery={}
 var large_models=[]
+var roofs=preload("res://world/architecture.gd").new()
 var distant_land=[]
 var tiny_hills=false
 var forest=preload("res://world/woodland.gd").new()
@@ -20,12 +21,14 @@ func level_for_islands(level:int):
     tiny_hills=low
     for rec in distant_land: rec[0].mesh=rec[2] if low else rec[1]
 func landscape(scene:PackedScene):
+    if software: roofs.ready()
     var root=scene.instantiate()
     for piece in root.find_children("*","MeshInstance3D",true,false):
         scenery[String(piece.name).get_slice("_",0)]=piece.mesh
     root.free()
 func distance_models(camera:Vector3,level:int):
     level_for_islands(level)
+    roofs.update(camera,using_soft)
     if forest.records: forest.update(camera,0 if using_soft else level+1)
     var cutoff=[19.,27.,43.][level]
     for rec in large_models:
@@ -179,6 +182,7 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             closeup=7.85
             edge=-3.1
         large_models.append([midpoint,far,others,edge,closeup])
+        roofs.attach(key,midpoint,far)
     return prop
 
 func pool_grove(parent:Node3D,cell_size=22.):

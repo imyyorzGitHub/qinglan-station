@@ -11,7 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
-include basics paint trade offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
+include basics paint facades trade offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
 include story reunion 'reunion near reduced --software fps=10' 'reunion other touch fps=60' 'reunion left skip'
 include story 'first_day days=5 cat' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence

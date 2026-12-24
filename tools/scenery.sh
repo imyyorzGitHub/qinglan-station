@@ -22,6 +22,11 @@ bake_loft() {
 bake_canopy() {
     "$GODOT" --path game --audio-driver Dummy --disable-vsync --resolution 320x180 --script res://tests/bake_canopy.gd
 }
+bake_walls() {
+    make_prop facades
+    "$CXX" -O3 -std=c++17 -fopenmp art/facades.cpp -o build/facades -lembree4 -lzstd
+    OMP_NUM_THREADS="$THREADS" build/facades
+}
 bake_island() {
     "$GODOT" --headless --path game --script res://tests/occlusion.gd
     "$CXX" -O3 -std=c++17 -fopenmp art/horizon.cpp -o build/horizon -lembree4
@@ -34,6 +39,7 @@ case "${1:-help}" in
         "$PYTHON" art/landforms.py
         for file in "${workshops[@]}"; do make_prop "$file"; done
         bake_loft
+        bake_walls
         "$GODOT" --headless --path game --import
         bake_canopy
         bake_island ;;
@@ -41,6 +47,7 @@ case "${1:-help}" in
         "$GODOT" --headless --path game --import
         bake_island ;;
     attic) bake_loft ;;
+    facades) bake_walls; "$GODOT" --headless --path game --import ;;
     canopy) bake_canopy ;;
     hills) "$PYTHON" art/landforms.py ;;
     models)
@@ -51,5 +58,5 @@ case "${1:-help}" in
             make_prop "$file"
         done
         "$GODOT" --headless --path game --import ;;
-    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | canopy | attic" ;;
+    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | canopy | attic | facades" ;;
 esac

@@ -2,7 +2,7 @@
 #include "res://shaders/horizon.gdshaderinc"
 uniform sampler2D texture_a : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D texture_b : source_color,filter_linear_mipmap,repeat_enable;
-global uniform float follow_view;
+#include "res://shaders/sightline.gdshaderinc"
 uniform int kind = 0; // stucco, glass, banners, leaves, light, distant, copper
 uniform float dry=0.;
 varying vec3 point;
@@ -41,21 +41,7 @@ void fragment(){
     bool view_pass=PROJECTION_MATRIX[3][3]<.5;
     if(view_pass && (kind==7 || kind==8 || kind==13) && open_view(point,CAMERA_POSITION_WORLD)<screen_dither(FRAGCOORD.xy)){discard;}
     if(view_pass && follow_view>0. && kind<15 && kind!=5 && kind!=14 && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
-        vec3 axis=girl_position+vec3(0.,1.01,0.)-CAMERA_POSITION_WORLD;
-        vec3 v=point-CAMERA_POSITION_WORLD;
-        float depth=dot(v,axis)/max(.001,dot(axis,axis));
-        if(depth<.995 && (point.y>girl_position.y+.04 || CAMERA_POSITION_WORLD.y<girl_position.y+.313)){
-            vec3 side=v-axis*depth;
-            float reach=length(axis)*(1.-depth);
-            // Project the silhouette to this depth before revealing it. Keep
-            // solid flooring below the player's feet, including the pier.
-            float gap=length(side*vec3(1.,.79,1.))/clamp(depth,.538,1.);
-            // A clear centre and a narrow stippled lip. A round oven
-            // or a door has several shells, all of which need to yield.
-            float mask=smoothstep(.826,1.128,gap);
-            float front=smoothstep(.106,.288,reach);
-            if(front*(1.-mask)>screen_dither(FRAGCOORD.xy)){discard;}
-        }
+        if(blocks_hero(point,CAMERA_POSITION_WORLD,FRAGCOORD.xy)){discard;}
     }
     vec3 n=normalize(face);
     float nd=dot(n,sun_v);
