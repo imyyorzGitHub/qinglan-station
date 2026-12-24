@@ -121,8 +121,8 @@ func houses():
         clapper=kit.make("Clapper",bell,Vector3(0.,-.304,.0))
         clapper.visible=false
         sign_text(bakery,"风铃面包房",Vector3(2.59,3.152,3.774),.434)
-    prop("Walk",-16.55,2.36,0.,1.1,-.085)
-    prop("Walk",-16.55,-5.59,0.,1.22,-.093)
+    prop("Walk",-16.55,2.36,0.,1.1,-.0715)
+    prop("Walk",-16.55,-5.59,0.,1.22,-.0793)
     landmarks["home"]=land.at(-5.15,-.85)
     landmarks["oven"]=land.at(-8.28,.22)
     landmarks["table"]=land.at(-6.47,1.37)

@@ -19,6 +19,9 @@ make_prop() {
 bake_loft() {
     "$BLENDER" -b art/town/attic.blend -t "$THREADS" --python-exit-code 1 -P art/loft_bake.py
 }
+bake_canopy() {
+    "$GODOT" --path game --audio-driver Dummy --disable-vsync --resolution 320x180 --script res://tests/bake_canopy.gd
+}
 bake_island() {
     "$GODOT" --headless --path game --script res://tests/occlusion.gd
     "$CXX" -O3 -std=c++17 -fopenmp art/horizon.cpp -o build/horizon -lembree4
@@ -32,11 +35,13 @@ case "${1:-help}" in
         for file in "${workshops[@]}"; do make_prop "$file"; done
         bake_loft
         "$GODOT" --headless --path game --import
+        bake_canopy
         bake_island ;;
     outdoors)
         "$GODOT" --headless --path game --import
         bake_island ;;
     attic) bake_loft ;;
+    canopy) bake_canopy ;;
     hills) "$PYTHON" art/landforms.py ;;
     models)
         shift
@@ -46,5 +51,5 @@ case "${1:-help}" in
             make_prop "$file"
         done
         "$GODOT" --headless --path game --import ;;
-    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | attic" ;;
+    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | canopy | attic" ;;
 esac

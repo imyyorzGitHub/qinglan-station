@@ -13,6 +13,7 @@ var scenery={}
 var large_models=[]
 var distant_land=[]
 var tiny_hills=false
+var forest=preload("res://world/woodland.gd").new()
 func level_for_islands(level:int):
     var low=level==0
     if low==tiny_hills: return
@@ -25,6 +26,7 @@ func landscape(scene:PackedScene):
     root.free()
 func distance_models(camera:Vector3,level:int):
     level_for_islands(level)
+    if forest.records: forest.update(camera,0 if using_soft else level+1)
     var cutoff=[19.,27.,43.][level]
     for rec in large_models:
         var dist=camera.distance_squared_to(rec[0])
@@ -173,6 +175,7 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
 func pool_grove(parent:Node3D,cell_size=22.):
     # Multimeshes get a shared LOD and frustum per neighbourhood. Keep
     # interactive apricot branches separate so their fruit can drop.
+    if detail<2: forest.collect(parent,parts)
     var groups={}
     for prop in parent.get_children():
         if String(prop.name).begins_with("Apricot") or prop.get_child_count()<1: continue

@@ -102,7 +102,7 @@ var fast=false
 var options_return=""
 var launch_time=0
 var initial_quality=2
-var software_web=false
+var software_device=false
 var soft=false
 var last_shadow_map=0
 var ready_sent=false
@@ -116,10 +116,18 @@ func _ready():
     if flags.has("--small"): preview_quality=0
     if OS.has_feature("web") or OS.has_feature("mobile"): prefs.quality=1
     if OS.has_feature("web"):
-        software_web=bool(JavaScriptBridge.eval("!!window.windbellSoftware"))
-        if software_web: prefs.quality=0
+        software_device=bool(JavaScriptBridge.eval("!!window.windbellSoftware"))
+        if software_device: prefs.quality=0
+    elif not test_mode:
+        var renderer=RenderingServer.get_video_adapter_name().to_lower()
+        for family in ["llvmpipe","softpipe","swiftshader","microsoft basic render","lavapipe"]:
+            if renderer.contains(family):
+                software_device=true
+                prefs.quality=0
+                break
     if flags.has("--software"):
-        software_web=true
+        software_device=true
+        preview_quality=0
         prefs.quality=0
     if OS.has_feature("mobile"): prefs.quality=0
     if not test_mode:
@@ -148,7 +156,7 @@ func load_harbor():
     add_child(land)
     land.add_child(town)
     land.setup()
-    town.kit.software=software_web
+    town.kit.software=software_device
     town.setup(land,true,prefs.quality)
     nav.setup(town)
     hero.setup(town,land,nav)
@@ -184,7 +192,7 @@ func apply_prefs(save_pref=false):
     if not is_instance_valid(land.root_sun): return
     var quality=clampi(prefs.quality,0,2)
     var view=get_viewport()
-    soft=software_web and quality==0
+    soft=software_device and quality==0
     var limit=564. if soft else [888.,1360.,2080.][quality]
     var rect=DisplayServer.window_get_size()
     var ratio=clampf(limit/float(maxi(1,rect.x)),.188 if soft else .32,1.)

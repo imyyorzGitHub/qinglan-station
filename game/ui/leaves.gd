@@ -80,7 +80,9 @@ func options():
                 middle("%d%%"%roundi(value*100.),button_x,yy,21+large/2,GREEN)
             button("setting@"+key,"+",button_x+gap,yy,50.,45.,1,"",25)
         t+=1
-    middle("设置会自动保存。若转身时不流畅，试试「轻快」画质。",cx,cy+284.,20+large/2,MUD,REG)
+    var caption="设置会自动保存。若转身时不流畅，试试「轻快」画质。"
+    if g.initial_quality!=g.prefs.quality: caption="画质已保存。光影立即生效，草木密度在下次启动时更新。"
+    middle(caption,cx,cy+284.,20+large/2,MUD,REG)
 func help():
     leaf(1085.,689.)
     var y=cy-272.

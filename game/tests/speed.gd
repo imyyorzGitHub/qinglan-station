@@ -40,6 +40,24 @@ func start():
     var mover=g.hero
     g.fade=.0
     g.elapsed=1.51
+    if "bald" in args or "islandless" in args or "bough" in args:
+        for s in town.green.root.find_children("*","GeometryInstance3D",true,false):
+            if "bald" in args and s.material_override==town.kit.paint("Canopy"): s.visible=false
+            if "bough" in args and s.material_override in [town.kit.paint("Bark"),town.kit.paint("Crown")]: s.visible=false
+            if "islandless" in args and s.material_override in [town.kit.paint("Woods"),town.kit.paint("Mountain"),town.kit.paint("Far")]: s.visible=false
+    if "groundonly" in args: town.hide()
+    if "flat" in args:
+        for mesh in land.get_children():
+            if mesh is MeshInstance3D and "Ridge" in mesh.name: mesh.hide()
+    if "rooms" in args:
+        for rec in town.kit.large_models:
+            rec[1].hide()
+            for node in rec[2]: node.hide()
+        town.kit.large_models.clear()
+    if "folk" in args:
+        for p in g.crowd.people.values():
+            for mesh in p.actor.find_children("*","MeshInstance3D",true,false): mesh.hide()
+        for mesh in g.hero.body.find_children("*","MeshInstance3D",true,false): mesh.hide()
     if "smaller" in args:
         root.scaling_3d_scale=.54
         root.msaa_3d=Viewport.MSAA_DISABLED

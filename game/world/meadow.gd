@@ -93,12 +93,18 @@ func make_mesh(which:int):
             var r=rng.randf_range(.038,.064)
             var tint=Color(palette[which-3][rng.randi()%4])
             flower(p,h,dir,r,tint,6 if which!=3 else 8)
+    st.index()
     var mesh=st.commit()
     library[which]=mesh
 func plant(type:int,x:float,z:float,scale_hint:float):
     var t=Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale_hint),land.at(x,z,.006))
+    # The footpaths use the top of the planks as their floor. No grass
+    # or wildflowers should sprout there, even where the bank is sandy.
+    if absf(x+16.55)<2.48 and (absf(z-2.36)<1.36 or absf(z+5.59)<1.47): return
+    if z>21.42 and absf(x-3.2)<1.82: return
     if (absf(x)>24. or z< -21.) and (town.line.nearby(x,z,1.4) or town.line.station_zone(x,z,.07)): return
-    var id=Vector3i(floori(x/13.),type,floori(z/13.))
+    var width=10.19 if town.kit.detail==0 else 13.
+    var id=Vector3i(floori(x/width),type,floori(z/width))
     if not batch.has(id): batch[id]=[]
     batch[id].append(t)
 func spawn():
@@ -116,7 +122,7 @@ func spawn():
         node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         node.visibility_range_end=26. if key.y<2 else 31.
         if town.kit.detail==0:
-            node.visibility_range_end=16. if town.kit.software else 22.
+            node.visibility_range_end=13.74 if town.kit.software else 22.
         node.extra_cull_margin=.35
         parent.add_child(node)
     batch.clear()
