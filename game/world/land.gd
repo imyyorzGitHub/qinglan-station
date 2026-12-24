@@ -73,8 +73,8 @@ func setup(graphics=true):
     weights=buf.slice(COUNT*4)
     add_deck(3.2,29.56,1.59,7.86,1.073)
     add_deck(3.2,35.48,3.27,2.13,1.074)
-    add_deck(-16.55,2.36,1.93,1.01,3.34)
-    add_deck(-16.55,-5.59,2.24,1.22,4.02)
+    add_deck(-16.55,2.36,1.82,1.061,3.34,.78,.19)
+    add_deck(-16.55,-5.59,2.015,1.19,4.02,.75,.10)
     if not graphics: return
     var depth=Image.create_from_data(N,N,false,Image.FORMAT_RF,elevation)
     terrain_image=ImageTexture.create_from_image(depth)
@@ -82,12 +82,14 @@ func setup(graphics=true):
     _weather()
     _mesh()
     _water()
-func add_deck(x,z,half_width,half_depth,level):
-    decks.append([x,z,half_width,half_depth,level])
+func add_deck(x,z,half_width,half_depth,level,ramp=.0,drop=.0):
+    decks.append([x,z,half_width,half_depth,level,ramp,drop])
 func deck_height(x,z):
     for b in decks:
-        if absf(x-b[0])<b[2] and absf(z-b[1])<b[3]:
-            return b[4]
+        if absf(z-b[1])>=b[3]: continue
+        var distance=absf(x-b[0])-b[2]
+        if distance<=.0: return b[4]
+        if distance<b[5]: return b[4]-distance*b[6]/b[5]
     return -10.
 func offset(x,z):
     return clampi(roundi((x+48.)/STEP),0,N-1)+N*clampi(roundi((z+48.)/STEP),0,N-1)

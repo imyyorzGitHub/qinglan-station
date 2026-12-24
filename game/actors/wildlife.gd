@@ -10,6 +10,7 @@ var paths
 var kit
 var book
 var cat:Node3D
+var runner:Node3D
 var back:Node3D
 var face:Node3D
 var tail:Node3D
@@ -151,6 +152,18 @@ func paws(dt):
         if delta.length()<.112: next+=1
     elif near and not waiting and not avoid:
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*5.7))
+    if is_instance_valid(runner) and runner.visible and not waiting and not avoid and watch<=.0 and not at_seat:
+        var gap_runner=cat.position-runner.position
+        gap_runner.y=.0
+        var distance=gap_runner.length()
+        if distance<.946 and absf(cat.position.y-runner.position.y)<.81:
+            var away=gap_runner.normalized() if distance>.02 else runner.basis.x
+            var shift=away*minf(dt*2.16,.95-distance)
+            var test=cat.position+shift
+            if paths.navigable(test,.22) and land.floor_y(test.x,test.z)>cat.position.y-.24:
+                cat.position=land.at(test.x,test.z)
+                rate=maxf(rate,shift.length()/maxf(dt,.002))
+                cat.rotation.y=lerp_angle(cat.rotation.y,atan2(shift.x,shift.z),1.-exp(-dt*11.))
     speed=move_toward(speed,rate,dt*13.)
     paw+=dt*TAU*speed/(.59+.114*speed)
     var gait=smoothstep(.0,.71,speed)

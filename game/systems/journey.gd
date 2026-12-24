@@ -5,7 +5,7 @@ extends RefCounted
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
 const BASE=["dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":1.96,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const RANGE={"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":1.96,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -91,6 +91,7 @@ func setup(parent):
     sound=g.sound
     life=g.life
 func point(key):
+    if key=="courier": return g.courier.van.position if is_instance_valid(g.courier.van) else g.courier.anchor
     if key=="shell":
         var j=yard.find_shell()
         return yard.places[j] if j>=0 else town.landmarks.quay
@@ -113,6 +114,7 @@ func point(key):
     if key=="dock": return crew.where("tao").position
     return town.landmarks.get(key,hero.body.position)
 func goal_spot(key):
+    if key=="courier": return g.courier.anchor+Vector3(-1.01,0.,.413)
     if key=="dock" and not book.rang: return town.landmarks.dock
     if key=="ferry": return land.at(2.49,34.84)
     if key.begins_with("apricot") and not book.fell(int(key[-1])): return town.landmarks[key]
@@ -129,6 +131,7 @@ func station(key):
     if key.begins_with("apricot"):
         return p+Vector3.UP*(.21 if book.fell(int(key[-1])) else 1.41)
     if key=="cat": return p+Vector3.UP*.36
+    if key=="courier": return p+Vector3.UP*.46
     if key.begins_with("gift"): return p+Vector3.UP*.69
     if key.begins_with("say_"): return p+Vector3.UP*1.12
     match key:
@@ -150,6 +153,7 @@ func marker(key):
     if key=="source": h=.88
     return station(key)+Vector3.UP*h
 func verb(key):
+    if key=="courier": return g.courier.hint()
     if key=="fair": return g.fairs.label() if g.fairs.after_close() else "看看"+g.fairs.label()+"的请柬"
     if key.begins_with("platform"): return ("乘纸鸢号" if book.wind_car else "看站牌")+"  ·  "+town.line.STOPS[int(key[-1])]
     if key.begins_with("shell"): return "拾海贝"
@@ -198,6 +202,7 @@ func available(key):
     return true
 func priority(key,dist):
     if key==goal: return 6.
+    if key=="courier": return 1.21 if g.courier.offered() else -1.01
     if key=="fair": return 3.1 if g.fairs.after_close() else .0
     if key.begins_with("shell") and goal=="shell": return 6.
     if key.begins_with("shell"): return 2.2
@@ -218,6 +223,7 @@ func focus_targets():
         if available(k): zones.append(k)
     if book.rang and not book.home: zones.append("ferry")
     if g.fairs.announced(): zones.append("fair")
+    if g.courier.live() and is_instance_valid(g.courier.van): zones.append("courier")
     if goal=="recover": zones.append("recover")
     for i in yard.shells.size():
         if yard.shells[i].visible: zones.append("shell"+str(i))
@@ -303,6 +309,9 @@ func stamp(i):
     g.save_game(false)
 func seek(key="",meet=false,walk=true):
     if key=="": key=book.contract()
+    if key=="courier" and g.courier.active():
+        g.courier.watch()
+        return true
     if key=="shell":
         var j=yard.find_shell()
         if j<0: return false
@@ -349,7 +358,7 @@ func near_point(screen:Vector2):
         var d=p.distance_to(camera.position)
         var r=.63
         if k.begins_with("say_") or k in ["ferry","dock","home"]: r=.42
-        if k.begins_with("shell") or k=="cat": r=.29
+        if k.begins_with("shell") or k in ["cat","courier"]: r=.29
         if k.begins_with("apricot") and book.fell(int(k[-1])): r=.22
         var radius=clampf(r*vp.y/maxf(.36,d),35.,107.)
         var dist=camera.unproject_position(p).distance_to(screen)
@@ -417,8 +426,13 @@ func interact(key=""):
         talk(key.substr(4))
         return
     match key:
+        "courier": g.courier.hello()
         "home":
-            if book.home and book.phase in [Book.CLOSED,Book.WAIT]: g.loft.inside()
+            if book.home and book.phase in [Book.CLOSED,Book.WAIT]:
+                g.loft.inside()
+                if g.courier.wait_for_station:
+                    g.courier.wait_for_station=false
+                    g.loft.go("station")
             elif not crew.waiting: talk("lin")
             else: g.tell("店里的街坊正等你呢。")
         "ferry":
@@ -634,6 +648,9 @@ func flow():
         g.update_hour()
     g.save_game(false)
 func prepare():
+    if g.courier.active():
+        g.courier.watch()
+        return
     if not book.ready():
         if not book.delivered:
             g.tell("先趁热把海盐包送到码头吧。")

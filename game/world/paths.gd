@@ -231,6 +231,7 @@ func cast_ground(origin:Vector3,direction:Vector3,maximum=72.)->Vector3:
 
 # User-built furniture only invalidates a small square of the path grid.
 # Revert it to the exact original terrain when its last footprint leaves.
+var revision=0
 var props=[]
 var original={}
 func reserve(p:Vector3,half:Vector2,yaw:float,tall:float):
@@ -252,9 +253,11 @@ func reserve(p:Vector3,half:Vector2,yaw:float,tall:float):
             original[cell][1]+=1
             grid.set_point_solid(cell,true)
     var stamp=[shape,cells]
+    revision+=1
     props.append(stamp)
     return stamp
 func release(stamp):
+    revision+=1
     props.erase(stamp)
     for dict in [bins,cam_bins]:
         for set_of_items in dict.values(): set_of_items.erase(stamp[0])

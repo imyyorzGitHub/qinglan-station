@@ -1,4 +1,4 @@
-extends "res://ui/home.gd"
+extends "res://ui/postroad.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -31,6 +31,7 @@ func _draw():
             "chime": ribbon()
             "sit": seat()
             "party": after_hours()
+            "parcel": postroad()
             "tram","depot": riding()
             "photo": viewfinder()
             "garden": decorate()
@@ -175,6 +176,8 @@ func signpost():
     var navigating=hero.moving_to
     var label=q.label if not navigating or q.auto_tag!="" else "朝选好的位置走"
     var primary=q.goal
+    var fetching=g.courier.active() and not navigating
+    if fetching: label=g.courier.errand()
     var near=q.distance<1.86
     var tint=Color("ffed9a") if not navigating else Color("d9ffbd")
     var h=111.
@@ -206,6 +209,9 @@ func signpost():
     if navigating: prompt="轻点停下" if touch else "点此停下"
     elif q.current==primary: prompt="就在这里"
     var road="%d 米    "%maxi(0,roundi(q.distance)) if q.distance>2.1 else ""
+    if fetching:
+        prompt="也去帮忙" if g.courier.destination>0 else "回店等它"
+        if not touch: prompt+="  ·  "+("Y" if pad else "T")
     word(road+prompt,left,y+66.,19+int(large*.5),tint,BOLD,LEFT,4,SHADOW)
     register("guide",Rect2(4.,7.,span,h+6.))
     if g.fairs.open_today() and not navigating and g.banner_time<.09:
@@ -213,6 +219,11 @@ func signpost():
         var task=g.fairs.invitation()+cmd
         var width_inv=measure(task,20+large)+81.
         button("invite",task,30.+width_inv*.5,145.,width_inv,45.,1,"wind",20+large)
+    elif g.courier.offered() and not navigating and (g.courier.active() or g.hero.body.position.distance_to(g.courier.anchor)<7.6):
+        var hint_key="" if touch else "    "+("L3" if pad else "N")
+        var name_duck=g.courier.label()+hint_key
+        var w=measure(name_duck,20+large)+79.
+        button("courier",name_duck,30.+w*.5,145.,w,45.,1,"wind",20+large)
     elif g.prefs.hints and not navigating and q.idle_t>15. and not near:
         word(q.hint,x+9.,y+119.,19+int(large/2),PARCH,BOLD,LEFT,5,UNDER)
 func marker():

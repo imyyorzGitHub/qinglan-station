@@ -87,6 +87,9 @@ func mark_outing():
 var wind_car=false
 var terminus=1
 var rides=0
+# While the clockwork duck is away, remember its position, bearing, cargo
+# (flour + the same six fruit bits as the ledger) and remaining stops.
+var delivery=[]
 func restore_line():
     if wind_car or not home or day<2 or phase not in [WAIT,CLOSED] or tender<SERVICE_COST: return false
     tender-=SERVICE_COST
@@ -98,7 +101,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "phase","tender","shell_bits","earned","warmth","repaired","rang","home","cat_friend","pet_today",
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
-    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet"]
+    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -128,7 +131,7 @@ func gather(i:int):
 func bases():
     return 4 if milled else 0
 func ready():
-    return delivered and milled and got_fruit()==6
+    return delivered and milled and got_fruit()==6 and delivery.is_empty()
 func dough():
     return bases()-tray.size()
 func fruit():
@@ -277,6 +280,7 @@ func dawn():
     shaken=0
     fruit_bits=0
     milled=false
+    delivery=[]
     shell_bits=0
     pet_today=false
     phase=WAIT
@@ -329,7 +333,7 @@ func restore(saved)->bool:
 func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
-        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet"] and not saved.has(tag): continue
+        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -371,6 +375,17 @@ func parse_ledger(saved)->bool:
     for j in 3:
         var mask=(fruit_bits>>(j*2))&3
         if not picked[j] is bool or picked[j]!=(mask==3) or (mask and not fell(j)): return false
+    if not delivery.is_empty():
+        if day<2 or not home or not departures or phase!=WAIT or not tray.is_empty() or delivery.size()!=5: return false
+        for i in 3:
+            if not real_value(delivery[i]) or absf(delivery[i])>40.: return false
+        if not whole(delivery[3]) or not delivery[4] is Array or not integers(delivery[4],1,4,4,true): return false
+        var carried=int(delivery[3])
+        if carried<0 or carried>127 or (carried&64 and not milled) or (carried&63&fruit_bits)!=(carried&63): return false
+        for j in range(1,5):
+            var collected=milled if j==1 else picked[j-2]
+            if not collected and not j in delivery[4]: return false
+        delivery[3]=carried
     if not integers(tray,0,1,4) or not integers(first_bake,0,1,4): return false
     if not integers(sold,0,tray.size()-1,tray.size(),true): return false
     if not integers(views,0,2,3,true) or not integers(letters,0,8,9,true) or not integers(gifts,0,4,5,true): return false

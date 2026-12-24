@@ -100,7 +100,7 @@ func plant(type:int,x:float,z:float,scale_hint:float):
     var t=Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale_hint),land.at(x,z,.006))
     # The footpaths use the top of the planks as their floor. No grass
     # or wildflowers should sprout there, even where the bank is sandy.
-    if absf(x+16.55)<2.48 and (absf(z-2.36)<1.36 or absf(z+5.59)<1.47): return
+    if absf(x+16.55)<3.15 and (absf(z-2.36)<1.36 or absf(z+5.59)<1.47): return
     if z>21.42 and absf(x-3.2)<1.82: return
     if (absf(x)>24. or z< -21.) and (town.line.nearby(x,z,1.4) or town.line.station_zone(x,z,.07)): return
     var width=10.19 if town.kit.detail==0 else 13.

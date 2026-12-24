@@ -76,12 +76,13 @@ func nearest(j):
     return answer
 func spot(i):
     return pets.cat.position if i==returning else ends[i]
-func pickup(i,with_help=false):
+func pickup(i,with_help=false,animate=true):
     if not shop.gather(i): return false
     helper=with_help
-    var goal=hero.body.position+Vector3.UP*.87
-    life.item("Apricotgold",world[i].position,goal,.38,.0,.316,1.42)
-    life.fire(world[i].position,10,.52)
+    if animate:
+        var goal=hero.body.position+Vector3.UP*.87
+        life.item("Apricotgold",world[i].position,goal,.38,.0,.316,1.42)
+        life.fire(world[i].position,10,.52)
     world[i].visible=false
     flash=.52
     galley.refresh()

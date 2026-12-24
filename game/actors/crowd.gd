@@ -17,7 +17,7 @@ const LINE=[Vector2(-1.46,-.963), Vector2(-.445,-.276),Vector2(-.17,.796),Vector
 const WALKS={
     "lin":[Vector2(-4.16,-1.49)],
     "tao":[Vector2(3.94,34.014)],
-    "lan":[Vector2(2.84,35.27),Vector2(2.81,27.51),Vector2(3.35,17.2),Vector2(-.79,6.79),Vector2(-2.93,1.67)],
+    "lan":[Vector2(2.84,35.27),Vector2(2.81,27.51),Vector2(3.35,17.2),Vector2(-.79,6.79),Vector2(-.825,.741)],
     "su":[Vector2(7.56,-.39),Vector2(-3.68,2.6),Vector2(-11.17,-.13),Vector2(-11.66,5.13),Vector2(-4.79,8.26),Vector2(6.78,8.19)],
     "pu":[Vector2(1.33,5.48),Vector2(5.46,-.63),Vector2(10.7,1.13),Vector2(8.91,8.16),Vector2(3.54,16.21),Vector2(-2.26,11.34)],
     "gu":[Vector2(3.76,10.),Vector2(8.11,14.04),Vector2(1.87,17.24),Vector2(-3.44,8.9),Vector2(-3.06,3.58),Vector2(4.76,3.19)]
@@ -60,7 +60,7 @@ var book
 var now=.0
 var waiting=false
 var lens_ref
-func draw_crowd(camera,host=null):
+func draw_crowd(camera,host=null,watch=Vector3.INF):
     # A passer-by can walk behind the camera. Fade their rig only while
     # standing in the short gap between Xiaoman and the following lens.
     var pov=camera.cam.position
@@ -78,6 +78,12 @@ func draw_crowd(camera,host=null):
             var behind=hero.body.position.distance_to(pov)
             var opt=minf(2.28,maxf(.971,behind*.783))
             block=(-local.z<opt or (depth<.79 and absf(local.x)<.91 and -local.z<3.61)) and -local.z>-.431
+        if watch!=Vector3.INF:
+            var front=watch-pov
+            var off=v.position+Vector3.UP*.714-pov
+            var along=front.dot(off)/maxf(.001,front.length_squared())
+            var side=off-front*along
+            block=along>-.237 and along<1.061 and Vector2(side.x,side.z).length_squared()<.683
         v.get_child(0).visible=not block
         v.item_spot.visible=not block
 
@@ -90,6 +96,7 @@ var checkout=.0
 var buyer_age=.0
 var transfer=[]
 var light_work=false
+var runner:Node3D
 func setup(village,paths,player,ledger):
     town=village
     land=town.land
@@ -141,7 +148,7 @@ func settle_mother():
     var p=people.lan
     p.actor.visible=true
     p.joining=false
-    p.actor.position=land.at(-2.93,1.67)
+    p.actor.position=land.at(-.825,.741)
     p.path.clear()
     p.step=4
     p.wait=9.2
@@ -374,6 +381,13 @@ func tick(dt,point:Vector3):
                 if distance<.023: delta=Vector3.RIGHT.rotated(Vector3.UP,p.face)
                 var weight=1. if other==hero.body else .54
                 correction+=delta.normalized()*(margin-distance)*weight
+            if is_instance_valid(runner) and runner.visible and absf(runner.position.y-v.position.y)<.87:
+                var duck_gap=v.position-runner.position
+                duck_gap.y=.0
+                var distance=duck_gap.length()
+                if distance<.94:
+                    if distance<.014: duck_gap=Vector3.RIGHT.rotated(Vector3.UP,p.face)
+                    correction+=duck_gap.normalized()*(.94-distance)*1.12
             if correction.length_squared()>.0002:
                 var give=v.position+correction*minf(1.,dt*10.41)
                 if nav.navigable(give,.21):

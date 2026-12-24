@@ -457,15 +457,10 @@ def bench():
     o.done()
 def bakehouse_set():
     bakery(); awning(); oven(); bench()
-    o=Object('Walk')
-    plank_walk(o,330,195,24.36,13.)
-    for s in (-1,1):
-        for t in (-1,1):
-            o.Frame.line((s*149,t*83,-52),(s*149,t*83,78),9.25,oak,8)
-            o.Furnish.orb((s*149,t*83,78),10.51,honey,8,4)
-        o.Frame.line((-147,s*83,63),(147,s*83,63),6.,wood,8)
-        rope(o,(-144,s*83,46),(147,s*83,46),24,2.21,straw)
-    o.done()
+    from footbridge import bridges
+    bridges()
+    # Preserve the seeded colour sequence of the following cottages.
+    for _ in range(8): rnd(-5,5); rnd(.82,1.08)
 if __name__=='__main__':
     begin()
     bakehouse_set()

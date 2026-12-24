@@ -43,6 +43,7 @@ func reset_press():
     g.craft.stop()
     g.chime.cancel_motion()
     g.fairs.reset_touch()
+    g.courier.clear_touch()
     g.loft.rail.drag_slot=-1
     moving_id=-1
     fan_id=-1
@@ -165,6 +166,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="parcel" and g.modal=="" and h=="" and not alt:
+        g.courier.grab(i,p)
+        return
     if g.mode=="party" and g.modal=="" and h=="" and not alt:
         g.fairs.tap(i,p)
         return
@@ -207,6 +211,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if i==g.courier.drag_id:
+        g.courier.roll(i,p)
+        return
     if g.fairs.pointer==i:
         g.fairs.drag(i,p)
         return
@@ -236,6 +243,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if i==g.courier.drag_id:
+        g.courier.drop(i,cancelled)
+        return
     if g.fairs.pointer==i:
         g.fairs.drop(i,cancelled)
         return
@@ -416,6 +426,7 @@ func press(code,shifted=false):
                 if book.wind_car: car.start()
                 elif car.here!=1: car.link()
         "party": g.fairs.key(code)
+        "parcel": g.courier.key(code)
         "shelf": g.loft.gifts.key(code)
         "tram":
             if confirm: g.tram.ring()
@@ -451,6 +462,7 @@ func press(code,shifted=false):
             elif code==KEY_Q: quest.seek("",false,false)
             elif code==KEY_T: guide()
             elif code==KEY_V: g.fairs.guide()
+            elif code==KEY_N: g.courier.guide()
             elif code==KEY_M: g.panel("map")
             elif code==KEY_R: lens.centre()
             elif code==KEY_P: photo()
@@ -532,6 +544,8 @@ func gamepad(button,pressed):
             else: press(KEY_R)
         JOY_BUTTON_LEFT_STICK:
             if g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
+            elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
+            elif g.mode=="parcel" and g.modal=="": g.courier.key(KEY_Q)
         JOY_BUTTON_RIGHT_SHOULDER:
             if g.mode=="loft" and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
@@ -541,7 +555,7 @@ func gamepad(button,pressed):
         JOY_BUTTON_BACK: press(KEY_M)
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
-            if g.modal!="" or g.mode=="title": advance_tab(step)
+            if g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["station","trunk","shelf"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
@@ -586,6 +600,11 @@ func invoke(h):
         "next": g.film.advance()
         "interact": walk_or_talk()
         "guide": guide()
+        "courier": g.courier.guide()
+        "visit": g.courier.change(num)
+        "windturn": g.courier.key(KEY_E)
+        "chirp": g.courier.key(KEY_SPACE)
+        "peek": g.courier.key(KEY_R)
         "invite":
             if g.modal=="map": g.panel("")
             g.fairs.guide()

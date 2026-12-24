@@ -44,6 +44,7 @@ var film=Direction.new()
 var chime=Windbell.new()
 var yard=Garden.new()
 var visits=Visits.new()
+var courier=preload("res://systems/courier.gd").new()
 var galley=Kitchen.new()
 var craft=Worktop.new()
 var fruit=Fruit.new()
@@ -170,6 +171,7 @@ func load_harbor():
     yard.setup(town,hero,nav,book,lens,life,pets,crowd)
     visits.setup(self)
     fruit.setup(self)
+    courier.setup(self)
     air.setup(self)
     film.setup(self)
     chime.setup(self)
@@ -257,6 +259,7 @@ func save_game(visible=true):
     if not nav.navigable(p) and not roof: p=nav.snap(p)
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
     book.player_pos=[p.x,p.z,angle,lens.goal_yaw,lens.goal_pitch,lens.goal_radius,p.y]
+    courier.pack()
     saved=book.save_data()
     if test_mode: return
     saved_error=not book.save(slot)
@@ -286,6 +289,7 @@ func sync():
     if book.phase in [book.PACKED,book.BAKED,book.OPEN]: crowd.invite(true)
     if book.phase==book.OPEN: crowd.next_in_line(true)
     fairs.prepare()
+    courier.reset()
     restore_cargo()
     update_hour(true)
 func restore_cargo():
@@ -407,6 +411,7 @@ func back():
         "field": panel("pause")
         "tram","depot": tram.cancel()
         "party": fairs.back()
+        "parcel": courier.back()
         "chat","film": film.skip()
         "chime": chime.leave()
         "sluice":
@@ -607,9 +612,10 @@ func simulation(dt):
     else:
         hero.tick(dt,Vector2.ZERO,lens.yaw,false,false,false)
         quest.actions(dt)
-    var take=fruit.tick(dt,mode=="field" and hero.grounded)
+    var take=fruit.tick(dt,(mode=="field" or (mode=="parcel" and fruit.returning>=0)) and hero.grounded)
     if take>=0: quest.got_one(take)
     fairs.tick(dt)
+    courier.tick(dt)
     visits.tick(dt)
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
@@ -621,11 +627,12 @@ func simulation(dt):
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
-    crowd.draw_crowd(lens,fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null)
+    crowd.draw_crowd(lens,fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null,courier.inspected())
     life.tick(dt,lens.cam.position)
     air.draw()
     visits.draw()
     fairs.draw()
+    courier.draw()
     birds.draw()
     life.pool.visible_instance_count=life.used
     if start_mode=="field" and mode=="field":

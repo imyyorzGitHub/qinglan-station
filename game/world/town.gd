@@ -91,6 +91,11 @@ func setup(ground,visible_world=true,quality=2):
     green.setup(self)
     race.setup(self)
     if graphics: meadow.setup(self,quality)
+    # The watercourse crossing is only open at the ends. A short
+    # running jump can still clear the side rails.
+    for side in [-1,1]:
+        block(-16.55,2.36+.913*side,1.688,.086,.838)
+        block(-16.55,-5.59+1.0126*side,1.887,.095,.929)
 func houses():
     for row in fronts:
         var name=row[0]
@@ -121,8 +126,8 @@ func houses():
         clapper=kit.make("Clapper",bell,Vector3(0.,-.304,.0))
         clapper.visible=false
         sign_text(bakery,"风铃面包房",Vector3(2.59,3.152,3.774),.434)
-    prop("Walk",-16.55,2.36,0.,1.1,-.0715)
-    prop("Walk",-16.55,-5.59,0.,1.22,-.0793)
+    prop("Applecross",-16.55,2.36)
+    prop("Millcross",-16.55,-5.59)
     landmarks["home"]=land.at(-5.15,-.85)
     landmarks["oven"]=land.at(-8.28,.22)
     landmarks["table"]=land.at(-6.47,1.37)

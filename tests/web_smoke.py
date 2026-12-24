@@ -20,6 +20,7 @@ parser.add_argument('--path',default='',help='Local preview path from server roo
 parser.add_argument('--touch',action='store_true')
 parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
+parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
 site=args.root.resolve()
@@ -65,6 +66,17 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
+        if args.journey:
+            from visit_web import travel
+            travel(page,out,capture,record)
+            assert not errors,errors[:4]
+            page.reload(wait_until='domcontentloaded')
+            ready()
+            click(382,572)
+            next_frames(14)
+            capture("day-two-reload")
+            assert not errors,errors[:4]
+            return
         next_frames(7)
         capture('bell')
         if args.touch: click(1353,60)

@@ -263,7 +263,10 @@ func return_to_room():
     if ride:
         var result="又跑了一圈。" if old_badge else "第 %d 节车厢挂上了！"%car_count()
         if car_count()==5 and not old_badge: result="五节车厢，全都到站。"
-        g.loft.say("妈妈",result+"  "+receipt(),6.7)
+        if car_count()==1 and not old_badge:
+            var when="明早" if g.book.phase==g.book.CLOSED else "今天"
+            result="听，楼下的发条鸭醒啦！"+when+"让它去取货吧。"
+        g.loft.say("妈妈",result+"  "+receipt(),7.1)
         g.loft.mother.pose("wave",1.72)
         g.sound.play("tinkle",-3.)
     g.save_game(false)

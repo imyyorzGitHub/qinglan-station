@@ -90,6 +90,9 @@ func attach():
     place.hide()
 func inside(loading=false):
     if active: return
+    if g.fruit.returning>=0:
+        var item=g.fruit.returning
+        if g.fruit.pickup(item,true,false): g.quest.got_one(item)
     attach()
     rail.sync()
     gifts.reset_items()
@@ -195,6 +198,7 @@ func tick(dt):
     still=maxf(.0,still-dt)
     locked=maxf(.0,locked-dt)
     g.town.tick(dt)
+    if g.courier.active(): g.courier.tick(dt)
     if g.mode=="loft" and not shot:
         var stick=g.hands.movement()
         var done=stroll.step(h,stick,dt,g.hands.key(KEY_SHIFT) or g.hands.sprint_touch)
