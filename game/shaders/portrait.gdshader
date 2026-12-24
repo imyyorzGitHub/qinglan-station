@@ -8,6 +8,7 @@ render_mode unshaded, cull_back, skip_vertex_transform;
 #define PORTRAIT
 uniform vec4 glances=vec4(0.);
 uniform vec4 expression=vec4(0.);
+uniform float wink=0.;
 uniform vec4 inflection=vec4(0.);
 uniform vec4 character=vec4(1.,1.,1.,0.);
 uniform vec3 chestnut=vec3(.46,.253,.16);

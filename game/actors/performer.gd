@@ -21,6 +21,12 @@ var joy=0.
 var head_y=0.
 var head_x=0.
 var cheek=.0
+# Weight shifts and head tilts only affect the girl while she idles.
+var ease=Vector3.ZERO
+var wink=.0
+var delight=.0
+var sniff=.0
+var helm=.0
 var gesture=""
 var gest_time=0.
 var gest_span=1.
@@ -208,6 +214,10 @@ func _move_carry(set_arms=true):
         item_spot.rotation.x=lerpf(-.065+.031*sin(clock*2.19)+lean*.18,-.008,offer)
         item_spot.rotation.z*=.61
         item_spot.position.y+=(.043 if vessel=="Saltbread" else .021)*(1.-offer)
+        if sniff>.0 and vessel=="Saltbread":
+            var fragrant=Vector3(.021*sin(clock*1.64),1.073+.012*sin(clock*5.),.273)
+            item_spot.position=item_spot.position.lerp(fragrant,sniff)
+            item_spot.rotation.x=lerpf(item_spot.rotation.x,-.221,sniff)
         if set_arms: Cradle.put(self,item_spot.transform,vessel,vessel_size,smoothstep(.0,.84,hold))
     if sketch>.0:
         item_spot.position=item_spot.position.lerp(l+Vector3(-.135,.026,.019),sketch)
@@ -234,7 +244,7 @@ func _expression(delta, head_pose, wave, act):
         if fmod(clock,8.9)<.91:eye_delay=.28
     var blink=smoothstep(.0,.068,-eye_delay)*(1.-smoothstep(.094,.184,-eye_delay))
     var mood_wish=1. if mood=="laugh" else (.238 if mood=="happy" else .0)
-    var wish=maxf(smile_override,maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
+    var wish=maxf(maxf(smile_override,delight),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -258,7 +268,7 @@ func _expression(delta, head_pose, wave, act):
     worry=lerpf(worry,1. if mood=="concern" else .0,1.-exp(-delta*(7.31 if worry<.5 else 5.163)))
     thoughtful=lerpf(thoughtful,1. if mood=="consider" else .0,1.-exp(-delta*8.7))
     alert=lerpf(alert,1. if mood=="hope" else .0,1.-exp(-delta*8.41))
-    var gap=.494*(1.-sharing)*(1.-hushed)
+    var gap=.494*(1.-sharing)*(1.-hushed)*(1.-.947*sniff)
     var breath=.471*(1.-say)*startled
     jaw=lerpf(jaw,maxf(breath,maxf(vowel,joy*gap)),1.-exp(-33.*delta))
     var shape=maxf(startled*(.81-.542*say),narrow)
@@ -267,6 +277,7 @@ func _expression(delta, head_pose, wave, act):
         var offset=Vector2(eyes*120.,eyes_y*192.)+Vector2(.177,.331)*alert
         offset.y-=.45*thoughtful
         portrait.set_shader_parameter("glances",Vector4(offset.x,offset.y,blink,joy))
+        portrait.set_shader_parameter("wink",wink)
         portrait.set_shader_parameter("expression",Vector4(jaw,pursed,startled,focused))
         portrait.set_shader_parameter("inflection",Vector4(worry,thoughtful,alert,phrase_beat))
     var tilt=(-.073*startled+.111*worry+.133*thoughtful-.106*alert+.077*phrase_beat)
@@ -407,15 +418,15 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         bias=lerpf(bias,minf(bias,maxf(-.285,available)),moving*ease)
     bias-=passing*(.027+(scale.x-1.)*.19)
     var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
-    var pelvis=Vector3(weight,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)
+    var pelvis=Vector3(weight+ease.x,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)
     pelvis.y-=.148*sit_blend
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
-    var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)
+    var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)+ease.x*1.72
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
-    var counter=-yaw*1.93
+    var counter=-yaw*1.93+ease.y
     rot("Spine",crouched*.63+.011*breath,counter*.46,-.012*breath+.088*lean)
     rot("Chest",crouched*.37-.017*breath,counter*.54+.09*quiet*sin(p*.61)*.36+.2*waving,-tilt*.86-.07*waving)
     rot("Neck",-.26*crouched,-.32*yaw,-.029*sin(p*1.14))
@@ -439,7 +450,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     eyes_y=lerpf(eyes_y,clampf(-look_x*.0039+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
-    head_pose.z+=.152*cheek
+    head_pose.z+=.152*cheek+ease.z
     _expression(dt,head_pose,breath,act)
     for side in [1,-1]:
         var suffix="L" if side>0 else "R"
@@ -657,7 +668,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     else:
         rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
     rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)
-    rot("Hat",hat_angle+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
+    rot("Hat",hat_angle+helm+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
     if not streamers: rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
     if streamers and is_inside_tree():
         # A second, analytic shadow for the flexible brim. Let sunlight

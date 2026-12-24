@@ -38,6 +38,7 @@ var lens=Lens.new()
 var hero=Traveler.new()
 var crowd=Crowd.new()
 var pets=Wildlife.new()
+var moments=preload("res://actors/moments.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
 var book=Book.new()
@@ -203,6 +204,7 @@ func load_harbor():
     fairs.setup(self)
     tea.setup(self)
     rain.setup(self)
+    moments.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
     apply_prefs()
@@ -382,6 +384,7 @@ func track_for_shift():
     return "kitchen" if book.ready() else "dawn"
 func state(next):
     var before=mode
+    if before=="field" and before!=next:moments.clear()
     if before=="sluice" and next!="sluice":quest.dial.leave(quest)
     if before=="prep" and next!="prep": galley.rolling.leave(hero.body)
     if before=="bake" and next!="bake":
@@ -487,9 +490,7 @@ func back():
         "hive": bees.leave()
         "facade": dress.leave()
         "garden","sit": field()
-        "photo":
-            state("field")
-            lens.centre()
+        "photo": moments.leave()
 func update_hour(snap=false):
     if book.day==1:
         goal_hour=.184
@@ -663,8 +664,10 @@ func simulation(dt):
     film.tick(dt)
     tram.tick(dt)
     if mode=="chime": chime.tick(dt)
+    moments.update(dt)
     if mode in ["field","photo","garden"]:
         hands.motion(dt)
+        moments.palms()
         yard.tick(dt)
         if mode=="field": quest.survey(dt)
     elif pal.phase!="":
@@ -711,6 +714,7 @@ func simulation(dt):
     if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
     pets.collar(dt)
+    moments.flutter(dt)
     birds.tick(dt,lens.cam.position)
     air.tick(dt)
     town.mill_lift.tick(self,dt)

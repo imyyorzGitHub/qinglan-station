@@ -438,7 +438,7 @@ func photo():
         quest.auto_tag=""
         hero.hold_still(.091)
         hero.focus=Vector3.ZERO
-        g.state("photo")
+        g.moments.enter()
     elif g.mode=="photo": g.back()
 func follow_cat():
     if not book.cat_friend:
@@ -577,10 +577,13 @@ func press(code,shifted=false):
             elif code==KEY_C: follow_cat()
             elif code==KEY_B: g.panel("ledger")
         "photo":
-            if code==KEY_SPACE or confirm: g.picture()
-            elif code==KEY_H: hidden=not hidden
-            elif code==KEY_R: lens.centre()
-            elif code==KEY_P: photo()
+            if code==KEY_SPACE or confirm:g.picture()
+            elif code==KEY_H:hidden=not hidden
+            elif code==KEY_R:g.moments.front()
+            elif code==KEY_P:photo()
+            elif number in [0,1,2,3,4,5]:g.moments.select(number)
+            elif code in [KEY_F,KEY_D,KEY_RIGHT]:g.moments.select(g.moments.chosen+1)
+            elif code in [KEY_A,KEY_LEFT]:g.moments.select(g.moments.chosen-1)
         "tea":
             if code==KEY_P: g.picture()
             elif code==KEY_H: hidden=not hidden
@@ -671,7 +674,8 @@ func gamepad(button,pressed):
             if g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(0)
             else: press(KEY_E)
         JOY_BUTTON_X:
-            if g.mode=="party" and g.fairs.season==3 and g.modal=="": g.fairs.key(KEY_X)
+            if g.mode=="photo" and g.modal=="":press(KEY_F)
+            elif g.mode=="party" and g.fairs.season==3 and g.modal=="": g.fairs.key(KEY_X)
             elif g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(1)
             else: press(KEY_SPACE)
         JOY_BUTTON_Y:
@@ -694,6 +698,7 @@ func gamepad(button,pressed):
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
             if g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
+            elif g.mode=="photo":g.moments.select(g.moments.chosen+step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["station","trunk","shelf","facade"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
@@ -775,6 +780,8 @@ func invoke(h):
         "advice": g.loft.rail.offer_help()
         "hint": quest.seek("",false,false)
         "centre": lens.centre()
+        "portrait":g.moments.front()
+        "pose":g.moments.select(g.moments.chosen+(num if num else 1))
         "cat": follow_cat()
         "seeds": g.birds.invite()
         "capture": g.picture()

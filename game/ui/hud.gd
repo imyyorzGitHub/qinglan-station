@@ -652,20 +652,27 @@ func seat():
     button("back","起身",W-131.,H-70.,157.,55.,2,"",23)
     icon_button("capture","camera",69.,H-70.,31.)
 func viewfinder():
-    if hands.hidden: return
-    var d=49.
+    if hands.hidden:return
+    var d=39.
+    var m=g.moments
     for qx in [-1,1]:
         for qy in [-1,1]:
             var p=Vector2(cx+qx*(cx-d),cy+qy*(cy-d))
             stem([p-Vector2(0.,41.*qy),p,p-Vector2(41.*qx,0.)],IVORY,3.)
-    var s="拖动环视，轻点隐藏界面" if touch else "拖动环视    ·    滚轮变焦    ·    H 隐藏    ·    空格拍照"
-    middle(s,cx,64.,21+large,IVORY,BOLD,5,UNDER)
-    icon_button("capture","camera",cx,H-92.,43.,true)
-    button("back","返回",W-173.,H-87.,145.,52.,2,"",21)
+    var label="轻点空处隐藏按钮" if touch else ("右摇杆转动   ·   A 拍照" if pad else "拖动环视    ·    滚轮变焦    ·    H 隐藏    ·    空格拍照")
+    middle(label,cx,63.,21+large,IVORY,BOLD,5,UNDER)
+    var pose=("X    " if pad else ("F    " if not touch else ""))+m.NAMES[m.chosen]
+    var shot=("Y    " if pad else ("R    " if not touch else ""))+("看风景" if m.close else "拍正面")
+    icon_button("capture","camera",cx,H-86.,44.,true)
+    button("portrait",shot,cx-196.,H-85.,203.,56.,1,"turn",20+large)
+    button("pose",pose,cx+196.,H-85.,211.,56.,2,"",21+large)
+    button("back","返回",W-139.,H-85.,127.,54.,2,"",21+large)
+    var n=6 if m.sweet else 5
+    for i in n:
+        dot(cx+196.+(i-float(n-1)*.5)*14.,H-45.,4.3 if i==m.chosen else 3.,SUNNY if i==m.chosen else IVORY)
     if touch:
-        icon_button("centre","turn",W-91.,cy,31.)
-        icon_button("zoom-in","star",W-91.,cy-78.,29.,false,"拉近")
-        icon_button("zoom-out","wind",W-91.,cy+83.,29.,false,"拉远")
+        icon_button("zoom-in","star",W-79.,cy-54.,29.,false,"拉近")
+        icon_button("zoom-out","wind",W-79.,cy+54.,29.,false,"拉远")
 func decorate():
     var yard=g.yard
     var names=Book.NAMES

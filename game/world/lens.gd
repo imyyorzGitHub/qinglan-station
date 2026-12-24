@@ -106,6 +106,8 @@ func pursuit(duration=.44,bearing=null):
         instant=false
 var feeding=.0
 var portrait=.0
+const PAIR=Vector3(-.093,1.073,.137)
+var portrait_at=PAIR
 var tandem=.0
 var wait_at_mill=.0
 var window_turn=.0
@@ -178,7 +180,7 @@ func tick(delta:float):
         inertia=inertia.lerp(key,1.-exp(-dt*5.1))
         var target=a+Vector3.UP*(1.04+.051*hero.glide)+inertia+offset
         if portrait>0.:
-            target=target.lerp(a+hero.body.basis*Vector3(-.093,1.073,.137),portrait)
+            target=target.lerp(a+hero.body.basis*portrait_at,portrait)
         target+=passenger
         target+=Vector3(.0,.081,-.162)*window_focus
         var quiet=.0 if stop_motion or not hero.body.seated else hero.body.sharing

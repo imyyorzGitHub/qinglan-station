@@ -344,7 +344,34 @@ func run():
     await walk()
     if done or not check(g.mode=="act","cat"): return
     marker("pat")
-    await wait_seconds(3.61)
+    await wait_seconds(1.007)
+    if done:return
+    tap(KEY_E)
+    await wait_seconds(1.73)
+    if done or not check(g.pal.phase=="walk","kitten"):return
+    marker("arms")
+    tap(KEY_R)
+    await wait_seconds(1.239)
+    if done:return
+    tap(KEY_H)
+    await wait_seconds(.612)
+    if done:return
+    tap(KEY_SPACE)
+    await wait_seconds(2.167)
+    if done:return
+    tap(KEY_H)
+    tap(KEY_R)
+    await wait_seconds(.911)
+    if done:return
+    marker("together")
+    key(KEY_S,true)
+    await wait_seconds(.818)
+    key(KEY_S,false)
+    await wait_seconds(.514)
+    if done:return
+    tap(KEY_E)
+    await wait_seconds(2.714)
+    if done or not check(g.mode=="field" and h.body.vessel=="Saltbread","bread returned"):return
     await go()
     await wait_seconds(2.31)
     if done or failed: return

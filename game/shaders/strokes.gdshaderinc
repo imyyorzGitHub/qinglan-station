@@ -33,7 +33,8 @@ vec4 expression_ink(vec2 local){
     float working=expression.w;
     float rounded=expression.y;
     float jaw=expression.x;
-    float closing=max(glances.z,smoothstep(.213,.829,joy));
+    float shut=wink*(1.-step(.0,s));
+    float closing=max(shut,max(glances.z,smoothstep(.213,.829,joy)));
     float height=character.x;
     float worry=inflection.x;
     float decide=inflection.y;
@@ -49,7 +50,7 @@ vec4 expression_ink(vec2 local){
         float awake=.978+.111*wonder-.132*working-.16*decide+.066*hope;
         float on_top=2.632*awake;
         float on_bottom=1.482+.21*wonder-.152*working-.207*worry;
-        float gate=base_line+mix(.485-.943*root,.447+1.228*root,smoothstep(.016,.613,joy));
+        float gate=base_line+mix(.485-.943*root,.447+1.228*root,smoothstep(.016,.613,max(joy,shut)));
         float lower=mix(base_line-on_bottom*root,gate,closing);
         float upper=mix(base_line+on_top*root+.127*u*root,gate,closing);
         float usable=min(upper-p.y,p.y-lower);
