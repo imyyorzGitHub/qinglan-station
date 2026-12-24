@@ -32,6 +32,7 @@ var garland:Node3D
 var petal_catch=.0
 var at_pin=.0
 var grip=Vector2.ZERO
+var streamers
 const DIGITS=["Index","Middle","Ring","Little"]
 var item_spot:Node3D
 var target=Vector3.ZERO
@@ -89,6 +90,7 @@ func dress(resource:PackedScene, outline=true, seed_value=0.):
         return
     for k in sk.get_bone_count():
         index[String(sk.get_bone_name(k))]=k
+    if index.has("CurlL"): streamers=preload("res://actors/streamers.gd").new()
     root_position=sk.get_bone_rest(0).origin
     Palette.paint_figure(mesh,outline)
     low_detail=not outline
@@ -600,10 +602,13 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var lag=sin(2.*cycle-.87)
     var flap=sin(p*3.8+.41)+.31*sin(p*7.7)
     rot("Pouch",-.094+.17*sway*moving+.014*sin(p*3.),.016*flap+.11*lean,.51*lean*.3+.132*lag*moving)
-    rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
+    if streamers:
+        streamers.wind(self,dt,head_pose,rising,land,pace,run,lag,sway)
+    else:
+        rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
     rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)
     rot("Hat",hat_angle+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
-    rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
+    if not streamers: rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
     place_wreath()
     rot("Strings",.044+.17*run+.071*flap*wind+.057*lag*moving+.348*airborne,.04*lean,.071*flap+.11*sway*moving)
     rot("Scarf",-.099-.201*run-.1*wind*flap-.069*lag*moving,0.,.166*lean+.088*flap)

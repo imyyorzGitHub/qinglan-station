@@ -1,0 +1,88 @@
+extends RefCounted
+## Secondary animation in the girl's moving frame. Each bend has its own
+## natural frequency. A closed-form response to a constant load keeps the
+## two-stage ribbons stable on low frame rates and dropped frames.
+class Bend:
+    var angle=Vector3.ZERO
+    var rate=Vector3.ZERO
+    func sample(goal:Vector3,dt:float,hz:float,damping:float)->Vector3:
+        var w=TAU*hz
+        var loss=w*damping
+        var wd=w*sqrt(1.-damping*damping)
+        var shrink=exp(-loss*dt)
+        var c=cos(wd*dt)*shrink
+        var s=sin(wd*dt)*shrink/wd
+        var delta=angle-goal
+        angle=goal+delta*(c+loss*s)+rate*s
+        rate=rate*(c-loss*s)-delta*(w*w*s)
+        return angle
+
+var prev=Vector3.ZERO
+var first=true
+var sides=[Bend.new(),Bend.new()]
+var wisps=[Bend.new(),Bend.new()]
+var bands=[Bend.new(),Bend.new()]
+var ends=[Bend.new(),Bend.new()]
+var nape=Bend.new()
+var knot=Bend.new()
+var inertia=Vector3.ZERO
+var boost=Vector3.ZERO
+var last_speed=.0
+
+func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag:float,sway:float):
+    var t=p.clock
+    var air=p.airborne
+    var walking=pace*(1.-air)
+    var damper=1.-exp(-dt*12.)
+    var turning=clampf(p.lean,-1.,1.)
+    if dt>.0001:
+        if not first:
+            var change=(head-prev)/dt
+            var start=clampf((p.gait_speed-last_speed)/dt,-19.,19.)
+            boost=Vector3(clampf(change.x,-5.,5.),clampf(change.y,-5.,5.),start)
+            inertia=inertia.lerp(boost,damper)
+        prev=head
+        last_speed=p.gait_speed
+        first=false
+    var slide=inertia.y*.107+turning
+    var pitch=-inertia.x*.132
+    var lift=clampf(-rise/5.,-1.,1.)*air
+    var trail=.0127*inertia.z
+    var gust=p.wind*(.53*sin(3.2*t+.346)+.34*sin(4.17*t)+.231*cos(6.84*t+.78))
+    # The bob swings on a short lever under the rim. Walks give two
+    # vertical impulses per cycle, turns produce a small sideways fan.
+    var flow=.013+.046*run+.024*pace+.078*air+.073*land+.093*lag*walking+.127*trail+.036*gust+.037*pitch
+    var swish=.078*slide+.042*sway*walking+.052*gust
+    var q=nape.sample(Vector3(flow,.024*gust-.061*slide,swish),dt,4.18,.61)
+    p.rot("Bob",q.x,q.y,q.z)
+    var straw=p.outfit=="man"
+    var knot_goal=Vector3(.019+.038*gust+.021*lag*walking+.127*run+.093*air,
+        -.036*slide+.027*gust,.037*sway*walking+.028*gust)
+    var fixed=knot.sample(knot_goal,dt,3.71,.72)
+    p.rot("Bows",fixed.x,fixed.y,fixed.z)
+    for i in 2:
+        var sign=1. if i==0 else -1.
+        var tag="L" if i==0 else "R"
+        var flutter=sin(t*(6.677+i*.891)+1.661*sign)+.32*sin(10.17*t+.178*sign)
+        var flip=flutter*(.414*p.wind+.411*walking+.624*air)
+        var fan=.055+.071*land+.054*air+.036*lag*walking+.028*run+.057*flip
+        # Stiffer at the temples. Keep the ends away from the cheeks
+        # when she bends down to pet the cat or press dough.
+        var a=sides[i].sample(Vector3(.27*flow+sign*.042*swish-.038*lag*walking,
+            -.074*slide+.033*flip,.047*swish+sign*fan),dt,3.334+sign*.29,.47)
+        p.rot("Curl"+tag,a.x,a.y,a.z)
+        var b=wisps[i].sample(Vector3(-.033-.083*fan-.071*trail-.034*pitch+.028*flip,
+            -.026*slide,.079*swish+sign*(.63*fan+.021*flip)),dt,4.88+sign*.26,.57)
+        p.rot("Temple"+tag,b.x,b.y,b.z)
+        var pull=clampf(.067+.123*pace+.263*run+.197*air+.129*lift+.141*land+
+            .082*gust+.086*flip+.091*lag*walking+.643*trail,-.037,.719)
+        var sweep=-.177*slide+.187*gust+.046*flip
+        var roll=sign*(.046+.083*flip+.043*run)+.049*walking*sway
+        var c=bands[i].sample(Vector3(pull*(.84 if straw else 1.),sweep,roll),dt,2.68+.157*sign,.571)
+        p.rot("Tail"+tag,c.x,c.y,c.z)
+        # Drag on the second section follows the change of direction of
+        # the first instead of continuing to orbit after an abrupt stop.
+        var goal=Vector3(.57*c.x+.106*flip+.081*lift-.048,
+            c.y*.639+.102*flip,sign*(.023+.092*flip)+.032*sway*walking)
+        var d=ends[i].sample(goal-.021*bands[i].rate,dt,2.87-.182*sign,.482)
+        p.rot("Tip"+tag,d.x,d.y,d.z)

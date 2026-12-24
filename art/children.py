@@ -31,6 +31,8 @@ def skeleton(articulated=False):
           ('Toe'+s,'Foot'+s,(i*7.3,-9,2.6)),
         ])
         if articulated:
+            bones.extend([('Curl'+s,'Bob',(i*12.78,5.36,134.73)),
+                          ('Temple'+s,'Locks',(i*13.48,-6.95,139.61))])
             for finger,dy,length in DIGITS:
                 bones.extend([
                     (finger+s,'Hand'+s,(19.36*i,-3.22+dy,60.025)),
@@ -59,7 +61,17 @@ class Figure:
         self.meshes=[self.main,self.face,self.line,self.hairmesh,self.weave,self.metal,self.strands,self.folds]
     def build(self):
         begin()
-        arm=rig(self.name,skeleton(not self.lod)+getattr(self,'extra_bones',[]))
+        joints=skeleton(not self.lod)+getattr(self,'extra_bones',[])
+        if not self.lod:
+            # The three hats tie in different places. The straw brim
+            # carries the first few centimetres of its two streamers.
+            self.tail_pivots={'Man':((5.13,26.2,143.7),(10.03,33.11,134.71)),
+                              'Apron':((1.84,18.9,140.24),(5.41,20.61,132.96)),
+                              'Sailor':((1.47,17.25,141.86),(4.66,17.84,130.3))}[self.name]
+            for i,s in [(-1,'R'), (1,'L')]:
+                for (tag,parent),(x,y,z) in zip([('Tail'+s,'Bows'),('Tip'+s,'Tail'+s)],self.tail_pivots):
+                    joints.append((tag,parent,(x*i,y,z)))
+        arm=rig(self.name,joints)
         self.portrait()
         self.locks()
         if self.hat: self.straw()
@@ -86,9 +98,33 @@ class Figure:
                 if w in ['Head','Bob','Locks','Hat','Bows','Mouth','Lip','Blink','Look','Happy','Brow']:
                     x,y,z=m.v[j]
                     m.v[j]=(x,y-.009,z-.012)
+                if not self.lod and w in ('Locks','Bob','Bows'):
+                    x,y,z=(a*100 for a in m.v[j])
+                    self.loose_ends(m,j,w,x,y,z)
             m.object(arm)
         print([(m.name,len(m.v),sum(len(f)-2 for f in m.f)) for m in self.meshes])
         finish('actors/'+self.name.lower(), not self.lod)
+    def loose_ends(self,m,j,joint,x,y,z):
+        side='L' if x>=0 else 'R'
+        if joint=='Bob':
+            # Weight continuously around the nape; the ink strokes follow
+            # the same field as the hair instead of detaching on turns.
+            weight=step(136.9,119.3,z)*step(2.16,15.91,abs(x))
+            m.w[j]=blend_weight(joint,'Curl'+side,weight)
+        elif joint=='Locks':
+            weight=step(141.2,130.67,z)*step(8.2,12.41,abs(x))
+            m.w[j]=blend_weight(joint,'Temple'+side,weight)
+        else:
+            k=self.tail_pivots[0]
+            l=self.tail_pivots[1]
+            if self.name=='Man':
+                top=step(22.94,31.98,y)
+                distal=step(139.61,129.57,z)
+            else:
+                top=step(k[2]+.43,k[2]-6.22,z)
+                distal=step(l[2]+3.278,l[2]-4.225,z)
+            # Partition of unity even on dress collars of different lengths.
+            m.w[j]={joint:1-top,'Tail'+side:top*(1-distal),'Tip'+side:top*distal}
     def shadow(self):
         # A cheap, articulated silhouette for cascaded sunlight.
         m=Model('Shadow','Shadow')
@@ -275,6 +311,13 @@ class Figure:
             side([(13.51,4.5,136),(16.4,4.75,131.56),(18.1,5.2,127.1),(19.82,5.08,124.52),(20.71,4.17,124.72)],[1.82,2.07,1.85,1.01,.02],ratio=.48)
             side([(15.7,.44,135),(15.02,1.49,129.84),(15,-.56,126.8),(13.43,-2.08,123.35),(13.75,-2,121.5),(14.58,-1.87,121.17)],[.36,1.3,1.95,1.51,.63,.02],axis=X,ratio=.74)
             side([(14.77,.7,135.9),(16.6,1.45,128.3),(19.26,.84,124.9),(19.61,-1.82,123.44),(18.9,-3.21,122.79)],[.26,.75,.82,.49,.025],axis=X)
+            if not self.lod:
+                # Thin, swept highlights that break the silhouette at the
+                # ears and above the collar when the girl pivots in place.
+                side([(14.74,4.15,131.04),(18.41,4.82,126.21),(19.81,3.36,121.59),(18.69,1.66,119.21),(16.67,.56,119.33)],[.14,.46,.62,.295,.014],self.hair,axis=Y,ratio=.78)
+                side([(14.72,8.16,132.49),(17.52,9.64,127.73),(18.89,11.24,123.74),(20.43,10.91,122.66),(21.86,9.71,123.24)],[.09,.58,.763,.481,.021],self.hair_dark,axis=Y,ratio=.69)
+                side([(15.7,9.53,131.38),(17.62,13.96,126.43),(16.32,14.31,119.35),(14.03,12.22,117.86),(11.37,11.52,118.16)],[.14,.99,1.32,.97,.021],self.hair,axis=Y,ratio=.71)
+                side([(15.56,-.58,130.33),(16.79,-.65,125.72),(15.78,-2.43,122.29),(15.19,-3.06,120.71)],[.13,.414,.267,.014],self.hair_dark,axis=Y)
             m.set('Locks')
             side([(7,-10.71,151),(11.2,-10,147),(13.96,-8.02,142),(13.92,-7.14,137.9),(12.68,-7.68,134.5),(13.22,-8,131.13)],[2.36,3.31,2.74,2.25,1.07,.03],axis=X,ratio=.81,silk=True)
             side([(11,-8,148),(14.33,-5.5,143),(15.28,-4.13,138),(13.86,-4.45,133.15),(14.34,-5.61,129.33),(13.74,-5.23,127.63)],[1.82,2.44,2.07,1.63,.87,.025],axis=X,ratio=.77)
