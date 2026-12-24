@@ -486,7 +486,9 @@ func make_food():
             middle(how,cx,127.,20+large/2,IVORY,BOLD,5,UNDER)
 func furnace():
     var stove=g.galley
+    if stove.transfer.returning: return
     edge_buttons()
+    if stove.transfer.active: return
     shade(0.,H-236.,W,236.,Color("14241f00"),Color("132922d8"))
     var hot=stove.in_zone>.54
     var speed="慢慢烤" if not hot else "香气冒出来了！"

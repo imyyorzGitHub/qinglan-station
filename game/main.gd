@@ -363,7 +363,9 @@ func track_for_shift():
 func state(next):
     var before=mode
     if before=="prep" and next!="prep": galley.rolling.leave(hero.body)
-    if before=="bake" and next!="bake": galley.draught.leave()
+    if before=="bake" and next!="bake":
+        galley.draught.leave()
+        galley.transfer.leave(hero.body)
     craft.reset()
     mode=next
     elapsed=.0
@@ -446,11 +448,7 @@ func back():
         "prep":
             if galley.shaping<.002: quest.quit_prep(false)
         "bake":
-            galley.working=false
-            galley.refresh()
-            restore_cargo()
-            field(.28,.42)
-            tell("烤盘拿出来了，想好再烤。")
+            galley.transfer.retrieve(self,true)
         "counter":
             if book.phase==book.OPEN:
                 field(.12,.0)
@@ -639,6 +637,8 @@ func simulation(dt):
         fairs.program.run(dt)
     elif film.porch.active:
         film.porch.step(dt)
+    elif mode=="bake" and galley.transfer.active:
+        galley.transfer.step(self,dt)
     elif mode=="film" and film.animation=="reunion":
         film.reunion.step(dt,film.timer)
     elif mode=="tram":
@@ -668,6 +668,7 @@ func simulation(dt):
     rain.cast(dt)
     town.mill_lift.pose(self)
     pack.tick(self,dt)
+    galley.draught.gloves(hero.body)
     lens.tick(dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)

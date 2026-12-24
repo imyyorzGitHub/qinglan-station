@@ -158,7 +158,61 @@ def hearth():
                     m.box((x+2.4,y,z),(4.918,.47,1.192),choice(cold),(angle,.073,.0),edge=.168)
                     m.line((x+.27,y-.241,z+.59),(x+2.97,y-.21,z+.43),.176,choice(hot),5)
     o.done()
+def mittens():
+    # In hand-bone coordinates. Stuffed diamonds catch the light between
+    # the two rows of running stitch and the knitted, folded cuff.
+    for i,name in ((-1,'Right'),(1,'Left')):
+        o=Object('Oven'+name)
+        m=o.Held
+        linen='ed633e'
+        wool='9e3329'
+        def quilt(v,t,k):
+            u=v.y+v.z
+            w=v.y-v.z
+            depth=min(abs(sin(u*.99)),abs(sin(w*.99)))
+            return v+V((.242*depth*sin(t),-.124*depth*cos(t),.0))
+        def thread(v,t,k):
+            u=sin((v.y+v.z)*.99)**2
+            w=sin((v.y-v.z)*.99)**2
+            a=step(.08,.26,min(u,w))
+            return pigment(wool,linen,.34+.68*a)
+        m.rings([(-11.845,.68,1.48,-1.2*i,-1.4),
+                 (-11.612,1.66,2.256,-1.17*i,-1.4),(-10.958,2.41,3.91,-1.047*i,-1.4),
+                 (-9.851,2.717,4.451,-.841*i,-1.3),
+                 (-8.36,2.93,4.68,-.264*i,-1.16),
+                 (-6.31,3.05,4.68,-.066*i,-.94),
+                 (-4.39,3.1,4.49,.01*i,-.67),(-2.13,3.25,4.163,.0,-.36),
+                 (-.1,3.27,3.929,.0,-.14),(2.391,3.69,3.98)],
+                linen,28,4,.75,warp=quilt,paint=thread)
+        # Thumb has its own welt.
+        m.tube([(.0,-2.1,-.541),(-1.22*i,-3.867,-2.82),
+                (-2.361*i,-5.04,-4.346),(-2.94*i,-5.409,-6.11),
+                (-3.*i,-5.433,-7.23),(-3.16*i,-5.53,-7.72)],
+               [2.738,2.248,2.076,1.883,1.472,.571],
+               linen,n=14,res=3,paint=lambda v,t,k:pigment('cf3425','f97938',.512+.293*cos(t*3.)))
+        seam=[]
+        for side in (-1,1):
+            pts=[(.0,-.1+3.94*side,.54),(.0,-.37+4.17*side,-2.21),
+                 (.01*i,-.67+4.55*side,-4.39),(-.28*i,-1.16+4.684*side,-8.36),
+                 (-.841*i,-1.3+4.451*side,-9.86),(-1.047*i,-1.4+3.91*side,-10.94),
+                 (-1.17*i,-1.4+2.256*side,-11.541),(-1.2*i,-1.4,-11.87)]
+            seam.extend(pts[::-side])
+        m.tube(seam,.233,'852634',7,2)
+        m.rings([(-1.21,3.59,3.96),(-.29,3.931,4.467),
+                 (1.41,4.073,4.428),(2.751,4.533,4.692),(3.101,4.412,4.559)],
+                 cream,19,2,paint=lambda v,t,k:pigment(cream,milk,.22+.67*sin(11*t)**2))
+        for a,z in enumerate([-.94,.007,1.8,2.649]):
+            m.hoop((0,0,z),(3.85+.21*a,4.46+.084*a),.247,coral if a in (1,2) else cherry,24,6)
+        m.hoop((.0,4.3,2.342),(1.19,1.89),.304,wool,13,6,Y,Z)
+        # Small cream paw, a gift from the bakery window.
+        m.orb((i*3.172,-1.24,-4.207),(.256,1.581,1.147),milk,12,5)
+        for j in range(3):
+            m.orb((2.996*i,-1.19+1.423*(j-1),-6.412+.422*abs(j-1)),
+                  (.358,.559,.716),milk,9,4)
+        o.done()
+
 begin()
 article()
 hearth()
+mittens()
 finish('props/hearth')

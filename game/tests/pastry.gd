@@ -146,7 +146,7 @@ func run():
     spend(.94)
     g.hero.warp(g.town.landmarks.oven)
     g.quest.oven()
-    spend(.98)
+    spend(2.48)
     await capture("pale")
     for i in 320:
         if k.temp<.583: g.hands.keys[KEY_SPACE]=true
@@ -155,7 +155,7 @@ func run():
         g.advance(.04)
     await capture("golden")
     g.hands.keys.clear()
-    spend(1.7)
+    spend(2.371)
     check(b.phase==b.BAKED,"baked")
     g.hero.warp(g.town.landmarks.counter)
     g.quest.shop()

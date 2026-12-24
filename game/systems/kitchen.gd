@@ -4,6 +4,7 @@ extends RefCounted
 const Book=preload("res://systems/bakery.gd")
 # Surface of the five counter planks (97 cm + half the plank thickness).
 const SILL=.989
+const PAN_SIZE=.705
 const SLOTS=[Vector3(-.339,.035,0.),Vector3(-.113,.035,0.),Vector3(.113,.035,0.),Vector3(.339,.035,0.)]
 var shop
 var town
@@ -39,6 +40,7 @@ var shaping=.0
 var hour_hand
 var minute_hand
 var rolling=preload("res://systems/rolling.gd").new()
+var transfer=preload("res://actors/oven_shift.gd").new()
 var draught=preload("res://actors/stoking.gd").new()
 var oven_target
 var table_target
@@ -175,7 +177,7 @@ func counter_camera(lens,time=.0):
 func tray_point(slot:int):
     return table_target+SLOTS[slot]+Vector3.UP*.074
 func give_tray():
-    var tray=kit.make("Pan",null,Vector3.ZERO,0.,.501)
+    var tray=kit.make("Pan",null,Vector3.ZERO,0.,PAN_SIZE)
     for j in shop.tray.size():
         var bun=kit.make(Book.MODELS[shop.tray[j]],tray,SLOTS[j],.13*j,.86)
         if shop.phase==Book.PACKED:
@@ -212,14 +214,14 @@ func adjust(i=-1):
 func open_oven():
     working=true
     draught.enter()
-    hero.body.carry_object()
-    pan=kit.make("Pan",layer,oven_target)
-    pan.scale=Vector3.ONE*.77
-    for j in shop.tray.size():
-        var good=kit.make(Book.MODELS[shop.tray[j]],pan,SLOTS[j],.051*j,.92)
-        warm_piece(good)
-        good.scale.y=.42
-        slices.append(good)
+    if not is_instance_valid(hero.body.carry) or hero.body.vessel!="Pan": give_tray()
+    pan=hero.body.carry
+    pan.reparent(layer,true)
+    hero.body.carry=null
+    for good in pan.get_children():
+        if good is Node3D and good.get_meta("model","") in ["Roll","Pie"]:
+            slices.append(good)
+    pastry_mat.set_shader_parameter("browning",.0)
     temp=.123
     browning=.0
     time_in_oven=.0
@@ -237,11 +239,18 @@ func heating(dt,holding):
     if good: golden+=dt
     browning=minf(1.,browning+dt*(.063+.17*in_zone+.022*temp))
     return browning>=1.
-func finish_bake():
+func finish_bake(cancelled=false):
     working=false
     var quality=3 if golden>=2.95 else (2 if golden>=1. else 1)
-    if shop.bake(quality):
-        give_tray()
+    var ready=not cancelled and shop.bake(quality)
+    for good in slices:
+        good.scale=Vector3(.86,.86 if ready else .68,.86)
+        if ready:
+            for child in good.get_children():
+                if child is MeshInstance3D: child.material_override=kit.paint("Pastry")
+    pan.get_parent().remove_child(pan)
+    hero.body.carry_object(pan)
+    pan=null
     refresh()
 func tick(dt):
     elapsed+=dt
@@ -279,14 +288,16 @@ func tick(dt):
     town.hatch.position.z=.904+.171*sin(PI*cooked)
     town.hatch.rotation.y=1.56*cooked
     if working:
-        pan.position=oven_target+Vector3(0,0,.056+.39*(1.-smoothstep(.0,.97,time_in_oven)))
+        if not transfer.active:
+            pan.position=oven_target+Vector3(.00566,.0,.062745)
+            pan.rotation.y=PI+.09
         for i in slices.size():
             var bread=slices[i]
             var rise=smoothstep(.0,.941,browning+.047*sin(1.36*i))
             var puff=.013*sin(3.1*time_in_oven+1.51*i)*rise
-            bread.scale.y=.443+.477*rise+puff
-            bread.scale.x=.882+.037*rise-.22*puff
-            bread.scale.z=.882+.037*rise-.18*puff
+            bread.scale.y=.68+.181*rise+puff
+            bread.scale.x=.86+.033*rise-.22*puff
+            bread.scale.z=.86+.033*rise-.18*puff
     fire.visible=working
     if working:
         fire.material_override.set_shader_parameter("roll",elapsed)

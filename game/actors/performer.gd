@@ -78,6 +78,7 @@ var vessel=""
 var vessel_size=1.
 var step_side=0
 var walk_mode="free"
+var backwards=false
 
 func dress(resource:PackedScene, outline=true, seed_value=0.):
     var mesh=resource.instantiate()
@@ -280,10 +281,14 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     planted=contact
     footprint=span
     var prev_phase=phase
-    phase=fposmod(phase+(maxf(velocity,gait_speed*.72)*dt/stride)*(1.-.78*airborne),1.)
+    var progress=(maxf(velocity,gait_speed*.72)*dt/stride)*(1.-.78*airborne)
+    phase=fposmod(phase+(-progress if backwards else progress),1.)
     step_side=0
     if pace>.43 and not air:
-        if prev_phase<.5 and phase>=.5: step_side=-1
+        if backwards:
+            if prev_phase>=.5 and phase<.5: step_side=-1
+            elif prev_phase<phase: step_side=1
+        elif prev_phase<.5 and phase>=.5: step_side=-1
         elif prev_phase>phase: step_side=1
     var cycle=(phase-.5*contact)*TAU
     var push=cos(2.*cycle)

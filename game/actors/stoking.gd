@@ -6,6 +6,7 @@ const Arm=preload("res://actors/cradle.gd")
 const MODEL=preload("res://assets/props/hearth.glb")
 const PALM=Vector3(-.022,-.051,.009)
 var fan
+var mitts=[]
 var tassel
 var flames
 var bed
@@ -65,6 +66,10 @@ func firewood():
 func setup(kitchen):
     var kit=kitchen.kit
     kit.read(MODEL)
+    for slot in ["Left","Right"]:
+        var glove=kit.make("Oven"+slot,kitchen.hero.body)
+        glove.hide()
+        mitts.append(glove)
     fan=kit.make("SunsetFan",kitchen.hero.body)
     tassel=kit.make("Tassel",fan,Vector3(.0,-.097,.0))
     bed=kit.make("Charcoal",kitchen.oven_spot,Vector3(.0,.854,.899))
@@ -82,6 +87,14 @@ func setup(kitchen):
     flames.material_override=mat
     kitchen.oven_spot.add_child(flames)
     leave()
+func gloves(body):
+    var worn=lit or (body.desired_load and body.vessel=="Pan")
+    for i in mitts.size():
+        mitts[i].visible=worn
+        if not worn: continue
+        var side="L" if i==0 else "R"
+        body.fingers(1. if i==0 else -1.,side,-.09,.011)
+        mitts[i].transform=body.bone("Hand"+side)
 func enter():
     lit=true
     clock=.0

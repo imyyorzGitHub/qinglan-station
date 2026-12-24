@@ -38,11 +38,12 @@ func step(t):
             peak=maxf(peak,absf(f.string))
             rate=maxf(rate,absf(f.string-last)*n/t)
             last=f.string
-            if f.clock>.738 and k.pan!=null:
+            if f.clock>.738 and k.pan!=null and not k.transfer.active:
                 var cam=g.lens.cam
                 var near=cam.unproject_position(k.pan.to_global(Vector3(.468,.067,.071)))
                 var base=cam.unproject_position(k.pan.to_global(Vector3(-.468,.067,.071)))
-                pan_width=near.x-base.x
+                pan_width=absf(near.x-base.x)
+                if base.x>near.x:near=base
                 for i in 18:
                     var a=i*TAU/18.
                     var point=f.fan.to_global(Vector3(.154*sin(a),.254+.136*cos(a),-.011))
@@ -79,7 +80,7 @@ func down(value):
     else:ev.keycode=KEY_SPACE
     ev.pressed=hot
     g.hands.read(ev)
-func run():
+func start():
     flags=OS.get_cmdline_user_args()
     for word in flags:
         if word.begins_with("prefix="): prefix=word.substr(7)
@@ -115,9 +116,11 @@ func run():
     g.prefs.reduced="reduced" in flags
     g.touch=touch
     step(1.19)
+func run():
+    await start()
     h.warp(g.town.landmarks.oven)
     q.oven()
-    step(.609)
+    step(2.168)
     check(f.lit and f.fan.visible and f.flames.visible,"animated")
     var center=root.get_visible_rect().size*.48
     g.hands.down(13,center,false,true)
@@ -127,9 +130,12 @@ func run():
     step(.11)
     check(f.breeze>.0 and k.temp>.14,"heat after stroke")
     g.back()
-    step(.71)
+    step(1.641)
     check(not f.lit and not f.fan.visible and not f.flames.visible and b.phase==b.PACKED and not k.working,"leave")
     q.oven()
+    for i in ceili(3./dt):
+        if g.mode=="bake" and not k.transfer.active: break
+        step(dt)
     step(.592)
     await snap("rest")
     step(.41)
@@ -176,7 +182,7 @@ func run():
     check(f.gap<.0041,"grip")
     check(peak<=1.451 and rate<22.,"tassel")
     check(clearance>.04 and pan_width>.01,"tray legible")
-    print("Pan space ",clearance,", width ",pan_width)
+    print("Pan space ",clearance,", width ",pan_width,", grasp ",k.transfer.grip)
     print("COALS ",checks," checks ",fail," issues. ",f.strokes," strokes, max wrist offset ",snappedf(f.gap*1000.,.01)," mm, longest reach ",max_arm," m. Tassel ",peak," speed ",rate)
     g.sound.stop_all()
     g.queue_free()

@@ -349,7 +349,7 @@ func seek(key="",meet=false,walk=true):
             if not harvester.guide(g,int(key[-1])): interact(key)
         else:
             hero.go(to,4.39)
-            if key=="mill" and meet: hero.approach=.023
+            if key in ["mill","oven"] and meet: hero.approach=.023
         lens.can_drift=not g.prefs.reduced
         if lens.can_drift:
             lens.goal_pitch=.296
@@ -423,7 +423,7 @@ func interact(key=""):
     life.stop_trail()
     cool=.21
     var dest=station(key)
-    if not key.begins_with("apricot") and key!="mill": hero.turn_to(dest,.0,true)
+    if not key.begins_with("apricot") and key not in ["mill","oven"]: hero.turn_to(dest,.0,true)
     if key=="fair":
         g.fairs.join()
         return
@@ -752,23 +752,22 @@ func oven():
     if book.phase!=Book.PACKED:
         g.tell("炉子预热好了，先在右边的案板上配一盘。")
         return
+    if galley.transfer.guide(g): return
     g.state("bake")
     g.toast_time=.0
     g.gain_time=.0
-    hero.warp(land.at(-7.316,.971),-1.728)
-    hero.focus=galley.oven_target
-    hero.body.pose("hand",.82)
     galley.open_oven()
-    galley.bake_camera(lens,.44)
+    galley.transfer.enter(g)
     sound.play("slide",-2.8,.83)
-    sound.play("thud",-4.8,1.06,.57)
     hot=0.
+func take_back():
+    galley.finish_bake(true)
+    g.field(.28,.42)
+    g.tell("烤盘拿出来了，想好再烤。")
 func baked():
     galley.finish_bake()
-    sound.play("tinkle",-1.6,1.02)
-    sound.play("slide",-3.,1.15,.19)
-    hero.warp(land.at(-8.06,.821),1.22)
-    hero.hold_still(.46)
+    sound.play("slide",-3.,1.15,.12)
+    hero.hold_still(.126)
     g.field(.34,.65)
     life.fire(hero.body.position+Vector3.UP*1.14,19,.96)
     g.reward(["","热腾腾出炉","飘出杏香","金黄酥脆！"][book.warmth])
@@ -879,7 +878,7 @@ func actions(dt):
         "bake":
             var held_fire=galley.draught.stoke(g,dt,g.hands.fanning())
             if galley.heating(dt,held_fire):
-                baked()
+                galley.transfer.retrieve(g)
             elif held_fire:
                 hot-=dt
                 if hot<=.0:
