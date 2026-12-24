@@ -18,6 +18,7 @@ var crew
 var lens
 var fruit
 var pluck=preload("res://actors/scrump.gd").new()
+var dial=preload("res://systems/turntable.gd").new()
 var harvester=preload("res://actors/harvester.gd").new()
 var galley
 var yard
@@ -651,7 +652,7 @@ func rotate_gate(i,by=1):
     sound.play("slide",-1.7,.91+i*.041)
 func closest_gate(pos):
     var which=-1
-    var dist=148.
+    var dist=maxf(86.,lens.cam.get_viewport().get_visible_rect().size.y*.233)
     for i in 3:
         var p=lens.cam.unproject_position(town.race.blocks[i].global_position+Vector3.UP*.191)
         var d=p.distance_to(pos)

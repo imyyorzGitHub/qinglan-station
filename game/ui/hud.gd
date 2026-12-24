@@ -592,13 +592,13 @@ func water():
         if race.connected>j: art("check",px,y+38.,12.,PINE)
         else: dot(px,y+38.,12.,PARCH,1.67)
     word("已接通 %d 段"%race.connected,319.,y+39.,18,PARCH,BOLD,RIGHT)
-    word("先接住水，再看它往哪儿走。",54.,y+77.,18+large/2,Color("f6dfa6"),REG)
+    word("看着叶子，顺水找漏口。",54.,y+77.,18+large/2,Color("f6dfa6"),REG)
     if g.elapsed>.32:
         for j in 3:
             var pt=race.blocks[j].global_position+Vector3.UP*.28
             var loc=camera.unproject_position(pt)
             var id="gate@"+str(j)
-            var hot=hover(id) or q.shelf==j and pad
+            var hot=hover(id) or q.shelf==j and pad or q.dial.gate==j
             var c=SUNNY if hot else UNDER
             var face=PINE if hot else IVORY
             var off=Vector2(-59.,-50.) if j==0 else Vector2(65.,-52.) if j==1 else Vector2(74.,11.)
@@ -609,7 +609,7 @@ func water():
             if touch: art("turn",p.x,p.y,15.,face)
             else: middle(str(j+1),p.x,p.y-1.,22,face)
             register(id,Rect2(p.x-29.,p.y-29.,58.,58.))
-    var subtitle="点木槽转向，直到三段都流过水" if touch else "点木槽或按 1、2、3 转动    ·    右键反转"
+    var subtitle="顺着圆盘转动木槽，也可以轻点" if touch else "拖着圆盘转，也可点按或用 1、2、3    ·    右键反转"
     if pad: subtitle="左右换一段，按 A 转动木槽"
     toast_label(subtitle,cx,H-54.,23+large)
 func aside():

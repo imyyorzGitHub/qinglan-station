@@ -10,7 +10,14 @@ const INLETS=[0,3,0]
 const OUTLETS=[1,2,2]
 var turns=[3,0,1]
 var blocks=[]
-var wet=[]
+var channel=preload("res://world/aqueduct.gd").new()
+var hand_index=-1
+var hand_active=false
+var lowered_from=.0
+var snap_back=false
+var rush=.0
+var drive=.0
+var stroke_rate=3.51
 var stream:Node3D
 var pond:Node3D
 var body:Node3D
@@ -51,17 +58,12 @@ func setup(owner):
         mat.set_shader_parameter("rate",.29 if i==2 else 1.)
         mats.append(mat)
     body=town.kit.make("Sluice",town,ROOT)
-    water_plane(body,Vector3(0.,.237,-1.707),.61,1.991,0)
     for i in 3:
         var part=town.kit.make("Chute" if i==2 else "Elbow",body,CENTRES[i])
         part.rotation.y=-PI*.5*turns[i]
         blocks.append(part)
-        var fluid=Node3D.new()
-        part.add_child(fluid)
-        for side in [0,2 if i==2 else 1]:
-            var plane=water_plane(fluid,DIR[side]*.252+Vector3.UP*(.205+.006*side),.479,.994,0)
-            plane.rotation.y=-side*PI*.5+(.0 if side==0 else PI)
-        wet.append(fluid)
+    town.kit.make("Mossbank",town,ROOT,.0,1.,38.)
+    channel.setup(self)
     stream=Node3D.new()
     stream.name="Brook"
     town.add_child(stream)
@@ -71,27 +73,13 @@ func setup(owner):
 func build_brook():
     var st=SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
-    var a=-17.
     var prev=[]
     var travel=0.
-    for i in 94:
-        var z=a+.244*i
+    for i in 96:
+        var z=-16.531+i*.246
         var x=-16.55+.14*sin(z*.63)
-        var y=level(z)-.071
-        if i==0:
-            y=6.505
-            z=-16.49
-            x=-16.55
-        elif i==1:
-            z=-16.36
-            y=6.48
-        elif i==2:
-            z=-16.17
-            y=5.61
-        if i>2:
-            z=-16.17+(i-2)*.246
-            y=level(z)-.071-.084*smoothstep(4.14,4.87,z)
-        var w=1.338 if i>4 else .226+.083*i
+        var y=level(z)-.071-.084*smoothstep(4.14,4.87,z)
+        var w=lerpf(.821,1.338,smoothstep(-16.53,-15.73,z))
         var row=[Vector3(x-w,y,z),Vector3(x+w,y,z)]
         if i>0:
             var start=travel
@@ -127,26 +115,67 @@ func water_plane(parent,p,w,h,type):
 func restore(values):
     turns=values.duplicate()
     rotating=-1
-    for i in blocks.size(): blocks[i].rotation.y=-turns[i]*PI*.5
+    for i in blocks.size():
+        blocks[i].rotation.y=-turns[i]*PI*.5
+        blocks[i].position.y=.0
     connected=solved_degrees(turns)
     locked=connected==3
     water=1. if locked else 0.
+    drive=water
+    rush=5.77 if locked else .0
+    hand_active=false
+    hand_index=-1
+    if town.graphics:channel.refresh(self)
     update_flow()
 func update_flow():
     if not town.graphics: return
-    for i in 3:
-        wet[i].visible=connected>i and rotating!=i
-    stream.visible=water>.011
-    stream.position.y=lerpf(-.289,0.,water)
-    pond.visible=water>.37
-    pond.position.y=lerpf(2.766,3.031,smoothstep(.37,1.,water))
+    channel.pipe(self)
+    stream.visible=locked and rush>.329
+    var front=clampf(-15.92+7.22*maxf(.0,rush-.329),-16.47,8.04) if locked else -17.72
+    mats[1].set_shader_parameter("mouth",front)
+    stream.position.y=-.017*(1.-drive)
+    pond.visible=water>.027
+    pond.position.y=lerpf(2.766,3.031,smoothstep(.03,1.,water))
     town.green.irrigate(water)
+func return_handle():
+    if not hand_active:return
+    blocks[hand_index].rotation.y=-turns[hand_index]*PI*.5
+    blocks[hand_index].position.y=.0
+    hand_active=false
+    hand_index=-1
+    connected=solved_degrees(turns)
+    update_flow()
+func lift(i,swing):
+    if rotating>=0 or locked:return
+    hand_active=true
+    hand_index=i
+    blocks[i].rotation.y=-turns[i]*PI*.5-swing
+    blocks[i].position.y=.087*smoothstep(.0,.223,absf(swing))
+    connected=mini(i,connected)
+    channel.pipe(self)
+func drop(amount):
+    if not hand_active:return
+    var i=hand_index
+    hand_active=false
+    hand_index=-1
+    rotate_from=blocks[i].rotation.y
+    lowered_from=blocks[i].position.y
+    target_rot=-PI*.5*(turns[i]+amount)
+    turns[i]=posmod(turns[i]+amount,4)
+    rotating=i
+    rotate_time=.0
+    stroke_rate=1./(.092+.093*absf(rotate_from-target_rot))
+    snap_back=amount==0
+    channel.pipe(self)
 func rotate_piece(i,by=1):
-    if locked or rotating>=0 or i<0 or i>=3: return false
+    if locked or rotating>=0 or hand_active or i<0 or i>=3: return false
     rotating=i
     rotate_time=0.
     rotate_from=-turns[i]*PI*.5
     target_rot=rotate_from-by*PI*.5
+    stroke_rate=3.51
+    lowered_from=.0
+    snap_back=false
     turns[i]=posmod(turns[i]+by,4)
     connected=mini(i,connected)
     update_flow()
@@ -154,17 +183,22 @@ func rotate_piece(i,by=1):
 func tick(dt):
     var finished=false
     if rotating>=0:
-        rotate_time=minf(rotate_time+dt*3.51,1.)
+        rotate_time=minf(rotate_time+dt*stroke_rate,1.)
         if town.graphics:
             blocks[rotating].rotation.y=lerpf(rotate_from,target_rot,smoothstep(0.,1.,rotate_time))
-            blocks[rotating].position.y=.054*sin(PI*rotate_time)
+            blocks[rotating].position.y=lerpf(lowered_from,.0,smoothstep(.11,1.,rotate_time)) if lowered_from>.0 else .078*sin(PI*rotate_time)
         if rotate_time>=1.:
             rotating=-1
             connected=solved_degrees(turns)
             locked=connected==3
             update_flow()
-            finished=true
-    if locked and water<1.:
-        water=minf(1.,water+dt*.39)
+            finished=not snap_back
+    if locked and rush<4.24:
+        rush=minf(4.24,rush+dt)
+        drive=smoothstep(1.441,2.481,rush)
+        water=smoothstep(2.561,3.599,rush)
         update_flow()
+    if town.graphics:
+        var camera=town.get_viewport().get_camera_3d()
+        if camera==null or camera.position.distance_squared_to(ROOT)<486. or (locked and rush<4.27): channel.tick(self,dt)
     return finished

@@ -276,10 +276,11 @@ func steam(origin,age,count,size=.61,tint=FLOUR):
         var st=origin+Vector3(p*p*.371+.03*sin(i*3.1+age*4.),p*.91,.009*cos(i*11.373)+.07*sin(p*8.89))*size
         mote(st,(.15+.66*p)*size,tint,r*.264)
 func living():
+    town.race.channel.droplets(self)
     var morning=.14+land.time_color.y*.75
     for j in town.smoke_stacks.size():
         var x=town.smoke_stacks[j]
-        if j==1 and town.race.water<.11: continue
+        if j==1 and town.race.drive<.11: continue
         steam(x,time*.174+j*.43,8,2.43)
     if galley.working:
         steam(town.oven.position+Vector3(.0,2.28,-.24),time*.65,9,.97)
@@ -293,7 +294,7 @@ func living():
             if top.distance_squared_to(point)>1369.: continue
             mote(top,2.1,Color(1.,.67,.21),morning*.66)
             mote(top,.84,WARM,morning*.53)
-    if town.race.water>.22:
+    if town.race.drive>.22:
         var centre=town.wheel.global_position
         if centre.distance_squared_to(point)<391.:
             for i in 8:

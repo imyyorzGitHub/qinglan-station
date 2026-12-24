@@ -42,6 +42,7 @@ func setup(parent):
 func reset_press():
     g.craft.stop()
     g.chime.cancel_motion()
+    quest.dial.clear(quest)
     g.film.porch.drop()
     g.fairs.reset_touch()
     g.courier.clear_touch()
@@ -186,6 +187,11 @@ func down(i,p,alt,finger):
             rail.drag_id=i
             active=h
             return
+    if g.mode=="sluice" and g.modal=="" and (h=="" or h.begins_with("gate@")) and not alt:
+        if quest.dial.grip(quest,i,p,h):
+            active=h
+        else:contact.erase(i)
+        return
     if g.mode=="chime" and g.modal=="" and h=="" and not alt:
         g.chime.touch(i,p)
         return
@@ -236,6 +242,9 @@ func drag(i,p,v):
     if g.loft.rail.drag_slot!=-1 and g.loft.rail.drag_id==i and record[2]:
         g.loft.rail.drag_price(p)
         return
+    if i==quest.dial.id and record[2]:
+        quest.dial.turn(quest,p)
+        return
     if g.chime.drag_id==i:
         g.chime.drag(i,p)
         return
@@ -275,6 +284,9 @@ func up(i,p,cancelled=false):
     active=""
     if g.loft.rail.drag_slot!=-1 and g.loft.rail.drag_id==i:
         g.loft.rail.drop_price(cancelled,record[2])
+        return
+    if i==quest.dial.id:
+        quest.dial.release(quest,p,record[2],cancelled)
         return
     if g.chime.drag_id==i:
         g.chime.release(i,p,cancelled)

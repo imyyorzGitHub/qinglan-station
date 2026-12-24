@@ -165,46 +165,12 @@ def lighthouse():
     o.done()
 
 def troughs():
-    o=Object('Sluice')
-    m=o.Frame
-    # Three rotating bearings and raised spring inlet.
-    for x,y in [(0,0),(148,0),(148,-148)]:
-        m.rings([(-54,69,69,x,y),(-19,72,72,x,y),(0,69,69,x,y)],oak,14)
-        for j in range(7):
-            m.box((x+(j-3)*20.7,y,-4),(19.9,146,14.8),shade(wood,rnd(.84,1.14)))
-        m.hoop((x,y,2.),57.6,4.7,dark,18,5)
-        for j in range(4):
-            m.orb((x+51*(1 if j%2 else -1),y+54*(1 if j>1 else -1),4.6),6.7,steel,7,4)
-    for s in (-1,1):
-        m.box((50*s,166,-3),(39,213,113),mortar)
-        m.box((50*s,166,49),(43,213,12),honey)
-        m.box((48*s,265,61),(26,36,191),oak)
-        m.box((48*s,265,158),(38,45,15),soft)
-    for j in range(7):
-        m.box(((j-3)*17,272,69),(16.7,15,111),shade(oak,rnd(.8,1.1)))
-    m.box((0,256,128),(151,16,15),wood)
-    o.Glow.rings([(2,17,17,0,124),(7,16,16,0,124)],'4598b8',12)
-    m.box((0,174,13),(61,203,9),jade)
-    for x,y in [(-68,-69),(216,69),(216,-214),(69,69)]:
-        m.line((x,y,-63),(x,y,27),9.,oak,7)
-        m.orb((x,y,26),11.,honey,7,4)
-    o.done()
-    for key,bend in [('Elbow',True),('Chute',False)]:
-        o=Object(key)
-        m=o.Frame
-        m.rings([(2.6,29,29),(9,32,32),(14,28,28)],steel,14)
-        for j in [0,1 if bend else 2]:
-            with o.at((0,0,0),-j*pi*.5):
-                m.box((0,37.51,11),(63,75,8),cedar,edge=1.51)
-                for i in range(3):
-                    m.box(((i-1)*17,37.51,15.71),(16.71,75,3.61),shade('698385',1.+i*.064))
-                for s in [-1,1]:
-                    start=27.5 if bend and ((s==1 and j==0) or (s==-1 and j==1)) else -28.1
-                    m.box((s*29.,(75.+start)*.5,24),(10.,75.-start,26.9),wood,edge=1.3)
-                    m.box((s*29.,(75.+start)*.5,37.21),(10.1,75.-start,3.4),soft)
-                    o.Brass.box((s*29.,62.,25.),(12,9.,33.2),dark,edge=1.4)
-                    o.Brass.orb((s*29.,62.,42),3.21,straw,6,4)
-        o.done()
+    from canal import supply,cartridge,drifting,mossbank
+    supply()
+    cartridge("Elbow",True)
+    cartridge("Chute",False)
+    drifting()
+    mossbank()
     o=Object('Intake')
     o.Frame.rings([(-44,107,107),(-22,152,152),(0,152,152)],'989383',18)
     for j in range(18):

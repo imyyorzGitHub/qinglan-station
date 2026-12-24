@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
 uniform float rate=1.;
+uniform float mouth=10.;
 uniform int type=0;
 uniform sampler2D paint: source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D leaves: source_color, repeat_enable, filter_linear_mipmap;
@@ -56,6 +57,10 @@ vec3 pool(vec3 p,vec3 eye,float t,float brook){
     if(brook>.5){
         float froth=band(abs(x.x+16.55-.14*sin(p.z*.63))-.886+.081*noise,.124);
         float foam=smoothstep(.031,.103,stroke+wave);
+        vec2 splash=(p.xz-vec2(-16.53,-15.84))*vec2(1.,.823);
+        float hit=length(splash)+.114*noise;
+        float wake=.93*band(hit-.54*fract(.991*t),.048)+.4*band(hit-.36,.079);
+        c=mix(c,white,clamp(wake*(.42+1.181*stroke)+.47*(1.-smoothstep(.07,.464,hit))+.16*foam,0.,.893));
         c=mix(c,white,directed*(.23+.56*foam)*froth);
         c+=directed*.12*smoothstep(.05,.137,light+scatter);
         c=mix(c,vec3(.31,.864,.844),smoothstep(4.82,6.41,p.y)*.56);
@@ -127,11 +132,14 @@ void fragment(){
     vec3 eye=normalize(CAMERA_POSITION_WORLD-pos);
     vec3 c;
     if(type==1 || type==2){
+        float tip=mouth-pos.z+.083*sin(pos.x*11.3+TIME*6.3);
+        if(type==1 && tip<0.)discard;
         float extent=length((pos.xz-vec2(-17.,7.51))/vec2(3.32,2.73));
         float bed=abs(pos.x+16.55-.14*sin(.63*pos.z));
         if(type==2 && extent>1.217 && (bed>1.263 || pos.z>7.1)) discard;
         if(type==1 && bed>1.234 && extent>1.173 && pos.z<-1.36) discard;
         c=pool(pos,eye,TIME,type==1?1.:0.);
+        if(type==1)c=mix(c,vec3(.91,1.,.982),.631*(1.-smoothstep(.02,.313,tip)));
     }else{
         vec2 coord=vec2(UV.x+.074*cos(4.*UV.y-1.9*TIME*rate),UV.y-.61*TIME*rate);
         float grain=texture(paint,coord*vec2(.77,.57)).g;
