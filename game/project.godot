@@ -49,6 +49,19 @@ import/use_multiple_threads=false
 movie_writer/movie_file="res://capture.avi"
 
 [shader_globals]
+
+brim_pivot={
+"type": "vec4",
+"value": Vector4(0, -10, 0, 0)
+}
+brim_plane={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+brim_side={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
 oven_glow={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

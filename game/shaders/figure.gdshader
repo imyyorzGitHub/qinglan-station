@@ -3,6 +3,9 @@ render_mode unshaded, cull_back, skip_vertex_transform;
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
 global uniform vec4 oven_glow;
+global uniform vec4 brim_pivot;
+global uniform vec4 brim_plane;
+global uniform vec3 brim_side;
 uniform vec3 light_dir = vec3(-0.60, 0.73, 0.41);
 uniform int fabric = 0;
 uniform float evening = 0.0;
@@ -14,6 +17,7 @@ varying vec3 sight;
 varying float aloft;
 varying float fold;
 varying vec2 thread;
+varying vec3 to_brim;
 vec2 plane_at(vec2 uv,float layer){
     vec2 cell=vec2(mod(layer,8.),floor(layer*.125));
     return (cell+uv)*vec2(.125,.2);
@@ -30,6 +34,7 @@ void vertex(){
     n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
     vec3 place=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     sight=CAMERA_POSITION_WORLD-place;
+    to_brim=brim_pivot.xyz-place;
     base=max(1.055*pow(max(COLOR.rgb,vec3(.000001)),vec3(.416666667))-.055,vec3(.0));
     fold=1.-COLOR.a;
     thread=vec2(UV.x-.5,(UV.y-.055)*1.88679);
@@ -38,6 +43,35 @@ void vertex(){
     aloft=shade_at(place+vec3(.0,.088,.0));
     VERTEX=(MODELVIEW_MATRIX*vec4(VERTEX,1.0)).xyz;
     NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
+}
+// The hat is a tilted disk in its own moving space. Project *along
+// the light ray*, including the small deformation at the outer edge.
+float brim_shadow(vec3 L){
+    float axis=dot(L,brim_plane.xyz);
+    float height=dot(to_brim,brim_plane.xyz);
+    float run=height/max(.084,axis);
+    vec3 at=L*run-to_brim;
+    float width=length(at)+.003*dot(at,brim_side);
+    float k=smoothstep(-.087,.24,axis)*smoothstep(.002,.026,height);
+    k*=1.-smoothstep(.54,1.031,run);
+    float lengthwise=width-brim_pivot.w;
+    float feather=.013+.077*max(.0,height);
+    return k*(1.-smoothstep(-feather,feather,lengthwise));
+}
+vec2 weave_shape(vec2 p){
+    // A slightly lopsided spiral, with short interlocked straws. Fade
+    // the finest strands when each would be smaller than a pixel.
+    float r=length(p);
+    float angle=atan(p.y,p.x+.0001);
+    float radial=r*107.31-angle*.159155+.072*sin(angle*8.+r*6.);
+    float ribs=radial*6.2831853;
+    float step_length=fwidth(r);
+    float stitched=cos(ribs)+.451*cos(2.*ribs+.33);
+    float height=1.-smoothstep(.0016,.0059,step_length);
+    float plait=cos(138.*angle+2.01*sin(3.*angle)+1.68*sin(ribs));
+    float plait_mask=height*(1.-smoothstep(.002,.004,step_length));
+    float edge=smoothstep(.121,.20,r);
+    return vec2(stitched*height,plait*plait_mask)*edge;
 }
 void fragment(){
     vec3 N=normalize(n);
@@ -81,13 +115,33 @@ void fragment(){
         }
         if(fabric==4) lit+=.265*vec3(1.,.93,.64)*smoothstep(.89,.96,dot(N,normalize(L+eye_vec)))*fall;
         if(fabric==5){
+            vec3 twill=to_brim;
+            vec2 local=vec2(dot(twill,brim_side),dot(twill,cross(brim_side,brim_plane.xyz)));
+            vec2 rush=weave_shape(local);
             // Tiny woven dashes only in very close shots.
             float straw=smoothstep(.13,.29,base.r-base.b)*smoothstep(.48,.681,base.g);
             float spot=cos(728.*thread.y+5.*sin(44.*thread.x))*cos(462.*thread.x+149.*thread.y);
-            lit+=fine*vec3(.035,.038,.024)*spot*straw;
+            float sunhat=brim_plane.w*(1.-smoothstep(.304,.403,length(twill)));
+            float strand=.034*rush.x+.037*rush.y+.016*rush.x*rush.y;
+            lit+=fine*vec3(.035,.038,.024)*spot*straw*(1.-.741*sunhat);
+            lit+=straw*vec3(.928,.852,.634)*strand*sunhat;
+            lit+=straw*vec3(.054,.037,.013)*max(-N.y,.0)*sunhat;
         }
         lit*=1.-vec3(.337,.367,.345)*cavity;
         lit+=vec3(.051,.024,.009)*cavity*clamp(1.-base.b,.0,.83);
+    }
+    if(fabric!=5){
+        float umbra=brim_shadow(L)*fall*(1.-sunshower.x*.81);
+        // Reflected apricot light under the chin, a softer shadow over
+        // the eyes, a crisper break where the brim crosses the blouse.
+        vec3 tinted=vec3(.773,.737,.772);
+        if(fabric==1){
+            tinted=vec3(.963,.847,.837);
+            lit+=vec3(.056,.031,.009)*smoothstep(.02,.971,umbra)*(1.-smoothstep(.71,1.0,umbra));
+        }
+        if(fabric==2)tinted=vec3(.996,.954,.963);
+        if(fabric==3)tinted=vec3(.869,.824,.857);
+        lit=mix(lit,lit*tinted+vec3(.008,.004,.009),umbra);
     }
     // Reflect the cool sky under the trees, the late sun on the street
     // and the lanterns below the pier at night.

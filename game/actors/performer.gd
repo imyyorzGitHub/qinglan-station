@@ -619,6 +619,18 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)
     rot("Hat",hat_angle+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
     if not streamers: rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
+    if streamers and is_inside_tree():
+        # A second, analytic shadow for the flexible brim. Let sunlight
+        # through the straw weave even on low-end hardware.
+        var tip=global_transform*bone("Hat")
+        var straw=outfit=="man"
+        var centre=tip*(Vector3(.0,-.031,.02266) if straw else Vector3(.0,-.002,.031))
+        var up=(tip.basis*Vector3(-.06 if straw else .071,1.,-.184 if straw else -.103)).normalized()
+        var along=tip.basis.x.slide(up).normalized()
+        var radius=.313 if straw else (.225 if outfit=="apron" else .213)
+        RenderingServer.global_shader_parameter_set("brim_pivot",Vector4(centre.x,centre.y,centre.z,radius))
+        RenderingServer.global_shader_parameter_set("brim_plane",Vector4(up.x,up.y,up.z,float(straw)))
+        RenderingServer.global_shader_parameter_set("brim_side",along)
     place_wreath()
     rot("Strings",.044+.17*run+.071*flap*wind+.057*lag*moving+.348*airborne,.04*lean,.071*flap+.11*sway*moving)
     rot("Scarf",-.099-.201*run-.1*wind*flap-.069*lag*moving,0.,.166*lean+.088*flap)
