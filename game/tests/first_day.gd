@@ -12,6 +12,7 @@ var dt=1./18
 var recipe=0
 var mode=""
 var movie=false
+var prefix="story"
 var pictures=[]
 var args
 var day_limit=1
@@ -22,7 +23,8 @@ func _initialize():
 func start():
     args=OS.get_cmdline_user_args()
     for arg in args:
-        if arg.begins_with("recipe="): recipe=int(arg.split("=")[1])
+        if arg.begins_with("prefix="): prefix=arg.substr(7)
+        elif arg.begins_with("recipe="): recipe=int(arg.split("=")[1])
         elif arg.begins_with("days="): day_limit=int(arg.split("=")[1])
         elif arg.begins_with("art="): pictures=arg.split("=")[1].split(",")
     g=Game.new()
@@ -101,7 +103,7 @@ func capture(id):
     if not (id in pictures or "*" in pictures): return
     for n in 2: await process_frame
     await RenderingServer.frame_post_draw
-    var target=ProjectSettings.globalize_path("res://../build/story-"+id+".png")
+    var target=ProjectSettings.globalize_path("res://../build/"+prefix+"-"+id+".png")
     root.get_texture().get_image().save_png(target)
     print("Captured ",id)
 func spend(t):

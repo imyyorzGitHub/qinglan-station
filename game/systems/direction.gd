@@ -10,6 +10,8 @@ var land
 var lens
 var hero
 var crew
+const Phrase=preload("res://actors/phrase.gd")
+var phrase
 var strip=[]
 var id=""
 var name=""
@@ -258,10 +260,18 @@ func next():
     line=cue[1]
     timer=.0
     crew.say(speaker)
+    phrase=Phrase.new(line,{"pu":1.233,"man":1.146,"lin":.954,"lan":1.021}.get(speaker,1.109))
+    actor.voicing=true
+    actor.tick_speech=Vector3.ZERO
+    # A blink on the cut before the next full expression.
+    if actor.eye_delay>.0 and actor.eye_delay<minf(1.72,phrase.length):actor.eye_delay=.048
     crew.where(partner).mood="calm"
     hero.body.mood="calm"
     if gesture in ["laugh","surprise"]: actor.mood=gesture
     else: actor.pose(gesture,1.43 if gesture!="bell" else 2.03)
+    if id=="dock" and number==3:
+        actor.mood="consider"
+        actor.pose("",.03)
     var old=frame
     frame=cue[3]
     if id=="intro" and number==4:
@@ -346,16 +356,56 @@ func begin(key,seconds):
     if key=="reunion": reunion.start(g)
     if key=="rest":
         g.fade=.0
+func reaction(a,active,t,v):
+    var motion=strip[number][2]
+    if v.talk:
+        if motion=="laugh" and t>.806:v.mood="happy"
+        if motion=="surprise" and t>.716:v.mood="hope"
+    if id=="intro":
+        if number==1:a.mood="consider" if t>.693 else "calm"
+        elif number==2:
+            # Realisation, a glance back towards the missing tongue, worry.
+            if t>.692:a.mood="concern"
+            var glance=smoothstep(.351,.546,t)*(1.-smoothstep(.73,1.087,t))
+            var spot=crew.eye(partner)+.51*facing
+            hero.focus=spot.lerp(town.bell.global_position,glance*.433)
+        elif number==3:
+            if t<.864:a.mood="concern"
+            elif t<2.181:a.mood="consider"
+            else:a.mood="hope"
+    elif id=="dock":
+        if number==2 and t>.961:a.mood="consider"
+        elif number==3:
+            # Think during the ellipsis, then meet his eyes on “我”.
+            var toward=crew.eye(partner)+.51*facing
+            var glance=smoothstep(.01,.224,t)*(1.-smoothstep(.45,.716,t))
+            hero.focus=toward+Vector3.DOWN*.789*glance
+            if t<.56:a.mood="consider"
+            elif t<.759:a.mood="decided"
+            elif t<1.15:a.mood="hope"
+            else:a.mood="happy"
+            if once("decide",.627):a.pose("cheer",1.527)
+    elif id=="return":
+        if number==0:active.mood="happy"
+        if number==1:a.mood="hope"
+        if number==2:a.mood="hope"
+        if number==3 and t>1.042:a.mood="happy"
+
 func chat(dt):
     if porch.active: return
     var a=hero.body
     var active=crew.where(partner)
     var t=timer
-    if t>line.length()*.055+.28:
-        a.talk=false
-        active.talk=false
-        a.mood="calm"
-        active.mood="calm"
+    var speaker=strip[number][0]
+    var speaker_body=crew.where(speaker)
+    if speaker_body.talk:
+        if t>=phrase.length:
+            speaker_body.talk=false
+            speaker_body.voicing=false
+            speaker_body.mood="calm"
+        else:
+            speaker_body.tick_speech=phrase.sample(t)
+    reaction(a,active,t,speaker_body)
     if frame!="bell":
         var turn=smoothstep(.0,.31,t)*(1.-smoothstep(.83,1.54,t)) if is_instance_valid(sender) else .0
         hero.turn_to(active.position+facing*lerpf(.86,.028,turn),dt)

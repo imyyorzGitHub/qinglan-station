@@ -53,6 +53,21 @@ var hand_in_hand=.0
 var landed=0.
 var outfit=""
 var wardrobe={}
+var expressions={}
+var portrait:ShaderMaterial
+var startled=.0
+var focused=.0
+var pursed=.0
+var hushed=.0
+var worry=.0
+var thoughtful=.0
+var alert=.0
+var tick_speech=Vector3.ZERO
+var voicing=false
+var phrase_beat=.0
+var glance=Vector2.ZERO
+var settle=Vector2.ZERO
+var saccade=.0
 var drape=Vector2.ZERO
 var trail=Vector2.ZERO
 var paused=false
@@ -71,8 +86,9 @@ var small_lod=false
 func simplification(software:bool):
     if small_lod==software: return
     small_lod=software
-    for figure in wardrobe.values():
-        Palette.paint_figure(figure,not low_detail and not small_lod,small_lod)
+    for key in wardrobe:
+        expressions[key]=Palette.paint_figure(wardrobe[key],not low_detail and not small_lod,small_lod,key)
+    portrait=expressions.get(outfit)
 var flying=0.
 var sharing=.0
 var hat_angle=.0
@@ -97,7 +113,8 @@ func dress(resource:PackedScene, outline=true, seed_value=0.):
         index[String(sk.get_bone_name(k))]=k
     if index.has("CurlL"): streamers=preload("res://actors/streamers.gd").new()
     root_position=sk.get_bone_rest(0).origin
-    Palette.paint_figure(mesh,outline)
+    portrait=Palette.paint_figure(mesh,outline,false,outfit)
+    expressions[outfit]=portrait
     low_detail=not outline
     item_spot=Node3D.new()
     item_spot.name="Carrying"
@@ -106,6 +123,7 @@ func dress(resource:PackedScene, outline=true, seed_value=0.):
     clock=fmod(seed_value*5.91,12.)
     phase=fmod(.09+abs(seed_value)*.781,1.)
     eye_delay=1.9+abs(sin(seed_value*17.))*2.8
+    saccade=.591+fposmod(seed_value*.781,1.1)
     tick(0.,0.)
     return self
 
@@ -117,10 +135,11 @@ func change(resource:PackedScene):
     if not wardrobe.has(place):
         var model=resource.instantiate()
         add_child(model)
-        Palette.paint_figure(model,not low_detail and not small_lod,small_lod)
+        expressions[place]=Palette.paint_figure(model,not low_detail and not small_lod,small_lod,place)
         wardrobe[place]=model
     wardrobe[outfit].visible=false
     outfit=place
+    portrait=expressions[outfit]
     var next=wardrobe[outfit]
     next.show()
     sk=next.find_child("*Skeleton*",true,false)
@@ -156,10 +175,6 @@ func pose(which:String, seconds=1.):
 func rot(key:String,x:float,y:float=0.,z:float=0.):
     if index.has(key):
         sk.set_bone_pose_rotation(index[key],Quaternion.from_euler(Vector3(x,y,z)))
-
-func shrink(key:String,x:float,y:float=1.,z:float=1.):
-    if index.has(key):
-        sk.set_bone_pose_scale(index[key],Vector3(maxf(.001,x),maxf(.001,y),maxf(.001,z)))
 
 # Dress the hat bone, so the flowers follow a nod, a jump or wind in
 # the brim. Each bonnet has a different seam and crown circumference.
@@ -213,37 +228,49 @@ func fingers(side,suffix,amount,spread,pointing=.0):
     rot("ThumbTip"+suffix,.171*thumb,.0,-side*(.219*thumb-.091))
 func _expression(delta, head_pose, wave, act):
     eye_delay-=delta
-    if eye_delay<-.18:
+    if eye_delay<-.188:
         eye_delay=2.05+abs(sin(5.1*clock+diversity*8.6))*3.76
-        if fmod(clock,8.9)<.91: eye_delay=.28
-    var lids=1.-smoothstep(.0,.082,-eye_delay)+smoothstep(.094,.172,-eye_delay)
-    var mood_wish=1. if mood=="laugh" else 0.
+        if fmod(clock,8.9)<.91:eye_delay=.28
+    var blink=smoothstep(.0,.068,-eye_delay)*(1.-smoothstep(.094,.184,-eye_delay))
+    var mood_wish=1. if mood=="laugh" else (.238 if mood=="happy" else .0)
     var wish=maxf(smile_override,maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
-    eye_lid=clampf(lids-joy*1.15,0.,1.)
-    if eye_lid<.18:
-        shrink("Blink",.001,.001,.001)
-        shrink("Happy",1.,.67+joy*.38,1.)
-    else:
-        shrink("Blink",1.,eye_lid,1.)
-        shrink("Happy",.001,.001,.001)
-    if index.has("Look"):
-        var offset=Vector3(eyes,.0,.0)
-        offset.y=eyes_y
-        sk.set_bone_pose_position(index.Look,offset)
+    eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
-    var vowel=pow(clampf(.4+.55*sin(clock*24.1)+.27*sin(clock*42.6)+.23*cos(clock*10.),0.,1.),.74)
-    jaw=lerpf(jaw,maxf(say*vowel,joy*.49*(1.-sharing)),1.-exp(-30.*delta))
-    if jaw>.13:
-        shrink("Mouth",1.0-.1*jaw,.31+.94*jaw)
-        shrink("Lip",.001,.001,.001)
-    else:
-        shrink("Mouth",.001,.001,.001)
-        shrink("Lip",1.+.16*joy,.94+joy*.42)
-    if index.has("Brow"):
-        var d=1. if mood=="surprise" else 0.
-        sk.set_bone_pose_position(index.Brow,sk.get_bone_rest(index.Brow).origin+Vector3.UP*(.004*joy+.012*d+.003*jaw))
-    rot("Head",head_pose.x+jaw*.044+act*.014,head_pose.y,head_pose.z+.017*wave)
+    var vowel=.0
+    var narrow=.0
+    if talk:
+        if voicing:
+            vowel=tick_speech.x
+            narrow=tick_speech.y
+        else:
+            vowel=pow(clampf(.4+.55*sin(clock*24.1)+.27*sin(clock*42.6)+.23*cos(clock*10.),0.,1.),.74)
+            narrow=smoothstep(.4,.97,sin(clock*12.53))*.823
+    var nod=tick_speech.z if voicing and talk else .0
+    phrase_beat=lerpf(phrase_beat,nod,1.-exp(-delta*12.8))
+    var surprise=1. if mood=="surprise" else .0
+    var concentration=maxf(at_pin*.718,smoothstep(.23,.456,head_x)*.612)
+    concentration=maxf(concentration,.39*smoothstep(2.6,4.32,gait_speed))
+    if mood=="decided":concentration=maxf(concentration,.971)
+    startled=lerpf(startled,surprise,1.-exp(-delta*(13.8 if surprise>.0 else 5.7)))
+    focused=lerpf(focused,concentration*(1.-joy)*(1.-startled),1.-exp(-delta*7.3))
+    worry=lerpf(worry,1. if mood=="concern" else .0,1.-exp(-delta*(7.31 if worry<.5 else 5.163)))
+    thoughtful=lerpf(thoughtful,1. if mood=="consider" else .0,1.-exp(-delta*8.7))
+    alert=lerpf(alert,1. if mood=="hope" else .0,1.-exp(-delta*8.41))
+    var gap=.494*(1.-sharing)*(1.-hushed)
+    var breath=.471*(1.-say)*startled
+    jaw=lerpf(jaw,maxf(breath,maxf(vowel,joy*gap)),1.-exp(-33.*delta))
+    var shape=maxf(startled*(.81-.542*say),narrow)
+    pursed=lerpf(pursed,shape,1.-exp(-delta*25.))
+    if portrait:
+        var offset=Vector2(eyes*120.,eyes_y*192.)+Vector2(.177,.331)*alert
+        offset.y-=.45*thoughtful
+        portrait.set_shader_parameter("glances",Vector4(offset.x,offset.y,blink,joy))
+        portrait.set_shader_parameter("expression",Vector4(jaw,pursed,startled,focused))
+        portrait.set_shader_parameter("inflection",Vector4(worry,thoughtful,alert,phrase_beat))
+    var tilt=(-.073*startled+.111*worry+.133*thoughtful-.106*alert+.077*phrase_beat)
+    rot("Head",head_pose.x+jaw*.044+act*.014+tilt,head_pose.y,
+        head_pose.z+.017*wave+.081*worry-.086*thoughtful-.071*alert)
 
 func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     if paused or not sk: return
@@ -400,8 +427,15 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend)
     head_x=lerpf(head_x,look_x,1.-exp(-dt*6.5))
     head_y=lerpf(head_y,look_y,1.-exp(-dt*7.))
-    eyes=lerpf(eyes,clampf((look_y-head_y*.82)*.008,-.0036,.0036),1.-exp(-dt*16.))
-    eyes_y=lerpf(eyes_y,-look_x*.003,1.-exp(-dt*18.))
+    # Glance first. Small refixations linger for a second or two before
+    # looking at a different point on the person we're speaking with.
+    saccade-=dt
+    if saccade<=.0:
+        saccade=.881+absf(sin(clock*2.186+diversity))*1.63
+        glance=Vector2(.001043*sin(clock*5.572),.000373*cos(clock*1.91))
+    settle=settle.lerp(glance,1.-exp(-28.*dt))
+    eyes=lerpf(eyes,clampf((look_y-head_y*.734)*.015+settle.x,-.00761,.00761),1.-exp(-dt*23.))
+    eyes_y=lerpf(eyes_y,clampf(-look_x*.0039+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
     _expression(dt,head_pose,breath,act)

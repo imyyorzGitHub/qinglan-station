@@ -9,7 +9,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 def shade(objects):
-    solids=[p for p in objects if p and p.name not in ("Shadow","Ink","Accents")]
+    solids=[p for p in objects if p and p.name not in ("Shadow","Ink","Accents","Features")]
     vertices=[]
     faces=[]
     for obj in solids:

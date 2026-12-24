@@ -88,6 +88,7 @@ func finish():
     uncle.visible=true
     for v in [mom,child]:
         v.smile_override=.0
+        v.hushed=.0
         v.target=Vector3.ZERO
         v.talk=false
         v.hat_angle=.0
@@ -283,13 +284,11 @@ func step(dt,elapsed):
     mom.smile_override=segment(2.019,2.456,4.383,4.887)
     child.talk=t>.67 and t<1.18
     mom.talk=t<.634
+    child.hushed=smoothstep(.457,.853,join)
+    mom.hushed=child.hushed
     child.tick(dt,speed*(1.-smoothstep(1.581,1.879,t)))
     mom.tick(dt,.0)
     body()
-    if join>.84:
-        for v in [mom,child]:
-            v.shrink("Mouth",.001,.001,.001)
-            v.shrink("Lip",1.133,1.074)
     if speed>.475 and child.step_side!=0 and stamp<=.0:
         stamp=.096
         g.sound.play("thud",-8.77 if speed>2.7 else -12.4,1.+.048*child.step_side)

@@ -53,12 +53,13 @@ class Figure:
         self.main=Model('Costume','Pigment')
         self.face=Model('Portrait','Porcelain','Head')
         self.line=Model('Ink','Ink','Head')
+        self.dots=Model('Features','Ink','Head')
         self.hairmesh=Model('Hair','Velvet','Head')
         self.weave=Model('Bonnet','Pigment','Hat')
         self.metal=Model('Findings','Enamel')
         self.folds=Model('Trimming','Pigment')
         self.strands=Model('Accents','Ink','Head')
-        self.meshes=[self.main,self.face,self.line,self.hairmesh,self.weave,self.metal,self.strands,self.folds]
+        self.meshes=[self.main,self.face,self.line,self.hairmesh,self.weave,self.metal,self.strands,self.folds,self.dots]
     def build(self):
         begin()
         joints=skeleton(not self.lod)+getattr(self,'extra_bones',[])
@@ -105,6 +106,7 @@ class Figure:
             objects.append(m.object(arm))
         from portrait_light import shade as paint_light
         paint_light(objects)
+        self.projection(objects)
         print([(m.name,len(m.v),sum(len(f)-2 for f in m.f)) for m in self.meshes])
         finish('actors/'+self.name.lower(), not self.lod)
     def loose_ends(self,m,j,joint,x,y,z):
@@ -155,6 +157,26 @@ class Figure:
             m.line((i*7.2,-.78,41),(i*7.3,0,9.14),[4.72,3.66],self.skin,6)
             m.set('Foot'+s)
             m.orb((i*7.3,-4.,6.51),(5.1,10.6,7),self.shoe,7,5)
+    def projection(self,objects):
+        """Embed neutral facial coordinates, independent of age and costume.
+
+        Artist's ink forms are editable meshes for posing in Blender. At
+        runtime the next pen stroke is evaluated on the curved skin itself;
+        e.g. the upper lash can glide over a pupil without scaling the iris.
+        Only the connected front of the face is charted, never the ears or
+        back of the skull. Store cm in a normalized 32 x 40 cm square.
+        """
+        mesh=objects[self.meshes.index(self.face)].data
+        uv=mesh.uv_layers.new(name='Visage',do_init=False)
+        points=self.chart
+        for poly in mesh.polygons:
+            if any(j>=len(points) or points[j][1]>-2 for j in poly.vertices):continue
+            for loop in poly.loop_indices:
+                x,y,z=points[mesh.loops[loop].vertex_index]
+                uv.data[loop].uv=(.5+x/32.,1.-(z-116.)/40.)
+        mesh.uv_layers.active_index=0
+        mesh.update()
+
     def portrait(self):
         m=self.face
         ink=self.line
@@ -204,6 +226,7 @@ class Figure:
             else: m.close(row,True)
             prev=row
         m.close(prev)
+        self.chart=[tuple(a*100 for a in p) for p in m.v]
         def point(x,z,off=.2): return (x,y_at(x,z)-off,z)
         def pen(pts,w,c,off=.2,steps=2,n=5):
             ink.tube([point(x,z,off) for x,z in pts],w,c,n=n,res=steps,axis=Z)
@@ -258,11 +281,12 @@ class Figure:
             ink.set('Brow')
             pen([(2.5*s,139.16),(4*s,140.09),(6.3*s,140.51),(8*s,140.36),(9.7*s,139.68)],
                [.08,.34,.41,.32,.04],self.hair_dark,.29)
-            ink.set('Head')
+            ink=self.dots
             if self.freckles:
                 for j,(x,z,r) in enumerate([(2.21,130.73,.085),(3.41,131.03,.115),(4.54,130.44,.092),(5.63,130.95,.085),(6.46,131.25,.132),(7.07,130.63,.097),(8.16,131.19,.104),(8.94,130.25,.105),(7.85,129.87,.078)]):
                     oval(s*(x+.19*sin(s*j)),z+.24*cos(s*2+j),r*1.13,r,'b85b3b',.16,6)
             pen([(s*.52,129.74),(s*.76,129.88),(s*1.09,129.85)],[.022,.083,.04],'b66645',.19,1)
+            ink=self.line
         # Mouth is a smile and an independently stretched inner contour for speech.
         ink.set('Mouth')
         oval(0,125.7,2.32,.96,'783128',.28,18)

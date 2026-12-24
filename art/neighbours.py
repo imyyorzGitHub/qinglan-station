@@ -88,6 +88,7 @@ class Neighbour(Figure):
             objects.append(m.object(arm))
         from portrait_light import shade as paint_light
         paint_light(objects)
+        self.projection(objects)
         print(self.name,sum(sum(len(f)-2 for f in m.f) for m in self.meshes),'triangles')
         finish('actors/'+self.name.lower())
     def specs(self,heavy):

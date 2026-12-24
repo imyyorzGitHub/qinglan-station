@@ -136,8 +136,10 @@ func eye(key):
     return where(key).position+Vector3.UP*(1.339*SIZE.get(key,1.))
 func say(key):
     watching=key
+    hero.body.voicing=false
     hero.body.talk=key=="man"
     for id in people:
+        people[id].actor.voicing=false
         people[id].actor.talk=id==key
 func meet(key):
     anchored=true
