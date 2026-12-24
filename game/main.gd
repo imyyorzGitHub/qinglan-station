@@ -363,6 +363,7 @@ func track_for_shift():
 func state(next):
     var before=mode
     if before=="prep" and next!="prep": galley.rolling.leave(hero.body)
+    if before=="bake" and next!="bake": galley.draught.leave()
     craft.reset()
     mode=next
     elapsed=.0

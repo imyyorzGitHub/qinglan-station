@@ -753,7 +753,9 @@ func oven():
         g.tell("炉子预热好了，先在右边的案板上配一盘。")
         return
     g.state("bake")
-    hero.warp(land.at(-7.36,.52),-1.61)
+    g.toast_time=.0
+    g.gain_time=.0
+    hero.warp(land.at(-7.316,.971),-1.728)
     hero.focus=galley.oven_target
     hero.body.pose("hand",.82)
     galley.open_oven()
@@ -875,14 +877,13 @@ func actions(dt):
         "counter":
             transaction(dt)
         "bake":
-            var held_fire=g.hands.fanning()
+            var held_fire=galley.draught.stoke(g,dt,g.hands.fanning())
             if galley.heating(dt,held_fire):
                 baked()
             elif held_fire:
                 hot-=dt
                 if hot<=.0:
                     hot=.384
-                    hero.body.pose("hand",.38)
-                    sound.play("letter",-13.,1.28)
+                    sound.play("letter",-12.,.834)
                     life.impact(galley.oven_target+Vector3.UP*.11,3,false,Color("ffde92"))
 

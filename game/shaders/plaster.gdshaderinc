@@ -5,6 +5,7 @@ uniform sampler2D texture_b : source_color,filter_linear_mipmap,repeat_enable;
 #include "res://shaders/sightline.gdshaderinc"
 uniform int kind = 0; // stucco, glass, banners, leaves, light, distant, copper
 uniform float dry=0.;
+global uniform vec4 oven_glow;
 varying vec3 point;
 varying vec3 base;
 varying vec3 face;
@@ -223,6 +224,12 @@ void fragment(){
             ambient+=vec3(.456,.26,.04)*warm;
             haze_here*=1.-.769*warm;
         }
+    }
+    if(oven_glow.w>.001){
+        vec3 rd=oven_glow.xyz-point;
+        float power=1.-smoothstep(.053,1.39,dot(rd,rd));
+        float reflected=.273+.727*max(.0,dot(normalize(rd+vec3(.0001)),n));
+        c+=oven_glow.w*power*reflected*vec3(.299,.092,.012);
     }
 #ifdef SOFTWARE
     ALBEDO=c*(1.-haze_here)*(ambient+additive*.88)+mist_color()*haze_here;

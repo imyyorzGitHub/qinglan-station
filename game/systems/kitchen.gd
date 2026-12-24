@@ -39,6 +39,7 @@ var shaping=.0
 var hour_hand
 var minute_hand
 var rolling=preload("res://systems/rolling.gd").new()
+var draught=preload("res://actors/stoking.gd").new()
 var oven_target
 var table_target
 var working=false
@@ -82,13 +83,14 @@ func setup(village,player,book):
     fire=MeshInstance3D.new()
     var flame=QuadMesh.new()
     var mat=ShaderMaterial.new()
-    flame.size=Vector2(.807,.41)
+    flame.size=Vector2(.827,.534)
     mat.shader=preload("res://shaders/oven.gdshader")
     fire.mesh=flame
     fire.material_override=mat
     fire.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     oven_spot.add_child(fire)
-    fire.position=Vector3(.0,1.087,.889)
+    fire.position=Vector3(.0,1.109,.878)
+    draught.setup(self)
     fire.visible=false
     town.hatch.visible=true
     cash_register=kit.make("Board",window_spot,Vector3(3.867,SILL+.004,3.756),.03,.62)
@@ -165,7 +167,7 @@ func prep_camera(lens,time=.56):
     var spot=table_pos+Vector3(0,1.098,-.051)
     lens.staging(table_pos+Vector3(0.,2.257,1.99),spot,43.,time)
 func bake_camera(lens,time=.59):
-    lens.staging(oven_pos+Vector3(.421,1.28,2.21),oven_pos+Vector3(0.,1.054,-.141),44.,time)
+    lens.staging(oven_pos+Vector3(-.018,1.306,2.767),oven_pos+Vector3(.493,.963,.167),35.5,time)
 func counter_camera(lens,time=.0):
     # The counter shot looks out to the square from behind the shelves.
     lens.cam.near=1.89
@@ -209,6 +211,7 @@ func adjust(i=-1):
     return true
 func open_oven():
     working=true
+    draught.enter()
     hero.body.carry_object()
     pan=kit.make("Pan",layer,oven_target)
     pan.scale=Vector3.ONE*.77
@@ -277,7 +280,13 @@ func tick(dt):
     town.hatch.rotation.y=1.56*cooked
     if working:
         pan.position=oven_target+Vector3(0,0,.056+.39*(1.-smoothstep(.0,.97,time_in_oven)))
-        for q in slices: q.scale.y=.44+.47*browning
+        for i in slices.size():
+            var bread=slices[i]
+            var rise=smoothstep(.0,.941,browning+.047*sin(1.36*i))
+            var puff=.013*sin(3.1*time_in_oven+1.51*i)*rise
+            bread.scale.y=.443+.477*rise+puff
+            bread.scale.x=.882+.037*rise-.22*puff
+            bread.scale.z=.882+.037*rise-.18*puff
     fire.visible=working
     if working:
         fire.material_override.set_shader_parameter("roll",elapsed)

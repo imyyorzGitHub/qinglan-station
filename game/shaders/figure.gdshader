@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_back, skip_vertex_transform;
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
+global uniform vec4 oven_glow;
 uniform vec3 light_dir = vec3(-0.60, 0.73, 0.41);
 uniform int fabric = 0;
 uniform float evening = 0.0;
@@ -99,4 +100,10 @@ void fragment(){
     moon+=lamp*base*vec3(.343,.14,.021)+edge*vec3(.263,.209,.232);
     moon*=1.-.266*cavity;
     ALBEDO=mix(lit,moon,night*.91);
+    if(oven_glow.w>.001){
+        vec3 rd=oven_glow.xyz-CAMERA_POSITION_WORLD+sight;
+        float power=1.-smoothstep(.16,2.31,dot(rd,rd));
+        float fire=max(.0,dot(N,normalize(rd+vec3(.0001))));
+        ALBEDO+=vec3(.34,.121,.023)*oven_glow.w*power*(.219+.86*fire+.233*edge);
+    }
 }

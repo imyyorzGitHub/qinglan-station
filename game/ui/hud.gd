@@ -491,16 +491,17 @@ func furnace():
     var hot=stove.in_zone>.54
     var speed="慢慢烤" if not hot else "香气冒出来了！"
     if stove.temp>.76: speed="先松手，歇一歇"
-    var r=Rect2(cx-243.,26.,486.,57.)
+    var mid=maxf(367.,cx-minf(W*.157,H*.218))
+    var r=Rect2(mid-243.,26.,486.,57.)
     box(r.position.x,r.position.y,r.size.x,r.size.y,UNDER,29,Color("ffeda0c8"),2)
-    word("出炉",cx-207.,54.,22+large,IVORY)
-    box(cx-129.,46.,335.,16.,Color("0c302f"),8,Color("ffda8a73"),1)
-    box(cx-129.,46.,335.*stove.browning,16.,SUNNY,8)
-    star(cx-129.+335.*stove.browning,54.,10.,IVORY)
+    word("烘烤",mid-207.,54.,22+large,IVORY)
+    box(mid-129.,46.,335.,16.,Color("0c302f"),8,Color("ffda8a73"),1)
+    box(mid-129.,46.,335.*stove.browning,16.,SUNNY,8)
+    star(mid-129.+335.*stove.browning,54.,10.,IVORY)
     var y=H-144.
-    var x=cx-329.
-    middle(speed,cx,y-54.,27+large,SUNNY if hot else IVORY,BOLD,5,UNDER)
-    var span=658.
+    var span=minf(574.,.472*W)
+    var x=mid-span*.5
+    middle(speed,mid,y-54.,27+large,SUNNY if hot else IVORY,BOLD,5,UNDER)
     box(x-7.,y-13.,span+14.,35.,Color("4d3028"),19,Color("ffda94"),2,8)
     box(x,y-6.,span,21.,Color("c1623c"),10)
     box(x,y-6.,span*.578,21.,Color("749ead"),10)
@@ -512,9 +513,9 @@ func furnace():
     arrow(pos,y-26.,9.,PARCH,TAU*.25,true)
     word("温",x-30.,y+4.,20,IVORY,BOLD,RIGHT,4,SHADOW)
     word("旺",x+span+26.,y+4.,20,IVORY,BOLD,LEFT,4,SHADOW)
-    var hint="按住添火，松手降温，让白点留在金色区"
-    if not touch: hint="按住"+(" A " if pad else "空格")+"添火，松手降温，留在金色区"
-    button("fan",hint,cx,H-61.,581.,69.,3 if hands.fanning() else 2,"wind",22+large)
+    var hint="划动扇风或按住这里，让火候留在金色区"
+    if not touch: hint="按住"+(" A " if pad else "空格")+"送风，松手降温，留在金色区"
+    button("fan",hint,mid,H-61.,581.,69.,3 if hands.fanning() or stove.draught.drag>.0 else 2,"wind",22+large)
     if hot:
         for i in 3:
             var t=fposmod(now*.8+float(i)/3.,1.)

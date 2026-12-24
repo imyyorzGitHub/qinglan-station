@@ -215,6 +215,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.mode=="bake" and g.modal=="" and fan_id==i and record[3]=="":
+        g.galley.draught.stroke(v,g.get_viewport().get_visible_rect().size.y)
+        return
     if g.film.porch.dragged==i:
         g.film.porch.drag(i,p)
         return
@@ -250,6 +253,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.mode=="bake" and fan_id==i:
+        g.galley.draught.drag_vector=Vector2.ZERO
+        if cancelled: g.galley.draught.drag=.0
     if g.film.porch.dragged==i:
         g.film.porch.let_go(i,p,cancelled)
         return
