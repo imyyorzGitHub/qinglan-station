@@ -38,6 +38,7 @@ var lens=Lens.new()
 var hero=Traveler.new()
 var crowd=Crowd.new()
 var pets=Wildlife.new()
+var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
 var book=Book.new()
 var film=Direction.new()
@@ -482,6 +483,7 @@ func back():
                 fade=.67
                 tell("客人们等着你，回窗口就能继续。")
         "tea": tea.finish()
+        "act","companion": pal.stop()
         "hive": bees.leave()
         "facade": dress.leave()
         "garden","sit": field()
@@ -639,7 +641,7 @@ func advance(dt):
         if mode not in ["title","boot"]:
             book.seconds+=dt
             auto_save+=dt
-            if auto_save>17. and ((mode=="field" and hero.grounded) or loft.active): save_game(false)
+            if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active): save_game(false)
         simulation(dt)
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
@@ -665,6 +667,8 @@ func simulation(dt):
         hands.motion(dt)
         yard.tick(dt)
         if mode=="field": quest.survey(dt)
+    elif pal.phase!="":
+        pal.prepare(dt)
     elif mode=="party" and fairs.season==2 and fairs.stage=="play":
         fairs.program.run(dt)
     elif film.porch.active:
@@ -704,7 +708,9 @@ func simulation(dt):
     film.hands(dt)
     pets.tick(dt,lens.cam.position)
     if film.porch.active: film.porch.cats()
+    if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
+    pets.collar(dt)
     birds.tick(dt,lens.cam.position)
     air.tick(dt)
     town.mill_lift.tick(self,dt)
@@ -735,6 +741,12 @@ func simulation(dt):
     courier.draw()
     birds.draw()
     life.pool.visible_instance_count=life.used
+    if start_mode=="companion" and mode=="companion":
+        sound.step()
+        if hero.stepped!=0:book.steps+=1
+        if hero.splash:
+            tell("鞋子湿啦，麦粒倒是干干爽爽。")
+            life.fire(hero.body.position+Vector3.UP*.27,18,.86,Color("c2fbff"))
     if start_mode=="field" and mode=="field":
         sound.step()
         if hero.stepped!=0: book.steps+=1

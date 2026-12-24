@@ -23,7 +23,7 @@ func _draw():
             "field": roam()
             "chat": say()
             "film": film()
-            "act": pass
+            "act","companion": companion()
             "prep": make_food()
             "bake": furnace()
             "counter": serve()
@@ -1069,3 +1069,32 @@ func honey_collect():
     shade(.0,H-162.,W,162.,Color("09282100"),Color("09282199"))
     middle(hint,cx,H-127.,21+large,IVORY,BOLD,5,UNDER)
     button("gather_honey",action+how,cx,H-62.,maxf(254.,measure(action+how,22+large)+81.),61.,3,"",22+large)
+
+func companion():
+    if hands.hidden:return
+    var c=g.pal
+    var menu=not touch
+    var ok="  A" if pad else ("  E" if menu else "")
+    var pet="  X" if pad else ("  空格" if menu else "")
+    if c.phase=="pat":
+        if c.age<.29:return
+        var offset=1.-smoothstep(.29,.55,c.age)
+        var y=H-63.+offset*116.
+        if c.can_lift:
+            button("liftcat","抱起来"+ok,W-133.,y,195.,58.,2,"",22+large)
+            button("caress","挠耳朵"+pet,W-349.,y,201.,58.,1,"",22+large)
+        else:
+            button("caress","挠耳朵"+pet,W-133.,y,201.,58.,1,"",22+large)
+        return
+    if c.phase!="walk":return
+    if touch and not c.front:
+        var base=hands.base if hands.moving_id!=-1 else Vector2(157.,H-151.)
+        dot(base.x,base.y,78.,Color("153f4328"))
+        dot(base.x,base.y,75.,Color("fff7d99c"),2.)
+        var knob=base+hands.stick*55.
+        dot(knob.x,knob.y,31.,Color("fff7d9bb"))
+    var key="  Y" if pad else ("  R" if menu else "")
+    icon_button("capture","camera",W-85.,79.,34.)
+    button("back","放下"+ok,W-128.,H-65.,177.,57.,2,"",22+large)
+    button("caress","蹭蹭"+pet,W-326.,H-65.,195.,57.,1,"",22+large)
+    button("catcam",("走走" if c.front else "合影")+key,W-528.,H-65.,175.,57.,1,"",22+large)

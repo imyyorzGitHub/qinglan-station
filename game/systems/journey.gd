@@ -571,13 +571,22 @@ func pat():
     var bearing=2.417
     var candidate=hero.body.position
     var best=-INF
-    for j in 16:
-        var a=2.417+TAU*j/16.
-        var q=center-Vector3(-.146,.0,.602).rotated(Vector3.UP,a)
+    for j in 32:
+        var a=2.417+TAU*j/32.
+        var q=center-Vector3(-.146,.0,.557).rotated(Vector3.UP,a)
         q=land.at(q.x,q.z)
-        if not nav.navigable(q,.241): continue
+        if not nav.navigable(q,.261): continue
+        q.y=nav.support(q)
+        if q.y>center.y+.074:
+            # Lean further into a slope. Shorten the reach by kneeling on
+            # the same contour instead of diving below the lower shoulder.
+            var closer=center.lerp(q,.846)
+            closer.y=land.floor_y(closer.x,closer.z)
+            if nav.navigable(closer,.261):
+                closer.y=nav.support(closer)
+                q=closer
         var v=Vector3(1.78,.46,2.07).rotated(Vector3.UP,a-2.417)
-        var score=nav.camera_space(center+Vector3.UP*.54,v.normalized(),v.length())-absf(q.y-center.y)*4.-q.distance_to(hero.body.position)*.074
+        var score=nav.camera_space(center+Vector3.UP*.54,v.normalized(),v.length())-absf(q.y-center.y)*12.46-q.distance_to(hero.body.position)*.113
         var ray_start=center+Vector3(-.23,.0,.33).rotated(Vector3.UP,a-2.417)
         for step in 9:
             var test=ray_start.lerp(center+v,.2+.1*step)
@@ -591,6 +600,7 @@ func pat():
         return
     g.state("act")
     action="pat"
+    g.pal.begin(g,book.phase not in [book.PACKED,book.BAKED])
     hero.warp(candidate,bearing)
     hero.body.carry_object()
     hero.focus=center+Vector3.UP*.36
@@ -898,12 +908,6 @@ func transaction(dt):
 func actions(dt):
     match g.mode:
         "prep": galley.rolling.step(dt,hero,g.craft.moving)
-        "act":
-            if action=="pat" and g.elapsed>=2.09:
-                g.restore_cargo()
-                g.field(null,.54)
-                g.hero.body.smile_override=.0
-                if g.flag("kitten"): g.tell("麦粒跟上来了！它也会帮忙捡杏子。",3.17)
         "counter":
             transaction(dt)
         "bake":

@@ -14,6 +14,11 @@ var runner:Node3D
 var back:Node3D
 var face:Node3D
 var tail:Node3D
+var chime:Node3D
+var bell_swing=Vector2.ZERO
+var bell_momentum=Vector2.ZERO
+var old_collar=Vector3.INF
+var last_velocity=Vector3.ZERO
 var ears=[]
 var stare:Node3D
 var sleepy:Node3D
@@ -34,6 +39,7 @@ var next=0
 var checking=.0
 var together=false
 var waiting=false
+var hugged=false
 var avoid=false
 var comfort=.0
 var visited=Vector3.ZERO
@@ -62,6 +68,7 @@ func setup(village,player,nav,ledger):
     cat.position=land.at(CAT_WALK[0].x,CAT_WALK[0].y)
     cat.rotation.y=-.91
     back=kit.make("Wheat",cat,Vector3.UP*.207)
+    chime=kit.make("Buckwheat",back,Vector3(.0,.065,.234))
     face=kit.make("Kitten",back,Vector3(0,.142,.188))
     tail=kit.make("Plume",back,Vector3(.0,.033,-.152))
     stare=kit.make("Stare",face)
@@ -223,6 +230,10 @@ func butterflies(point):
         var z=spot.z+r*cos(.91*p)+r*.29*sin(p*1.79)
         var y=.83+.28*sin(p*1.2)+.13*sin(p*2.1)+.06*cos(6.1*p)+.5*maxf(0.,sin(p*.41))
         o.position=land.at(x,z,y)
+        if hugged:
+            var pupil=hero.body.position+Vector3.UP*1.128
+            var line=Geometry3D.get_closest_point_to_segment(o.position,pupil,point)
+            o.position.y+=.913*(1.-smoothstep(.49,1.092,line.distance_to(o.position)))
         o.rotation=Vector3(.27*cos(p*2.1),-p*1.7,.41*sin(p))
         var wing=.37+.93*cos(time*27.13+i*1.6)
         if i==17:
@@ -238,10 +249,28 @@ func butterflies(point):
             else: o.scale=Vector3.ONE
         rec[1].rotation.z=wing
         rec[2].rotation.z=-wing
+func collar(dt):
+    var distance=chime.global_position-old_collar
+    old_collar=chime.global_position
+    if distance.length()>.714 or dt<.00001:
+        last_velocity=Vector3.ZERO
+        return
+    var delta_v=last_velocity-distance/dt
+    last_velocity=distance/dt
+    var acceleration=chime.get_parent().global_basis.inverse()*delta_v
+    bell_momentum+=Vector2(-acceleration.z,acceleration.x).limit_length(1.61)*4.291
+    var pose=Vector2(-back.rotation.x-.321,-back.rotation.z)
+    var n=ceili(dt/.0143)
+    var d=dt/n
+    for i in n:
+        bell_momentum+=((pose-bell_swing)*184.-bell_momentum*8.73)*d
+        bell_swing+=bell_momentum*d
+        bell_swing=bell_swing.clamp(Vector2(-.916,-.66),Vector2(.252,.66))
+    chime.rotation=Vector3(bell_swing.x,.21*bell_swing.y,bell_swing.y)
 func tick(dt,point):
     time+=dt
     perched=move_toward(perched,perch,dt*.977)
-    paws(dt)
+    if not hugged:paws(dt)
     lag+=dt
     if lag<.037 and low: return
     pond.tick(lag,point)

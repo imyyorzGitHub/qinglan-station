@@ -105,6 +105,7 @@ func pursuit(duration=.44,bearing=null):
         tick(.3)
         instant=false
 var feeding=.0
+var portrait=.0
 var tandem=.0
 var wait_at_mill=.0
 var window_turn=.0
@@ -176,6 +177,8 @@ func tick(delta:float):
             key*=1.54
         inertia=inertia.lerp(key,1.-exp(-dt*5.1))
         var target=a+Vector3.UP*(1.04+.051*hero.glide)+inertia+offset
+        if portrait>0.:
+            target=target.lerp(a+hero.body.basis*Vector3(-.093,1.073,.137),portrait)
         target+=passenger
         target+=Vector3(.0,.081,-.162)*window_focus
         var quiet=.0 if stop_motion or not hero.body.seated else hero.body.sharing
@@ -223,7 +226,7 @@ func tick(delta:float):
         var push=(1.-exp(-dt*6.3))*(goal_fov-desired_field)
         var frame_speed=14.734 if stop_motion else 26.719
         desired_field=goal_fov if instant else desired_field+clampf(push,-dt*frame_speed,dt*frame_speed)
-        shot_fov=lerpf(desired_field,35.88,window_focus)
+        shot_fov=lerpf(lerpf(desired_field,35.88,window_focus),26.15,portrait)
         if feeding>.001: shot_fov=lerpf(shot_fov,27.74,feeding)
     if style=="frame":
         RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)

@@ -54,7 +54,7 @@ func lighting(soft):
     if using_soft==soft: return
     using_soft=soft
     for key in materials:
-        if key in ["Canopy","Woods","Pastry","Far","Mountain"]: continue
+        if key in ["Canopy","Woods","Pastry","Marmalade","Far","Mountain"]: continue
         var mat=materials[key]
         mat.shader=SOFT_SURFACE if soft else SURFACE
         mat.set_shader_parameter("horizon",horizon)
@@ -77,6 +77,10 @@ func read(scene:PackedScene):
 func paint(surface:String):
     if not materials.has(surface):
         var mat=ShaderMaterial.new()
+        if surface=="Marmalade":
+            mat.shader=preload("res://shaders/marmalade.gdshader")
+            materials[surface]=mat
+            return mat
         if surface=="Pastry":
             mat.shader=preload("res://shaders/pastry.gdshader")
             materials[surface]=mat
@@ -150,8 +154,7 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         elif key in ["Copper","Blossom","Clapper","Pan","Parasol","Seabloom","Marigold","Seafoam","Berry"] and surface!="Cloth":
             piece.material_override=paint("Held")
         elif key in ["Worktable","Board","Basket","Rolling","Plate","Apricotgold","Coin",
-                "Fieldbook","Pencil","Sprinkler","Wheat","Kitten","Plume","Stare","Doze","EarL","EarR",
-                "Paw","Hind","Gull","SailL","SailR","Seat","Daisies","Poppies","Lavender",
+                "Fieldbook","Pencil","Sprinkler","Gull","SailL","SailR","Seat","Daisies","Poppies","Lavender",
                 "SulphurL","SulphurR","ButterL","ButterR","Scarletmail","Indigomail","Dandelionmail","MailL","MailR","Shell"]:
             piece.material_override=paint("Worktop")
         elif key in ["Jetty","Stripes","Ferry","Yacht"] and surface=="Cloth":

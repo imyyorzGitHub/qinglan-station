@@ -6,6 +6,7 @@ const REQUIRED={
     "town/landmarks":{"Ferry_Cloth":2,"Jetty_Cloth":2},
     "town/village":{"Awning_Cloth":6,"Bakery_Leaves":2},
     "props/festoons":{"Blind1_Cloth":6,"Blind2_Cloth":6,"Blind3_Cloth":6,"Blind4_Cloth":6},
+    "nature/companions":{"Wheat_Marmalade":2,"Kitten_Marmalade":3,"Buckwheat_Marmalade":1},
     "town/attic":{"Loft_Cloth":3},
     "town/kite":{"Kite_Cloth":3},
     "props/airmail":{"Seabloom_Cloth":2}

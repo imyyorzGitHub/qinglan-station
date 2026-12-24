@@ -20,6 +20,7 @@ var jaw=0.
 var joy=0.
 var head_y=0.
 var head_x=0.
+var cheek=.0
 var gesture=""
 var gest_time=0.
 var gest_span=1.
@@ -438,6 +439,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     eyes_y=lerpf(eyes_y,clampf(-look_x*.0039+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
+    head_pose.z+=.152*cheek
     _expression(dt,head_pose,breath,act)
     for side in [1,-1]:
         var suffix="L" if side>0 else "R"

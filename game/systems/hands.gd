@@ -50,6 +50,7 @@ func reset_press():
     g.dress.spin_id=-1
     g.galley.sash.release()
     g.courier.clear_touch()
+    g.pal.release()
     g.loft.rail.drag_slot=-1
     moving_id=-1
     fan_id=-1
@@ -73,7 +74,7 @@ func key(code):
 func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","companion"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
@@ -174,6 +175,7 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode in ["act","companion"] and g.modal=="" and h=="" and not alt and g.pal.point(i,p):return
     if g.mode=="facade" and g.modal=="" and h=="" and g.dress.spin_id==-1:
         g.dress.spin_id=i
         return
@@ -229,7 +231,7 @@ func down(i,p,alt,finger):
         if h=="fan": fan_id=i
         return
     if g.modal!="": return
-    if g.mode in ["field","garden","loft"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+    if g.mode in ["field","garden","loft","companion"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
         moving_id=i
         base=p
     elif g.mode=="bake" and not alt: fan_id=i
@@ -240,6 +242,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.pal.pointer==i:
+        g.pal.rub(v)
+        return
     if g.mode=="bake" and g.modal=="" and fan_id==i and record[3]=="":
         g.galley.draught.stroke(v,g.get_viewport().get_visible_rect().size.y)
         return
@@ -293,6 +298,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.pal.pointer==i:
+        g.pal.release()
+        return
     if g.mode=="bake" and fan_id==i:
         g.galley.draught.drag_vector=Vector2.ZERO
         if cancelled: g.galley.draught.drag=.0
@@ -351,6 +359,7 @@ func up(i,p,cancelled=false):
     match g.mode:
         "chat": g.film.advance()
         "field": quest.touch_world(p)
+        "companion": g.pal.go_to(p)
         "tea":
             if hidden:hidden=false
         "loft": g.loft.touch(p)
@@ -512,6 +521,17 @@ func press(code,shifted=false):
             elif confirm or code==KEY_SPACE:
                 if book.wind_car: car.start()
                 elif car.here!=1: car.link()
+        "act":
+            if confirm or code==KEY_C: g.pal.invite()
+            elif code==KEY_SPACE:g.pal.stroke_more()
+            elif code==KEY_H:hidden=not hidden
+            elif code==KEY_P:g.picture()
+        "companion":
+            if confirm or code==KEY_C:g.pal.stop()
+            elif code==KEY_SPACE or code==KEY_F:g.pal.stroke_more()
+            elif code==KEY_R:g.pal.portrait()
+            elif code==KEY_H:hidden=not hidden
+            elif code==KEY_P:g.picture()
         "party": g.fairs.key(code)
         "parcel": g.courier.key(code)
         "shelf": g.loft.gifts.key(code)
@@ -758,6 +778,9 @@ func invoke(h):
         "cat": follow_cat()
         "seeds": g.birds.invite()
         "capture": g.picture()
+        "caress": g.pal.stroke_more()
+        "liftcat": g.pal.invite()
+        "catcam": g.pal.portrait()
         "zoom-in": resize_view(-.76)
         "zoom-out": resize_view(.76)
         "hide": hidden=not hidden
