@@ -5,6 +5,7 @@ const TITLE=["dawn","kitchen","evening","coda"]
 const FX={
     "walk1":-13.,"walk2":-12.,"walk3":-15.,"walk4":-14.,"pat":-12.,"knead":-9.5,
     "thud":-10.,"slide":-9.,"coin":-8.4,"paid":-8.7,"stamp":-12.,"letter":-14.,
+    "pulley":-5.74,"roller":-6.74,"catch":-9.,
     "oolong":-2.6,"ceramic":-8.3,"toast":-7.2,"china":-8.7,
     "splash1":-6.6,"splash2":-7.1,"splash3":-7.3,
     "spate":-7.3,"gust1":-10.5,"gust2":-12.6,"gust3":-11.2,

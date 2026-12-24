@@ -46,6 +46,7 @@ func reset_press():
     g.film.porch.drop()
     g.fairs.reset_touch()
     g.tea.clear_touch()
+    g.galley.sash.release()
     g.courier.clear_touch()
     g.loft.rail.drag_slot=-1
     moving_id=-1
@@ -171,6 +172,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="counter" and g.galley.sash.active and g.modal=="" and not alt and h=="":
+        g.galley.sash.grip(i,p)
+        return
     if g.mode=="tea" and g.modal=="" and not alt and h in ["","pour"] and g.tea.grab(i,p,h=="pour"):
         active=h
         return
@@ -230,6 +234,9 @@ func drag(i,p,v):
     if g.mode=="bake" and g.modal=="" and fan_id==i and record[3]=="":
         g.galley.draught.stroke(v,g.get_viewport().get_visible_rect().size.y)
         return
+    if g.galley.sash.pointer==i:
+        g.galley.sash.pull(i,p,ui.height())
+        return
     if g.tea.pointer==i:
         g.tea.drag(i,p)
         return
@@ -274,6 +281,9 @@ func up(i,p,cancelled=false):
     if g.mode=="bake" and fan_id==i:
         g.galley.draught.drag_vector=Vector2.ZERO
         if cancelled: g.galley.draught.drag=.0
+    if g.galley.sash.pointer==i:
+        g.galley.sash.release()
+        return
     if g.tea.pointer==i:
         active=""
         g.tea.drop(i,p,cancelled)
@@ -561,6 +571,9 @@ func press(code,shifted=false):
             elif confirm: quest.quit_prep()
             elif code in [KEY_X,KEY_BACKSPACE,KEY_DELETE,KEY_Z]: quest.remove_bun()
         "counter":
+            if g.galley.sash.active:
+                if confirm or code==KEY_SPACE:g.galley.sash.tug=1.
+                return
             if number>=0 and number<book.tray.size(): quest.serve(book.tray.size()-1-number)
             elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
                 var slots=book.remaining_slots()

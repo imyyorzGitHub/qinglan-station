@@ -789,26 +789,28 @@ func shop():
     if not book.phase in [Book.OPEN,Book.BAKED]:
         g.tell("今日牌价   ·   杏派 %d 枚，甜卷 %d 枚"%[book.price(0),book.price(1)],3.29,book.fair()[3])
         return
-    if book.phase==Book.BAKED:
+    var opening=book.phase==Book.BAKED
+    if opening:
         book.set_out()
         galley.refresh()
-        hero.body.carry_object()
-        crew.next_in_line()
-        sound.play("bell",-3.,1.1)
+        if not is_instance_valid(hero.body.carry) or hero.body.vessel!="Pan":galley.give_tray()
         g.update_hour()
     g.state("counter")
-    hero.warp(land.at(-2.438,-.977),1.928)
-    hero.focus=crew.eye(crew.order_key())
-    galley.counter_camera(lens)
     sold_time=.0
     last_key=""
     last_price=0
     welcome=""
     selected_slot=book.remaining_slots()[0]
-    g.fade=.61
+    if opening:galley.sash.start_window(g,hero.body.carry)
+    else:checkout_camera()
     g.save_game()
+func checkout_camera():
+    hero.warp(land.at(-2.438,-.977),1.928)
+    hero.focus=crew.eye(crew.order_key())
+    galley.counter_camera(lens)
+    g.fade=.61
 func serve(slot,hand_pos=null):
-    if g.mode!="counter" or book.phase!=Book.OPEN: return
+    if g.mode!="counter" or book.phase!=Book.OPEN or galley.sash.active: return
     if g.craft.pointer!=-1 or slot<0 or slot>=book.tray.size() or slot in book.sold: return
     if not crew.can_serve():
         if sold_time<=.0: g.tell("稍等一会儿，客人就到啦。",1.34)

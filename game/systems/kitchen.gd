@@ -36,6 +36,7 @@ var oven_pos=Vector3.ZERO
 var window_pos=Vector3.ZERO
 var moving=[]
 var bread_slots=[]
+var saucers=[]
 var shaping=.0
 var hour_hand
 var minute_hand
@@ -46,6 +47,7 @@ var oven_target
 var table_target
 var working=false
 var cash_register=preload("res://actors/till.gd").new()
+var sash=preload("res://actors/shutters.gd").new()
 var pastry_mat:ShaderMaterial
 var examples=[]
 func warm_piece(node:Node3D):
@@ -96,6 +98,7 @@ func setup(village,player,book):
     fire.visible=false
     town.hatch.visible=true
     cash_register.setup(self)
+    sash.setup(self)
     refresh()
     swing=counter_wish
     move_awning()
@@ -115,6 +118,7 @@ func refresh():
     ingredients.clear()
     slices.clear()
     bread_slots.clear()
+    saucers.clear()
     if is_instance_valid(pan): pan.free()
     pan=null
     # One copy of each ingredient. Neither basket is the worktop.
@@ -154,6 +158,7 @@ func refresh():
             var p=Vector3(1.686+i*.6,SILL,3.75)
             var plate=kit.make("Plate",window_spot,p,0.,1.36)
             setup_items.append(plate)
+            saucers.append(plate)
             if i>=shop.tray.size(): continue
             var good=kit.make(Book.MODELS[shop.tray[i]],plate,Vector3(0,.022,0),.3*i,.97)
             good.visible=not shop.sold.has(i)
@@ -162,6 +167,7 @@ func refresh():
 func move_awning():
     town.awning.scale.z=maxf(.012,swing)
     town.awning.scale.y=maxf(.11,swing)
+    sash.rest(clampf((swing-.108)/.892,.0,1.))
 func prep_camera(lens,time=.56):
     var spot=table_pos+Vector3(0,1.098,-.051)
     lens.staging(table_pos+Vector3(0.,2.257,1.99),spot,43.,time)
@@ -257,7 +263,7 @@ func tick(dt):
     minute_hand.rotation.z=-fposmod(hour,1.)*TAU
     shaping=maxf(.0,shaping-dt)
     var t=elapsed
-    if swing!=counter_wish:
+    if not sash.active and swing!=counter_wish:
         swing=move_toward(swing,counter_wish,dt*1.31)
         move_awning()
     pastry_mat.set_shader_parameter("browning",browning if working else .0)

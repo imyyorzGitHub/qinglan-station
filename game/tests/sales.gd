@@ -84,10 +84,25 @@ func run():
     b.tray=[0,0,0] if "pies" in args else [1,1,1,1] if "rolls" in args else [1,0,0,1]
     var prior=7 if d>1 else 0
     b.tender=prior
+    if d>1 and "tea" in args:b.letters=[4,10]
     g.sync()
     g.hero.warp(g.town.landmarks.counter)
     step(.77)
+    var sash=g.galley.sash
+    var here=sash.root.global_position
+    var picture=[here+Vector3(.12,1.663,4.119),here+Vector3(.0,1.661,.0),43.7]
+    await snap("closed",picture)
+    var parent=g.crowd.people.lan
+    var route=parent.path.duplicate()
+    var walking=parent.strolling
+    var baking=g.hero.body.carry
     g.quest.shop()
+    check(sash.active and sash.joined==(d>1) and is_instance_valid(sash.pan),"get ready")
+    await opener(sash)
+    check(sash.hand_error<.0012 and sash.support_error<.0012,"tray and rope contact")
+    check(parent.strolling==walking and (d==1 or parent.path==route),"route preserved")
+    check(not sash.active and g.mode=="counter" and b.sold.is_empty() and not is_instance_valid(baking),"ready")
+    await snap("opened",picture)
     var cam=g.lens.cam
     var shop=till.base
     var close=[shop.to_global(Vector3(-.14,.57,-.981)),shop.to_global(Vector3(.0,.263,-.04)),37.]
@@ -176,5 +191,37 @@ func run():
     print("SALES day ",d," ",passed," checks ",errors," issues. ",b.tender-prior," coins, largest stack footprint ",geo)
     g.sound.stop_all()
     g.queue_free()
-    for j in 2:await process_frame
+    await process_frame
+    await create_timer(.231).timeout
     quit(1 if errors>0 else 0)
+func opener(o):
+    var next=.146
+    var rises=.0
+    var down=false
+    var pulled=false
+    for frame in ceili(6.4/dt):
+        if not o.active:break
+        if o.t>.47 and "skip" in args:
+            g.back()
+            break
+        if not down and o.t>1.464 and "pull" in args:
+            g.hands.down(4,Vector2(322,235),false,true)
+            down=true
+        if down and not pulled and o.t>1.836:
+            g.hands.drag(4,Vector2(331,552),Vector2(9,317))
+            pulled=true
+        if o.t>3.641 and down and o.pointer>=0:
+            g.hands.up(4,Vector2(331,555))
+        step(dt)
+        if not o.active:break
+        if o.joined and not g.crowd.people.lan.strolling:check(false,"stand beside")
+        var f=o.shutters[1].transform*(Vector3.DOWN*o.BAR)
+        if absf(f.z-o.HINGE.z)>.00024 or o.p<rises-.0001: check(false,"window track")
+        rises=o.p
+        if o.t>=next:
+            var label="pull"+str(roundi(next*100.))
+            if "trace" in args:print(label," ",o.t," grip ",o.hand_error," sheet ",o.support_error)
+            await snap(label)
+            next+=.247
+    print("SHUTTER ",d," grip ",o.hand_error," support ",o.support_error," rise ",rises)
+    if down:check(pulled and o.pointer==-1,"lifted")

@@ -55,7 +55,7 @@ func close_up():
     step(23.)
     h.warp(g.town.landmarks.counter)
     g.quest.shop()
-    step(3.21)
+    step(8.21)
     await git("shop")
     for j in 4:
         g.quest.serve(b.remaining_slots()[0])

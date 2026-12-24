@@ -524,6 +524,9 @@ func furnace():
             var t=fposmod(now*.8+float(i)/3.,1.)
             star(pos-45.+i*33.,y-18.-t*54.,6.,colour(SUNNY,1.-t))
 func serve():
+    if g.galley.sash.active:
+        roll_window()
+        return
     edge_buttons()
     shade(0.,H-172.,W,172.,Color("1c291e00"),Color("151f1cbc"))
     var spoken=q.sold_time>.0
@@ -991,3 +994,18 @@ func tea_service():
         var txt=("把壶拖向蓝杯子" if a.task==0 else "把红杯子推向妈妈") if not pad else "按住 A，松开停下"
         if not touch and not pad:txt+="    ·    也可以按住 E"
         middle(txt,cx,H-129.,20+large/2,IVORY,BOLD,4,UNDER)
+
+func roll_window():
+    var o=g.galley.sash
+    button("back","略过" if touch else "略过  "+("B" if pad else "Esc"),W-106.,48.,148.,47.,2,"",19+large/2)
+    var note="一起开窗，说好了的。" if 10 in b.letters else "小满，我来拉右边！"
+    if o.joined and o.t<1.784:
+        middle("妈妈　"+note,cx,H-74.,24+large,IVORY,SONG,5,UNDER)
+    elif o.t>1.448 and o.t<3.868:
+        var hint="向下拖动，帮小满拉一把" if touch else "按住 "+("A" if pad else "E")+"，拉起橱窗"
+        if o.speed<1.14:
+            middle(hint,cx,H-65.,22+large,IVORY,BOLD,5,UNDER)
+        else:
+            var knot=camera.unproject_position(o.grips[0].global_position)
+            star(knot.x-21.,knot.y-14.,8.,SUNNY,now*1.46)
+    elif o.joined and o.t>3.868:middle("妈妈　开店喽！",cx,H-72.,25+large,IVORY,SONG,5,UNDER)

@@ -461,6 +461,9 @@ func back():
         "bake":
             galley.transfer.retrieve(self,true)
         "counter":
+            if galley.sash.active:
+                galley.sash.finish(self,true)
+                return
             if book.phase==book.OPEN:
                 field(.12,.0)
                 fade=.67
@@ -657,6 +660,8 @@ func simulation(dt):
         film.reunion.step(dt,film.timer)
     elif mode=="tram":
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
+    elif mode=="counter" and galley.sash.active:
+        galley.sash.step(self,dt)
     elif mode=="tea":
         tea.tick(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
@@ -693,6 +698,7 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
+    if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,courier.inspected())
     life.tick(dt,lens.cam.position)
     quest.harvester.press(self)

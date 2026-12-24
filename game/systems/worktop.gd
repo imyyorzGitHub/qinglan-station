@@ -99,7 +99,7 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
     if tray.shaping>.0 or g.lens.still_moving() and g.elapsed<.287: return false
     stop()
     if g.mode=="counter":
-        if stock.phase!=Book.OPEN: return false
+        if stock.phase!=Book.OPEN or tray.sash.active: return false
         var j=int(key.get_slice("@",1)) if key!="" else tray.pick_bun(g.lens,p,true,1.21)
         if j<0 or j>=stock.tray.size() or j in stock.sold: return false
         type="serve"
