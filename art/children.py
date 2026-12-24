@@ -79,6 +79,7 @@ class Figure:
         self.trousers()
         self.shadow()
         self.accessory()
+        objects=[]
         for m in self.meshes:
             # Fit the broad, shade-giving bonnet around the fringe.
             for j,(pos,w) in enumerate(zip(m.v,m.w)):
@@ -101,7 +102,9 @@ class Figure:
                 if not self.lod and w in ('Locks','Bob','Bows'):
                     x,y,z=(a*100 for a in m.v[j])
                     self.loose_ends(m,j,w,x,y,z)
-            m.object(arm)
+            objects.append(m.object(arm))
+        from portrait_light import shade as paint_light
+        paint_light(objects)
         print([(m.name,len(m.v),sum(len(f)-2 for f in m.f)) for m in self.meshes])
         finish('actors/'+self.name.lower(), not self.lod)
     def loose_ends(self,m,j,joint,x,y,z):

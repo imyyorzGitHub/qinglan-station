@@ -125,6 +125,40 @@ void soil(RTCScene scene,Bytes &field){
         field[start+p]=(8*raw[p]+2*(raw[p-1]+raw[p+1]+raw[p-G]+raw[p+G])+raw[p-G-1]+raw[p-G+1]+raw[p+G-1]+raw[p+G+1]+10)/20;
     }
 }
+// Characters can be on a path, standing on a bridge, sitting in the
+// streetcar or airborne. Gather a soft visibility cone at half-metre
+// intervals up to 19 m for three sun angles. The volume is stored as a
+// small atlas for the GL compatibility renderer and WebGL 2.
+bool sunlight(RTCScene scene){
+    constexpr int R=192,L=40,D=8,Samples=9;
+    constexpr Point suns[3]={{-.577f,1.f,.608f},{-.227f,1.f,.58f},{-2.659f,1.f,1.822f}};
+    Bytes result(3*R*R*L,0);
+    #pragma omp parallel for schedule(dynamic,4)
+    for(int z=0;z<R;z++)for(int x=0;x<R;x++){
+        float px=(x+.5f-R*.5f)*.5f, pz=(z+.5f-R*.5f)*.5f;
+        float bottom=std::max(-.2f,height(scene,px,pz));
+        for(int layer=0;layer<L;layer++){
+            Point p{px,(layer+.5f)*.5f-.5f,pz};
+            if(p.y<bottom-.15f || p.y>bottom+13.f) continue;
+            int i=(layer/D)*D*R*R+(layer%D)*R+z*R*D+x;
+            for(int j=0;j<3;j++){
+                float shadow=0;
+                for(int k=0;k<Samples;k++){
+                    float a=k*2.39996323f;
+                    float r=(j==2?.236f:.136f)*std::sqrt((k+.13f)/Samples);
+                    Point dir{suns[j].x+r*std::cos(a),1.f,suns[j].z+r*std::sin(a)};
+                    float length=hit(scene,p,dir,Town|Land,14.f);
+                    if(length<14.f) shadow+=(1.f/(1.f+.0037f*length*length));
+                }
+                result[3*i+j]=byte(shadow/Samples);
+            }
+        }
+    }
+    std::ofstream f("build/sunlight.raw",std::ios::binary);
+    f.write(reinterpret_cast<const char*>(result.data()),result.size());
+    std::cout<<"Sunlight "<<result.size()<<" bytes"<<std::endl;
+    return bool(f);
+}
 // One survey shared by the high and low quality sea. Channels encode the
 // distance to a wet edge, top elevation, broad daylight and dusk shadows.
 // Bridge spans must cast shadows without turning into islands, so we
@@ -192,6 +226,12 @@ int main(int argc,char **argv){
     add_mesh(device,scene,"build/offshore.tri",Far);
     rtcCommitScene(scene);
     if(rtcGetDeviceError(device)!=RTC_ERROR_NONE) return 1;
+    if(!sunlight(scene)) return 1;
+    if(argc>1 && std::string(argv[1])=="sunlight"){
+        rtcReleaseScene(scene);
+        rtcReleaseDevice(device);
+        return 0;
+    }
     if(!tide(scene)) return 1;
     if(argc>1 && std::string(argv[1])=="coast") {
         rtcReleaseScene(scene);

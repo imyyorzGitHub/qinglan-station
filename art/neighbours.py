@@ -55,6 +55,7 @@ class Neighbour(Figure):
         self.coat()
         self.lower()
         self.shadow()
+        objects=[]
         for m in self.meshes:
             for j,(p,w) in enumerate(zip(m.v,m.w)):
                 x,y,z=(q*100 for q in p)
@@ -84,7 +85,9 @@ class Neighbour(Figure):
                     x*=1.+(self.width-1)*k
                     y*=1.+(self.depth-1)*k
                 m.v[j]=(x*.01,y*.01,z*.01)
-            m.object(arm)
+            objects.append(m.object(arm))
+        from portrait_light import shade as paint_light
+        paint_light(objects)
         print(self.name,sum(sum(len(f)-2 for f in m.f) for m in self.meshes),'triangles')
         finish('actors/'+self.name.lower())
     def specs(self,heavy):

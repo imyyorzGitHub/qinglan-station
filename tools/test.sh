@@ -11,7 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
-include basics trade offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
+include basics paint trade offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include story 'first_day days=5 cat' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'

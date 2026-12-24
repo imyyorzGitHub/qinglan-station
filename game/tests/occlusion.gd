@@ -32,6 +32,18 @@ func scan(node):
         elif node.mesh: write(node.mesh,node.global_transform)
     for child in node.get_children(): scan(child)
 func run():
+    if "compress" in OS.get_cmdline_user_args() or "sunlight" in OS.get_cmdline_user_args():
+        var light=FileAccess.get_file_as_bytes(PATH+"sunlight.raw")
+        if light.size()!=1536*960*3:
+            quit(1)
+            return
+        var dest=FileAccess.open("res://assets/nature/sunlight.field",FileAccess.WRITE)
+        dest.store_buffer(light.compress(FileAccess.COMPRESSION_ZSTD))
+        print("Skylight ",dest.get_position()," bytes")
+        dest.close()
+        if "sunlight" in OS.get_cmdline_user_args():
+            quit()
+            return
     if "compress" in OS.get_cmdline_user_args() or "coast" in OS.get_cmdline_user_args():
         var coast=FileAccess.get_file_as_bytes(PATH+"tide.raw")
         if coast.size()!=1536*1536*4:

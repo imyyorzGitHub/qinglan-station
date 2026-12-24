@@ -79,8 +79,40 @@ def finish(name, save=True, animations=False):
     if 'export_vertex_color' in opts: args['export_vertex_color']='ACTIVE'
     if 'export_all_vertex_colors' in opts: args['export_all_vertex_colors']=True
     if 'export_colors' in opts: args['export_colors']=True
-    bpy.ops.export_scene.gltf(**args)
-    print('Built',name, out.stat().st_size)
+    # Blender 4.3 trims active colours to RGB for a node graph with
+    # no opacity link. The fourth component here stores wind response,
+    # pastry glaze or skylight, never transparency. Export its active
+    # colour attribute directly and keep the .blend materials opaque.
+    from array import array
+    active=[]
+    for ob in bpy.context.scene.objects:
+        if ob.type!='MESH' or not ob.data.materials: continue
+        color=ob.data.color_attributes.active_color
+        if color is None: continue
+        values=array('f',[0.])*(len(color.data)*4)
+        color.data.foreach_get('color',values)
+        if min(values[3::4],default=1.)>=.999: continue
+        active.append((ob.data,ob.data.materials[0]))
+    if active:
+        white=bpy.data.materials.new('Painted')
+        white.diffuse_color=(1.,1.,1.,1.)
+        for geometry,_ in active: geometry.materials[0]=white
+    try:
+        bpy.ops.export_scene.gltf(**args)
+    finally:
+        for geometry,original in active: geometry.materials[0]=original
+        if active: bpy.data.materials.remove(white)
+    if active:
+        import json
+        raw=out.read_bytes()
+        gltf=json.loads(raw[20:20+int.from_bytes(raw[12:16],"little")])
+        rgba={m['name'] for m in gltf['meshes']
+              if all('COLOR_0' in ps['attributes'] and
+                     gltf['accessors'][ps['attributes']['COLOR_0']]['type']=='VEC4'
+                     for ps in m['primitives'])}
+        omitted=[m.name for m,_ in active if m.name not in rgba]
+        if omitted: raise RuntimeError('Missing fourth colour component on '+str(omitted))
+    print('Built',name, out.stat().st_size,'masked surfaces',len(active))
 
 def paper(name,roughness=.9):
     if name in bpy.data.materials: return bpy.data.materials[name]

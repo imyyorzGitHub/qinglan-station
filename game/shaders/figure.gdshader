@@ -1,44 +1,100 @@
 shader_type spatial;
 render_mode unshaded, cull_back, skip_vertex_transform;
+global uniform vec3 day_phase;
 uniform vec3 light_dir = vec3(-0.60, 0.73, 0.41);
 uniform int fabric = 0;
 uniform float evening = 0.0;
 uniform float night = 0.0;
-uniform float shelter = 0.0;
+uniform sampler2D sun_volume : hint_default_black, filter_linear, repeat_disable;
 varying vec3 n;
 varying vec3 base;
 varying vec3 sight;
+varying float aloft;
+varying float fold;
+varying vec2 thread;
+vec2 plane_at(vec2 uv,float layer){
+    vec2 cell=vec2(mod(layer,8.),floor(layer*.125));
+    return (cell+uv)*vec2(.125,.2);
+}
+float shade_at(vec3 point){
+    vec2 uv=clamp(point.xz/96.+.5,vec2(.003),vec2(.997));
+    float h=clamp(point.y*2.+.5,.0,38.99);
+    vec3 a=textureLod(sun_volume,plane_at(uv,floor(h)),0.).rgb;
+    vec3 b=textureLod(sun_volume,plane_at(uv,floor(h)+1.),0.).rgb;
+    vec3 v=mix(a,b,fract(h));
+    return mix(mix(v.r,v.g,smoothstep(.071,.859,day_phase.x)),v.b,day_phase.y);
+}
 void vertex(){
-    n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-    sight = normalize(CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(VERTEX,1.)).xyz);
-    base = max(1.055*pow(COLOR.rgb,vec3(0.416666667))-0.055,vec3(0.));
+    n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+    vec3 place=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    sight=CAMERA_POSITION_WORLD-place;
+    base=max(1.055*pow(max(COLOR.rgb,vec3(.000001)),vec3(.416666667))-.055,vec3(.0));
+    fold=1.-COLOR.a;
+    thread=vec2(UV.x-.5,(UV.y-.055)*1.88679);
+    // Keep the face readable while still picking up the cast shadow of
+    // the awning. Interpolate at the vertices so there is no screen noise.
+    aloft=shade_at(place+vec3(.0,.088,.0));
     VERTEX=(MODELVIEW_MATRIX*vec4(VERTEX,1.0)).xyz;
     NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 }
 void fragment(){
     vec3 N=normalize(n);
     vec3 L=normalize(light_dir);
+    vec3 eye_vec=normalize(sight);
     float light=dot(N,L);
-    float sun=smoothstep(-0.06,.13,light);
+    float sun=smoothstep(-.065,.162,light);
     float crown=smoothstep(.56,.84,light);
-    vec3 key=mix(vec3(1.035,1.013,.98),vec3(1.16,.907,.72),evening);
-    vec3 penumbra=mix(vec3(.76,.756,.794),vec3(.826,.682,.723),evening);
-    vec3 lit=base*mix(penumbra,key*(.944+.089*crown),sun);
-    float edge=pow(clamp(1.-dot(N,normalize(sight)),0.,1.),3.6);
-    lit+=vec3(.20,.18,.096)*edge*sun;
-    lit+=base*(.081*N.y+.03);
-    if (fabric==1) {
-        lit=mix(base*mix(vec3(.926,.852,.852),key,.27),base*key,smoothstep(-.42,.25,light));
-        lit+=base*.031*smoothstep(.3,.76,light)+vec3(.16,.096,.054)*edge*sun;
+    vec3 key=mix(vec3(1.016,1.005,.981),vec3(1.153,.91,.746),evening);
+    vec3 penumbra=mix(vec3(.767,.753,.811),vec3(.826,.682,.723),evening);
+    vec3 lit=base*mix(penumbra,key*(.958+.064*crown),sun);
+    float edge=pow(clamp(1.-dot(N,eye_vec),0.,1.),3.6);
+    float shade=smoothstep(.03,.986,aloft);
+    float cavity=clamp(fold*1.04,.0,.95);
+    float fall=1.-.75*shade;
+    lit+=vec3(.16,.14,.083)*edge*sun*fall;
+    lit+=base*(.057*N.y+.023);
+    float fine=1.-smoothstep(.002,.005,length(fwidth(thread)));
+    if(fabric==1){
+        // Three broad planes, pink reflected light, a warm narrow band
+        // around the chin. Leave the face and ink free of paper grain.
+        float high=smoothstep(1.307+.132*thread.x,1.412+.112*thread.x,thread.y);
+        float halfshade=smoothstep(-.395,.313,light);
+        float blush=smoothstep(-.16,-.057,-abs(light+.027));
+        lit=mix(base*vec3(.942,.844,.861),base*key,halfshade);
+        lit+=vec3(.041,.007,.0)*blush+.023*base*crown;
+        lit+=vec3(.118,.076,.05)*edge*sun*fall;
+        lit*=mix(vec3(1.),vec3(.946,.857,.841),high*.71);
+        lit*=1.-cavity*vec3(.201,.346,.333);
+        lit+=vec3(.047,.019,.006)*cavity;
+    }else if(fabric==2){
+        lit=base;
+    }else{
+        if(fabric==3){
+            float glint=dot(normalize(L+eye_vec+vec3(0.,.2,0.)),N);
+            float band=abs(thread.y-.034*cos(thread.x*8.4)-1.349-.031*sin(49.*thread.x));
+            float line=(1.-smoothstep(.004,.011,band))*smoothstep(.061,.336,light);
+            float gold=smoothstep(.778,.926,glint)*(.62+.38*N.y);
+            lit+=vec3(.089,.067,.044)*(.66*line+1.12*gold)*fall;
+            lit+=vec3(.112,.082,.062)*edge*sun*fall;
+        }
+        if(fabric==4) lit+=.265*vec3(1.,.93,.64)*smoothstep(.89,.96,dot(N,normalize(L+eye_vec)))*fall;
+        if(fabric==5){
+            // Tiny woven dashes only in very close shots.
+            float straw=smoothstep(.13,.29,base.r-base.b)*smoothstep(.48,.681,base.g);
+            float spot=cos(728.*thread.y+5.*sin(44.*thread.x))*cos(462.*thread.x+149.*thread.y);
+            lit+=fine*vec3(.035,.038,.024)*spot*straw;
+        }
+        lit*=1.-vec3(.337,.367,.345)*cavity;
+        lit+=vec3(.051,.024,.009)*cavity*clamp(1.-base.b,.0,.83);
     }
-    if (fabric==2) lit=base;
-    if (fabric==3) lit+=vec3(.076,.052,.038)*smoothstep(.69,.77,light)*(.45+.55*max(0.,N.y));
-    if (fabric==4) lit+=.29*vec3(1.,.93,.64)*smoothstep(.89,.96,dot(N,normalize(L+sight)));
-    lit=mix(lit,base*vec3(.82,.84,.93),shelter*.66);
-    // Cool open sky, with warm reflected light from the lanterns below
-    // and a thin violet edge on moving hair and dark coats.
-    vec3 moon=base*vec3(.633,.671,.896)+.012;
+    // Reflect the cool sky under the trees, the late sun on the street
+    // and the lanterns below the pier at night.
+    vec3 under=mix(vec3(.793,.848,.943),vec3(.827,.784,.884),evening);
+    if(fabric==1 || fabric==2) under=mix(under,vec3(1.),.37);
+    lit=mix(lit,lit*under+vec3(.014,.015,.028),shade);
+    vec3 moon=base*vec3(.622,.679,.896)+.012;
     float lamp=smoothstep(-.62,.44,dot(N,normalize(vec3(-.91,-.31,.371))));
     moon+=lamp*base*vec3(.343,.14,.021)+edge*vec3(.263,.209,.232);
+    moon*=1.-.266*cavity;
     ALBEDO=mix(lit,moon,night*.91);
 }
