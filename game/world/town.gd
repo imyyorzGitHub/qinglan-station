@@ -248,7 +248,10 @@ func tick(dt):
     clapper.rotation.z=.127*sin(t*3.86)+.06*cos(t*2.1)
     bell.rotation.z=.048*sin(t*2.53)
     sails.rotation.z+=dt*(.271+.047*sin(t*.926))
-    wheel.rotation.x+=dt*race.drive*.69
+    # The current runs south (+Z). At the bottom the tips move south.
+    if race.drive>.0:
+        wheel.rotation.x-=dt*race.drive*.69
+        race.paddle(-wheel.rotation.x)
     for i in boats.size():
         var boat=boats[i]
         boat.position.y=.162+.083*sin(1.74*t+1.31*i)

@@ -64,7 +64,37 @@ def mill():
         m.line((s*69,0,0),(s*72,0,0),22,steel,14)
     for j in range(20):
         a=j*TAU/20
-        m.box((0,172*sin(a),172*cos(a)),(122,6.87,41.1),shade(wood,.876+.16*sin(a*6+1.15)),rot=(-a+.18,0,0),edge=1.)
+        # Slightly cupped boards extend past the iron tyres. Water stains
+        # stay with each piece as it rises out of the stream.
+        with o.at((0,172*sin(a),172*cos(a)),(-a+.18,0,0)):
+            paint=shade(honey,.876+.16*sin(a*6+1.15))
+            for z in range(3):
+                m.box((0,0,(z-1)*16+3),(122,6.87,15.93),paint,edge=.67,
+                      paint=lambda p,n: pigment(paint,'45594d',.73*step(-1,26,p.z)))
+            m.box((0,1.87,26.5),(124,9.2,3.1),'34585a',edge=.51)
+            for s in (-1,1):
+                m.box((s*57.6,-.03,2),(4.67,8.68,50.2),'395053',edge=.67)
+                for z in (19,-17):
+                    o.Brass.line((s*57.61,3.98,z),(s*57.61,5.67,z),1.7,'dfad64',6)
+        with o.at((0,0,0),(-a,0,0)):
+            o.Brass.box((55.6,0,173.7),(3.36,12.61,22.5),'4b7874',edge=.73)
+            o.Brass.line((57.93,0,173.77),(60.92,0,173.77),3.47,'d19c53',6)
+            m.box((53.85,0,145.74),(2.13,11.6,14.7),'345557',edge=.39)
+            o.Brass.orb((55.23,0,145.74),2.82,'c28a45',6,4)
+    for j in range(8):
+        with o.at((0,0,0),(-TAU*j/8,0,0)):
+            for t in (-1,1):
+                timber(m,(40,t*4,69),(40,t*38,142),7.6,7.6,wood,edge=1.18)
+            m.box((46.81,0,74.),(4.1,17.,18.2),steel,edge=1.24)
+            o.Brass.orb((49.41,0,74.),3.02,'e4a24c',8,4)
+            o.Brass.line((68.,0,26.),(73.,0,26.),2.47,'dfa459',6)
+    for x,r,w,c in [(70,31,2.31,'456565'),(72.1,21.1,1.41,'dea259'),(72.61,16,1.12,'345453')]:
+        m.hoop((x,0,0),r,w,c,36,5,Y,Z)
+    o.Brass.line((71.,0,0),(75.4,0,0),10.8,'ab632f',10)
+    for j in range(6):
+        with o.at((0,0,0),(-TAU*j/6,0,0)):
+            o.Brass.orb((75.,0,7.41),(1.6,2.25,4.07),'ffcf6c',8,5)
+    o.Brass.orb((75.,0,0),4.37,'ffecb6',8,5)
     o.done()
     o=Object('Sack')
     m=o.Furnish

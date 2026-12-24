@@ -213,7 +213,16 @@ func run():
         if i<2.4:check(r.water==.0,"dry pond")
         if i>3.73:check(r.water==1.,"filled")
         await snap("movie"+str(roundi(i*10)))
-        if i>2.7 and i<3.: await snap("path",Vector3(-2.21,4.913,2.94),Vector3(.76,.173,.366),38.)
+        if i>2.7 and i<3.:
+            await snap("path",Vector3(-2.21,4.913,2.94),Vector3(.76,.173,.366),38.)
+            var w=g.town.wheel.global_position-r.ROOT
+            await snap("mill",Vector3(6.339,2.476,3.967),w+Vector3(.0,-.31,.13),38.)
+            await snap("spray",Vector3(2.323,1.366,2.825),w+Vector3(.0,-1.621,.493),33.)
+            await snap("tip",Vector3(3.546,.75,-2.487),w+Vector3(.0,-1.18,-.383),37.)
+            var wheel=g.town.wheel
+            var base=wheel.to_global(Vector3(.0,-2.,.0))
+            step(.017)
+            check(wheel.to_global(Vector3(.0,-2.,.0)).z>base.z,"wheel follows flow")
     step(1.27)
     check(g.mode=="field" and b.water and r.stream.visible and r.pond.visible and r.drive==1.,"back")
     check(q.dial.grip_error<.0055 and q.dial.longest<.413,"spindle")

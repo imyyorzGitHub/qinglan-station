@@ -32,6 +32,12 @@ var rotate_from=0.
 var rotate_time=0.
 var points=[]
 var dry_level=0.
+var beat=0.
+# Twenty boards, 2 m at the lip. The stream falls .11 m per metre;
+# their tips rise clear after ~.256 rad past bottom dead centre.
+func paddle(theta):
+    beat=fposmod(theta-.016-.256,TAU*.05)/(TAU*.05)
+    mats[1].set_shader_parameter("paddles",Vector2(beat,drive))
 static func solved_degrees(s):
     var progress=0
     for i in 3:

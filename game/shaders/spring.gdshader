@@ -3,11 +3,12 @@ render_mode unshaded, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
 uniform float rate=1.;
 uniform float mouth=10.;
+uniform vec2 paddles=vec2(0.); // revolutions in blades, engagement
 uniform int type=0;
 uniform sampler2D paint: source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D leaves: source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D terrain : filter_linear, repeat_disable;
-uniform sampler2D shelter : filter_linear_mipmap, repeat_disable;
+uniform sampler2D shelter : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform vec4 brood[4]; // x,z,heading,speed
 uniform vec4 fleet[4]; // paper boats, negative speeds while put away
 uniform vec4 steps[4]; // x,z,age,weight
@@ -46,8 +47,17 @@ vec3 pool(vec3 p,vec3 eye,float t,float brook){
     vec3 shade=mix(vec3(.079,.324,.262),vec3(.238,.576,.284),boughs.g);
     float crown=smoothstep(-.081,.049,boughs.a-.432+light*2.9)*(.28+.748*smoothstep(.24,.75,depth));
     vec3 c=mix(bed,mix(sky,shade,crown),reflection*.836);
-    c*=1.-bank_shade*1.042;
-    c=mix(c,c*vec3(.68,.87,.944),smoothstep(.063,.235,bank_shade));
+    // The baked channel is occlusion *on the stream bed*. A river
+    // stone cannot cast a black spot on water above its crown.
+    float length_to_bed=clamp(p.y-floor_y,.0,.42);
+    vec2 bed_pos=x+.136*vec2(wave,light)-length_to_bed*.28*eye.xz;
+    float stone=texture(shelter,bed_pos*(1./72.)+.5).r;
+    float bank=smoothstep(.063,.56,bank_shade)*(.423-.223*depth);
+    vec3 river_stone=mix(vec3(.20,.444,.411),vec3(.698,.789,.568),smoothstep(.56,.96,stone+.61*light));
+    river_stone*=1.+.84*stroke+.32*scatter;
+    c=mix(c,river_stone,smoothstep(.321,.881,stone)*.62*(1.-reflection));
+    c=mix(c,c*vec3(.32,.54,.781),bank);
+    c=max(c,vec3(.073,.307,.332));
     vec3 white=vec3(.908,.994,.935);
     float glitter=smoothstep(.093,.167,stroke)*smoothstep(.013,.123,light+.41*scatter);
     float trace=smoothstep(.073,.118,broken)*smoothstep(.081,.141,stroke+.87*light);
@@ -63,6 +73,29 @@ vec3 pool(vec3 p,vec3 eye,float t,float brook){
         c=mix(c,white,clamp(wake*(.42+1.181*stroke)+.47*(1.-smoothstep(.07,.464,hit))+.16*foam,0.,.893));
         c=mix(c,white,directed*(.23+.56*foam)*froth);
         c+=directed*.12*smoothstep(.05,.137,light+scatter);
+        // Two wakes spill from the ends of each actual paddle. The
+        // first ripple grows downstream from the point of emergence.
+        vec2 mill=x-vec2(-16.62,-10.21);
+        if(abs(mill.y)<3.24){
+            float end=abs(mill.x)+.071*noise;
+            float outer=1.-smoothstep(.473,.695,end);
+            float rear=mill.y-.506;
+            float exit=rear+.112*noise+.211*wave;
+            float travel=clamp(rear,0.,2.3);
+            float echo=1.-smoothstep(.05,2.44,rear);
+            float ruffle=1.-smoothstep(.016,.164,abs(exit));
+            float trail=1.-smoothstep(.0,.175,abs(end-.563-.146*travel));
+            float chop=band(sin(6.283185*(exit*1.2314-paddles.x)+noise*1.85),.167);
+            float spit=smoothstep(-.034,.101,broken+wave*.67+.61*stroke);
+            float heel=1.-smoothstep(.04,.31,abs(mill.y+.913+noise*.09));
+            float swell=echo*smoothstep(-.27,.084,rear);
+            float churn=(.37+.53*spit)*(.531+.39*chop);
+            float waterline=(heel*.601+ruffle)*outer+swell*(.891*trail+.737*outer*chop);
+            float shadow=outer*(1.-smoothstep(.11,1.372,abs(mill.y+.311)));
+            c=mix(c,vec3(.153,.364,.352),shadow*.471);
+            c=mix(c,vec3(.402,.878,.857),paddles.y*clamp(.308*waterline+.374*swell*outer,.0,.67));
+            c=mix(c,white,paddles.y*clamp(waterline*(churn+.274)+swell*spit*outer*.469,.0,.942));
+        }
         c=mix(c,vec3(.31,.864,.844),smoothstep(4.82,6.41,p.y)*.56);
     }else{
         for(int j=0;j<4;j++){

@@ -297,12 +297,39 @@ func living():
     if town.race.drive>.22:
         var centre=town.wheel.global_position
         if centre.distance_squared_to(point)<391.:
-            for i in 8:
-                var k=fposmod(time*1.59+i/8.,1.)
-                var pos=centre+Vector3(.371*sin(i*2.758),-2.019+.371*sin(k*PI),.84+k*1.11)
-                mote(pos,.271,FOAM,.67*sin(k*PI),3.)
+            mill_spray(centre)
     if town.ferry.visible:
         arrival()
+func mill_spray(centre):
+    var strength=town.race.drive
+    var beat=town.race.beat
+    # A brief arc as each vane lifts, followed by droplets leaking
+    # from its rim. The plume inherits the velocity of the timber.
+    for i in 36:
+        var near_hit=i%4==0
+        var speed=1.01+.49*sin(i*18.679)
+        var phase=fposmod(beat-.053*i+.377*float(near_hit),1.)
+        var t=phase*.455304
+        var side=.59*sin(i*3.931)
+        var dz=-.906 if near_hit else .507
+        var vy=1.83*speed if not near_hit else 1.367*speed
+        var vz=.782+sin(i*1.132)*.55 if not near_hit else -.339+cos(i)*.916
+        var rise=t*(vy-4.91*t)
+        if rise<-.018:continue
+        var pos=centre+Vector3(side*(1.+t*.451),-1.878-.11*dz+rise,dz+t*vz)
+        var size=.071+sin(i*6.89)*.046
+        var colour=FOAM.lerp(Color(.477,.892,.868),.5+.5*sin(i))
+        var a=.97*smoothstep(-.017,.049,rise)*(1.-smoothstep(.73,1.,phase))
+        mote(pos,size,colour,a*strength,3.)
+    if quality==0:return
+    for j in 3:
+        var theta=.256+(beat+j)*TAU*.05
+        var arc=Vector3(.0,-2.*cos(theta),2.*sin(theta))
+        for i in 6:
+            var t=fposmod(.161*i+beat*.91,1.)*.28
+            var droplet=centre+arc+Vector3(.534*cos(3.69*i+.342),-4.908*t*t,.26*t)
+            var fade=.83*(1.-smoothstep(.13,.28,t))*(1.-smoothstep(.317,1.167,theta))
+            mote(droplet,.037+.016*sin(i*8.74),FOAM,strength*fade,3.)
 func arrival():
     var boat=town.ferry
     var speed=1.-smoothstep(.41,.989,town.docking)
