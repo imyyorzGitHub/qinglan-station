@@ -108,6 +108,7 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
     else:
         var j=int(key.get_slice("@",1)) if key!="" else slot_at(p)
         if j>=0 and j<stock.tray.size():
+            tray.finish_shaping()
             type="bun"
             spot=j
             source=tray.slices[j]

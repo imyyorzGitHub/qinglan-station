@@ -31,6 +31,8 @@ var carry:Node3D
 var garland:Node3D
 var petal_catch=.0
 var at_pin=.0
+var grip=Vector2.ZERO
+const DIGITS=["Index","Middle","Ring","Little"]
 var item_spot:Node3D
 var target=Vector3.ZERO
 var wind=.5
@@ -189,6 +191,19 @@ func _move_carry(set_arms=true):
         item_spot.rotation=item_spot.rotation.lerp(Vector3(-.285+.028*sin(clock*3.),-.124,.048),sketch)
     if sprinkle>.0: item_spot.rotation.x+=sprinkle*.683
 
+# The four knuckles close in sequence. A carrying palm uncurls, while
+# the upper hand on a parasol wraps around its narrow wooden stem.
+func fingers(side,suffix,amount,spread,pointing=.0):
+    for j in 4:
+        var name=DIGITS[j]
+        var pinch=amount*(.925+.059*j)
+        if j==0: pinch=lerpf(pinch,-.184,pointing)
+        var arc=(float(j)-1.32)*spread
+        rot(name+suffix,arc,.0,-side*(pinch*.662-.015))
+        rot(name+"Tip"+suffix,-.08*arc,.0,-side*(pinch*1.114-.08))
+    var thumb=clampf(amount,.0,1.)
+    rot("Thumb"+suffix,.153*thumb-.67*spread,-.543*side*thumb,-.498*side*thumb)
+    rot("ThumbTip"+suffix,.171*thumb,.0,-side*(.219*thumb-.091))
 func _expression(delta, head_pose, wave, act):
     eye_delay-=delta
     if eye_delay<-.18:
@@ -549,6 +564,27 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             arm_z=lerpf(arm_z,.143,sharing)
             hand_z=lerpf(hand_z,-.097,sharing)
             wrist=lerpf(wrist,.25,sharing)
+        if index.has("IndexL"):
+            var grasp=.203+.166*pace+.107*run+.041*still+.036*swing*side*moving
+            grasp=lerpf(grasp,.05,airborne)
+            var fan=.023+.014*quiet
+            var pointing=.0
+            if side>0.:
+                grasp=lerpf(grasp,.912,flying)
+            else:
+                var display=maxf(waving,pat)
+                fan+=.106*display+.056*sharing
+                grasp=lerpf(grasp,-.049,display)
+                grasp=lerpf(grasp,.021,sharing)
+                if gesture=="knock" or gesture=="shake": grasp=lerpf(grasp,.63,point)
+                if gesture=="bell":
+                    pointing=point
+                    grasp=lerpf(grasp,.55,point)
+            if hand_in_hand*side>.0: grasp=lerpf(grasp,.476,absf(hand_in_hand))
+            if hold>.0: grasp=lerpf(grasp,-.144 if not vessel.is_empty() else .04,hold)
+            var digit=0 if side>0. else 1
+            grip[digit]=lerpf(grip[digit],grasp,1.-exp(-dt*17.9))
+            fingers(side,suffix,grip[digit],fan,pointing)
         rot("Arm"+suffix,upper,side*arm_y,side*arm_z)
         rot("Fore"+suffix,fore,0.,-.045*side)
         rot("Hand"+suffix,wrist,0.,hand_z*side)

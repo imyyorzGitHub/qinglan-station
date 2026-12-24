@@ -77,6 +77,7 @@ func run():
     q=g.quest
     g.touch="touch" in flags
     g.prefs.large="large" in flags
+    b.clothes=1 if "apron" in flags else 2 if "sailor" in flags else 0
     b.delivered=true
     b.milled=true
     b.water=true
@@ -84,7 +85,31 @@ func run():
     b.shaken=7
     b.picked=[true,true,true]
     b.fruit_bits=63
+    if b.clothes:
+        # Outfits become available on the first night back home.
+        for j in [0,1,0,1]: b.add(j)
+        b.pack()
+        b.bake(3)
+        b.set_out()
+        for i in b.tray.size():
+            for slot in b.remaining_slots():
+                if b.tray[slot]==b.order():
+                    b.sell(slot)
+                    break
+        b.mend()
+        b.rang=true
+        b.home=true
+        b.dawn()
+        b.milled=true
+        b.shaken=7
+        b.picked=[true,true,true]
+        b.fruit_bits=63
     g.sync()
+    var detailed=true
+    for side in ["L","R"]:
+        for digit in ["Thumb","Index","Middle","Ring","Little"]:
+            detailed=detailed and h.index.has(digit+side) and h.index.has(digit+"Tip"+side)
+    confirm(detailed,"twenty finger joints")
     q.prepare()
     spend(3.)
     await shot("setup")
@@ -121,6 +146,10 @@ func run():
     g.hands.press(KEY_1)
     confirm(b.tray==[0],"ignore double click")
     spend(.161)
+    var where=g.lens.cam.unproject_position(k.tray_point(0))
+    confirm(w.begin(0,where,"sort@0",g.touch,false),"pick up before animation ends")
+    confirm(w.source==k.slices[0] and w.source.scale.y>.68 and not k.moving,"full size on pickup")
+    w.release(0,where,true)
     g.hands.press(KEY_2)
     spend(.19)
     await shot("second")

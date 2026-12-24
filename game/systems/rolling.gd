@@ -3,7 +3,7 @@ extends RefCounted
 ## always settles this animation before the next pointer hit test.
 const Arm=preload("res://actors/cradle.gd")
 const REST=Vector3(.0,.923,-.413)
-const MAT=Vector3(.0,.892,-.383)
+const MAT=Vector3(.0,.894,-.406)
 const DELAY=.354
 const LENGTH=.589
 var pin
@@ -17,6 +17,7 @@ var age=2.
 var factor=.0
 var spirit=.0
 var look_time=.0
+var force=.0
 func setup(table,kit):
     board=table
     pin=kit.make("Rolling",board,REST,.0,.851)
@@ -48,6 +49,7 @@ func leave(body):
     factor=.0
     look_time=.0
     spirit=.0
+    force=.0
 func bake(dt):
     if not is_instance_valid(dough): return
     age+=dt
@@ -66,26 +68,44 @@ func bake(dt):
 func forearm(body,side):
     var at=body.to_local(pin.to_global(Vector3(.251*side,.0,.0)))
     var up=Arm.RIGHT if side>0. else Arm.LEFT
-    var palm=Basis(Vector3.RIGHT,-.332)*Basis(Vector3.UP,side*.162)*up
+    var palm=Basis(Vector3.RIGHT,.031)*Basis(Vector3.UP,side*.07)*up
     var pad=Vector3(-.022*side,-.051,.009)
     var wrist=at+Vector3.UP*.013-palm*pad
-    Arm.solve(body,side,wrist,palm,Vector3(.972*side,-.74,-.64),smoothstep(.0,1.,factor))
+    var weight=smoothstep(.0,1.,factor)
+    Arm.solve(body,side,wrist,palm,Vector3(.912*side,-.674,-.677),weight)
+    var which=0 if side>0. else 1
+    body.fingers(side,"L" if side>0. else "R",lerpf(body.grip[which],.82+.083*force,weight),.026-.016*weight)
 func step(dt,h,tracking):
     var body=h.body
     clock+=dt
     factor=minf(1.,factor+dt*3.41)
     look_time=maxf(.0,look_time-dt)
     bake(dt)
-    var roll=smoothstep(.127,.389,age)
-    var up=smoothstep(.008,.153,age)*(1.-smoothstep(.166,.378,age))
-    var use_pin=smoothstep(.0,.149,age)*(1.-smoothstep(.406,.636,age))
+    var roll=smoothstep(.141,.393,age)
+    var use_pin=smoothstep(.0,.146,age)*(1.-smoothstep(.406,.639,age))
     var push=use_pin*(roll*2.-1.)
-    var lift=.076*up+.039*use_pin
-    # The barrel rolls on the table, the handles stay in the palms.
-    var delta=Vector3(.004*sin(clock*2.58),lift,.086*push+.006*sin(clock*1.79))
-    var speed=1.-exp(-dt*33.)
-    pin.position=pin.position.lerp(REST+delta,speed)
-    pin.rotation.x=(pin.position.z-REST.z)/.035
+    var speed=1.-exp(-dt*30.)
+    var dz=.066*push+.005*sin(clock*1.79)
+    var along=lerpf(pin.position.z,REST.z+dz,speed)
+    force=smoothstep(.103,.211,age)*(1.-smoothstep(.402,.492,age))
+    var height=REST.y
+    if is_instance_valid(dough):
+        # A roller tangent to the flattened dough. Sample the profile and
+        # the round barrel together, so the edges pass under it smoothly.
+        var thickness=.0
+        var rz=.085*dough.scale.z
+        var ry=.05*dough.scale.y
+        for i in range(-5,6):
+            var t=.191*i
+            var z=along+t*.0349
+            var ratio=clampf((z-MAT.z)/maxf(rz,.012),-1.,1.)
+            var surf=.037*dough.scale.y+ry*sqrt(1.-ratio*ratio)
+            thickness=maxf(thickness,surf+.0349*sqrt(1.-t*t))
+        height=lerpf(height,MAT.y+thickness-.0027,force)
+        height+=.095*smoothstep(.008,.081,age)*(1.-smoothstep(.093,.211,age))
+    var ex=1. if age>.16 and age<.404 else speed
+    pin.position=Vector3(.004*sin(clock*2.58),lerpf(pin.position.y,height,ex),along)
+    pin.rotation.x=(along-REST.z)/.0349
     var work=.114+.10*use_pin+.347*maxf(.0,push)
     spirit=lerpf(spirit,work,1.-exp(-dt*12.))
     body.at_pin=factor*spirit

@@ -93,17 +93,22 @@ func setup(village,player,book):
     refresh()
     swing=counter_wish
     move_awning()
-func refresh():
+func finish_shaping():
+    # Dragging a pastry after its short input lock should lift the whole
+    # pastry, even if the apricots were still in flight to its plate.
     rolling.settle()
+    for piece in moving:
+        if is_instance_valid(piece[0]): piece[0].free()
+        if is_instance_valid(piece[4]): piece[4].scale=Vector3(.89,.69,.89)
+    moving.clear()
+func refresh():
+    finish_shaping()
     for thing in setup_items:
         if is_instance_valid(thing): thing.free()
     setup_items.clear()
     ingredients.clear()
     slices.clear()
     bread_slots.clear()
-    for r in moving:
-        if is_instance_valid(r[0]): r[0].free()
-    moving.clear()
     if is_instance_valid(pan): pan.free()
     pan=null
     # An item still in Egg Yolk's basket cannot also be on the counter.

@@ -10,7 +10,8 @@ def blend_weight(a,b,f):
     t=clamp(f)
     return {a:1-t,b:t}
 
-def skeleton():
+DIGITS=(('Index',-2.387,3.916),('Middle',-.784,4.614),('Ring',.764,4.204),('Little',2.123,3.368))
+def skeleton(articulated=False):
     bones=[
       ('Pelvis',None,(0,0,73)), ('Spine','Pelvis',(0,0,80)),
       ('Chest','Spine',(0,0,95)), ('Neck','Chest',(0,.5,111)),
@@ -29,6 +30,13 @@ def skeleton():
           ('Calf'+s,'Thigh'+s,(i*7.2,-.8,40.5)), ('Foot'+s,'Calf'+s,(i*7.3,0,8.3)),
           ('Toe'+s,'Foot'+s,(i*7.3,-9,2.6)),
         ])
+        if articulated:
+            for finger,dy,length in DIGITS:
+                bones.extend([
+                    (finger+s,'Hand'+s,(19.36*i,-3.22+dy,60.025)),
+                    (finger+'Tip'+s,finger+s,(18.84*i,-3.494+dy,59.6-length*.491))])
+            bones.extend([('Thumb'+s,'Hand'+s,(18.683*i,-4.376,63.957)),
+                          ('ThumbTip'+s,'Thumb'+s,(17.534*i,-6.207,61.41))])
     return bones
 
 class Figure:
@@ -51,7 +59,7 @@ class Figure:
         self.meshes=[self.main,self.face,self.line,self.hairmesh,self.weave,self.metal,self.strands,self.folds]
     def build(self):
         begin()
-        arm=rig(self.name,skeleton()+getattr(self,'extra_bones',[]))
+        arm=rig(self.name,skeleton(not self.lod)+getattr(self,'extra_bones',[]))
         self.portrait()
         self.locks()
         if self.hat: self.straw()
@@ -452,12 +460,57 @@ class Figure:
         m.set(h)
         m.rings([(58.54,1.54,2.36,18.99*i,-3.44),(60.2,2.03,3.21,19.22*i,-3.1),
           (62.55,2.45,3.23,19.21*i,-2.81),(65.4,2.25,2.48,19.23*i,-2.39),(66.81,1.88,2.25,19.23*i,-2.08)],self.skin,12)
-        # Curled fingers in a relaxed, open pose.
+        if not self.lod:
+            self.fingers(i,s,h)
+            return
+        # Lighter one-piece fingers on the townsfolk.
         for j,(dy,l) in enumerate([(-2.34,3.82),(-.86,4.43),(.64,4.27),(2.06,3.22)]):
             m.tube([(19.46*i,-3.08+dy,61.39),(19.21*i,-3.36+dy,59.71),(18.72*i,-3.58+dy,59.51-l*.63),(17.77*i,-3.73+dy,59.51-l),(17.46*i,-3.79+dy,59.34-l)],
                   [1.12,1.03,.95,.72,.18],self.skin,n=7,paint=lambda p,t,k:pigment(self.skin,'f08c66',.41*step(.56,.96,k)))
         m.tube([(18.61*i,-4.88,63.62),(17.85*i,-5.48,62.45),(17.17*i,-6.46,60.85),(16.93*i,-6.46,59.31),(16.99*i,-6.46,58.94)],
              [1.06,1.38,1.26,.85,.12],self.skin,n=8,res=2)
+
+    def fingers(self,side,s,hand):
+        m=self.main
+        # The underside is rosy, the back of the distal joint catches a
+        # thin oval highlight. Keep the heel flush with the palm when bent.
+        for j,(finger,dy,length) in enumerate(DIGITS):
+            bone=finger+s
+            tip=finger+'Tip'+s
+            mid=59.6-length*.491
+            end=59.43-length
+            def weights(v):
+                if v.z>59.12:
+                    return blend_weight(hand,bone,step(61.05,59.475,v.z))
+                return blend_weight(bone,tip,step(mid+.92,mid-.76,v.z))
+            def skin(p,t,k):
+                warm=.121+.19*step(.52,.97,k)+.134*step(19.04,17.51,p.x*side)
+                return pigment(self.skin,'f6855b',warm)
+            m.set(weights)
+            w=(1.014,.987,.97,.856)[j]
+            q=[(19.47,-3.07,61.34),(19.344,-3.211,60.345),(19.286,-3.282,59.461),
+               (18.989,-3.415,mid+.45),(18.829,-3.489,mid-.053),
+               (18.343,-3.646,end+1.136),(17.979,-3.735,end+.547),
+               (17.765,-3.798,end+.25),(17.635,-3.811,end)]
+            m.tube([(x*side,y+dy,z) for x,y,z in q],[r*w for r in [1.08,1.034,.939,.859,.864,.817,.763,.571,.159]],
+                   self.skin,n=9,ratio=.952,paint=skin)
+            m.set(tip)
+            m.orb(((18.201+.675*w)*side,-3.664+dy,end+1.11),(.128,.468*w,.651*w),'ffd5b1',8,5,
+                  rot=(.04,.453*side,.043),grad=lambda v,t,a:pigment('fab08f','ffdaac',.46-.44*sin(a)))
+        root='Thumb'+s
+        tip='ThumbTip'+s
+        def weight(p):
+            if p.z>62.312: return blend_weight(hand,root,step(64.25,62.88,p.z))
+            return blend_weight(root,tip,step(62.184,60.87,p.z))
+        m.set(weight)
+        m.tube([(18.73*side,-4.584,64.26),(18.579*side,-4.936,63.562),(17.969*side,-5.51,62.47),
+                (17.476*side,-6.141,61.49),(17.082*side,-6.579,60.762),(16.819*side,-6.794,59.548),
+                (16.77*side,-6.804,59.182),(16.736*side,-6.82,58.932)],
+             [.711,1.229,1.39,1.244,1.19,1.061,.797,.254],self.skin,n=10,
+             paint=lambda v,t,k:pigment(self.skin,'f48662',.32*step(.49,.91,k)))
+        m.set(tip)
+        m.orb((17.36*side,-7.56,59.966),(.639,.217,.798),'ffc69b',9,4,(-.145,.224*side,.508*side))
+        m.set(hand)
 
     def trousers(self):
         m=self.main
