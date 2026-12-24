@@ -100,7 +100,7 @@ func welcome(direct=false):
     guest.visiting=true
     guest.greeting=2.3
     var p=program.friend
-    guest.travel(g.land,g.nav,Vector2(p.x,p.z),2.837,.683 if not direct else .0)
+    guest.travel(g.land,g.nav,Vector2(p.x,p.z),2.837,.941 if not direct else .0)
     guest.face=program.facing
     if direct:
         guest.actor.position=p

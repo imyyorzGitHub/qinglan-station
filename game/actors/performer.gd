@@ -316,6 +316,11 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             kneel=act
             pat=act if gesture=="pat" else 0.
             reach=act*(.8+.2*sin(t*TAU*1.32))
+        "sale","receive":
+            hunch=.576*act
+            reach=.233*act
+            lift=.12*act if gesture=="receive" else .0
+            gaze=.074*act
         "pass":
             passing=act
             gaze=-.205*act

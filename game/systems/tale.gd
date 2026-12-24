@@ -94,17 +94,30 @@ static func dock(book):
     return hello("tao",book)
 static func finish_bell(book):
     return [["lin","小满，听！海那边也有声音。","listen","pair"]]
+# Each visit hints at something a neighbour will do with the purchase.
+# The first order still comes from the pastries physically on the sill.
+const ORDERS=[
+    {"pu":"一个%s！我还赶着去收信呢。","su":"我从花店就闻见了。来个%s！","gu":"一份%s，带去码头写生。","lin":"这份%s，给船长留着。"},
+    {"pu":"一个%s，底下垫张蜡纸哦。","su":"来个%s。我去池边占个位子。","gu":"要个%s。纸别包得太紧。","lin":"我也带个%s去野餐。"},
+    {"pu":"一个%s。阿穗托我把核带回去。","su":"好圆的%s！配我的花茶正好。","gu":"来一份%s，像春天那样甜的。","lin":"来个%s。还记得串花环吗？"},
+    {"pu":"给我个%s。等下还要去摆摊！","su":"集市上可热了。我要一份%s。","gu":"来个%s。我爸守摊时最爱吃这个。","lin":"给我留个%s，我也去凑个热闹。"},
+    {"pu":"一份%s。我去给第一盏灯点火。","su":"要个%s，今晚带到海边吃。","gu":"给我个%s。天上刚亮了一颗星。","lin":"我也来个%s，边等灯边吃。"}]
+const FAREWELL=[
+    {"pu":"烫烫烫，好香！","su":"比树上摘的还甜。","gu":"能画到日落啦。","lin":"喏，收好。"},
+    {"pu":"这张能折成小船！","su":"嘘，别惊动小鸭子。","gu":"多谢。船帆有着落了。","lin":"池边见，小船长！"},
+    {"pu":"杏核，一颗也不落。","su":"来杏树下找我！","gu":"春天跑进嘴里啦。","lin":"别忘了带篮子。"},
+    {"pu":"听，摊子支起来啦。","su":"扇子借我用用吧。","gu":"待会儿帮我转转风车？","lin":"我先去看摊啦！"},
+    {"pu":"又能多点几盏了！","su":"晚上可别睡早了。","gu":"我去给它添个伴。","lin":"你妈妈在码头等你。"}]
 static func customers(key,k,book):
-    var snack=book.GOODS[k]
-    var serve={
-        "pu":"给我一个%s！我好赶下一趟邮船。"%snack,
-        "su":"我闻着香味来的，来个%s吧。"%snack,
-        "gu":"一份%s，谢谢。想带去写生。"%snack,
-        "lin":"最后这个%s，给船长留着。"%snack if not book.home else "今天这一炉，最后一个我包了。"}
-    return serve.get(key,"来一份%s。"%snack)
-static func thanks(key,quality):
-    if quality==3 and key=="su": return "边上这点儿焦糖最好吃！"
-    return {"pu":"烫烫烫，好香！","su":"和树上摘的一样甜。","gu":"有了它，我能画到日落。","lin":"喏，收好。"}.get(key,"谢谢！")
+    var line=ORDERS[book.season()][key]
+    if book.day>1 and book.season()==0 and key=="lin":line="这个%s留给你，店长。"
+    if book.season()==2 and key=="pu" and book.promenade==2:line="给我个%s。你们俩怎么都湿了？"
+    return line%book.GOODS[k]
+static func thanks(key,book):
+    if book.season()==0 and key=="su" and book.warmth==3:return "边上这点儿焦糖最好吃！"
+    if book.season()==0 and key=="lin" and book.day==1 and book.tender>=10:return "数数看，正好十枚！"
+    if book.season()==4 and book.sold.size()==1:return "这就有%d盏灯啦！"%book.price(book.tray[book.sold[0]])
+    return FAREWELL[book.season()].get(key,"谢谢！")
 static func guide(key,book):
     var label={
         "dock":"把海盐包送到码头",

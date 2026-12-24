@@ -790,7 +790,7 @@ func shop():
         sound.play("bell",-3.,1.1)
         g.update_hour()
     g.state("counter")
-    hero.warp(land.at(-2.86,-1.016),1.98)
+    hero.warp(land.at(-2.438,-.977),1.928)
     hero.focus=crew.eye(crew.order_key())
     galley.counter_camera(lens)
     sold_time=.0
@@ -821,13 +821,14 @@ func serve(slot,hand_pos=null):
     last_price=amount
     buy_kind=good
     sold_time=1.36
-    welcome=Tale.thanks(who,book.warmth)
-    crew.collect(who,good,hand_pos if hand_pos!=null else galley.bread_slots[slot].global_position)
+    welcome=Tale.thanks(who,book)
+    var item=galley.bread_slots[slot]
+    hero.body.pose("sale",.911)
+    crew.collect(who,good,hand_pos if hand_pos!=null else item.global_position,item)
     if g.fairs.announced():
         if g.fairs.host_paid() or book.phase==Book.CLOSED: g.fairs.welcome()
         else: g.fairs.program.purchases()
     galley.refresh()
-    hero.body.pose("hand",.76)
     sound.play("paid",-1.7,1.+book.sold.size()*.021,.24)
     var cash=crew.where(who).position+Vector3(.183,.913,-.151)
     galley.cash_register.charge(amount,cash,sound)

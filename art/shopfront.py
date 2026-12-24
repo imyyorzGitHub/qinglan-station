@@ -132,6 +132,40 @@ def register():
         m.orb((i*1.972,3.92,9.82),(.769,1.957,.857),ochre,8,6,rot=(-.669,i*.21,.0))
     o.done()
 
+def patisserie():
+    # Square wax paper with four independent flaps. A short turn of
+    # the wrist brings each one up along the crease.
+    o=Object('Doily')
+    o.Held.box((0,0,0),(23.2,23.2,.43),ivory,edge=.16)
+    o.Held.box((0,0,-.162),(21.6,21.6,.293),warm,edge=.12)
+    o.done()
+    for j,color in enumerate(['368b9a','e95452','20866a','ea8345']):
+        o=Object('Folds'+str(j))
+        m=o.Held
+        p=pigment(color,'fff1c5',.56)
+        # A gingham print and a scalloped upper rim. Geometry
+        # instead of a repeated UV so that the patterns line up.
+        for i in range(11):
+            x=(i-5)*2.104
+            for k in range(2):
+                c=ivory if (i%2+k)==0 else p if i%2+k==1 else color
+                m.box((x,0,1.054+k*2.015),(2.11,.22,2.016),c)
+            m.orb((x,0,4.131),(1.086,.139,.82),color,9,5)
+        m.box((0,-.116,.37),(23.15,.159,.601),color)
+        m.box((0,-.113,3.987),(23.2,.166,.346),color)
+        # Seal on both visible sides.
+        m.line((0,-.143,2.616),(0,-.28,2.616),2.583,ivory,20)
+        m.line((0,-.274,2.616),(0,-.404,2.616),2.213,color,20)
+        for t in range(5):
+            with o.at((0,-.422,2.616),(0,.181+t*TAU*.2,.0)):
+                m.orb((0,0,1.066),(.441,.119,.81),ivory,8,5)
+        m.orb((0,-.454,2.616),.556,shine,8,5)
+        for side in (-1,1):
+            m.cloth([[(side*11.56,0.,.029),(side*11.64,0.,.029)],
+                  [(side*11.54,.0,4.1),(side*12.931,1.244,4.1)]],p,reverse=True)
+        o.done()
+
 begin()
 register()
+patisserie()
 finish('props/shopfront')

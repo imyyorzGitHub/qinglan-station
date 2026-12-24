@@ -13,7 +13,7 @@ const FACES={
 const ALIASES={"lin":"外婆","tao":"陶叔","lan":"妈妈","gu":"顾先生","su":"阿穗","pu":"阿浦","man":"小满","cat":"麦粒"}
 const SIZE={"lin":.99,"tao":1.173,"lan":1.167,"su":1.048,"pu":.896,"gu":1.164}
 const CUSTOMERS=["pu","su","gu","lin"]
-const LINE=[Vector2(-1.46,-.963), Vector2(-.445,-.276),Vector2(-.17,.796),Vector2(-.23,1.93)]
+const LINE=[Vector2(-1.601,-.977), Vector2(-.445,-.276),Vector2(-.17,.796),Vector2(-.23,1.93)]
 const WALKS={
     "lin":[Vector2(-4.16,-1.49)],
     "tao":[Vector2(3.94,34.014)],
@@ -48,7 +48,9 @@ class Neighbor:
         cursor=0
         path=routes.route(actor.position,target)
         pace=rate
-        lead=delay
+        # Another invitation can replace the destination while someone
+        # is taking a parcel. Finish the exchange before walking away.
+        lead=maxf(delay,lead if holding>3.37 and actor.gesture=="receive" else .0)
         wait=2.6+fposmod(step*2.51+actor.diversity*3.38,5.4)
     func pacing():
         return cursor<path.size()
@@ -203,41 +205,17 @@ func cancel_line():
         p.travel(land,nav,WALKS[k][0])
         p.step=0
         p.face=ORIENTATION[k]
-func collect(key,good,origin=null):
+const Passover=preload("res://actors/passover.gd")
+func collect(key,good,origin=null,item=null):
     var p=people[key]
-    hand_off(p,good)
-    if origin!=null:
-        var thanks=town.kit.make("Heart",town,eye(key),PI,.016)
-        transfer.append([p,origin,thanks,.0])
-        p.actor.carry.scale=Vector3.ONE*.01
-func pass_goods(dt):
-    for entry in transfer.duplicate():
-        var p=entry[0]
-        var target=p.actor.item_spot
-        var origin=entry[1]
-        entry[3]+=dt
-        var age=entry[3]
-        if age<.44 and is_instance_valid(p.actor.carry):
-            var a=smoothstep(.031,.37,age)
-            var arc=Vector3.UP*(.18*sin(a*PI))
-            p.actor.carry.position=target.to_local(origin)*(1.-a)+arc
-            p.actor.carry.scale=Vector3.ONE*lerpf(1.34,.91,a)
-        elif is_instance_valid(p.actor.carry):
-            p.actor.carry.position=Vector3.ZERO
-            p.actor.carry.scale=Vector3.ONE*.91
-        var head=eye(p.name)
-        var thanks=entry[2]
-        thanks.position=head+Vector3(.27,lerpf(.23,.86,minf(1.,age*.85)),.0)
-        var love=smoothstep(.15,.51,age)*(1.-smoothstep(.85,1.29,age))
-        thanks.scale=Vector3.ONE*maxf(.001,love*1.25)
-        thanks.rotation.z=.29*sin(age*6.3)
-        if age>1.31:
-            thanks.free()
-            transfer.erase(entry)
-func hand_off(p,good):
+    hand_off(p)
+    var present=Passover.new()
+    present.assign(self,p,good,origin,item)
+    transfer.append(present)
+    return present
+func hand_off(p):
     var key=p.name
-    p.actor.pose("taste",1.43)
-    p.actor.carry_object(town.kit.make(Book.MODELS[good],null,Vector3.ZERO,0.,.91))
+    p.actor.pose("receive",1.11)
     p.actor.smile_override=.87
     p.actor.talk=false
     p.holding=4.4
@@ -246,10 +224,10 @@ func hand_off(p,good):
     p.face=-.53
     checkout=.99
     if key=="lin":
-        p.travel(land,nav,WALKS.lin[0],1.44,.58)
+        p.travel(land,nav,WALKS.lin[0],1.44,.917)
         p.face=ORIENTATION.lin
     else:
-        p.travel(land,nav,Vector2(-3.45,3.83),2.02,.84)
+        p.travel(land,nav,Vector2(-3.45,3.83),2.02,.935)
     if book.phase==Book.OPEN: next_in_line()
     else:
         waiting=false
@@ -275,7 +253,6 @@ func walk(p,dt):
 func tick(dt,point:Vector3):
     now+=dt
     checkout=maxf(.0,checkout-dt)
-    if not transfer.is_empty(): pass_goods(dt)
     var girl=hero.body.position
     if can_serve(): buyer_age+=dt
     for k in people:
@@ -310,10 +287,14 @@ func tick(dt,point:Vector3):
         var tween=1.-exp(-dt*5.)
         if p.holding>0.:
             p.holding=maxf(.0,p.holding-dt)
-            v.smile_override=smoothstep(3.22,4.,p.holding)
+            v.smile_override=smoothstep(3.22,3.791,p.holding)*(1.-smoothstep(3.828,4.07,p.holding))
             if p.holding==.0: v.carry_object()
         if p.visiting:
-            if p.pacing():
+            if p.lead>.0:
+                if p.holding>0. and v.gesture=="receive":
+                    v.rotation.y=lerp_angle(v.rotation.y,-1.867,1.-exp(-dt*10.1))
+                p.lead-=dt
+            elif p.pacing():
                 walk(p,dt)
                 moving=true
             else:
@@ -324,6 +305,8 @@ func tick(dt,point:Vector3):
                 var vec=v.target-v.position
                 v.rotation.y=lerp_angle(v.rotation.y,atan2(vec.x,vec.z),tween)
         elif p.lead>0.:
+            if p.holding>0. and v.gesture=="receive":
+                v.rotation.y=lerp_angle(v.rotation.y,-1.867,1.-exp(-dt*10.1))
             p.lead-=dt
         elif p.pacing() and (not attention or p.line>=0 or p.holding>.0 or k=="lan" or waiting):
             walk(p,dt)
@@ -341,7 +324,7 @@ func tick(dt,point:Vector3):
             elif p.line>=0:
                 v.target=land.at(-1.67,-1.74,1.31)
                 if serving and p.line==0:
-                    face=-2.86
+                    face=-2.342
                     var pay=smoothstep(.41,1.57,buyer_age)*(1.-smoothstep(2.39,3.74,buyer_age))
                     var toward=land.at(-2.04,-1.71,1.43)
                     v.target=toward.lerp(eye("man"),pay*.82)
@@ -395,4 +378,6 @@ func tick(dt,point:Vector3):
             v.terrain=nav if far<169. or v.talk else null
             v.tick(p.simulate,p.speed/v.scale.x)
             p.simulate=.0
+    for sale in transfer.duplicate():
+        if sale.pose(self,dt): transfer.erase(sale)
 

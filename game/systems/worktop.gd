@@ -148,6 +148,15 @@ func position_drag():
     var base=original.basis
     var twist=Vector3.UP if type in ["fruit","flour"] else Vector3.FORWARD
     var factor=lift*(1.114 if type in ["flour","fruit"] else .913)
+    if type=="serve" and over_buyer():
+        # Ease the last few centimetres onto the parcel. Even a touch
+        # near a face leaves the customer's eyes and smile visible.
+        var buyer=g.crowd.where(g.crowd.order_key())
+        var near=g.crowd.Passover.destination(g.hero.body,buyer)
+        var centre=camera.unproject_position(buyer.position+Vector3.UP*(1.237*buyer.scale.x))
+        var amount=1.-smoothstep(95.,257.,point.distance_to(centre))
+        pos=pos.lerp(near+Vector3(.0,.13,-.12),.82*amount)
+        factor*=1.-.273*amount
     source.global_transform=Transform3D(base.rotated(twist,.156*sin(g.clock*6.)).scaled(Vector3.ONE*factor),pos)
     g.hero.focus=pos
 func over_buyer():

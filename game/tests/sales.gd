@@ -115,6 +115,7 @@ func run():
                 check(b.sold.size()==n and till.current==total,"wrong pastry")
                 step(.25)
                 break
+        var item=g.galley.bread_slots[slot]
         var amount=b.price(b.order())
         if "drag" in args:
             var origin=cam.unproject_position(g.galley.hand_positions(slot))
@@ -126,6 +127,7 @@ func run():
             await snap("drag"+label)
             g.hands.up(3,end)
         else:g.quest.serve(slot)
+        var exchange=null if g.crowd.transfer.is_empty() else g.crowd.transfer[-1]
         total+=amount
         if not b.tender==prior+total:
             check(false,"paid")
@@ -146,6 +148,11 @@ func run():
                 till.rebuild()
                 check(till.current==total and till.flyers.is_empty(),"reload deposit")
                 g.quest.shop()
+        if exchange!=null:
+            check(exchange.pastry==item and item.get_parent()==exchange.paper,"same pastry")
+            check(exchange.caught and exchange.in_reach and exchange.samples>0,"new owner")
+            check(exchange.hold_at>.101 and exchange.error<.0081,"palms meet")
+            print("EXCHANGE ",key," reach ",exchange.in_reach," hold ",exchange.hold_at," samples ",exchange.samples," drift ",exchange.error*1000.," mm, here ",exchange.start)
         check(till.current==total and is_equal_approx(till.odometer,float(total)),"all coins counted")
         check(till.flyers.is_empty() and till.coins.size()==total,"no lost change")
         for j in total:
