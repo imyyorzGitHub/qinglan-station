@@ -42,6 +42,7 @@ func setup(parent):
 func reset_press():
     g.craft.stop()
     g.chime.cancel_motion()
+    g.film.porch.drop()
     g.fairs.reset_touch()
     g.courier.clear_touch()
     g.loft.rail.drag_slot=-1
@@ -166,6 +167,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.modal=="" and g.film.porch.active and h!="skip" and not alt:
+        g.film.porch.grab(i,p)
+        return
     if g.mode=="parcel" and g.modal=="" and h=="" and not alt:
         g.courier.grab(i,p)
         return
@@ -211,6 +215,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.film.porch.dragged==i:
+        g.film.porch.drag(i,p)
+        return
     if i==g.courier.drag_id:
         g.courier.roll(i,p)
         return
@@ -243,6 +250,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.film.porch.dragged==i:
+        g.film.porch.let_go(i,p,cancelled)
+        return
     if i==g.courier.drag_id:
         g.courier.drop(i,cancelled)
         return

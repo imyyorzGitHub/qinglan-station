@@ -4,9 +4,9 @@ extends RefCounted
 const CAPTIONS={"intro":"第一章　等风铃响","dock":"送到晴岚港","water":"山泉流进了果园",
     "close":"今日售罄","bell":"等风铃响","return":"欢迎回家","tomorrow":"天亮了"}
 const OPENING=[
-    ["man","外婆，你听。","listen","bell"],
-    ["lin","我听见海鸥……还有你肚子叫。","laugh","pair"],
-    ["man","风这么大，铃却不响。妈妈今天怎么认得咱们家？","surprise","face"],
+    ["man","外婆，你听。","listen","pair"],
+    ["lin","听见啦。叮当一声，还有一声喵。","laugh","pair"],
+    ["man","那是麦粒的铃铛！咱家的不响了，妈妈在船上怎么听得见？","surprise","face"],
     ["lin","去年那场风，把铃舌卷走啦。陶叔说，今早在船底捞着一片铜。","listen","pair"],
     ["lin","跑一趟码头吧。顺便把这个海盐包给他，趁热。","hand","pair"]]
 const RETURN=[

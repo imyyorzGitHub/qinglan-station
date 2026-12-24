@@ -630,6 +630,8 @@ func simulation(dt):
         if mode=="field": quest.survey(dt)
     elif mode=="party" and fairs.season==2 and fairs.stage=="play":
         fairs.program.run(dt)
+    elif film.porch.active:
+        film.porch.step(dt)
     elif mode=="film" and film.animation=="reunion":
         film.reunion.step(dt,film.timer)
     elif mode=="tram":
@@ -650,6 +652,7 @@ func simulation(dt):
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
     pets.tick(dt,lens.cam.position)
+    if film.porch.active: film.porch.cats()
     if tram.cat_on: tram.keep_cat()
     birds.tick(dt,lens.cam.position)
     air.tick(dt)

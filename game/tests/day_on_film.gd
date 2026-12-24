@@ -280,6 +280,13 @@ func run():
     await wait_seconds(3.2)
     if done: return
     tap(KEY_ENTER)
+    marker("silent")
+    await wait_seconds(1.92)
+    if done: return
+    var edge=g.lens.cam.unproject_position(g.film.porch.rim())
+    await carry(edge,edge+Vector2(164.,17.),.723)
+    await wait_seconds(3.01)
+    if done or not check(not g.film.porch.active,"the clapper"): return
     await speech()
     if done or not check(book.introduced,"introduced"): return
     marker("village")

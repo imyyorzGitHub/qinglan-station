@@ -39,6 +39,7 @@ var aside=false
 var sender
 var recipient
 var exchange_age=.0
+var porch=preload("res://actors/first_breeze.gd").new()
 var reunion=preload("res://actors/reunion.gd").new()
 func setup(scene):
     g=scene
@@ -79,6 +80,7 @@ func title(reset=true):
         hero.focus=x.position+Vector3(.31+1.28*absf(sin(t*.387+1.84)),1.37+.24*sin(t*.64),2.64)
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
 func clear():
+    porch.away()
     if reunion.ready: reunion.finish()
     finish_exchange()
     crew.resume()
@@ -225,7 +227,13 @@ func start_chat(key,words,friend):
     number=-1
     frame=""
     next()
+    if id=="intro": porch.start(g)
 func advance(force=false):
+    if porch.active:
+        if not force:
+            porch.tap()
+            return
+        porch.restore()
     if not force and timer<.19: return
     if not force and visible_chars()<line.length():
         timer=maxf(timer,line.length()*.035+.17)
@@ -339,6 +347,7 @@ func begin(key,seconds):
     if key=="rest":
         g.fade=.0
 func chat(dt):
+    if porch.active: return
     var a=hero.body
     var active=crew.where(partner)
     var t=timer

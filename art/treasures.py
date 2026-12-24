@@ -74,23 +74,51 @@ def bell():
     o=Object('Bell')
     m=o.Brass
     gold='f2b03f'
-    teal='358677'
-    o.Frame.hoop((0,0,-6),7.2,1.3,umber,17,5,X,Z)
-    m.rings([(-47,23,23),(-46,26,26),(-41,26,26),(-37,21,21),(-33,19,19),(-21,17,17),(-12,12,12),(-9,4,4)],
-       gold,24,cap=False,paint=lambda q,t,k:pigment('bb652d','ffd35b',.61+.21*cos(t*5.31)+.16*sin(k*13.)))
-    m.rings([(-47,23,23),(-33,15,15),(-21,12,12),(-13,3,3)],'87422c',24,cap=False)
-    o.Frame.orb((0,0,-41),(23.1,23.1,3.6),'6b3d29',18,5)
-    m.rings([(-39,22.9,22.9),(-33,19.9,19.9)],teal,24,cap=False)
-    for z,r,w in [(-45,25.8,1.53),(-31,19.33,.91),(-20,17.,.61),(-14,13.08,.72)]:
-        m.hoop((0,0,z),r,w,'ffdf7d',24,6)
-    for i in range(9):
-        a=i*TAU/9.
-        for j in range(4):
-            t=TAU*j/4
-            centre=V((18.71*cos(a),18.71*sin(a),-26.16))
-            off=V((-sin(a),cos(a),0))*cos(t)*1.76+Z*sin(t)*1.76
-            m.orb(centre+off,1.49,milk,6,4)
-    m.orb((0,0,-7),4.4,gold,8,5)
+    # The eaves can be seen from underneath. Turn the bronze in one
+    # continuous section from the inside of the crown out to the lip.
+    m.hoop((0,0,-6),7.2,1.3,'976036',26,7,Y,Z)
+    brass='ffcf62'
+    inner=[(-13,.035),(-13.35,5.6),(-18.2,10.2),(-27.,13.4),(-36.,17.22),
+           (-41.,19.86),(-45.,21.1),(-46.5,22.36),(-47.1,23.64)]
+    outer=[(-47.2,24.7),(-46.65,26.),(-45.,26.26),(-42.41,25.9),(-41.33,25.24),
+        (-39.65,22.804),(-37.,21.01),(-33.68,19.6),(-31.,19.18),(-21.,16.82),
+        (-18.69,16.11),(-13.81,13.34),(-11.,9.68),(-9.,5.1),(-9.,.03)]
+    def patina(q,a,k):
+        if k<.368:
+            return pigment('59263a','bb5c2c',(.49+.176*sin(7.*a+q.z*.071)+.257*k)*step(-16.,-43.,q.z))
+        streak=sin(a*6.04+.41*sin(q.z*.591))
+        spot=sin(a*19.+q.z*.87)*cos(q.z*1.237)
+        gold=pigment('ac4a17','ffd463',.658+.129*streak+.141*sin(q.z*.628)+.072*spot)
+        return pigment(gold,'863b1b',.4*step(-15.,-9.,q.z)+.226*step(-23.,-35.,q.z))
+    m.rings([(z,r,r) for z,r in inner+outer],gold,48,cap=False,paint=patina)
+    m.line((0,0,-10.),(0,0,-27.42),1.49,'8a5332',9)
+    m.orb((0,0,-26.21),(2.2,2.2,2.6),'cd8e47',10,5)
+    m.hoop((0,0,-30.15),4.13,.911,'ffbd59',18,6,Y,Z)
+    # Enamel follows the flare. Swallows on the hem and apricot blossoms above.
+    m.rings([(-39.24,22.99,22.99),(-37.13,21.53,21.53),(-34.42,20.14,20.14),
+             (-33.23,19.84,19.84)],jade,48,cap=False,
+             paint=lambda q,t,k:pigment('155257','3ba791',.51+.26*cos(t*6.)+.13*sin(k*6.2)))
+    for z,r,w in [(-46.06,26.,.84),(-43.63,26.01,.43),(-39.37,22.88,.58),
+                  (-33.,19.56,.64),(-31.36,19.26,.38),(-20.09,16.59,.49),
+                  (-18.89,16.36,.77),(-14.,13.51,.46),(-11.89,11.34,.38)]:
+        m.hoop((0,0,z),r,w,brass,48,6)
+    for j in range(9):
+        t=TAU*j/9.
+        with o.at((0,0,0),t):
+            with o.at((0,-18.14,-25.6),(-.243,0.,0.)):
+                for i in range(5):
+                    a=TAU*i/5.
+                    q=V((sin(a),0,cos(a)))
+                    m.orb(q*1.77-Y*.168,(1.27,.498,1.803),'af5722',9,4,(0.,a,0.))
+                    m.orb(q*1.872-Y*.497,(1.07,.61,1.59),'fff0d1',9,5,(0.,a,0.))
+                m.orb((0,-.974,0),1.11,lemon,8,5)
+                m.orb((5.94,.717,.0),.47,cream,7,4)
+            with o.at((0,-21.23,-36.11),(-.397,0.,0.)):
+                for s in (-1,1):
+                    m.tube([(0,-.385,-.71),(s*1.04,-.337,.37),(s*2.12,-.286,1.06),(s*3.87,-.11,.49)],
+                           [.377,.442,.372,.06],milk,5,2)
+                m.orb((6.68,.67,0.),.505,'ffd75b',7,4)
+    m.orb((0,0,-7),4.4,gold,12,7)
     o.done()
     o=Object("Clapper")
     o.Frame.line((0,0,0),(0,0,-29),1.38,chestnut,6)
@@ -124,10 +152,40 @@ def bell():
     o.done()
     o=Object("Hook")
     m=o.Frame
-    m.box((0,0,0),(15,15,65),oak,edge=1.14)
+    m.box((0,0,0),(16.3,15,65),oak,edge=1.14)
     m.box((0,-39,16),(13,88,13),wood,edge=1)
     timber(m,(0,0,-28),(0,-57,16),9,9,cedar,1)
-    o.Brass.hoop((0,-71,9),8.01,1.38,steel,14,5,X,Z)
+    o.Brass.hoop((0,-71,9),8.01,1.38,steel,20,7,X,Z)
+    # Carved bracket with a turned end and the old carpenter's pins.
+    for s in (-1,1):
+        o.Brass.line((6.22*s,-68,15),(6.74*s,-68,15),2.91,steel,12)
+        o.Brass.line((6.76*s,-68,15),(7.01*s,-68,15),1.48,straw,9)
+    o.Brass.box((0,-81,16),(13.88,2.49,13.72),pine,edge=.8)
+    o.Brass.orb((0,-83.19,16),(3.2,1.2,3.2),straw,14,5)
+    for i in range(8):
+        x=-5.+i*1.5
+        m.box((x,-36,9.45),(.323,24.+11.*sin(i*8.1),.138),shade(wood,1.27 if i%3==0 else .712))
+    # A small spray of climbing roses below the bracket.
+    def stem(t):
+        return V((-10.7+3.48*sin(t*7.51),-43.-6.17*sin(t*9.82+t*t),-8.-86.*t))
+    o.Frame.tube([stem(.05*j) for j in range(21)],.703,'406342',6)
+    for i in range(11):
+        t=.083*i+.09
+        q=stem(t)
+        d=.38+.325*sin(t*5.6)
+        s=1 if i%2 else -1
+        with o.at(q,(d,s*-.62,-.33*s)):
+            o.Leaves.orb((4.64*s,0,0),(5.41,1.17,2.77),'688c3e',9,4,
+                         grad=lambda q,t,a:pigment('305b3b','a7c439',.48-.39*cos(t*.95)))
+            o.Leaves.line((0,-.23,.0),(s*7.51,-1.156,.0),.247,'aac14d',5)
+        if i in (1,4,8,9):
+            with o.at(q-Y*2.77,(.41*sin(i*1.87),.91*s,.416*cos(i)),.88 if i==9 else 1.):
+                for j in range(11):
+                    a=j*2.394
+                    radius=3.36-.207*j
+                    o.Furnish.orb((radius*sin(a),-.226*j,radius*cos(a)),(2.41,.754,1.96),
+                         pigment('fbbba8','d84445',j/11.),9,4,(.51-.094*j,a,.211))
+                o.Furnish.orb((0,-2.312,0),1.29,lemon,8,4)
     o.done()
 
 def fruit():
@@ -247,7 +305,57 @@ def furniture():
         o.Cloth.paint()
         m.line(V((0,0,249)),panel(0,1.),2.1,wood,6)
     o.done()
+def ladder():
+    """A child's two-step ladder. The highest tread is 83 cm off the ground."""
+    o=Object('Stepladder')
+    m=o.Frame
+    brass=o.Brass
+    paint='378c80'
+    rim='66b8a2'
+    # A tangerine-coloured seat with narrow grain and inset nails.
+    for i in (-1,0,1):
+        y=i*16
+        c=pigment('cf8646','f9b962',.45+.21*i)
+        m.box((0,y,80.55),(63.4,15.83,4.9),c,edge=.88)
+        for s in (-1,1):
+            brass.orb((26*s,y,83.),(.86,.86,.31),umber,9,4)
+        for j in range(7):
+            m.box((rnd(-23,23),y+rnd(-6.2,6.2),83.02),
+                  (rnd(3.28,11.44),rnd(.22,.48),.06),shade(c,rnd(.77,1.21)))
+    for s in (-1,1):
+        x=25*s
+        # The splayed legs leave room for a curious pair of paws.
+        for t in (-1,1):
+            a=V((x,.0,77.))
+            b=V((s*28.9,t*31.5,1.))
+            timber(m,a,b,6.8,6.71,paint if t<0 else pine,edge=.71)
+            timber(m,a.lerp(b,.906),b,7.56,7.02,oak,edge=.66)
+            timber(m,a.lerp(b,.143)+X*1.38,a.lerp(b,.515)+X*1.38,4.51,6.95,shade(paint,1.186 if t<0 else .798),edge=.37)
+        m.box((x,0,74.33),(7.7,41.96,9.13),jade,edge=.8)
+        for r,col,w in [(4.388,steel,4.),(3.52,'dc9137',4.63),(2.04,cream,4.92)]:
+            brass.line((x,0,72.7),(x+w*s,0,72.7),r,col,14)
+        brass.line((x+s*2.42,-22.,35.8),(x+s*3.3,22.,35.8),1.52,chestnut,10)
+        for k in (-1,1):
+            brass.orb((x+s*5.92,k*17.5,35.8),(1.15,2.04,2.04),straw,12,6)
+    m.box((0,0,75.33),(53.6,6.36,8.6),pine,edge=.38)
+    for z,y,d,extra in ((56.,-15.,14.1,0.),(27.,-27.,18.94,1.)):
+        m.box((0,y,z),(62.+extra,d,4.3),'cb813f',edge=.57)
+        m.box((0,y,z+1.73),(61.35+extra,d+.37,1.86),'f6b969',edge=.63)
+        m.box((0,y+1.,z-5.),(53.2,d-3.1,8.2),paint,edge=.47)
+        m.box((0,-y*.783,z-5.),(53.2,4.1,7.4),jade,edge=.74)
+        fy=y-d*.5+2.08
+        for s in (-1,1):
+            for k in (0,1):
+                dx=(14.+k*5.1)*s
+                m.tube([(dx-1.7*s,fy,z-5.38),(dx,fy,z-4.61),(dx+3.*s,fy,z-4.23)],[.25,1.03,.08],rim,5)
+            brass.orb((20.*s,fy,z-5.),(1.,.83,1.),lemon,7,4)
+        for j in range(6):
+            a=j*pi/3.
+            m.orb((2.02*cos(a),fy,z-5.+2.02*sin(a)),(1.,.84,.99),milk,8,4)
+        brass.orb((0,fy,z-5.),1.46,'ffbe39',9,6)
+    o.done()
+
 if __name__=='__main__':
     begin()
-    umbrella();bell();fruit();pastries();shells();furniture()
+    umbrella();bell();fruit();pastries();shells();furniture();ladder()
     finish("props/things")

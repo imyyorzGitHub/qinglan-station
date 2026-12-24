@@ -39,6 +39,13 @@ func start():
     await capture("title")
     controls.press(KEY_ENTER)
     if not require(g.mode=="chat","new chapter"): return
+    spend(1.331)
+    await capture("breeze")
+    controls.press(KEY_E)
+    spend(.711)
+    await capture("empty")
+    spend(3.39)
+    if not require(not g.film.porch.active and g.mode=="chat","tried the bell"): return
     for n in 5:
         spend(1.27)
         await capture("intro"+str(n))

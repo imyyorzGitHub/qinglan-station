@@ -105,6 +105,14 @@ func bob(n):
     return .0 if g.prefs.reduced else sin(n)
 func say():
     var f=g.film
+    if f.porch.active:
+        var step=f.porch
+        shade(.0,H-142.,W,142.,CLEAR,Color("0a2e2b54"))
+        if step.free<.0 and step.time>.361:
+            var title="松开手" if step.dragged!=-1 else ("拨一拨风铃" if touch else ("A   拨一拨风铃" if pad else "E   拨一拨风铃"))
+            button("next",title,cx,H-83.+5.*(1.-smoothstep(.361,.631,step.time)),256.,58.,1,"bell",23+large)
+        button("skip","跳过",W-89.,64.,121.,43.,2,"",20)
+        return
     var n=31+large
     var lines=rows(f.line,906.,n,BOLD)
     var amount=1. if g.elapsed>.3 else smoothstep(.0,.29,g.elapsed)
