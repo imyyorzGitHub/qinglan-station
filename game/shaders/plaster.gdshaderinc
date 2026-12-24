@@ -54,7 +54,7 @@ void fragment(){
         }
     }
     if(view_pass && (kind==7 || kind==8 || kind==13) && open_view(point,CAMERA_POSITION_WORLD)<screen_dither(FRAGCOORD.xy)){discard;}
-    if(view_pass && follow_view>0. && kind<15 && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
+    if(view_pass && follow_view>0. && (kind<15 || kind==18 || kind==23 || kind==24) && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
         if(blocks_hero(point,CAMERA_POSITION_WORLD,FRAGCOORD.xy)){discard;}
     }
     vec3 n=normalize(face);
@@ -90,7 +90,7 @@ void fragment(){
         vec3 spec=normalize(normalize(CAMERA_POSITION_WORLD-point)+sun_v);
         c+=sunshower.x*.06*pow(sat(dot(spec,n)),16.);
     }
-    if(kind==22){
+    if(kind==22 || kind==24){
         vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
         float wicker=smoothstep(.39,.83,n.y);
         float light=pow(1.-sat(dot(n,eye)),3.);
@@ -110,7 +110,7 @@ void fragment(){
             c+=vec3(.311,.422,.323)*smoothstep(.976,.998,skin);
         }
     }
-    if(kind==9){
+    if(kind==9 || kind==23){
         // Golden pastry, warm even in the shadow of the awning.
         ambient=mix(ambient,vec3(.928,.894,.841),.773);
         c*=vec3(1.041,1.006,.982);

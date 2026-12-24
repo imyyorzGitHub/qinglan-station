@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/sightline.gdshaderinc"
 // Reflection on the two thin leaves, leaving the crockery visible behind it.
 varying vec3 place;
 varying vec2 pane;
@@ -11,6 +12,7 @@ void vertex(){
     pane=VERTEX.xy;
 }
 void fragment(){
+    if(follow_view>.0 && blocks_hero(place,CAMERA_POSITION_WORLD,FRAGCOORD.xy)){discard;}
     vec3 look=normalize(CAMERA_POSITION_WORLD-place);
     vec3 sky=reflect(-look,normalize(outside));
     float strip=fract(2.03*sky.x+sky.y*.98+.13*pane.y+.03*cos(pane.x*6.4));

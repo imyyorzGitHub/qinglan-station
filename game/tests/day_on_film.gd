@@ -83,7 +83,8 @@ func speech():
     while not done and g.mode=="chat" and n<16:
         marker(g.film.id+str(g.film.number))
         var text=g.film.line
-        await wait_seconds(clampf(1.06+.112*text.length(),1.84,4.68))
+        var read=maxf(g.film.phrase.length+.33,1.029+.113*text.length())
+        await wait_seconds(clampf(read,1.91,5.926))
         if done: return
         tap(KEY_ENTER)
         n+=1

@@ -24,13 +24,15 @@ var shot_time=0.
 var shot_fov=49.
 var from_fov=49.
 var roll=0.
-var smooth_pan=false
+var orbit_rate=.0
+var desired_field=49.7
+var spring_change=.0
+var aligning=false
+var instant=false
 var can_drift=true
 var orchard_side=.0
 var offset=Vector3.ZERO
-var from_dir=Vector3.ZERO
 var shoulder=.0
-var cinema_speed=1.
 var stop_motion=false
 func setup(parent,mover,routes):
     hero=mover
@@ -45,17 +47,23 @@ func setup(parent,mover,routes):
     pursuit(0.,0.)
 func drift(dx,dy):
     if style!="follow": return
+    aligning=false
+    orbit_rate=.0
     goal_yaw-=dx
     goal_pitch=clampf(goal_pitch+dy,-.169,1.17)
 func zoom(f):
     goal_radius=clampf(goal_radius+f,2.18,7.71)
 func centre():
+    aligning=true
     goal_yaw=hero.body.rotation.y+PI
     goal_pitch=.246
 func snap_angle(angle,up=.25,distance=4.43):
     goal_yaw=angle
     goal_pitch=up
     goal_radius=distance
+    aligning=false
+    orbit_rate=.0
+    spring_change=.0
     yaw=goal_yaw
     pitch=goal_pitch
     radius=goal_radius
@@ -68,6 +76,7 @@ func blend(seconds):
     shot_time=maxf(.0,seconds)
 func staging(p:Vector3,at:Vector3,field=46.,duration=.51):
     style="frame"
+    aligning=false
     at_window=false
     RenderingServer.global_shader_parameter_set("follow_view",.0)
     blend(duration)
@@ -81,26 +90,72 @@ func pursuit(duration=.44,bearing=null):
     style="follow"
     at_window=false
     RenderingServer.global_shader_parameter_set("follow_view",1.)
+    aperture=.0
+    shell_last=1.
     if bearing!=null: snap_angle(bearing)
     blend(duration)
     shoulder=.0
     focus=hero.body.position+Vector3.UP*1.024
     inertia=Vector3.ZERO
-    if duration<=0.: tick(.3)
+    orbit_rate=.0
+    spring_change=.0
+    desired_field=49.7
+    if duration<=0.:
+        instant=true
+        tick(.3)
+        instant=false
 var feeding=.0
 var tandem=.0
 var wait_at_mill=.0
 var window_turn=.0
 var window_focus=.0
 var at_window=false
+var aperture=.0
+var shell_last=.0
 var passenger=Vector3.ZERO
 func still_moving():
     return shot_age+.008<shot_time
+func follow_heading(heading:float,dt:float,priority:float):
+    # Limit automatic pans. Near a half-turn the target direction can
+    # oscillate between +PI and -PI on successive waypoints. Keep the
+    # direction of the pan until the two possible arcs differ visibly.
+    var remaining=wrapf(heading-goal_yaw,-PI,PI)
+    if absf(remaining)>2.817 and absf(orbit_rate)>.392 and remaining*orbit_rate<.0:
+        remaining-=signf(remaining)*TAU
+    var limit=2.359+priority*.978
+    var speed=clampf((3.672+priority*2.118)*remaining,-limit,limit)
+    orbit_rate=move_toward(orbit_rate,speed,(8.632+priority*7.32)*dt)
+    goal_yaw+=orbit_rate*dt
+func track_radius(goal:float,dt:float):
+    if instant:
+        clear_radius=goal
+        spring_change=.0
+        return
+    # A wall can vanish on one pixel of the sampled ray. Opening the
+    # foreground gives a little room to accelerate before pushing in.
+    var k=clampf(goal-clear_radius,-3.,3.)
+    var rate=4.524 if k<.0 else 3.39
+    var acceleration=23.216
+    if stop_motion:
+        rate*=.686
+        acceleration=14.39
+    var target=clampf(k*6.821,-rate,rate)
+    spring_change=move_toward(spring_change,target,dt*acceleration)
+    if signf(spring_change)==signf(k) and absf(k)<=absf(spring_change)*dt:
+        clear_radius=goal
+        spring_change=.0
+    else:
+        clear_radius=clampf(clear_radius+spring_change*dt,2.18,10.01)
 func tick(delta:float):
     var dt=minf(delta,.136)
     elapsed+=dt
     if style=="follow":
-        yaw=lerp_angle(yaw,goal_yaw,1.-exp(-dt*17.))
+        var yaw_gap=wrapf(goal_yaw-yaw,-PI,PI)
+        if aligning:
+            var angle=clampf((1.-exp(-dt*10.63))*yaw_gap,-dt*6.231,dt*6.231)
+            yaw+=angle
+            if absf(yaw_gap)<.031:aligning=false
+        else:yaw+=yaw_gap*(1.-exp(-dt*17.))
         pitch=lerpf(pitch,goal_pitch,1.-exp(-dt*15.3))
         radius=lerpf(radius,goal_radius,1.-exp(-dt*13.))
         var speed=hero.actual_speed
@@ -110,10 +165,12 @@ func tick(delta:float):
             var heading=hero.body.rotation.y+PI+.617*tandem+orchard_side
             heading=lerp_angle(heading,-1.198,window_turn)
             heading=lerp_angle(heading,.286,wait_at_mill)
-            goal_yaw=lerp_angle(goal_yaw,heading,1.-exp(-dt*(2.28+3.74*wait_at_mill)))
+            follow_heading(heading,dt,wait_at_mill)
         var frame=window_turn*(1.-wait_at_mill)
         if not hero.moving_to and frame>.001 and can_drift:
-            goal_yaw=lerp_angle(goal_yaw,-1.204,1.-exp(-dt*3.166*frame))
+            follow_heading(-1.204,dt*frame,1.)
+        elif not hero.moving_to:
+            orbit_rate=.0
         window_focus=lerpf(window_focus,frame,1.-exp(-dt*4.3))
         if hero.glide>.04:
             key*=1.54
@@ -135,13 +192,20 @@ func tick(delta:float):
         # The mill window is open at the front. Do not cut holes through
         # the rigging when facing the carrier on the last step up the path.
         var clear_sill=absf(a.x+20.62)<.6 and absf(a.z+6.28)<.54 and u.z>.113
-        if at_window!=clear_sill:
-            at_window=clear_sill
-            RenderingServer.global_shader_parameter_set("follow_view",.0 if at_window else 1.)
+        at_window=clear_sill
         var dist=radius+hero.glide*1.27+.414*tandem+smoothstep(3.23,5.6,speed)*.32
         dist-=window_focus*maxf(.0,dist-2.72)*.821
-        var safe=maxf(minf(2.37,dist),paths.camera_space(focus,u,dist,true))
-        clear_radius=lerpf(clear_radius,safe,1.-exp(-dt*(5.3 if clear_radius<safe else 9.36)))
+        var wall=paths.camera_space(focus,u,dist,true)
+        var safe=maxf(minf(2.37,dist),wall)
+        track_radius(safe,dt)
+        var gap=clear_radius-wall
+        var parted=smoothstep(.016,.736,gap)
+        aperture=lerpf(aperture,parted,1.-exp(-dt*(21.64 if aperture<parted else 12.291)))
+        if aperture<.001:aperture=.0
+        var shell=1.+aperture if not at_window else .0
+        if absf(shell-shell_last)>.001:
+            RenderingServer.global_shader_parameter_set("follow_view",shell)
+            shell_last=shell
         var close=1.-smoothstep(2.27,3.71,clear_radius)
         var extra=close*.082
         # Pan to one side when the parasol opens, leaving the skyline
@@ -153,8 +217,13 @@ func tick(delta:float):
         shot_end=focus+u*clear_radius+Vector3.UP*extra+shoulder_axis*slide
         shot_end.y=maxf(shot_end.y,paths.land.floor_y(shot_end.x,shot_end.z)+.22)
         shot_at=aim
-        shot_fov=49.7+smoothstep(3.31,5.58,speed)*3.36+hero.glide*3.17+close*11.
-        shot_fov=lerpf(shot_fov,35.88,window_focus)
+        var goal_fov=49.7+close*(6.11 if stop_motion else 8.917)
+        if not stop_motion:
+            goal_fov+=smoothstep(2.76,5.513,speed)*2.91+hero.glide*2.843
+        var push=(1.-exp(-dt*6.3))*(goal_fov-desired_field)
+        var frame_speed=14.734 if stop_motion else 26.719
+        desired_field=goal_fov if instant else desired_field+clampf(push,-dt*frame_speed,dt*frame_speed)
+        shot_fov=lerpf(desired_field,35.88,window_focus)
         if feeding>.001: shot_fov=lerpf(shot_fov,27.74,feeding)
     if style=="frame":
         RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)
