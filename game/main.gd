@@ -73,6 +73,8 @@ var saved_error=false
 var fade=1.
 var saved={}
 var slot=Book.PATH
+var latest_write=0
+var browser_saves=null
 var take_a_walk=false
 var page=0
 var day_count=0
@@ -138,6 +140,13 @@ func _ready():
                 var v=config.get_value("settings",k,prefs[k])
                 if typeof(v)==typeof(prefs[k]): prefs[k]=v
         var candidate=Book.read_data(slot)
+        # An IDBFS flush can still be pending when the tab closes. The
+        # small synchronous copy in this game's Web shell is verified
+        # exactly like a disk save, then compared by commit sequence.
+        if OS.has_feature("web"):
+            browser_saves=JavaScriptBridge.get_interface("WindbellSave")
+            if browser_saves!=null: candidate=Book.newest(candidate,browser_saves.read())
+        latest_write=candidate.get("sequence",0)
         if candidate.get("introduced",false): saved=candidate
     if preview_quality>=0: prefs.quality=preview_quality
     prefs.quality=clampi(prefs.quality,0,2)
@@ -260,9 +269,14 @@ func save_game(visible=true):
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
     book.player_pos=[p.x,p.z,angle,lens.goal_yaw,lens.goal_pitch,lens.goal_radius,p.y]
     courier.pack()
+    latest_write+=1
+    book.sequence=latest_write
     saved=book.save_data()
     if test_mode: return
-    saved_error=not book.save(slot)
+    var mirrored=false
+    if browser_saves!=null: mirrored=browser_saves.write(JSON.stringify(saved))==true
+    var success=book.save(slot)
+    saved_error=not mirrored and not (success and (not OS.has_feature("web") or OS.is_userfs_persistent()))
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
@@ -339,6 +353,7 @@ func track_for_shift():
     return "kitchen" if book.ready() else "dawn"
 func state(next):
     var before=mode
+    if before=="prep" and next!="prep": galley.rolling.leave(hero.body)
     craft.reset()
     mode=next
     elapsed=.0

@@ -8,7 +8,7 @@ var cam
 func _initialize():
     call_deferred("build")
 func snap(label,pos,aim,f=47.,hour=.29):
-    if not opts.is_empty() and not label in opts: return
+    if DisplayServer.get_name()=="headless" or (not opts.is_empty() and not label in opts): return
     g.land.daylight(hour)
     g.lens.staging(pos,aim,f,.0)
     g.lens.tick(.1)
@@ -66,4 +66,4 @@ func build():
     g.queue_free()
     await process_frame
     await process_frame
-    quit()
+    quit(1 if test or minclearance<.135 else 0)

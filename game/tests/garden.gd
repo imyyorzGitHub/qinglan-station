@@ -51,6 +51,7 @@ func soar():
     book.home=true
     book.earned=9
     book.tender=17
+    var savings=book.yard_funds()
     yard.enter()
     for row in [[0,-8.42,22.86,.0],[2,-6.89,22.16,0.],[1,-9.72,22.8,0.],[4,-5.25,23.28,.26],[3,-10.91,22.65,.0],[5,-9.2,21.34,.16]]:
         yard.select(row[0])
@@ -75,6 +76,7 @@ func soar():
         audio.tick(dt,mover.body.position)
         lens.tick(dt)
     for angle in [.45,-.88,3.4]:
+        if DisplayServer.get_name()=="headless": break
         lens.snap_angle(angle,.306,4.3)
         lens.pursuit(.0)
         await process_frame
@@ -82,7 +84,11 @@ func soar():
         root.get_texture().get_image().save_png("res://../build/patio"+str(int(angle*10.))+".png")
     yard.rise()
     for _j in yard.pieces.size(): yard.remove_piece(0)
+    if book.yard_funds()!=savings or not yard.pieces.is_empty(): missed+=1
     print("after refunds ",book.yard_funds()," grid cells ",nav.original.size()," errors ",missed)
     audio.stop_all()
+    audio.queue_free()
+    land.queue_free()
     await process_frame
+    await create_timer(.465).timeout
     quit(0 if missed==0 else 1)

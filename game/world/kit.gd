@@ -45,7 +45,7 @@ func lighting(soft):
     if using_soft==soft: return
     using_soft=soft
     for key in materials:
-        if key in ["Canopy","Woods"]: continue
+        if key in ["Canopy","Woods","Pastry"]: continue
         var mat=materials[key]
         mat.shader=SOFT_SURFACE if soft else SURFACE
         mat.set_shader_parameter("horizon",horizon)
@@ -65,6 +65,10 @@ func read(scene:PackedScene):
 func paint(surface:String):
     if not materials.has(surface):
         var mat=ShaderMaterial.new()
+        if surface=="Pastry":
+            mat.shader=preload("res://shaders/pastry.gdshader")
+            materials[surface]=mat
+            return mat
         if surface=="Woods":
             mat.shader=WOODS
             mat.set_shader_parameter("trees",COPSE)
@@ -85,6 +89,7 @@ func paint(surface:String):
 func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0.):
     var prop=Node3D.new()
     prop.name=key
+    if key in ["Pan","Saltbread","Pie","Roll"]: prop.set_meta("model",key)
     prop.position=pos
     prop.rotation.y=yaw
     prop.scale=Vector3.ONE*size
@@ -116,7 +121,9 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.material_override=paint("Worktop")
         elif key.begins_with("Pave") or key.begins_with("Gravel"):
             piece.material_override=paint("Path")
-        elif key in ["Pie","Roll","Saltbread","Copper","Blossom","Clapper","Pan","Parasol","Seabloom"] and surface!="Cloth":
+        elif key in ["Pie","Roll","Saltbread"]:
+            piece.material_override=paint("Pastry")
+        elif key in ["Copper","Blossom","Clapper","Pan","Parasol","Seabloom"] and surface!="Cloth":
             piece.material_override=paint("Held")
         elif key in ["Worktable","Board","Basket","Rolling","Plate","Dough","Apricotgold","Coin",
                 "Fieldbook","Pencil","Sprinkler","Wheat","Kitten","Plume","Stare","Doze","EarL","EarR",

@@ -30,6 +30,8 @@ READ_LEDGER = """async () => {
 }"""
 def travel(page, out, capture, record):
     def state():
+        latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
+        if latest:return json.loads(latest)
         s=page.evaluate(READ_LEDGER)
         return json.loads(s) if s else {}
     def wait(sec):
@@ -60,8 +62,13 @@ def travel(page, out, capture, record):
         while not test(state()):
             if time.monotonic()>=deadline:
                 raise AssertionError((description,state()))
-            press(k,1.11)
-            page.wait_for_timeout(245)
+            press(k,.55)
+            # WebGL may paint several frames before the IDBFS commit of
+            # the preceding gesture becomes visible to another transaction.
+            end=time.monotonic()+5.6
+            while time.monotonic()<end:
+                if test(state()):return
+                page.wait_for_timeout(160)
     wait(1.05)
     d=play(press,capture,wait,until,press_until,state)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
@@ -69,3 +76,11 @@ def travel(page, out, capture, record):
     d=collect(press,capture,wait,until,press_until,state)
     (out/'errand.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('COURIER PASS with deliveries, railway and second opening')
+    until_time=time.monotonic()+26.
+    while time.monotonic()<until_time:
+        body=page.evaluate(READ_LEDGER)
+        if body and json.loads(body).get('tray')==[0]:
+            record('IndexedDB checkpoint and synchronous copy both committed')
+            break
+        page.wait_for_timeout(300)
+    else: raise AssertionError('no matching IndexedDB save')

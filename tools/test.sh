@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Run scene tests in their own Godot instances and isolated save folders.
+# Godot may return success after a runtime script error. Check stderr as well.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${GODOT:=godot}" "${LIMIT:=240}"
+suite="${1:-all}"
+tests=()
+include() {
+    case "$suite" in
+        all|"$1") shift;tests+=("$@");;
+    esac
+}
+include basics trade offer cogwork rounds travel coast gait garden
+include story 'first_day days=5 cat' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
+include bakery grasp pin 'pin slow touch large' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
+        'exchange swift' 'exchange touch' 'exchange hold'
+include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
+        'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
+include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
+include courier 'courier locked change_mind' 'courier touch large slow' \
+        'courier pad slow default' 'courier fine' 'courier help' 'courier partial' \
+        'courier reload' 'courier release' 'courier upstairs' 'courier upstairs partial slow'
+for day in 2 3 4 5;do
+    include festival "after day=$day" "after day=$day touch large slow few" \
+        "after day=$day pad fine" "after day=$day reduced --software"
+done
+if ((${#tests[@]}==0));then
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival]' >&2
+    exit 2
+fi
+logs="$PWD/build/logs/tests"
+mkdir -p "$logs"
+export XDG_DATA_HOME="$PWD/build/qa/scene-data"
+export XDG_CONFIG_HOME="$PWD/build/qa/scene-config"
+mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+if [[ ${SKIP_IMPORT:-0} != 1 ]];then
+    "$GODOT" --headless --path game --import >"$logs/import.log" 2>&1 || { tail -20 "$logs/import.log";exit 1; }
+fi
+bad=0
+total=0
+for spec in "${tests[@]}"; do
+    read -ra scene <<< "$spec"
+    t=${scene[0]}
+    log="$logs/${spec// /-}.log"
+    code=0
+    started=$SECONDS
+    timeout "$LIMIT" "$GODOT" --headless --path game --script "res://tests/$t.gd" \
+        -- "${scene[@]:1}" >"$log" 2>&1 || code=$?
+    if [[ "$code" != 0 ]] || grep -qE '^(SCRIPT ERROR|ERROR|SHADER ERROR|FAIL(ED)?\b)' "$log"; then
+        printf 'FAIL %-46s %3ds (%s)\n' "$spec" "$((SECONDS-started))" "$code"
+        grep -m 3 -E 'ERROR|FAIL' "$log" || tail -3 "$log"
+        ((bad+=1))
+    else
+        printf 'PASS %-46s %3ds\n' "$spec" "$((SECONDS-started))"
+    fi
+    ((total+=1))
+done
+printf '\n%s scene tests, %s failures in %ds. Logs: %s\n' "$total" "$bad" "$SECONDS" "$logs"
+[[ "$bad" == 0 ]]

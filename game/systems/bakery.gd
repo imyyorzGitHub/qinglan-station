@@ -55,6 +55,8 @@ var player_pos=[]
 var tutorial=[]
 var seconds=0.
 var revision=1
+# Write order, independent of the in-game day or the device clock.
+var sequence=0
 var best_flight=0.
 var steps=0
 var trades=0
@@ -101,7 +103,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "phase","tender","shell_bits","earned","warmth","repaired","rang","home","cat_friend","pet_today",
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
-    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery"]
+    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -333,7 +335,7 @@ func restore(saved)->bool:
 func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
-        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery"] and not saved.has(tag): continue
+        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -433,13 +435,22 @@ static func read_one(path:String):
     if not FileAccess.file_exists(path): return {}
     var f=FileAccess.open(path,FileAccess.READ)
     if not f or f.get_length()>262144: return {}
-    var parser=JSON.new()
-    var problem=parser.parse(f.get_as_text())
+    var text=f.get_as_text()
     f.close()
+    return parse_text(text)
+static func parse_text(text):
+    if not text is String or text.length()>262144: return {}
+    var parser=JSON.new()
+    var problem=parser.parse(text)
     if problem!=OK or not parser.data is Dictionary: return {}
     var draft=load("res://systems/bakery.gd").new()
     if draft.parse_ledger(parser.data): return draft.save_data()
     return {}
+static func newest(snapshot,mirror):
+    var other=parse_text(mirror)
+    if other.get("introduced",false) and (snapshot.is_empty() or other.sequence>snapshot.sequence):
+        return other
+    return snapshot
 static func read_data(file=PATH):
     for candidate in [file,file+".pending",file+".prev"]:
         var data=read_one(candidate)

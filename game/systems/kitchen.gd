@@ -36,6 +36,7 @@ var window_pos=Vector3.ZERO
 var moving=[]
 var bread_slots=[]
 var shaping=.0
+var rolling=preload("res://systems/rolling.gd").new()
 var oven_target
 var table_target
 var working=false
@@ -68,7 +69,7 @@ func setup(village,player,book):
     oven_target=oven_pos+Vector3(0.,.838,.047)
     d_stack=kit.make("Board",table_spot,Vector3(-.863,.877,-.043),-.16,1.04)
     a_stack=kit.make("Basket",table_spot,Vector3(.842,.885,-.091),.11,1.134)
-    kit.make("Rolling",table_spot,Vector3(-.194,.934,-.396),-.05,.86)
+    rolling.setup(table_spot,kit)
     kit.make("Plate",table_spot,Vector3(-.897,.89,.314),-.11,.891)
     kit.make("Plate",table_spot,Vector3(.885,.89,.314),.12,.891)
     examples.append(kit.make("Pie",table_spot,Vector3(-.897,.914,.314),-.11,.917))
@@ -93,6 +94,7 @@ func setup(village,player,book):
     swing=counter_wish
     move_awning()
 func refresh():
+    rolling.settle()
     for thing in setup_items:
         if is_instance_valid(thing): thing.free()
     setup_items.clear()
@@ -151,7 +153,7 @@ func move_awning():
     town.awning.scale.y=maxf(.11,swing)
 func prep_camera(lens,time=.56):
     var spot=table_pos+Vector3(0,1.098,-.051)
-    lens.staging(table_pos+Vector3(0.,2.07,2.084),spot,43.,time)
+    lens.staging(table_pos+Vector3(0.,2.257,1.99),spot,43.,time)
 func bake_camera(lens,time=.59):
     lens.staging(oven_pos+Vector3(.421,1.28,2.21),oven_pos+Vector3(0.,1.054,-.141),44.,time)
 func counter_camera(lens,time=.0):
@@ -168,26 +170,30 @@ func give_tray():
             warm_piece(bun)
             bun.scale.y=.68
     hero.body.carry_object(tray)
-func mixing(k):
+func mixing(k,placed=false,drop=Vector3.INF):
     if shaping>0.: return false
     if not shop.add(k): return false
-    hero.body.pose("knead",.61)
     refresh()
     shaping=.29
     var last=slices[-1]
     last.scale=Vector3.ONE*.001
     var q=last.global_position
-    for j in range(2+(1 if k==0 else 0)):
-        var kind="Dough" if j==0 else "Apricotgold"
-        var i=shop.dough() if j==0 else 4+shop.fruit()+j-1
-        var origin=ingredients[i].global_position
-        var packet=kit.make(kind,layer,origin,.19)
-        moving.append([packet,origin,q,j*.047,last])
+    var point=q if placed else ingredients[shop.dough()].global_position
+    if not placed:
+        rolling.start(kit.make("Dough",layer,point),point,q)
+    else:
+        moving.append([kit.make("Dough",layer,q),q,q,.0,last])
+    for j in (2 if k==0 else 1):
+        var origin=ingredients[4+shop.fruit()+j].global_position
+        if drop!=Vector3.INF and j==0: origin=drop
+        var packet=kit.make("Apricotgold",layer,origin,.19)
+        moving.append([packet,origin,q,j*.047-(.0 if placed else rolling.DELAY),last])
+        if not placed: packet.hide()
     return true
 func adjust(i=-1):
     if shaping>0.: return false
     if not shop.remove(i): return false
-    hero.body.pose("hand",.39)
+    rolling.look_time=.48
     refresh()
     shaping=.112
     return true
@@ -240,8 +246,11 @@ func tick(dt):
                 moving.erase(r)
                 continue
             r[3]+=dt
+            if r[3]<.0: continue
+            packet.show()
             var k=clampf(r[3]/.29,0.,1.)
-            packet.global_position=r[1].lerp(r[2],smoothstep(.0,1.,k))+Vector3.UP*(sin(k*PI)*.317)
+            var jump=.052 if r[1]==r[2] else .317 if r[1].distance_to(r[2])>.41 else .117
+            packet.global_position=r[1].lerp(r[2],smoothstep(.0,1.,k))+Vector3.UP*(sin(k*PI)*jump)
             packet.rotate_y(dt*7.)
             packet.scale=Vector3.ONE*maxf(.011,1.-smoothstep(.67,1.,k))
             if is_instance_valid(r[4]): r[4].scale=Vector3(1.,.763,1.)*maxf(.01,.91*smoothstep(.44,.942,k))

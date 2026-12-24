@@ -132,6 +132,17 @@ func run():
         change_data("purchases",[[11,1,1,1,1,1]]),change_data("purchases",[{}]),change_data("sold",["3"])]:
         verify(not b.restore(broken),"reject invalid fields")
         verify(JSON.stringify(b.save_data())==before,"failed restore must not alter play")
+    var disk=b.save_data()
+    var staged=b.save_data()
+    staged.sequence=disk.sequence+1
+    var mirror=JSON.stringify(staged)
+    verify(Book.newest(disk,mirror).sequence==staged.sequence,"newer Web copy")
+    verify(Book.newest(staged,JSON.stringify(disk))==staged,"newer disk copy")
+    verify(Book.newest({},mirror).sequence==staged.sequence,"interrupted Web disk write")
+    for corrupt in ["","{",null,12,JSON.stringify(change_data("sequence",-2)),JSON.stringify(change_data("tender",217))]:
+        verify(Book.newest(disk,corrupt)==disk,"invalid mirror ignored")
+    staged.erase("sequence")
+    verify(Book.parse_text(JSON.stringify(staged)).sequence==0,"earlier saved games")
     verify(b.save(file) and b.save(file),"copy backup")
     write("{")
     verify(b.restore(Book.read_data(file)) and b.earned==4,"truncated primary restored")

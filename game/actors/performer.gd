@@ -1,6 +1,7 @@
 extends Node3D
 ## Centred at the feet, local forward = +Z. All limb transforms use the same
 ## rest basis. The stance leg moves backwards one metre per metre travelled.
+const Cradle=preload("res://actors/cradle.gd")
 const Palette = preload("res://actors/palette.gd")
 var sk:Skeleton3D
 var index={}
@@ -29,6 +30,7 @@ var hold=0.
 var carry:Node3D
 var garland:Node3D
 var petal_catch=.0
+var at_pin=.0
 var item_spot:Node3D
 var target=Vector3.ZERO
 var wind=.5
@@ -69,6 +71,8 @@ var sharing=.0
 var hat_angle=.0
 var smile_override=0.
 var desired_load=false
+var vessel=""
+var vessel_size=1.
 var step_side=0
 var walk_mode="free"
 
@@ -126,12 +130,14 @@ func carry_object(obj:Node3D=null):
     if is_instance_valid(carry):
         carry.queue_free()
     carry=obj
+    vessel=obj.get_meta("model","") if is_instance_valid(obj) else ""
     desired_load=is_instance_valid(obj)
     if desired_load:
         item_spot.add_child(obj)
         obj.position=Vector3.ZERO
         obj.rotation=Vector3.ZERO
-        _move_carry()
+        vessel_size=obj.scale.x
+        _move_carry(false)
 
 func pose(which:String, seconds=1.):
     gesture=which
@@ -162,12 +168,22 @@ func place_wreath():
         origin.y=-.018
         k=1.042
     garland.transform=bone("Hat")*Transform3D(Basis.from_euler(tilt).scaled(Vector3.ONE*k),origin)
-func _move_carry():
+func _move_carry(set_arms=true):
     if not desired_load and not is_instance_valid(carry): return
     var l=socket("L")
     var r=socket("R")
     item_spot.position=(l+r)*.5+Vector3(0,.052,.02)
     item_spot.rotation=Vector3(-.11+lean*.14, atan2(r.z-l.z,l.x-r.x), (l.y-r.y)*1.8)
+    if not vessel.is_empty():
+        var offer=0.
+        if gesture=="pass":
+            var t=clampf(gest_time/gest_span,.0,1.)
+            offer=smoothstep(.0,.3,t)*(1.-smoothstep(.68,1.,t))
+        if is_instance_valid(carry): vessel_size=carry.scale.x
+        item_spot.rotation.x=lerpf(-.065+.031*sin(clock*2.19)+lean*.18,-.008,offer)
+        item_spot.rotation.z*=.61
+        item_spot.position.y+=(.043 if vessel=="Saltbread" else .021)*(1.-offer)
+        if set_arms: Cradle.put(self,item_spot.transform,vessel,vessel_size,smoothstep(.0,.84,hold))
     if sketch>.0:
         item_spot.position=item_spot.position.lerp(l+Vector3(-.135,.026,.019),sketch)
         item_spot.rotation=item_spot.rotation.lerp(Vector3(-.285+.028*sin(clock*3.),-.124,.048),sketch)
@@ -335,9 +351,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var pelvis=Vector3(weight,bias,-.045*kneel-.042*dip+.068*passing)
     pelvis.y-=.148*sit_blend
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
-    var tilt=.034*moving*sway+.015*quiet*breath
+    var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
-    var crouched=bend+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
+    var crouched=bend+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
     var counter=-yaw*1.93
@@ -556,6 +572,13 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     rot("Strings",.044+.17*run+.071*flap*wind+.057*lag*moving+.348*airborne,.04*lean,.071*flap+.11*sway*moving)
     rot("Scarf",-.099-.201*run-.1*wind*flap-.069*lag*moving,0.,.166*lean+.088*flap)
     _move_carry()
+
+func support_load(obj:Node3D,opposite:bool,progress:float,k:float):
+    var board=global_transform.affine_inverse()*obj.global_transform
+    var ratio=board.basis.get_scale().x
+    board.basis=board.basis.orthonormalized()
+    if opposite: board.basis=board.basis*Basis(Vector3.UP,PI)
+    Cradle.put(self,board,vessel,ratio,k,-.058*progress)
 
 # Hand contact on the jetty. Both actors seek the same point *after* their
 # spine, breathing and ground contact have been evaluated. Solve shoulder

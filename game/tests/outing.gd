@@ -259,7 +259,15 @@ func run():
     resume("jump")
     step(20.)
     check(car.stage=="still" and b.terminus==0 and not car.cat_on,"car continue")
-    check(g.nav.props.size()==1,"no leaked reservations")
+    if b.season()==2:
+        # On the third morning the garland stands share the same grid.
+        var posts=g.fairs.program.reserves
+        check(posts.size()>0 and g.nav.props.size()==1+posts.size(),"one coach plus the flower stands")
+        for stamp in posts: check(g.nav.props.has(stamp),"flower stand still solid")
+        g.fairs.program.clear()
+    check(g.nav.props==[car.stamp],"only the parked coach remains")
+    car.clear_stamp()
+    check(g.nav.props.is_empty() and g.nav.original.is_empty(),"all reserved cells released")
     print("Outing ",checks," checks ",b.rides," rides, ",errors," errors")
     g.sound.stop_all()
     g.queue_free()

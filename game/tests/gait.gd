@@ -103,5 +103,7 @@ func studio():
         f.close()
     print("Gait checks ",total," failed ",bad)
     g.sound.stop_all()
-    await create_timer(.198).timeout
+    g.queue_free()
+    await process_frame
+    await create_timer(.465).timeout
     quit(0 if bad==0 else 1)

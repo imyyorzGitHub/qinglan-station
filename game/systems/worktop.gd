@@ -51,6 +51,7 @@ func stop():
     plan.clear()
 func discard():
     if not placed: return
+    tray.rolling.settle()
     if is_instance_valid(blank): blank.free()
     if is_instance_valid(flour): flour.visible=true
     blank=null
@@ -61,7 +62,7 @@ func tick(dt):
     heat=maxf(.0,heat-dt)
     if moving and is_instance_valid(source):
         position_drag()
-    if placed and is_instance_valid(blank) and heat>0.:
+    if placed and is_instance_valid(blank) and heat>0. and not tray.rolling.local:
         blank.scale.y=1.14-.29*sin(heat*PI/.25)
 func label(msg):
     last=msg
@@ -112,6 +113,7 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
             source=tray.slices[j]
         elif placed and j==stock.tray.size():
             type="loose"
+            tray.rolling.settle()
             source=blank
         else:
             var best=113.
@@ -223,7 +225,7 @@ func stage():
     flour.visible=false
     blank=tray.kit.make("Dough",tray.pan,tray.SLOTS[j],.23,1.14)
     g.life.impact(tray.tray_point(j),5)
-    g.hero.body.pose("knead",.62)
+    tray.rolling.start(blank,flour.global_position,blank.global_position,true)
     g.sound.play("knead",-1.71,.91)
     placed=true
     heat=.25
@@ -247,7 +249,7 @@ func swap_pastry(i):
     var adding=next==Book.PIE
     g.life.item("Apricotgold",basket if adding else p,p if adding else basket,.329,.0,.176,1.21)
     g.life.impact(p,7)
-    g.hero.body.pose("knead",.49)
+    tray.rolling.look_time=.67
     g.sound.play("knead",-1.9,1.106 if adding else .876)
     tray.shaping=.227
     g.save_game(false)
@@ -285,7 +287,7 @@ func reshape(index,other=-1):
         tray.moving.append([fruit,src,dest,.0,goal])
     tray.shaping=.341
     g.life.impact(dest,8)
-    g.hero.body.pose("knead",.54)
+    tray.rolling.look_time=.649
     g.sound.play("knead",-1.22,1.17 if split else .886)
     g.sound.play("pat",-4.,1.08,.228)
     var gain=stock.projected()-before
@@ -330,7 +332,7 @@ func release(i:int,p:Vector2,cancelled=false):
             if over<stock.tray.size():
                 if stock.tray[over]==Book.ROLL: swap_pastry(over)
                 else: label("这份杏派已经放满了")
-            else: g.quest.mixing(Book.ROLL)
+            else: g.quest.mixing(Book.ROLL,origin)
         "bun":
             if is_right or (gesture and side>237.):
                 swap_pastry(index)

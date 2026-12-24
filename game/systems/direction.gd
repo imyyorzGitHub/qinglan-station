@@ -135,6 +135,8 @@ func exchange(giver,taker):
     exchange_age=.0
     giver.pose("pass",1.271)
     taker.pose("pass",1.368)
+    taker.vessel=giver.vessel
+    taker.vessel_size=giver.carry.global_basis.get_scale().x/taker.scale.x
     taker.desired_load=true
     crew.people[partner].focus=crew.eye("man")+facing*.109
 func hands(dt):
@@ -161,6 +163,9 @@ func hands(dt):
     var size=lerpf((.873 if id=="repair" else 1.07)*sender.scale.x,.873 if id=="repair" else 1.077,t)
     tray.basis=tray.basis.orthonormalized().scaled(Vector3.ONE*size)
     obj.global_transform=tray
+    if sender.vessel=="Saltbread":
+        sender.support_load(obj,false,smoothstep(.0,.6,t),1.-smoothstep(.54,.958,t))
+        recipient.support_load(obj,true,1.-smoothstep(.4,1.,t),smoothstep(.047,.412,t))
     if t>=.999: finish_exchange()
 func finish_exchange():
     if not is_instance_valid(sender): return

@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from props import *
+import boulangerie as kitchen
 
 def umbrella(ocean=False):
     o=Object("Seabloom" if ocean else "Parasol")
@@ -142,47 +143,11 @@ def fruit():
     o.Furnish.orb((0,0,3.7),(9.1,8.5,5.),'fff1c9',14,7,grad=lambda p,t,a:pigment('d29458','fff8d7',.53+.48*sin(a)+.14*cos(2.*t)))
     o.Furnish.tube([(-4.2,-4.1,7.72),(-1,-1,8.86),(3,2,8.37)],[.27,.64,.08],'e3be7e',6,2)
     o.done()
-    o=Object("Saltbread")
-    bread(o,(0,0,0),1.13,.12)
-    m=o.Furnish
-    for i in range(18):
-        a=rnd(-10.,10.)
-        b=rnd(-5.,5.)
-        m.orb((a,b,13.5-.019*a*a-.057*b*b),(.43,.61,.36),milk,5,3)
-    m.rings([(-2.8,14,9),(-2.,17.,10.01),(1.,18.1,11.43),(1.73,18.1,11.71)],'c97843',18,power=.54)
-    m.box((0,0,1.52),(34,21.18,.87),cream,edge=.23)
-    for i in (-1,1): m.box((14.9*i,0,2),(1.6,21.2,.38),cherry)
-    o.done()
+    kitchen.saltbread()
 
 def pastries():
-    # Knotted sweet bun
-    o=Object('Roll')
-    m=o.Furnish
-    m.orb((0,0,4.5),(10.8,9.7,5.67),cream,17,9,grad=lambda p,t,a:pigment('b34a21','ffb338',.67+sin(3.*t)*.09+.33*sin(a)))
-    def spiral(t):
-        a=t*TAU*1.69
-        r=(1.-t)*7.31
-        return V((r*cos(a),r*sin(a),8.21+2.71*t))
-    m.tube([spiral(i/32) for i in range(33)],[2.26-.96*(i/32) for i in range(33)],'f49b31',7,axis=Z,paint=lambda p,t,k:pigment('c25827','ffbc52',.64+.31*sin(t)+.16*k))
-    m.tube([spiral(i/32)+Z*(2.17-.95*i/32) for i in range(33)],[.41+.27*sin(i*.51) for i in range(33)],'ffefca',5)
-    m.orb((.16,0,12.3),(2.41,2.39,1.2),'f77523',9,5)
-    o.done()
-    o=Object('Pie')
-    m=o.Furnish
-    layers=[(.12,10,10),(1.1,11,11),(4.84,12.8,12.8),(6,12.7,12.7),(6.84,10.5,10.5)]
-    m.rings(layers,straw,44,warp=lambda p,t,k:p*(1.+.033*cos(t*22)),paint=lambda p,t,k:pigment('ad4625','ffbd5a',.52+.51*k+.18*cos(t*22)))
-    m.orb((0.,0.,6.7),(10.71,10.92,1.98),'f07522',16,6)
-    m.hoop((0,0,6.14),11.8,1.41,'e59932',33,6)
-    for j in range(8):
-        a=j*TAU/8
-        m.orb((6.44*cos(a),6.44*sin(a),7.46),(3.61,2.53,1.76),'ffaf25',9,5,rot=(0.,-.23,a))
-    for s in [0,1]:
-        with o.at((0,0,0),.47+s*pi*.5):
-            for j in range(5):
-                x=(j-2.)*4.24
-                l=sqrt(11.14**2-x*x)
-                m.tube([(x,-l,6.8),(x,-l*.72,8.71),(x,0,9.81+s*.43),(x,l*.72,8.71),(x,l,6.8)],[.46,.89,1.09,.94,.46],'ffcc70',n=7,res=2,ratio=.594)
-    o.done()
+    kitchen.roll()
+    kitchen.apricot_pie()
     o=Object("Pan")
     m=o.Frame
     m.box((0,0,1.),(97,55,2.7),steel,edge=.71)
@@ -199,8 +164,7 @@ def pastries():
     o.Frame.orb((0,0,2.),(26.45,27.23,2.62),cream,18,4,power=.44,tilt=.51)
     o.done()
     o=Object("Plate")
-    o.Frame.rings([(0,11,11),(2,14,14),(4,15,15),(4.4,14.7,14.7),(2.1,10,10)],milk,22)
-    o.Frame.hoop((0,0,4.01),14.,.47,jade,22,5)
+    kitchen.ceramic(o,(0,0,0),14.8,14.8,3.36)
     o.done()
     o=Object("Rolling")
     o.Frame.line((-21,0,0),(21,0,0),4.1,soft,12)

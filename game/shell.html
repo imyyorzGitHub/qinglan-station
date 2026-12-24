@@ -63,6 +63,15 @@ $GODOT_HEAD_INCLUDE
 <script>
 'use strict';
 const config=$GODOT_CONFIG;
+// The Godot filesystem uses IndexedDB. Keep one synchronous checkpoint
+// as well, in case the tab is closed with a write still in flight.
+window.WindbellSave=(()=>{
+    const key='qinglan-windbell-1';
+    return {
+        read(){ try{return localStorage.getItem(key)||'';}catch(_){return '';} },
+        write(text){ try{localStorage.setItem(key,text);return true;}catch(_){return false;} }
+    };
+})();
 const $=id=>document.getElementById(id);
 let seen=false,failed=false,shown=0;
 $('portrait').onclick=()=>document.body.classList.add('portrait');

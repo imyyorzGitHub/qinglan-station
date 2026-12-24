@@ -667,8 +667,8 @@ func prepare():
     if book.phase!=Book.WAIT: return
     g.state("prep")
     hero.body.carry_object()
-    hero.warp(land.at(-6.62,-.77),.085)
-    hero.body.hat_angle=-.267
+    hero.warp(land.at(-6.50,-.683),.0)
+    hero.body.hat_angle=-.336
     hero.focus=Vector3(-6.44,3.6,.35)
     galley.refresh()
     galley.prep_camera(lens,.0 if g.prefs.reduced else .46)
@@ -676,19 +676,20 @@ func prepare():
     sound.play("letter",-3.,.94)
     sound.music("kitchen")
     g.save_game(false)
-func mixing(k):
+func mixing(k,drop=Vector3.INF):
     if g.mode!="prep" or galley.shaping>.0 or k not in [0,1]: return
     if g.craft.pointer!=-1: return
+    var placed=g.craft.placed
     g.craft.discard()
     g.craft.last_time=.0
-    if not galley.mixing(k):
+    if not galley.mixing(k,placed,drop):
         if book.dough()==0: g.tell("面团用完了。点烤盘里的点心可以重做。")
         elif book.fruit()==0: g.tell("六颗杏都用完了。可以收盘，也可以重做。")
         else: g.tell("只剩一颗杏。做甜卷刚好，做派差一颗。")
         sound.play("thud",-6.,.91)
         return
     sound.play("knead",.0,.97+.07*k)
-    life.impact(galley.tray_point(book.tray.size()-1),8)
+    life.impact(galley.tray_point(book.tray.size()-1) if placed else galley.rolling.pin.global_position,8)
     g.save_game(false)
 func remove_bun(i=-1):
     if g.mode!="prep": return
@@ -835,6 +836,7 @@ func transaction(dt):
         elif crew.buyer_age>1.42: crew.where(key).talk=false
 func actions(dt):
     match g.mode:
+        "prep": galley.rolling.step(dt,hero,g.craft.moving)
         "act":
             if action=="pat" and g.elapsed>=2.09:
                 g.restore_cargo()
