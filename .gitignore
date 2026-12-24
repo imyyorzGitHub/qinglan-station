@@ -1,0 +1,17 @@
+/build/
+/release/
+/game/.godot/
+**/__pycache__/
+*.py[cod]
+*.blend[1-9]
+*.temp
+*.tmp
+*.avi
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+*.jks
+*.keystore
+

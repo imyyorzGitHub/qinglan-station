@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>晴岚小站 · 运筹学教学大纲与验收手册</title>
+<style>
+@font-face{font-family:Brush;src:url(../game/assets/fonts/brush.ttf)}
+@page{size:A4 portrait;margin:0}
+:root{--ink:#173e3f;--body:#304749;--sage:#497266;--pine:#145749;--green:#17654f;--red:#aa482e;--line:#d6ccb2;--gold:#deab57;--sun:#f3c574;--sheet:#fffcf2;--serif:"Noto Serif CJK SC","Songti SC",serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:#d6ddd8;color:var(--body);font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact;font-variant-numeric:tabular-nums}
+body{font-size:10.7pt;line-height:1.65}
+section{position:relative;margin:0 auto;width:210mm;height:297mm;background:var(--sheet);padding:12mm 16.5mm 17mm;page-break-after:always;overflow:hidden}
+section:last-child{page-break-after:auto}
+p,h1,h2,h3,h4,figure,ul,ol{margin:0}p{line-break:strict;orphans:2;widows:2}a{color:inherit;text-decoration:none}b,strong{font-weight:700;color:var(--ink)}
+header,footer,.tagline,.eyeline{display:flex;justify-content:space-between;align-items:center}
+header{height:8mm;color:var(--green);font-size:9.4pt;letter-spacing:.04em;font-weight:700;line-height:1.4;border-bottom:1px solid #b8b498;padding-bottom:3.2mm}
+header span,footer span{color:var(--sage);font-weight:500;letter-spacing:.08em}
+footer{height:10mm;position:absolute;bottom:7.3mm;left:16.5mm;right:16.5mm;border-top:1px solid var(--line);padding-top:1.9mm;font-size:8.8pt;letter-spacing:.04em;color:var(--sage)}
+footer b{font:700 11pt var(--serif);color:var(--green);letter-spacing:.07em}
+h2,h3{font-family:var(--serif);color:var(--ink)}
+h2{font-weight:700;font-size:25pt;line-height:1.3;margin:6.2mm 0 3.25mm}
+h3{font-size:14.5pt;line-height:1.4;font-weight:700;margin-bottom:2.15mm}
+h4{font-size:11pt;line-height:1.5;font-weight:700;color:var(--green)}
+small,figcaption{font-size:9.4pt;line-height:1.5;color:var(--sage)}
+figcaption{margin-top:2.2mm}
+img{display:block;width:100%}
+.cover{background:#f9f1d9;padding:0}
+.cover .top{height:66mm;background:var(--pine);color:#fff8df;padding:11.5mm 16.5mm 9mm}
+.crest{font:normal 52pt/1.1 Brush,var(--serif);letter-spacing:.06em;color:#fff7dd}
+.mast{margin-top:6mm;display:flex;align-items:center;justify-content:space-between}
+.mast .subtitle{font-family:var(--serif);font-weight:700;font-size:18pt;letter-spacing:.18em}
+.eyeline{font-weight:500;letter-spacing:.13em;font-size:9.8pt;color:#f7d591;padding-bottom:4mm;border-bottom:1px solid #e4c18b7d}
+.cover figure{margin:0;border-bottom:2.1mm solid var(--gold)}
+.cover .contents{padding:9mm 16.5mm 0}
+.cover h2{font-size:23pt;margin:0 0 3mm}
+.cover .contents p{font-size:11.2pt;line-height:1.8;max-width:174mm}
+.cover .route{margin-top:6.5mm;border-top:1.5px solid #bda975;display:grid;grid-template-columns:1fr 1fr}
+.route a{font:700 11.5pt var(--serif);padding:3.2mm 0;border-bottom:1px dotted #b2a67b}
+.route a:nth-child(even){padding-left:7mm}
+.route b,.n{display:inline-block;font:bold 11pt var(--serif);color:var(--red);letter-spacing:.01em;width:21mm}
+.note{margin:6mm 0 0;padding:4mm 5mm 4.5mm;background:#e8f0df;border-left:1.55mm solid var(--green);font-size:10.4pt;line-height:1.72}
+.note h4{margin-bottom:1.5mm}
+.note.apricot{background:#faedd2;border-left-color:#c58a3c}
+.apricot h4,.rust{color:var(--red)}
+.lead{font-size:11.3pt;color:#365b51;line-height:1.67}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:10pt;line-height:1.56}
+th{font-size:9.6pt;letter-spacing:.04em;color:#fff8db;background:var(--green)}
+td,th{vertical-align:middle;padding:2.62mm 2.45mm;border-bottom:1px solid #ddd5bf}
+tr:nth-child(even){background:#f8f1df}tr td:first-child{font-weight:700;color:var(--ink)}
+.plan{margin:5mm 0 0;font-size:9.8pt}.plan td:first-child{font:700 10.9pt var(--serif);color:var(--red)}
+.plan td:nth-child(2){color:var(--pine);font-weight:bold}
+.plan th:nth-child(1){width:11mm}.plan th:nth-child(2){width:45mm}
+.plan td,.plan th{height:10mm;padding:2.14mm 2.1mm}
+.plan tr:nth-child(5){border-top:1.8px solid #ba8c48}
+.bound{margin-top:2.7mm;display:flex;align-items:center;justify-content:space-between;font-size:9pt;color:var(--sage)}
+.stations .chapter{height:34mm;display:flex;justify-content:space-between;align-items:center;margin-bottom:2.5mm}
+.chapter h2{margin:0 0 1.85mm;font-size:23.65pt}
+.chapter p{font-size:10.9pt;letter-spacing:.02em;line-height:1.5;color:#436455}
+.stamp{width:29mm;height:29mm;background-image:url(../game/assets/art/stamps.png);background-size:200% 200%;background-position:0% 0%;mix-blend-mode:multiply}
+.wheel{background-position:100% 0%}.lamp{background-position:0% 100%}.train{background-position:100% 100%}
+.screen{width:100%;border:.35mm solid #c4b990}
+.stations .screen{width:175mm;margin:0 auto}
+.stations figcaption{text-align:center}
+.acts{margin-top:4.7mm}
+.act{display:grid;grid-template-columns:11.6mm 41mm 1fr;align-items:start;gap:1mm;border-top:1px solid var(--line);padding:2.4mm 0 2.85mm;line-height:1.63;font-size:10.35pt}
+.act b{font-size:10.7pt;color:var(--green)}
+.act .n{font-size:12pt;line-height:1.3}
+.stations .note{margin-top:3.6mm}
+.split{display:grid;gap:8mm;grid-template-columns:1fr 1fr;margin:6mm 0 0}
+.split p{font-size:10.3pt;line-height:1.74}
+kbd{font:700 9.5pt "Noto Sans CJK SC",sans-serif;padding:0 .9mm;color:var(--pine);border:1px solid #bfc6a9;background:#f4f0d9}
+.guide figure{margin:5mm auto 1mm;width:157mm}
+.caption{font-size:9.5pt;line-height:1.6;color:var(--sage)}
+.bookmark{margin-top:5.5mm}.guide .note{font-size:10pt;margin-top:4.6mm;padding:2.7mm 4mm}
+.bookmark li{margin:0 0 2.15mm}
+.bookmark ol{padding-left:5.6mm}.bookmark li::marker{font-weight:bold;color:var(--red)}
+.formula{margin-top:4.5mm;padding:3mm 5mm 4mm;color:#fbf5d9;background:var(--pine);font-size:11pt;line-height:1.85}
+.formula b{color:#ffda8d}
+.reference table{margin:4.5mm 0;font-size:10.1pt;line-height:1.52}.reference td,.reference th{padding:2.76mm 1.9mm}
+.reference th:nth-child(1){width:32mm}
+.reference h3{margin-top:5mm}
+.reference .note{margin-top:4mm}
+.accept .entry{display:flex;gap:4mm;align-items:flex-start;padding:4mm 0 4mm;border-top:1px solid var(--line);line-height:1.72;font-size:10.85pt}
+.entry em{font-style:normal;color:var(--green);font-weight:700;display:block;min-width:32mm}
+.box{border:1.35px solid #377261;width:4.2mm;height:4.2mm;flex-shrink:0;margin-top:.93mm;background:#fff}
+.hold{margin:5mm 0;padding:4.75mm 5.6mm 5.4mm;background:#155348;color:#fffcf1}
+.hold h3{color:#f7d18a;font-size:14.2pt}
+.hold p{font-size:10.3pt;line-height:1.75}
+.sign{margin-top:5mm;font-size:9.1pt;line-height:1.6;color:var(--sage)}
+@media print{.box{visibility:hidden}}
+@media screen{section{margin:8mm auto;box-shadow:0 2mm 7mm #24362428}}
+</style></head>
+<body>
+<section class="cover">
+<div class="top">
+<div class="eyeline"><span>第一卷　海风集市</span><span>教学大纲与验收手册　/　0.0.1</span></div>
+<div class="mast"><h1 class="crest">晴岚小站</h1><span class="subtitle">运筹学手记</span></div>
+</div>
+<figure><img src="images/coast.png" alt="小镇的邮局、风车和灯塔"></figure>
+<div class="contents">
+<h2>开集前，替小镇做十四个决定</h2>
+<p>四位居民，八份补贴，还有一班要发出的货车。从给谁发券开始，一路走到资源定价。每一封委托都留给你一次机会，亲手试排，再说清楚为什么这样做。</p>
+<nav class="route">
+<a href="#outline"><b>02</b>全程十五课</a><a href="#guide"><b>03</b>如何开始与续玩</a>
+<a href="#post"><b>04 - 07</b>四个站点与学习目标</a><a href="#model"><b>08 - 09</b>算例核对与验收单</a>
+</nav>
+</div>
+<footer><span>晴岚小站　/　运筹学手记</span><b>01</b></footer>
+</section>
+<section id="outline">
+<header>运筹学手记　/　课程路线<span>全程 15 课　·　首卷覆盖第 1 至 4 课的已学部分</span></header>
+<h2>从经营规则走到决策方案</h2>
+<p class="lead">原计划每课约 45 至 60 分钟，按掌握情况调整。先学习如何把决定写成模型，再解释求解结果，最后用业务条件检验方案能否执行。</p>
+<table class="plan"><thead><tr><th>课</th><th>主题</th><th>练习目标与业务情境</th></tr></thead><tbody>
+<tr><td>01</td><td>运筹学建模语言</td><td>定义索引、变量域、目标与约束，决定向谁展示什么券包。</td></tr>
+<tr><td>02</td><td>线性规划</td><td>画出可行域，比较角点和等收益线，解释不可行与无界。</td></tr>
+<tr><td>03</td><td>敏感性分析</td><td>用影子价格、松弛量和检验数，评估购买资源与渠道调价。</td></tr>
+<tr><td>04</td><td>对偶理论</td><td>逐行逐列建立对偶，用互补松弛和可达上界证明最优。</td></tr>
+<tr><td>05</td><td>整数规划与 MILP</td><td>理解松弛、整数间隙和分支定界，安排活动开关与离散价格。</td></tr>
+<tr><td>06</td><td>背包与组合选择</td><td>在固定成本、互斥和依赖规则下比较项目组合与贪心法。</td></tr>
+<tr><td>07</td><td>指派与匹配</td><td>考虑容量、资格和公平，匹配用户与券包、骑手与订单。</td></tr>
+<tr><td>08</td><td>网络流、排班与路径</td><td>结合最短路、最大流、最小费用流和路径规划安排配送。</td></tr>
+<tr><td>09</td><td>非线性与凸优化</td><td>识别凸性、局部最优与全局最优，理解连续定价和 KKT 条件。</td></tr>
+<tr><td>10</td><td>动态规划</td><td>以状态、转移和 Bellman 方程描述多期库存与预算节奏。</td></tr>
+<tr><td>11</td><td>多目标优化</td><td>用加权、约束和帕累托前沿，比较增长与毛利的取舍。</td></tr>
+<tr><td>12</td><td>随机优化</td><td>建立需求情景，用期望和两阶段补救决策分配运力。</td></tr>
+<tr><td>13</td><td>鲁棒优化</td><td>确定不确定集合，评估最坏情形及为稳健性付出的代价。</td></tr>
+<tr><td>14</td><td>预测、因果与优化</td><td>把增量效应估计和排序分数接入预算分配与约束重排。</td></tr>
+<tr><td>15</td><td>结业项目</td><td>联合求解券包价格、券数与用户分配，检验利润和上线条件。</td></tr>
+</tbody></table>
+<div class="bound"><span>第 3、4 课按知识依赖穿插复习。</span><span>金线以下为后续规划。</span></div>
+<div class="note"><h4>这次从空白游戏存档出发</h4><p>先复习第 1、2 课的建模语言和图解法，随后交叉学习第 3、4 课。游戏内的 14 枚邮戳单独计数。</p></div>
+<footer><span>第一卷　/　海风集市</span><b>02</b></footer>
+</section>
+<section class="guide" id="guide">
+<header>海风集市　/　出发前<span>小镇导航与本地存档</span></header>
+<h2>沿路探索，或从地图直达</h2>
+<p class="lead">第一次点“开始旅程”，跟小岚走到山坡邮局。四站都能从“选关地图”直达。点地图下方的“课程大纲”可从前四课分别进入。</p>
+<figure><img class="screen" src="images/map.png" alt="实机地图"><figcaption>建议先试 03 发券、09 换入新渠道和 14 判断上界，再按需要回到对应章节。</figcaption></figure>
+<div class="split">
+<div><h3>在镇上</h3><p>点地面或用 <kbd>WASD</kbd>、方向键走动。点信封自动寻路，按 <kbd>E</kbd> 进站或直接抵达。按 <kbd>M</kbd> 看地图，<kbd>J</kbd> 看手记，<kbd>P</kbd> 取景。右键转向，滚轮缩放，<kbd>F</kbd> 复位镜头。</p></div>
+<div><h3>在委托里</h3><p>按 <kbd>H</kbd> 查看提示。发券和装车时用 <kbd>V</kbd> 切换立体场景与账本。点数字可键入小数。按 <kbd>Esc</kbd> 逐层返回。触屏请横向握持，使用摇杆、地面和按钮。</p></div>
+</div>
+<div class="bookmark">
+<h3>把进度带到下一版</h3>
+<ol>
+<li>用“学习手记”查看邮戳、提示和重试次数。点“复盘”查看每步解法，试着口述理由。</li>
+<li>打开“随身存档”，用“备份进度”导出 JSON。换设备时选“恢复进度”，核对数量后再确认。若使用隐私浏览，请在离开前先备份。</li>
+<li>用“导出复盘”获得 Markdown 手记，回顾已通过的步骤、提交的方案和核对依据。未答的步骤会留白。</li>
+</ol>
+</div>
+<div class="note"><b>操作小窍门</b>　在地图按数字 1 至 4 可选择站点，在站点按相应序号进入委托。如果画面较慢，可在设置里开启轻量画面。</div>
+<footer><span>网页版需支持 WebGL 2　/　桌面版可离线运行</span><b>03</b></footer>
+</section>
+<section class="stations" id="post">
+<header>第一站　/　山坡邮局<span>第 1 课　·　3 封委托　·　7 步</span></header>
+<div class="chapter"><div><h2>谁该收到哪一种券？</h2><p>把经营语言翻译成可执行的决策，区分可行方案与最优方案。</p></div><div class="stamp"></div></div>
+<figure><img class="screen" src="images/pier_03_01.png" alt="四位居民的发券摊位"><figcaption>委托 03　点居民或下方券面，核对预算、覆盖人数、海风券张数和增量毛利。</figcaption></figure>
+<div class="acts">
+<div class="act"><span class="n">01</span><b>一封券包委托</b><p>标记用户 i 和券包 j。区分给定成本、预估增量毛利与展示开关，选择适合 0/1、整数和连续变量的动作，再写出目标。</p></div>
+<div class="act"><span class="n">02</span><b>规则写进信里</b><p>用求和方向区分“一人至多一券”和“每种券有库存”。把预算、资格、覆盖、比例、互斥、依赖和片区差距写成约束。用物理容量给开关约束选取上界。</p></div>
+<div class="act"><span class="n">03</span><b>盖章之前</b><p>一人至多一张。晴日券花费 2 MOP，海风券花费 3 MOP。预算为 8 MOP，至少覆盖三人，海风券最多两张。阿芹没有海风券资格。选择增量毛利最高的发放名单。</p></div>
+</div>
+<div class="note"><h4>验收时，先做一次故意违规的投放</h4><p>给阿芹选海风券，观察摊位标识。取消后再做一份花费合规、覆盖不足的名单。能否分别解释每次被退回的原因？保留一个可行名单，再找更高毛利的分配。</p></div>
+<footer><span>经营决定　/　用户与券包的分配</span><b>04</b></footer>
+</section>
+
+<section class="stations">
+<header>第二站　/　风车工坊<span>第 2 课　·　3 封委托　·　4 步</span></header>
+<div class="chapter"><div><h2>沿着边界寻找最高收益</h2><p>两条渠道分别投入 x、y 份。资源限制不变，收益方向可以改变。</p></div><div class="stamp wheel"></div></div>
+<figure><img class="screen" src="images/task_04_01.png" alt="绿色可行域、两条约束和等收益线"><figcaption>委托 04　蓝线为预算边界，棕线为曝光边界。紫色虚线经过当前选择的投放点。</figcaption></figure>
+<div class="acts">
+<div class="act"><span class="n">04</span><b>两条边界</b><p>在 x、y 非负的前提下，同时满足 x + y ≤ 4 和 2x + y ≤ 6。先让预算用满、曝光恰好还剩一份，再最大化 3x + 2y。逐条核对上限减去用量后的松弛量。</p></div>
+<div class="act"><span class="n">05</span><b>风向变了</b><p>目标换成最大化 2x + 2y。先用“记下”留住一个最优点，再移动到另一个最优点。解释两点之间的线段为什么也能取得同样的最高收益。</p></div>
+<div class="act"><span class="n">06</span><b>三份异常单</b><p>比较条件冲突、可以无限增加收益和可行域无界但收益仍有上限的情形。说出求解器报告不可行、无界或有限最优时各自需要的证据。</p></div>
+</div>
+<div class="note"><h4>验收时，沿同一条线移动</h4><p>试一次只违反曝光上限的选择。观察哪一条余量变红，再把点移回可行区。点过图后可用方向键微调 0.1，按住 Shift 时每次移动 1。角点按钮也能直接定位。</p></div>
+<footer><span>连续决策　/　可行域与目标方向</span><b>05</b></footer>
+</section>
+
+<section class="stations">
+<header>第三站　/　白帆灯塔<span>第 3、4 课　·　4 封委托　·　9 步</span></header>
+<div class="chapter"><div><h2>给每一份稀缺资源定价</h2><p>从撤换旧动作的代价出发，用一组可行的数量和价格证明最优。</p></div><div class="stamp lamp"></div></div>
+<figure><img class="screen" src="images/pier_09_02.png" alt="按动作颜色装入货物，观察补贴和曝光"><figcaption>委托 09　每只包裹代表一份投入。两条资源带按车厢颜色显示各动作的消耗。</figcaption></figure>
+<div class="acts">
+<div class="act"><span class="n">07</span><b>一份资源的代价</b><p>比较撤走 A 和分别撤走 B、D 时放弃的收益。再锁住 A，重算可选撤换的成本。回到投放基线后，判断买一份曝光是否值得。</p></div>
+<div class="act"><span class="n">08</span><b>给资源报价</b><p>按原问题的列写出对偶覆盖条件。把原资源上限放入对偶目标，比较不合法、合法偏松和恰好达到的资源估值。</p></div>
+<div class="act"><span class="n">09</span><b>新渠道 N</b><p>先按收益 6.5 强制试投一份 N。收益升至 7.5 后取消试投限制，调整数量与报价，核对检验数、可行收益和上界。</p></div>
+<div class="act"><span class="n">10</span><b>多一份曝光</b><p>保留原投放并直接加 D，点“记下直投”。再试撤换，分别相对扩容前和扩容后最佳方案解释同一笔收益。</p></div>
+</div>
+<div class="note"><h4>验收时，试试半份投入</h4><p>点数字键入 0.5，或切换“每次 1 份”。对照包裹高度和两条资源带。再用 V 切回账本，比较每份收益与资源估值。份数可连续，图上每节车厢最多画八箱。</p></div>
+<footer><span>资源估值　/　对偶、机会成本与检验数</span><b>06</b></footer>
+</section>
+
+<section class="stations">
+<header>第四站　/　海风车站<span>第 3、4 课　·　4 封委托　·　11 步</span></header>
+<div class="chapter"><div><h2>当两份改价电报同时到达</h2><p>查清差距的来源，分开识别收益系数变化与资源上限变化。</p></div><div class="stamp train"></div></div>
+<figure><img class="screen" src="images/task_13_01.png" alt="历史收益下的目标系数表"><figcaption>委托 13　此表用 B 收益 2、D 收益 3.2 的历史模型推导。每行只改一个参数。</figcaption></figure>
+<div class="acts">
+<div class="act"><span class="n">11</span><b>满载的缺口</b><p>把间隙拆成闲置资源估值和配置损失。对比两张单据，找出资源全用满时仍能提高收益的撤换。分清互补松弛能推出的结论和不能反推的结论。</p></div>
+<div class="act"><span class="n">12</span><b>改价电报</b><p>D 的单份收益先从 1.5 提到 3，再升至 3.2。分别调整数量和价格。拖动滑块，记录原分配仍然最优的两个临界点。</p></div>
+<div class="act"><span class="n">13</span><b>两行一起变</b><p>B、D 的收益分别改为 2.1 和 3.4。先查单项允许范围，再用新分配与对偶上界判断原分配是否最优。按动作逐项读 RC。</p></div>
+<div class="act"><span class="n">14</span><b>最后一封回信</b><p>已实现 9,800 MOP，合法上界为 10,000 MOP。说明差距能保证什么。再辨认目标系数表和资源约束表，停在 3.S3 导入。</p></div>
+</div>
+<div class="note apricot"><h4>验收时，检查每一张表的题设</h4><p>记录当前变的是哪一项，哪些量保持不变。目标系数表强调原分配仍然最优。资源表强调原影子价格在适用范围内仍然可用。多项联合变化需要另找证据。</p></div>
+<footer><span>敏感性分析　/　以 3.S3 导入为首卷终点</span><b>07</b></footer>
+</section>
+<section class="reference" id="model">
+<header>验收参考　/　含已学题的答案<span>适用范围为连续投放算例</span></header>
+<h2>先认清基准，再核对最优值</h2>
+<p>按 A、B、D、N 排列，每份消耗的（补贴，曝光）分别为 (1, 1)、(1, 0)、(0, 1)、(2, 1)。数量非负、连续，无额外份数上限。用 b、e 表示上限，p、q 表示非负资源价格。</p>
+<div class="formula"><b>原问题</b>　最大化各项收益之和，满足 A + B + 2N ≤ b，A + D + N ≤ e。<br>
+<b>对偶</b>　最小化 W = bp + eq。每项动作的资源估值须覆盖该动作的单份收益。<br>
+<b>四项估值</b>　A 为 p + q，B 为 p，D 为 q，N 为 2p + q。未开放 N 时去掉该项。</div>
+<table>
+<thead><tr><th>当前变化</th><th>(b, e)</th><th>单份收益</th><th>一组最优份数</th><th>收益</th><th>(p, q)</th></tr></thead>
+<tbody>
+<tr><td>N 未开放</td><td>8, 6</td><td>5, 2, 1.5</td><td>6, 2, 0</td><td>34</td><td>2, 3</td></tr>
+<tr><td>N 报 6.5</td><td>8, 6</td><td>5, 2, 1.5, 6.5</td><td>6, 2, 0, 0</td><td>34</td><td>2, 3</td></tr>
+<tr><td>N 报 7.5</td><td>8, 6</td><td>5, 2, 1.5, 7.5</td><td>4, 0, 0, 2</td><td>35</td><td>2.5, 2.5</td></tr>
+<tr><td>增加曝光</td><td>8, 7</td><td>5, 2, 1.5, 7.5</td><td>6, 0, 0, 1</td><td>37.5</td><td>2.5, 2.5</td></tr>
+<tr><td>D 报 3</td><td>8, 7</td><td>5, 2, 3, 7.5</td><td>0, 0, 3, 4</td><td>39</td><td>2.25, 3</td></tr>
+<tr><td>3.S1</td><td>8, 7</td><td>5, 2, 3.2, 7.5</td><td>0, 0, 3, 4</td><td>39.6</td><td>2.15, 3.2</td></tr>
+<tr><td>3.S2 / 3.S3</td><td>8, 7</td><td>5, 2.1, 3.4, 7.5</td><td>0, 8, 7, 0</td><td>40.6</td><td>2.1, 3.4</td></tr>
+</tbody>
+</table>
+<p class="caption">表中各行允许自由投放。委托 09 第一步额外要求恰好试投 1 份 N，在该条件下最高为 33.5。第 07 封开头的撤换小例，以及第 08 封的转置练习，都使用各自独立的题设。</p>
+<h3>如何判断数量和价格是否互相支持</h3>
+<p>最大化约定下，RC = 单份收益 − 该动作的资源估值。数量可行且报价合法时，所有 RC ≤ 0。上界与收益之差等于两种资源的闲置估值，加上每项动作的投入量乘以 −RC 的合计。这些项都非负，全部为零就证明原、对偶同时最优。</p>
+<div class="note"><h4>把同一笔收益放回正确的比较基准</h4><p>曝光由 6 增至 7 时，直接加 D 收益为 36.5。相对原收益 35 增加 1.5，相对扩容后最高收益 37.5 少 1。此处 D 的 RC 恰为 −1。这个数值关系取决于本轮的替代方案和价格。</p></div>
+<footer><span>算例由教学模型推导　/　金额与资源用量均为教学假设</span><b>08</b></footer>
+</section>
+
+<section class="accept">
+<header>首卷验收单　/　自测与续学<span>已学内容复习　·　保留正式课程进度</span></header>
+<h2>离开车站前，核对六件事</h2>
+<p class="lead" style="margin-bottom:5.5mm">每项都可以从地图直接重做。建议先不看提示，试完后逐项勾选。支持表单的 PDF 阅读器可保存勾选状态。</p>
+<div class="entry"><span class="box"></span><em>03　发券</em><p>覆盖、资格、预算或库存违反任一条件时都能指出原因。合规名单中，最高增量毛利为 21 MOP。</p></div>
+<div class="entry"><span class="box"></span><em>04 / 05　画图</em><p>目标为 3x + 2y 时，点 (2, 2) 唯一最优，收益为 10。目标改成 2x + 2y 后，从 (0, 4) 到 (2, 2) 的整条线段都最优。</p></div>
+<div class="entry"><span class="box"></span><em>09 / 10　装车</em><p>切换账本后，数量、报价和资源消耗与立体试排一致。能把负检验数和相对旧方案的正收益增量同时解释清楚。</p></div>
+<div class="entry"><span class="box"></span><em>11 / 12　调价</em><p>两种资源用满仍可能只赚 36。D 单独调价时，3D、4N 保持最优的区间为 <span style="white-space:nowrap">[2.5, 3.5]</span>，端点不保证唯一。</p></div>
+<div class="entry"><span class="box"></span><em>13 / 14　辨表</em><p>联合提价后旧份数收益为 40.2，新方案可达 40.6。对另一份简报，9,800 与 10,000 的差值给出最多可能改善 200 MOP。</p></div>
+<div class="entry"><span class="box"></span><em>续玩与复盘</em><p>在一步中途保存草稿并重开。核对已选内容、提示计数和邮戳。导出复盘，确认尚未通过的题目没有被写成已掌握。</p></div>
+<div class="hold">
+<h3>下一封信　3.S3　留待下次作答</h3>
+<p>以前页最后一行为基准。仅把补贴上限从 8 改为 6，曝光上限从 7 改为 9。每份收益和单位资源消耗保持不变。先用 Δz = pΔb + qΔe 预测，再构造可行分配并检查能否达到新上界。两项分别落在单参数范围内，还不足以证明联合预测成立。</p>
+</div>
+<p class="caption">正式验收还要独立解释概念、完成新案例建模、用求解器复核结果并迁移到工作情景。第 3、4 课联合验收后再进入第 5 课。</p>
+<p class="sign"><b>晴岚小站</b>　第一卷 海风集市。<br>小镇、人物与委托为本作原创设计。手册插图取自游戏实机画面。</p>
+<footer><span>晴岚小站　/　海风集市第一卷</span><b>09</b></footer>
+</section>
+</body></html>

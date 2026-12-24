@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#123F40">
+<title>晴岚小站 · 运筹学手记</title>
+<style>
+*{box-sizing:border-box}html,body,#canvas{padding:0;margin:0;width:100%;height:100%;border:0}
+html,body{background:#103e40;color:#fef3d4;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{font:16px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+#canvas{display:block;outline:none}
+#gate{transition:opacity .44s ease;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;z-index:2;background:radial-gradient(ellipse at 48% 38%,#246451,#0b3539 90%)}
+#gate:before,#gate:after{content:"";border:1px solid #e6c68980;border-radius:23px;position:absolute;inset:min(3%,25px);pointer-events:none}
+#gate:after{border-radius:19px;inset:calc(min(3%,25px) + 6px);opacity:.52}
+#seal{width:min(37vw,220px,39vh);height:auto;animation:fly 3s ease-in-out infinite}
+@keyframes fly{0%,100%{transform:translateY(4px) rotate(-3deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+h1{font:600 clamp(29px,7vh,58px) STKaiti,"KaiTi","Songti SC","Noto Serif CJK SC",serif;letter-spacing:.14em;text-indent:.14em;margin:.12em 0 .13em}
+#sub{letter-spacing:.27em;color:#f7dba2;font-size:clamp(12px,2.6vh,18px)}
+#line{margin:6vh 0 1.8vh;background:#092f31;border:1px solid #d4b37880;border-radius:8px;height:9px;width:min(374px,75vw);overflow:hidden}
+#fill{height:100%;width:0;border-radius:6px;transition:width .2s linear;background:#ffd377}
+#msg{font-size:clamp(12px,2.4vh,16px);line-height:1.7;max-width:80vw;letter-spacing:.05em}
+#gate.out{opacity:0;pointer-events:none}#again{margin-top:14px;background:#ffe4ad;color:#14423e;border-radius:30px;cursor:pointer;border:0;padding:10px 26px;font:inherit}
+@media(prefers-reduced-motion:reduce){#seal{animation:none}#gate{transition:none}}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="晴岚小站，运筹学三维教学游戏">请使用支持 WebGL 2 的浏览器。</canvas>
+<div id="gate">
+<svg id="seal" viewBox="0 0 320 187" aria-hidden="true">
+<g fill="none" stroke="#efdb9f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M16 98h65M34 109h44M54 120h25M247 64h25M247 76h44"/>
+<path d="M96 124Q26 125 34 53Q57 69 101 78L96 124M224 124Q294 125 286 53Q263 69 219 78L224 124" fill="#ffeccb" stroke="#9c6b43"/>
+<path d="M35 61Q41 94 89 96M285 61Q279 94 231 96M46 98Q60 111 85 110M274 98Q260 111 235 110" stroke="#cb965c"/>
+<g transform="rotate(-7 160 97)" stroke="#825a37" stroke-width="4">
+<rect x="78" y="43" width="164" height="110" rx="9" fill="#ffe4ac"/>
+<path d="M82 149l65-55 24-1 67 56" fill="#ffecc6" stroke="#cb965c"/>
+<path d="M81 47l72 56q7 7 14 0l72-56" fill="#fff8dc"/>
+<circle cx="160" cy="102" r="21" fill="#be4827"/>
+<path d="M160 88Q162 101 174 102Q161 104 160 116Q158 104 146 102Q158 100 160 88" fill="#ffe5a0" stroke="none"/>
+</g><path d="M68 26v22M57 37h22M269 135v19M259 145h19M246 14v11M240 20h12"/>
+</g></svg>
+<h1>晴岚小站</h1>
+<div id="sub">运筹学手记 · 海风集市</div>
+<div id="line"><div id="fill"></div></div>
+<div id="msg" role="status">正在整理邮袋…</div>
+<button id="again" type="button" hidden onclick="location.reload()">重新出发</button>
+</div>
+<noscript>请启用 JavaScript。</noscript>
+<script src="$GODOT_URL"></script>
+<script>
+'use strict';
+const GODOT_CONFIG = $GODOT_CONFIG;
+const gate = document.getElementById('gate'), msg = document.getElementById('msg'), fill = document.getElementById('fill');
+let shown=false,failed=false,completed=0;
+function fail(error){
+  if (shown) return;
+  console.error(error);
+  failed=true;
+  document.getElementById('line').hidden=true;
+  msg.innerText=location.protocol==='file:'?'需要通过本地服务器运行。请按说明启动，或下载桌面版。':'暂时无法打开小站。请检查网络，并使用已开启硬件加速、支持 WebGL 2 的新版浏览器。';
+  document.getElementById('again').hidden=false;
+}
+// The selected save exists only in this page's memory until Godot checks it.
+window.qinglanSaveInbox='';
+window.qinglanPickSave=()=>{
+  const picker=document.createElement('input');
+  document.getElementById('save-file')?.remove();
+  picker.id='save-file';
+  picker.type='file';
+  picker.accept='.json,application/json';
+  picker.hidden=true;
+  document.body.append(picker);
+  window.qinglanSaveInbox='';
+  picker.oncancel=()=>{window.qinglanSaveInbox='cancel';picker.remove()};
+  picker.onchange=async()=>{
+    const file=picker.files[0];
+    picker.remove();
+    if(!file){window.qinglanSaveInbox='cancel';return}
+    if(file.size>131072){window.qinglanSaveInbox='invalid';return}
+    try{window.qinglanSaveInbox='data'+await file.text()}
+    catch(e){window.qinglanSaveInbox='invalid'}
+  };
+  if(typeof picker.showPicker==='function')picker.showPicker();
+  else picker.click();
+};
+window.qinglanReady=()=>{
+  if(shown||failed)return;
+  shown=true;
+  fill.style.width='100%';
+  msg.innerText='海风已到，欢迎来信';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    gate.classList.add('out');
+    document.getElementById('canvas').focus();
+    setTimeout(()=>gate.remove(),600);
+  }));
+};
+try{
+  // Cache the world layer between interactions on software-only WebGL.
+  // The GPU check runs on this device. Nothing is sent to a server.
+  window.qinglanSoftware=false;
+  try {
+    const gl=document.createElement("canvas").getContext("webgl2");
+    if(gl){
+      const ext=gl.getExtension("WEBGL_debug_renderer_info");
+      if(ext)window.qinglanSoftware=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)));
+      const lost=gl.getExtension("WEBGL_lose_context");
+      if(lost)lost.loseContext();
+    }
+  } catch(ignored) {}
+  const missing=Engine.getMissingFeatures({threads:$GODOT_THREADS_ENABLED});
+  if(missing.length)fail(missing.join(', '));
+  else{
+    const engine=new Engine(GODOT_CONFIG);
+    engine.startGame({onProgress:(c,t)=>{
+      if(failed||shown||!t)return;
+      completed=Math.max(completed,Math.floor(94*c/t));
+      fill.style.width=completed+'%';
+      msg.innerText=completed>=94?'正在打开小镇地图…':'正在整理邮袋　'+completed+'%';
+    }}).then(()=>{
+      if(!shown){
+        fill.style.width='97%';
+        msg.innerText='正在准备第一班列车…';
+        setTimeout(window.qinglanReady,30000);
+      }
+    },fail);
+  }
+}catch(error){fail(error)}
+</script>
+</body>
+</html>
