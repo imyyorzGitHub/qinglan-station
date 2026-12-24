@@ -36,6 +36,9 @@ func step(sec):
                     var x=tire.global_position
                     var h=absf(x.y-.125-g.land.floor_y(x.x,x.z))
                     if h>maxf(.044,elevated) and "diagnose" in flags: print("tire ",snappedf(h,.001)," ",x," under ",g.land.floor_y(x.x,x.z)," body ",p," ",v.destination)
+                    if h>.064 and h>elevated and "diagnose" in flags:
+                        var at=v.van.root.to_global(v.van.CONTACT[v.van.hubs.find(tire)])
+                        print(" root ",v.van.root.global_position," axis ",v.van.root.global_basis.y," hub ",at," surface ",g.land.floor_y(at.x,at.z)," offset ",tire.position.y-.125)
                     elevated=maxf(elevated,h)
 func shot(name,force=false):
     if shots.has(name): return
@@ -228,7 +231,32 @@ func run():
     print("Route ",v.map.total,"m, best ",v.map.minimum, "  ",v.map.best)
     await order()
     inspect("rollers")
-    if "help" in flags:
+    if "together" in flags:
+        hands.press(KEY_ESCAPE)
+        step(.325)
+        g.hero.warp(g.town.landmarks.mill,PI)
+        g.lens.pursuit(.0,-.573)
+        for k in 295:
+            step(.089)
+            if v.handling and v.destination==1: break
+        check(v.handling and v.destination==1 and g.mode=="field","together at the mill")
+        check(v.van.position.distance_to(g.hero.body.position)>.62,"separate parking space")
+        if "duck" in flags: step(.47)
+        g.quest.interact("mill")
+        step(.294)
+        await shot("sill")
+        step(.971)
+        check(b.milled,"new flour")
+        check(bool(b.delivery[3]&64)==("duck" in flags),"loaded on duck")
+        check(bool(b.carried_home&64)!=("duck" in flags),"loaded on baker")
+        var duplicate=b.save_data()
+        duplicate.carried_home|=64
+        duplicate.delivery[3]|=64
+        check(not Game.Book.new().restore(duplicate),"two bags rejected")
+        inspect("lift")
+        await shot("snatch")
+        v.guide()
+    elif "help" in flags:
         hands.press(KEY_ESCAPE)
         step(.3)
         g.hero.warp(g.town.landmarks.apricot0,.0)
@@ -296,6 +324,8 @@ func run():
     step(1.123)
     print("Stops ",submitted,"  ",v.trip,"m in ",v.elapsed,"s, max contact gap ",snappedf(elevated,.001),"m")
     check(not v.active() and b.ready(),"delivered")
+    if not "help" in flags and not "reload" in flags:
+        check(absf(v.trip-v.map.total)<.483,"wheels follow the quoted length")
     check(b.fruit_bits==63 and b.milled and b.bases()==4,"correct quantities")
     check(b.earned==0 and b.tender==0,"no charge")
     check(tired==0,"wheels stay on land")
@@ -318,6 +348,9 @@ func run():
         step(.19)
     step(.865)
     check(g.mode=="prep","cook")
+    check(b.carried_home==0,"pannier empty at the worktop")
+    if "together" in flags:
+        for i in 10: check(g.galley.ingredients[i].visible,"stock on the table "+str(i))
     await shot("table")
     print("COURIER ",checks," checks, ",fails," failed")
     g.sound.stop_all()

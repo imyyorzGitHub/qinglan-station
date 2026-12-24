@@ -1,7 +1,6 @@
 extends RefCounted
 ## The seven compartment positions are in the local frame of the pannier.
 ## Elastic lag of the canes is driven by the movement of the shoulder blades.
-const MODEL=preload("res://assets/props/hamper.glb")
 const SLOTS=[
     Vector3(-.135,.302,-.051), Vector3(.136,.302,-.051),
     Vector3(-.045,.309,-.054), Vector3(.045,.307,-.053),
@@ -28,7 +27,6 @@ func setup(g):
     town=g.town
     h=g.hero
     b=g.book
-    town.kit.read(MODEL)
     basket=town.kit.make("Pannier",h.body)
     harness=town.kit.make("Braids",h.body)
     for i in 7:

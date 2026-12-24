@@ -384,6 +384,7 @@ func abort_round():
     van.show_items(0)
     van.position=anchor
     van.rotation.y=REST
+    g.galley.refresh()
     if g.mode=="parcel": leave()
     g.tell("小路走不通。蛋黄把取到的东西都带回来了。")
     g.save_game(false)
@@ -422,8 +423,8 @@ func snatch():
         b.delivery[3]|=64
         report=true
         var from=g.town.sacks[1].global_position
-        if not g.loft.active: g.life.item("Sack",from,van.load_position(6),.49,.0,.71,.54)
-        for sack in g.town.sacks: sack.hide()
+        if not g.loft.active: g.life.item("Flour",from,van.load_position(6),.49,.0,.71,1.04)
+        g.town.mill_lift.sack.hide()
         say("接住啦，一袋面粉")
     elif destination>1 and remaining(destination):
         var tree=destination-2
@@ -465,7 +466,7 @@ func unload():
     for i in 7:
         if bits&(1<<i):
             var end=g.galley.table_target+Vector3(.0,.12,.0)
-            g.life.item("Sack" if i==6 else "Apricotgold",van.load_position(i),end,.56,.06*i,1.021,.54 if i==6 else 1.01)
+            g.life.item("Flour" if i==6 else "Apricotgold",van.load_position(i),end,.56,.06*i,1.021,1.01)
     van.show_items(0)
     if g.mode=="parcel" or van.position.distance_squared_to(g.hero.body.position)<103.:
         g.sound.play("letter",-3.8,.99)
@@ -544,7 +545,7 @@ func drive_step(dt):
             var movement=minf(distance,speed*dt)
             var next=previous+direction.normalized()*movement
             van.position=g.land.at(next.x,next.z)
-            trip+=movement
+            trip+=van.position.distance_to(previous)
             if movement>=distance-.0001: cursor+=1
     var turn=wrapf(van.rotation.y-yaw_before,-PI,PI)
     van.animate(dt,van.position.distance_to(previous),turn,true)

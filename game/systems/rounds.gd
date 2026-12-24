@@ -32,6 +32,8 @@ func nodes(g):
     sites=[g.land.at(START.x,START.y)]
     for key in ["mill","apricot0","apricot1","apricot2"]:
         var p=g.town.landmarks[key]
+        # Keep the centre of the sill clear for the baker's hands.
+        if key=="mill": p=g.land.at(-21.483,-6.095)
         if key=="apricot2": p=g.land.at(-21.274,4.815)
         if not g.nav.navigable(p,.324) or not g.nav.clear_line(Vector2(p.x,p.z),Vector2(p.x+.02,p.z)):
             p=g.nav.snap(p)

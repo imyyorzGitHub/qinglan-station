@@ -18,6 +18,7 @@ var mills=[]
 var tops=[]
 var floats=[]
 var sacks=[]
+var mill_lift=preload("res://actors/hoist.gd").new()
 var signs=[]
 var elapsed=0.
 var docking=0.
@@ -81,6 +82,7 @@ func setup(ground,visible_world=true,quality=2):
         kit.landscape(preload("res://assets/town/distance.glb"))
         kit.read(Village)
         kit.read(Landmarks)
+        kit.read(preload("res://assets/props/hamper.glb"))
         kit.read(Things)
         kit.read(preload("res://assets/props/visits.glb"))
         kit.read(preload("res://assets/props/airmail.glb"))
@@ -164,12 +166,13 @@ func monuments():
     var mill=prop("Mill",-21.99,-10.21)
     gable(block(-21.99,-10.21,3.27,2.91,5.74),land.floor_y(-21.99,-10.21),6.33,4.24,2.46)
     post(-19.51,-6.98,.41,.96)
+    block(-20.63,-6.91,.761,.311,1.596)
     block(-16.64,-10.21,.68,1.83,3.69)
     if graphics:
         wheel=kit.make("Wheel",mill,Vector3(5.37,1.74,0.))
-        for j in range(3):
-            var bag=kit.make("Sack",mill,Vector3(.92+j*.44,1.04,3.21),j*.7,.88)
-            sacks.append(bag)
+        mill_lift.build(self,mill)
+        sacks=[kit.make("Sack",mill,Vector3(.89,1.04,3.198),-.326,.912),
+                mill_lift.sack,kit.make("Sack",mill,Vector3(1.824,1.04,3.12),.513,.793)]
         smoke_stacks.append(mill.position+Vector3(-1.87,6.89,-.39))
     landmarks["mill"]=land.at(-20.62,-6.29)
     var tower=prop("Windmill",6.56,-18.89,-.19)

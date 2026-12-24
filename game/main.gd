@@ -287,6 +287,7 @@ func sync():
     quest.harvester.active=false
     quest.pluck.cancel()
     pack.restore()
+    town.mill_lift.reset(self)
     visits.reset()
     loft.chest.restore(self)
     town.race.restore(book.gates)
@@ -662,7 +663,9 @@ func simulation(dt):
     if tram.cat_on: tram.keep_cat()
     birds.tick(dt,lens.cam.position)
     air.tick(dt)
+    town.mill_lift.tick(self,dt)
     rain.cast(dt)
+    town.mill_lift.pose(self)
     pack.tick(self,dt)
     lens.tick(dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)

@@ -355,6 +355,7 @@ func flashes():
         var y=cy-128.-(1.65-g.gain_time)*21.5
         var x=cx
         if g.hero.moving_to: y-=25.
+        if g.lens.at_window: y=H*.171-(1.65-g.gain_time)*13.4
         if g.hero.glide>.1 or g.air.lift>=0 or g.mode=="sit": y=139.
         var tw=measure(g.gained,23+large)
         star(x-tw*.5-18.,y,11.,colour(SUNNY,a))

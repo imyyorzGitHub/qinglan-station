@@ -350,7 +350,7 @@ func canopy(key,node):
     if not node.visible or node.desired_load or node.seated or node.sit_blend>.091: return .0
     if key=="man":
         if not h.grounded or h.glide>.013 or node.sharing>.021 or node.at_pin>.051: return .0
-        if g.quest.harvester.active or g.quest.pluck.caught>=0: return .0
+        if g.quest.harvester.active or g.quest.pluck.caught>=0 or g.town.mill_lift.active: return .0
         return 1. if g.mode in ["field","photo","chat","garden"] else .0
     if key!="lan" and (g.crowd.people[key].visiting or node.position.distance_squared_to(g.lens.cam.position)>299.1): return .0
     if key=="lan" and not p.strolling and not linger>.0: return .0

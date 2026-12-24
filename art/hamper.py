@@ -171,8 +171,78 @@ def flour_sack():
                 for j in range(3):
                     m.orb(((1.154+.75*j)*i,-9.94,10.+j*1.597-.471*abs(i)),(.539,.291,.889),oak,7,4,(0.,.472*i,0.))
     o.done()
+def water_lift():
+    # Twin ropes wind off the drum by the same distance the carrier travels.
+    # The carrier is drawn at the upper stop, origin at the foot of the sack.
+    o=Object('Sling')
+    m=o.Furnish
+    for k in range(4):
+        m.box(((k-1.5)*8.51,1.,-1.55),(8.47,24.9,3.1),[honey,soft,wood,honey][k],edge=.451)
+    for sign in (-1.,1.):
+        m.box((14.21*sign,1.,-3.893),(3.612,29.41,3.11),umber,edge=.431)
+        m.box((16.29*sign,2.26,-.61),(2.16,25.31,7.26),jade,edge=.37)
+        for i in (-1.,1.):
+            m.tube([(16.49*sign,1.+i*9.13,1.381),(16.49*sign,1.+i*9.13,4.62),
+                    (16.49*sign,3.+i*1.262,19.618),(16.49*sign,3.,21.4)],.823,straw,7,2)
+            m.orb((17.23*sign,1.+i*9.13,1.1),(.93,.858,.86),brass,7,5)
+        o.Brass.hoop((16.49*sign,3.,22.),2.17,.664,brass,13,5,Y,Z)
+        m.line((16.49*sign,3.,18.84),(16.49*sign,3.,21.),1.231,coral,8)
+        m.line((14.*sign,-12.,-1.621),(14.*sign,-13.82,-1.621),1.12,brass)
+    m.box((0,-11.62,-1.36),(31.34,1.56,5.186),pine,edge=.31)
+    m.box((0,-12.481,.233),(31.32,.379,.822),mint,edge=.16)
+    m.box((0,-12.481,-2.91),(31.32,.379,.528),brass,edge=.13)
+    for i in range(-2,3):
+        m.orb((i*5.782,-12.417,-1.33),(.761,.56,.934),lemon if i==0 else cream,7,4)
+    o.done()
+    o=Object("Laces")
+    for sign in (-1.,1.):
+        o.Furnish.line((sign*16.49,3.,0),(sign*16.49,3.,-100),.836,'ce8c48',7)
+        o.Furnish.line((sign*16.49+.53,2.51,0),(sign*16.49+.53,2.51,-100),.24,'ffca71',5)
+    o.done()
+    o=Object("Drum")
+    m=o.Furnish
+    m.line((-33.,0,0),(33.,0,0),3.673,steel,12)
+    for s in [-1.,1.]:
+        x=s*16.49
+        m.line((x-5.97,0,0),(x+5.97,0,0),5.11,cedar,16)
+        for i in range(-3,4):
+            m.hoop((x+i*1.335,0.,0.),5.418,.812,straw if i%2 else honey,16,6,Y,Z)
+        for k in [-1.,1.]:
+            o.Brass.line((x+5.12*k,0,0),(x+6.612*k,0,0),6.623,brass,16)
+        m.line((28.29*s,0,0),(31.46*s,0,0),3.41,coral,10)
+        z=30.619*s
+        m.hoop((z,0,0),10.53,1.532,jade,24,6,Y,Z)
+        for i in range(6):
+            angle=TAU*i/6
+            with o.at((z,0.,0.),(angle,0.,0.)):
+                m.box((0.,6.36,0.),(2.671,8.16,2.031),jade,edge=.24)
+                o.Brass.orb((1.223*s,10.41,0),(.738,.969,.969),lemon,7,4)
+        m.line((32.*s,0.,0.),(34.82*s,0.,0.),2.686,brass,10)
+    o.done()
+    o=Object("Headstock")
+    m=o.Frame
+    for s in [-1.,1.]:
+        x=25.93*s
+        m.box((x,44.62,102.78),(7.11,110.32,9.911),wood,edge=.84)
+        m.box((x,.0,102.78),(7.39,9.641,10.217),jade,edge=.52)
+        m.box((x,9.2,93.49),(5.559,11.,14.89),pine,edge=.78)
+        o.Brass.line((x-3.19,9.2,92.11),(x+3.19,9.2,92.11),5.1,brass,12)
+        m.box((x,87.92,86.11),(7.32,8.271,41.72),umber,edge=.73)
+        m.line((x,83.67,69.21),(x,39.539,101.04),3.8,oak,6)
+    m.box((0,59.,101.76),(56.26,9.593,7.838),oak,edge=.59)
+    # Scalloped striped sunshade above the tackle.
+    for k in range(-4,5):
+        x=k*8.592
+        tint=cherry if k%2==0 else cream
+        hue=coral if k%2==0 else milk
+        m.box((x,37.,116.98),(8.62,108.62,2.482),hue,(.149,.0,.0),edge=.46)
+        m.box((x,-16.2,106.76),(8.617,2.19,5.923),tint,edge=.48)
+        m.orb((x,-16.192,104.24),(4.29,1.121,3.42),tint,11,5)
+        m.orb((x,-17.31,104.81),(.801,.47,.791),brass,7,4)
+    o.done()
 begin()
 weave()
 harness()
 flour_sack()
+water_lift()
 finish('props/hamper')

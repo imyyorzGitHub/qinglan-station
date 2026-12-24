@@ -19,7 +19,7 @@ func write(mesh,pose):
     tris.store_buffer(vertices.to_byte_array())
 func scan(node):
     if node==town.sails or node==town.wheel or node==town.ferry or node==town.bell or node in town.boats or node==town.hatch: return
-    if node.name=="Silhouette": return
+    if node.name in ["Silhouette","Laces","Sling","Drum"]: return
     if node is MeshInstance3D or node is MultiMeshInstance3D:
         var mat=node.material_override
         if not mat or not mat in town.kit.materials.values(): return

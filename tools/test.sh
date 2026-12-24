@@ -17,12 +17,14 @@ include story reunion 'reunion near reduced --software fps=10' 'reunion other to
 include story 'first_day days=5 cat' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
+include outside flour 'flour fps=60' 'flour carry fps=10 --software'
 include outside hamper 'hamper sailor fps=60' 'hamper apron fps=10 --software'
 include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picking touch other fps=10' 'picking fps=60'
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
 include outside 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
 include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
+include courier 'courier together' 'courier together duck slow'
 include courier 'courier locked change_mind' 'courier touch large slow' \
         'courier pad slow default' 'courier fine' 'courier help' 'courier partial' \
         'courier reload' 'courier release' 'courier upstairs' 'courier upstairs partial slow'

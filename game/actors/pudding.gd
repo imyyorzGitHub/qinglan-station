@@ -49,7 +49,7 @@ func build(game):
         wings.append(kit.make("QuackL" if s<0 else "QuackR",body,Vector3(.256*s,.29,.15)))
     for p in CONTACT:
         hubs.append(kit.make("Seedwheel",root,p))
-    sacks=kit.make("Sack",body,Vector3(.069,.271,-.29),-.21,.54)
+    sacks=kit.make("Flour",body,Vector3(.069,.271,-.29),-.21,1.074)
     for j in 6:
         fruit.append(kit.make("Apricotgold",body,NEST[j],.714*j,.9))
     if not kit.parts.has("Sigh"): kit.read(game.fairs.PRESSED)
@@ -112,15 +112,11 @@ func wheels(dt,metres):
         var at=global_transform*(root.transform*CONTACT[i])
         var surface=g.land.floor_y(at.x,at.z)
         var separation=surface+.125-(at.y-jump)
-        var correction=clampf(separation/maxf(.81,root.basis.y.y),-.104,.104)
-        # Moving a hub upwards on a bank also shifts its horizontal
-        # contact. Refine the sample once, except at the very edge of
-        # a tread where the tyre itself still spans the join.
-        var q=at+root.global_basis.y*correction
-        var raised=g.land.floor_y(q.x,q.z)
-        if absf(raised-surface)<.136:
-            correction=clampf(correction+(raised-surface)/maxf(.81,root.basis.y.y),-.108,.108)
-        obj.position.y=.125+correction*attached
+        # The four little links travel vertically. Project a world lift
+        # back into the tilting chassis. Following the rolled axle here
+        # would shift the tread sideways across the very edge of a ramp.
+        var correction=clampf(separation,-.106,.108)
+        obj.position=CONTACT[i]+root.basis.transposed().y*correction*attached
         if i<2: obj.rotation.y=lerpf(obj.rotation.y,clampf(turning/maxf(dt,.005)*.075,-.361,.361),soften)
 func animate(dt,metres=.0,turn=.0,rolling=false):
     if not visible: return

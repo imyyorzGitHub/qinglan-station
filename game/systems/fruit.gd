@@ -59,7 +59,7 @@ func refresh():
         if ages[i]>=5.:
             world[i].position=ends[i]+Vector3.UP*.123
             world[i].scale=Vector3.ONE*1.69
-    for bag in town.sacks: bag.visible=not shop.milled
+    town.mill_lift.sack.visible=not shop.milled and shop.water
     returning=-1
     fetching=-1
     flash=.0

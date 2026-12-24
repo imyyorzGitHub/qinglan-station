@@ -347,7 +347,9 @@ func seek(key="",meet=false,walk=true):
         auto_tag=key if meet else ""
         if book.water and key.begins_with("apricot") and meet and not book.fell(int(key[-1])):
             if not harvester.guide(g,int(key[-1])): interact(key)
-        else: hero.go(to,4.39)
+        else:
+            hero.go(to,4.39)
+            if key=="mill" and meet: hero.approach=.023
         lens.can_drift=not g.prefs.reduced
         if lens.can_drift:
             lens.goal_pitch=.296
@@ -421,7 +423,7 @@ func interact(key=""):
     life.stop_trail()
     cool=.21
     var dest=station(key)
-    if not key.begins_with("apricot"): hero.turn_to(dest,.0,true)
+    if not key.begins_with("apricot") and key!="mill": hero.turn_to(dest,.0,true)
     if key=="fair":
         g.fairs.join()
         return
@@ -616,14 +618,13 @@ func flour():
     if not book.water:
         g.tell("水轮停了，推不动石磨。",3.12,"沿着干涸的水渠上山看看")
         return
+    if book.milled or town.mill_lift.active: return
+    town.mill_lift.begin(g)
+func take_flour(at):
     if book.milled: return
-    hero.body.pose("hand",.88)
-    hero.hold_still(.47)
-    var at=town.sacks[1].global_position
-    g.pack.stow(6,at,1.4,.71)
-    life.impact(at,12)
+    life.impact(at,5,false,Color("ffebcb"))
     book.milled=true
-    fruit.refresh()
+    town.mill_lift.sack.hide()
     galley.refresh()
     sound.play("pat",-3.1,.88)
     sound.play("stamp",-3.,1.02,.38)

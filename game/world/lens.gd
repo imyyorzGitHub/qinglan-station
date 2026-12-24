@@ -68,6 +68,7 @@ func blend(seconds):
     shot_time=maxf(.0,seconds)
 func staging(p:Vector3,at:Vector3,field=46.,duration=.51):
     style="frame"
+    at_window=false
     RenderingServer.global_shader_parameter_set("follow_view",.0)
     blend(duration)
     track(p,at,field)
@@ -78,6 +79,7 @@ func track(p:Vector3,at:Vector3,field=46.):
     shot_fov=field
 func pursuit(duration=.44,bearing=null):
     style="follow"
+    at_window=false
     RenderingServer.global_shader_parameter_set("follow_view",1.)
     if bearing!=null: snap_angle(bearing)
     blend(duration)
@@ -88,6 +90,9 @@ func pursuit(duration=.44,bearing=null):
 var feeding=.0
 var tandem=.0
 var wait_at_mill=.0
+var window_turn=.0
+var window_focus=.0
+var at_window=false
 var passenger=Vector3.ZERO
 func still_moving():
     return shot_age+.008<shot_time
@@ -103,13 +108,19 @@ func tick(delta:float):
         var key=hero.velocity*.056
         if hero.moving_to and can_drift:
             var heading=hero.body.rotation.y+PI+.617*tandem+orchard_side
+            heading=lerp_angle(heading,-1.198,window_turn)
             heading=lerp_angle(heading,.286,wait_at_mill)
             goal_yaw=lerp_angle(goal_yaw,heading,1.-exp(-dt*(2.28+3.74*wait_at_mill)))
+        var frame=window_turn*(1.-wait_at_mill)
+        if not hero.moving_to and frame>.001 and can_drift:
+            goal_yaw=lerp_angle(goal_yaw,-1.204,1.-exp(-dt*3.166*frame))
+        window_focus=lerpf(window_focus,frame,1.-exp(-dt*4.3))
         if hero.glide>.04:
             key*=1.54
         inertia=inertia.lerp(key,1.-exp(-dt*5.1))
         var target=a+Vector3.UP*(1.04+.051*hero.glide)+inertia+offset
         target+=passenger
+        target+=Vector3(.0,.081,-.162)*window_focus
         var quiet=.0 if stop_motion or not hero.body.seated else hero.body.sharing
         feeding=lerpf(feeding,quiet,1.-exp(-dt*(2.11 if quiet>feeding else 5.62)))
         if feeding>.001:
@@ -119,8 +130,16 @@ func tick(delta:float):
         focus=focus.lerp(target,1.-exp(-dt*23.17))
         focus.y=lerpf(v,target.y,1.-exp(-dt*(6.66 if not hero.grounded else 11.21)))
         focus.y=clampf(focus.y,a.y+.69,a.y+1.41)
-        var u=Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
+        var tilt=lerpf(pitch,.141,window_focus)
+        var u=Vector3(sin(yaw)*cos(tilt),sin(tilt),cos(yaw)*cos(tilt))
+        # The mill window is open at the front. Do not cut holes through
+        # the rigging when facing the carrier on the last step up the path.
+        var clear_sill=absf(a.x+20.62)<.6 and absf(a.z+6.28)<.54 and u.z>.113
+        if at_window!=clear_sill:
+            at_window=clear_sill
+            RenderingServer.global_shader_parameter_set("follow_view",.0 if at_window else 1.)
         var dist=radius+hero.glide*1.27+.414*tandem+smoothstep(3.23,5.6,speed)*.32
+        dist-=window_focus*maxf(.0,dist-2.72)*.821
         var safe=maxf(minf(2.37,dist),paths.camera_space(focus,u,dist,true))
         clear_radius=lerpf(clear_radius,safe,1.-exp(-dt*(5.3 if clear_radius<safe else 9.36)))
         var close=1.-smoothstep(2.27,3.71,clear_radius)
@@ -135,6 +154,7 @@ func tick(delta:float):
         shot_end.y=maxf(shot_end.y,paths.land.floor_y(shot_end.x,shot_end.z)+.22)
         shot_at=aim
         shot_fov=49.7+smoothstep(3.31,5.58,speed)*3.36+hero.glide*3.17+close*11.
+        shot_fov=lerpf(shot_fov,35.88,window_focus)
         if feeding>.001: shot_fov=lerpf(shot_fov,27.74,feeding)
     if style=="frame":
         RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)
