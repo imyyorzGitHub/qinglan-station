@@ -41,6 +41,8 @@ var diversity=0.
 var was_air=false
 var resting=true
 var crouch=0.
+# Leave the side of a working hand open when kneeling beside furniture.
+var raised_knee=1.
 var seated=false
 var tea_lean=.0
 var tea_reach=.0
@@ -426,7 +428,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             y+=lift_height*pow(maxf(0.,sin(PI*b)),1.25)*(1.2-.82*b)
         var slope=.0
         var sole=.0
-        var idle_z=side*(.054*quiet+.17*kneel)
+        var idle_z=side*(.054*quiet+(.224*raised_knee-.054)*kneel)
         var az=z*moving+idle_z-pelvis.z+yaw*.071*side
         if relying_on_floor:
             var toe_line=z*moving+idle_z

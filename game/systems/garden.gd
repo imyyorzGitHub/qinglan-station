@@ -6,15 +6,16 @@ const Book=preload("res://systems/bakery.gd")
 const SHORES=[Vector2(-2.46,24.69),Vector2(8.46,24.43),Vector2(-6.63,23.39),
     Vector2(11.31,24.86),Vector2(-11.1,24.16),Vector2(16.54,24.23),
     Vector2(-16.31,24.59),Vector2(-19.47,24.28),Vector2(18.89,23.94)]
-const BOX=[Vector2(.816,.264),Vector2(.236,.236),Vector2(.236,.236),Vector2(.236,.236),Vector2(.34,.36),Vector2(.297,.297),Vector2(.89,.441)]
-const TALL=[.91,.97,1.,1.,1.41,2.32,1.09]
-const EXTRA=[.211,.22,.22,.22,.139,.46,.193]
-const SCALARS=[1.,.86,.86,.86,.91,1.,1.]
+const BOX=[Vector2(.816,.264),Vector2(.236,.236),Vector2(.236,.236),Vector2(.236,.236),Vector2(.34,.36),Vector2(.297,.297),Vector2(.89,.441),Vector2(.396,.421)]
+const TALL=[.91,.97,1.,1.,1.41,2.32,1.09,1.16]
+const EXTRA=[.211,.22,.22,.22,.139,.46,.193,.197]
+const SCALARS=[1.,.86,.86,.86,.91,1.,1.,1.]
 const DECOR_TIPS=[
     "旁边种上花，画画的客人也会来。","清早开的小雏菊，能把白蝴蝶引来。",
     "鲜红的虞美人，远远就能看见。","紫穗花开了，能等到黄色的蝴蝶。",
     "立在常走的小路旁，街坊会给你写信。","给海边的小院留一片阴凉。",
-    "找个能看见海的地方，放好后到桌旁请妈妈喝茶。"]
+    "找个能看见海的地方，放好后到桌旁请妈妈喝茶。",
+    "在蜂箱旁种不同的花，浇过水，每种能得一勺蜜。"]
 var town
 var book
 var hero
@@ -68,6 +69,7 @@ func setup(village,mover,paths,ledger,camera,pollen,animals,crowd):
     guests=crowd
     life.yard=weakref(self)
     kit.read(preload("res://assets/props/veranda.glb"))
+    kit.read(preload("res://assets/props/honeysuckle.glb"))
     for j in SHORES.size():
         var p=SHORES[j]
         var center=land.at(p.x,p.y)
@@ -181,6 +183,9 @@ func reason(p,stand=Vector3.INF):
     var reach=(hero.body.position if stand==Vector3.INF else stand).distance_to(p)
     var box=BOX[selected]*SCALARS[selected]
     var r=box.length()
+    if selected==Book.HIVE:
+        if not book.home: return "等妈妈的船靠岸，再来接蜜蜂吧"
+        if book.hive_at()>=0: return "蜂箱已经安好了，可以先收回来"
     if selected==Book.TABLE:
         if not book.home:return "等妈妈回家了再来喝茶吧"
         if book.table_at()>=0:return "折桌已经摆好了，想换地方可以先收回"

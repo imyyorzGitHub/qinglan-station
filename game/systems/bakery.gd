@@ -17,10 +17,18 @@ const FAIRS=[
     ["杏花会",4,2,"果核能做花环，阿穗盼着六颗杏子都用上。"],
     ["赶集日",3,3,"有四家小摊等着送点心，一份三枚。"],
     ["长夏节",5,2,"店里每收一枚，街坊就替码头点一盏灯。"]]
-const TREASURES=["Seat","Daisies","Poppies","Lavender","Postbox","Camp","Teatable"]
-const NAMES=["海蓝长椅","白雏菊","红虞美人","紫穗花","红邮筒","条纹遮阳伞","外婆的折桌"]
-const COSTS=[3,1,1,1,3,5,0]
+const TREASURES=["Seat","Daisies","Poppies","Lavender","Postbox","Camp","Teatable","Apiary"]
+const NAMES=["海蓝长椅","白雏菊","红虞美人","紫穗花","红邮筒","条纹遮阳伞","外婆的折桌","蜜蜂小屋"]
+const COSTS=[3,1,1,1,3,5,0,0]
 const TABLE=6
+const HIVE=7
+const Nectar=preload("res://systems/nectar.gd")
+var honey=0
+var morning_jar=0
+var poured=0
+var rosettes=0
+var canvas=0
+var watered=[]
 const LIMIT=20
 var day=1
 var introduced=false
@@ -109,7 +117,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "phase","tender","shell_bits","earned","warmth","repaired","rang","home","cat_friend","pet_today",
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
-    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home"]
+    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","watered"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -207,9 +215,13 @@ func order():
     var slots=remaining_slots()
     var k=(day+sold.size()*2)%slots.size()
     return tray[slots[k]]
-func sell(slot):
+func sell(slot,glaze=false):
     if phase!=OPEN or slot<0 or slot>=tray.size() or sold.has(slot): return 0
     if tray[slot]!=order(): return 0
+    if glaze:
+        if not Nectar.can_give(self):return 0
+        rosettes+=Nectar.orders(day)[sold.size()][1]
+        poured|=1<<sold.size()
     sold.append(slot)
     var coins=price(tray[slot])
     tender+=coins
@@ -259,6 +271,7 @@ func yard_funds():
 func place(k:int,pos:Vector3,angle:float):
     if k<0 or k>=TREASURES.size() or purchases.size()>=LIMIT: return false
     if k==TABLE and (not home or table_at()>=0):return false
+    if k==HIVE and (not home or hive_at()>=0):return false
     var cost=COSTS[k]
     if yard_funds()<cost: return false
     var shell_used=mini(cost,earned)
@@ -268,6 +281,10 @@ func place(k:int,pos:Vector3,angle:float):
     spent+=coins_used
     purchases.append([k,pos.x,pos.z,angle,shell_used,coins_used])
     return true
+func hive_at():
+    for i in purchases.size():
+        if purchases[i][0]==HIVE:return i
+    return -1
 func table_at():
     for i in purchases.size():
         if purchases[i][0]==TABLE:return i
@@ -278,6 +295,9 @@ func take_back(i):
     earned+=p[4]
     tender+=p[5]
     spent-=p[5]
+    watered.erase(i)
+    for j in watered.size():
+        if watered[j]>i: watered[j]-=1
     purchases.remove_at(i)
     return true
 func dawn():
@@ -285,6 +305,9 @@ func dawn():
     archive.push_front([day,tray.count(PIE),tray.count(ROLL),projected(),warmth])
     if archive.size()>31: archive.pop_back()
     earnings+=projected()
+    honey=morning_jar
+    poured=0
+    morning_jar=0
     day+=1
     if day==2 and 8 not in letters: letters.push_front(8)
     quote=[0,0]
@@ -350,7 +373,7 @@ func restore(saved)->bool:
 func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
-        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home"] and not saved.has(tag): continue
+        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","watered"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -435,6 +458,7 @@ func parse_ledger(saved)->bool:
     var coin_total=0
     var shell_total=0
     var table=false
+    var hive=false
     for row in purchases:
         if not row is Array or row.size()!=6: return false
         for i in [0,4,5]:
@@ -447,6 +471,9 @@ func parse_ledger(saved)->bool:
         if row[0]==TABLE:
             if not home or table:return false
             table=true
+        if row[0]==HIVE:
+            if not home or hive:return false
+            hive=true
         shell_total+=row[4]
         coin_total+=row[5]
     if coin_total!=spent or earned+trades+shell_total>9*(day-1)+shell_count(): return false
@@ -458,7 +485,7 @@ func parse_ledger(saved)->bool:
         if row[0]<1 or row[0]>=day or row[1]+row[2]>4 or row[1]*2+row[2]>6 or row[4]>3: return false
         var tariff=FAIRS[(row[0]-1)%FAIRS.size()]
         if row[1]*tariff[1]+row[2]*tariff[2]!=row[3]: return false
-    return true
+    return Nectar.valid(self)
 
 static func read_one(path:String):
     if not FileAccess.file_exists(path): return {}

@@ -386,6 +386,8 @@ func plant():
     if yard.selected==4: g.visits.retry.pu=.0
     if yard.selected in [0,1,2,3]: g.visits.retry.gu=.0
     g.save_game()
+    if yard.selected==book.HIVE:
+        g.tell("蜜蜂搬来啦！",4.24,"旁边种几盆不同的花，过去浇浇水吧。")
     if yard.selected==book.TABLE:
         yard.fresh=-1
         yard.pop=1.
@@ -547,9 +549,11 @@ func press(code,shifted=false):
             if confirm or code==KEY_SPACE: g.film.advance()
         "film":
             if confirm or code==KEY_SPACE: g.film.skip()
+        "hive":
+            if confirm or code==KEY_SPACE: g.bees.turn()
         "garden":
             if confirm: plant()
-            elif number>=0 and number<(7 if book.home else 6): yard.select(number)
+            elif number>=0 and number<(book.TREASURES.size() if book.home else book.TABLE): yard.select(number)
             elif code==KEY_R: yard.rotate()
             elif code==KEY_G: garden()
             elif code in [KEY_X,KEY_BACKSPACE,KEY_DELETE]: reclaim()
@@ -713,6 +717,7 @@ func invoke(h):
         "zoom-out": resize_view(.76)
         "hide": hidden=not hidden
         "photo": photo()
+        "gather_honey": g.bees.turn()
         "teagarden": g.tea.by_the_sea()
         "pour": g.tea.act()
         "toast": g.tea.reply()

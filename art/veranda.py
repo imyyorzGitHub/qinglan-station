@@ -265,8 +265,9 @@ def halves():
                 m.orb((x-side*.174,y+.46,z+.171),(.037,.243,.176),'ffb92f',6,5)
             o.done()
 
-begin()
-folding()
-pot()
-halves()
-finish('props/veranda')
+if __name__=='__main__':
+    begin()
+    folding()
+    pot()
+    halves()
+    finish('props/veranda')

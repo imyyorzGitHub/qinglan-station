@@ -58,6 +58,7 @@ var loft=Loft.new()
 var tram=Tram.new()
 var fairs=Fairs.new()
 var tea=preload("res://systems/teatime.gd").new()
+var bees=preload("res://systems/apiary.gd").new()
 var rain=preload("res://systems/sunshower.gd").new()
 var ui=Hud.new()
 var mode="boot"
@@ -182,6 +183,7 @@ func load_harbor():
     life.setup(town,hero,book,lens,pets,galley)
     yard.setup(town,hero,nav,book,lens,life,pets,crowd)
     visits.setup(self)
+    bees.setup(self)
     pack.setup(self)
     fruit.setup(self)
     courier.setup(self)
@@ -309,6 +311,8 @@ func sync():
     pets.together=book.cat_friend
     pets.waiting=false
     yard.restore()
+    bees.restore()
+    visits.revive()
     tram.reset()
     air.set_sail()
     fruit.refresh()
@@ -469,6 +473,7 @@ func back():
                 fade=.67
                 tell("客人们等着你，回窗口就能继续。")
         "tea": tea.finish()
+        "hive": bees.leave()
         "garden","sit": field()
         "photo":
             state("field")
@@ -662,6 +667,8 @@ func simulation(dt):
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="counter" and galley.sash.active:
         galley.sash.step(self,dt)
+    elif mode=="hive":
+        bees.step(dt)
     elif mode=="tea":
         tea.tick(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
@@ -678,6 +685,7 @@ func simulation(dt):
     fairs.tick(dt)
     courier.tick(dt)
     visits.tick(dt)
+    bees.tick(dt)
     rain.walk(dt)
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
@@ -706,6 +714,7 @@ func simulation(dt):
     rain.draw(dt)
     air.draw()
     visits.draw()
+    bees.draw()
     fairs.draw()
     if mode=="tea": tea.draw()
     courier.draw()

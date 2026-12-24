@@ -173,6 +173,7 @@ func verb(key):
     if key.begins_with("gift"):
         var j=int(key.substr(4))
         if j>=book.purchases.size(): return ""
+        if j==book.hive_at() or (book.purchases[j][0] in [1,2,3] and g.bees.can_water(j)): return g.bees.verb(j)
         return ["坐下歇一会","闻闻雏菊","闻闻花香","闻闻紫穗花","打开邮筒","在伞下乘凉","和妈妈喝茶"][int(book.purchases[j][0])]
     if key.begins_with("say_"):
         return "和%s聊聊"%crew.ALIASES[key.substr(4)]
@@ -521,6 +522,7 @@ func gift(j):
     var kind=int(book.purchases[j][0])
     match kind:
         Book.TABLE:g.tea.begin(j)
+        Book.HIVE:g.bees.enter(j)
         0:
             if hero.body.desired_load:
                 g.tell("还捧着东西呢，送到再来歇脚吧。")
@@ -535,6 +537,9 @@ func gift(j):
                 if not g.visits.active.has("gu"): g.tell("留了个空位，等会儿画画的人会来吗？",3.07)
             else: g.tell("椅子旁边种盆花，顾先生一定喜欢。",3.14)
         1,2,3:
+            if g.bees.can_water(j):
+                g.bees.enter(j)
+                return
             hero.body.pose("listen",1.07)
             life.fire(p+Vector3.UP*.57,9,.49,Color("ffe8aa"))
             sound.play("tinkle",-6.4,1.31)

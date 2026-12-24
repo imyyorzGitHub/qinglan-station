@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${BLENDER:=blender}" "${GODOT:=godot}" "${PYTHON:=python3}" "${CXX:=c++}" "${THREADS:=2}"
 mkdir -p build/logs
-workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning)
+workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle)
 make_prop() {
     local file="$1"
     local log="build/logs/blender-$file.log"
@@ -15,6 +15,9 @@ make_prop() {
         return 1
     fi
     grep 'Built ' "$log" || true
+    if [[ "$file" == treasures ]]; then
+        "$BLENDER" -b art/props/things.blend -t "$THREADS" --python-exit-code 1 -P art/glaze.py
+    fi
 }
 bake_loft() {
     "$BLENDER" -b art/town/attic.blend -t "$THREADS" --python-exit-code 1 -P art/loft_bake.py

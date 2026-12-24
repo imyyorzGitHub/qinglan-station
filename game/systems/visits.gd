@@ -193,8 +193,14 @@ func mail(v):
             g.life.fire(v.centre+Vector3.UP*1.21,17,.67)
             g.sound.play("stamp",-8.2,1.11)
             line("pu","小满，信送到啦！")
-func flowers(here,kind):
+func revive():
+    for i in b.watered:
+        flowers(yard.pieces[i],int(b.purchases[i][0]),true)
+func flowers(here,kind,already=false):
     if here.has_meta("watered"): return
+    var item=yard.pieces.find(here)
+    if item<0: return
+    if item not in b.watered: b.watered.append(item)
     here.set_meta("watered",true)
     var planted=[]
     for i in 7:
@@ -204,7 +210,10 @@ func flowers(here,kind):
         if absf(spot.y-here.position.y)>.26 or g.land.road(spot.x,spot.z)>.81 or spot.y<.1 or g.nav.inside(spot.x,spot.z,.071): continue
         var plant=kit.make(SHOOTS[kind-1],here,here.to_local(spot),i*1.27,.001,23.)
         planted.append([plant,i*.22,.78+.17*cos(i*2.15)])
-    patches[here.get_instance_id()]=[planted,.0]
+    if already:
+        for sprout in planted: sprout[0].scale=Vector3.ONE*sprout[2]
+    else:
+        patches[here.get_instance_id()]=[planted,.0]
 func water(v):
     var body=v.guest.actor
     body.target=v.centre+Vector3.UP*.65

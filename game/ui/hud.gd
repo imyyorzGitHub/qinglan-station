@@ -31,6 +31,7 @@ func _draw():
             "chime": ribbon()
             "sit": seat()
             "tea": tea_service()
+            "hive": honey_collect()
             "party": after_hours()
             "parcel": postroad()
             "tram","depot": riding()
@@ -666,17 +667,18 @@ func decorate():
     edge_buttons()
     var budget=b.yard_funds()
     var label="可用海贝  %d"%budget if not b.home else "海贝与贝币  %d"%budget
-    var price="外婆的礼物" if n==Book.TABLE else "用去 %d 枚"%cost
+    var price="外婆的礼物" if n==Book.TABLE else ("阿穗的礼物" if n==Book.HIVE else "用去 %d 枚"%cost)
     button("remove","收回附近",W-157.,53.,204.,55.,2,"turn",22)
     box(104.,23.,300.,61.,Color("153d34ed"),31,Color("fbdda78d"),1)
     art("shell",137.,54.,19.)
     word(label,168.,51.,22,IVORY)
     word("%d / %d"%[b.purchases.size(),b.LIMIT],446.,50.,21,IVORY,BOLD,LEFT,5,UNDER)
-    var suggest=yard.DECOR_TIPS[n]
+    var place=g.bees.caption()
+    var suggest=yard.DECOR_TIPS[n] if place=="" else place
     middle(suggest,cx,121.,21+large,PARCH,BOLD,5,UNDER)
     var y=H-76.
     var touch_pad=minf(H*.124,106.) if touch else 0.
-    var choices=7 if b.home else 6
+    var choices=Book.TREASURES.size() if b.home else Book.TABLE
     var dx=minf(187.,(W-81.-touch_pad*2.)/float(choices))
     var sw=dx-9.
     var px=cx+touch_pad
@@ -689,10 +691,10 @@ func decorate():
         var c=DARK if k==n or hover(id) else PARCH
         box(x-sw*.5,ty-45.,sw,91.,a,19,Color("ffdf8bb5"),2,4)
         middle(names[k],x,ty-17.,21+large,c,BOLD,0,UNDER,sw-18.)
-        var tint=[Color("65acc1"),IVORY,SCARLET,Color("b899e9"),SCARLET,Color("e2ae54"),Color("ff8760")][k]
+        var tint=[Color("65acc1"),IVORY,SCARLET,Color("b899e9"),SCARLET,Color("e2ae54"),Color("ff8760"),Color("ffba37")][k]
         if k in [1,2,3]: flower(x-23.,ty+18.,14.,tint,HONEY)
-        else: art(["garden","","","","mail","sun","heart"][k],x-23.,ty+18.,14.,tint,a)
-        middle("赠" if k==Book.TABLE else str(Book.COSTS[k]),x+16.,ty+16.,23,c)
+        else: art(["garden","","","","mail","sun","heart","star"][k],x-23.,ty+18.,14.,tint,a)
+        middle("赠" if k in [Book.TABLE,Book.HIVE] else str(Book.COSTS[k]),x+16.,ty+16.,23,c)
         register(id,Rect2(x-sw*.5,ty-49.,sw,101.))
     var state="放下   ·   "+price if yard.valid else yard.message
     var amount=clampf(measure(state,23)+85.,246.,444.)
@@ -1009,3 +1011,51 @@ func roll_window():
             var knot=camera.unproject_position(o.grips[0].global_position)
             star(knot.x-21.,knot.y-14.,8.,SUNNY,now*1.46)
     elif o.joined and o.t>3.868:middle("妈妈　开店喽！",cx,H-72.,25+large,IVORY,SONG,5,UNDER)
+
+func honey_collect():
+    var v=g.bees
+    var sc=v.scouts
+    edge_buttons()
+    if v.stage in ["approach","water"]: return
+    var flowers=v.Nectar.jars(sc.ready())
+    var saved=v.Nectar.jars(v.Nectar.budget(b))
+    var hint="每种花能接一勺蜜"
+    var action="再去找花"
+    var how="" if touch else ("   A" if pad else "   E")
+    var label="明早" if b.phase==b.CLOSED else "今天"
+    box(W-354.,26.,322.,58.,UNDER,28,Color("ffdf8c94"),1,4)
+    for j in 3:
+        var x=W-324.+j*34.
+        var present=(v.Nectar.budget(b)&(1<<j))!=0
+        var picked=(sc.ready()&(1<<j))!=0
+        var col=Color(sc.COLORS[j]) if present or picked else Color("b1c6ac63")
+        flower(x,54.,13.1,col,HONEY)
+    word(label+"的蜜   "+str(saved)+" / 3",W-219.,53.,22+large/2,IVORY)
+    match v.stage:
+        "done":
+            hint="开店时，把蜜淋在喜欢的点心上吧。"
+            action="接好啦  ·  %d 勺"%saved
+        "watch":
+            if flowers:
+                action="拧开龙头  ·  接 %d 勺"%flowers
+                hint="看，蜜蜂给小屋点灯了。"
+                var p=camera.unproject_position(sc.tap.global_position)
+                register("gather_honey",Rect2(p-Vector2(65.,63.),Vector2(130.,126.)))
+            elif saved==3:
+                hint="三勺都装好啦，留给"+label+"的客人。"
+                action="收好罐子"
+            elif sc.bed==0: hint="金圈里种些花，蜜蜂就有地方去了。"
+            elif sc.bed!=sc.have:
+                if sc.returning():
+                    hint="等它把花粉带回小屋……"
+                    action="等一等" if v.waiting<.01 else "蜜蜂在路上"
+                else:hint="花枝有点蔫，过去浇浇水吧。"
+            else:
+                hint="这种蜜已经接过啦，再种点别的花吧。"
+        "draw":
+            hint="亮晶晶的，像一罐落日。"
+            action="关小龙头" if v.armed else "继续接蜜"
+            if v.till>=3.:return
+    shade(.0,H-162.,W,162.,Color("09282100"),Color("09282199"))
+    middle(hint,cx,H-127.,21+large,IVORY,BOLD,5,UNDER)
+    button("gather_honey",action+how,cx,H-62.,maxf(254.,measure(action+how,22+large)+81.),61.,3,"",22+large)
