@@ -5,7 +5,7 @@ extends RefCounted
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
 const BASE=["dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":1.96,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const RANGE={"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -116,7 +116,7 @@ func point(key):
 func goal_spot(key):
     if key=="courier": return g.courier.anchor+Vector3(-1.01,0.,.413)
     if key=="dock" and not book.rang: return town.landmarks.dock
-    if key=="ferry": return land.at(2.49,34.84)
+    if key=="ferry": return land.at(2.657,32.396)
     if key.begins_with("apricot") and not book.fell(int(key[-1])): return town.landmarks[key]
     if key.begins_with("say_") or key=="cat" or key=="dock" or key.begins_with("gift") or key=="recover":
         var dir=hero.body.position-point(key)
@@ -450,7 +450,7 @@ func interact(key=""):
             elif not crew.waiting: talk("lin")
             else: g.tell("店里的街坊正等你呢。")
         "ferry":
-            g.film.start_chat("return",Tale.RETURN,"lan")
+            g.film.begin("reunion",g.film.reunion.LENGTH)
         "dock":
             var tag="dock" if not book.delivered else "repair" if book.can_pay() or (book.short_by()>0 and book.short_by()<=book.earned) else "small"
             g.film.start_chat(tag,Tale.dock(book),"tao")

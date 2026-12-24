@@ -39,6 +39,7 @@ var aside=false
 var sender
 var recipient
 var exchange_age=.0
+var reunion=preload("res://actors/reunion.gd").new()
 func setup(scene):
     g=scene
     town=g.town
@@ -78,6 +79,7 @@ func title(reset=true):
         hero.focus=x.position+Vector3(.31+1.28*absf(sin(t*.387+1.84)),1.37+.24*sin(t*.64),2.64)
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
 func clear():
+    if reunion.ready: reunion.finish()
     finish_exchange()
     crew.resume()
     crew.stand_back=false
@@ -333,6 +335,7 @@ func begin(key,seconds):
         stage_shot(center+Vector3(.31,1.59,-2.68),center+Vector3(-.17,1.16,.0),43.,.0)
     if key=="swallows":
         g.rain.sing()
+    if key=="reunion": reunion.start(g)
     if key=="rest":
         g.fade=.0
 func chat(dt):

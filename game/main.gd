@@ -526,6 +526,8 @@ func after_chat(tag):
     save_game()
 func after_film(tag):
     match tag:
+        "reunion":
+            film.start_chat("return",Tale.RETURN,"lan")
         "swallows":
             field(null,.37)
             rain.show_wish()
@@ -628,6 +630,8 @@ func simulation(dt):
         if mode=="field": quest.survey(dt)
     elif mode=="party" and fairs.season==2 and fairs.stage=="play":
         fairs.program.run(dt)
+    elif mode=="film" and film.animation=="reunion":
+        film.reunion.step(dt,film.timer)
     elif mode=="tram":
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="sit":

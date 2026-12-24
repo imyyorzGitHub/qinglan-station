@@ -138,6 +138,9 @@ func film():
     var h=t*43.
     box(0,0,W,h,Color("081f1b"))
     box(0,H-h,W,h,Color("081f1b"))
+    if f.animation=="reunion" and f.timer>.043 and f.timer<1.68:
+        var yell="小满！" if f.timer<.851 else "妈妈！"
+        middle(yell,cx,H-105.,36+large,IVORY,SONG,7,SHADOW)
     if f.animation=="end" and f.timer>.8:
         shade(.0,H-204.,W,201.,CLEAR,Color("0a242093"))
         middle("她终于把风铃声带回了家。",cx,H-100.,29+large,IVORY,SONG,6,SHADOW)

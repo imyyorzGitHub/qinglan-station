@@ -132,6 +132,13 @@ func run_leg():
         print("Arrived ",report())
         if q.current==key: controls.press(KEY_E)
     check_save("arrived at "+key)
+    if g.mode=="film" and g.film.animation=="reunion":
+        spend(.58)
+        await capture("gather")
+        spend(1.91)
+        await capture("hug")
+        spend(g.film.duration-g.film.timer+.196)
+        if not require(g.mode=="chat","welcomed"): return
     if g.mode=="chime":
         await capture("hang")
         controls.press(KEY_SPACE)

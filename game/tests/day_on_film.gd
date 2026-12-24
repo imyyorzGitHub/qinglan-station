@@ -233,6 +233,9 @@ func go():
     if done: return
     if g.mode=="field" and book.contract()==current and not current.begins_with("apricot") and g.quest.current==current:
         tap(KEY_E)
+    if g.mode=="film" and g.film.animation=="reunion":
+        marker("reunion")
+        await wait_seconds(g.film.duration-g.film.timer+.08)
     match g.mode:
         "chat": await speech()
         "chime": await hang()

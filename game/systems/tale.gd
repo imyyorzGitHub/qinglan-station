@@ -10,7 +10,6 @@ const OPENING=[
     ["lin","去年那场风，把铃舌卷走啦。陶叔说，今早在船底捞着一片铜。","listen","pair"],
     ["lin","跑一趟码头吧。顺便把这个海盐包给他，趁热。","hand","pair"]]
 const RETURN=[
-    ["lan","小满！","wave","boat"],
     ["man","妈妈，你在船上听见了吗？","listen","pair"],
     ["lan","第一声很轻。第二声，船上的人都把头探出了窗。","laugh","face"],
     ["man","那第三声呢？","surprise","face"],
