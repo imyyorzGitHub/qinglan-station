@@ -195,6 +195,7 @@ func verb(key):
             if book.phase!=Book.PACKED: return "看看炉子"
         "counter":
             if book.phase==Book.OPEN: return "回到窗口"
+            if book.home and book.phase in [Book.WAIT,Book.CLOSED]:return "装扮面包房"
             if book.phase!=Book.BAKED: return "看看价格牌"
         "mill":
             if not book.water: return "看看水轮"
@@ -205,7 +206,7 @@ func available(key):
     if key=="source": return not book.water
     if key=="oven": return book.phase<=Book.PACKED
     if key=="table": return book.phase<=Book.PACKED
-    if key=="counter": return book.phase!=Book.CLOSED
+    if key=="counter": return book.home or book.phase!=Book.CLOSED
     if key=="home": return book.phase in [Book.CLOSED,Book.WAIT] if book.home else not crew.waiting
     if key=="bell": return book.repaired or not book.delivered
     return true
@@ -791,6 +792,9 @@ func baked():
     g.update_hour()
     g.save_game()
 func shop():
+    if book.home and book.phase in [Book.WAIT,Book.CLOSED]:
+        g.dress.open()
+        return
     if not book.phase in [Book.OPEN,Book.BAKED]:
         g.tell("今日牌价   ·   杏派 %d 枚，甜卷 %d 枚"%[book.price(0),book.price(1)],3.29,book.fair()[3])
         return
@@ -841,6 +845,7 @@ func serve(slot,hand_pos=null,glazed=false):
         welcome=["甜得像放暑假！","我家雏菊的味道！","这朵花，真舍不得咬。","唔，像你妈妈小时候做的。"][book.sold.size()-1]
         if book.Nectar.unlocked(book.rosettes)>book.Nectar.unlocked(book.rosettes-gift):
             sound.play("chime",-7.64,1.21,.922)
+            g.dress.credit=4.291
         life.fire(crew.eye(who)+Vector3.UP*.102,12,.636,Color("ffe192"))
     var item=galley.bread_slots[slot]
     hero.body.pose("sale",.911)

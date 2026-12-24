@@ -36,6 +36,8 @@ include garden 'honey from_garden night slow remove pause cancel' 'honey drag ma
         'honey day=3 morning plan=0100 pad slow' 'honey plan=1010 slow touch large manual' \
         'honey day=4 morning plan=1100 pies apron slow' 'honey day=5 morning plan=0010 rolls sailor fine' \
         'honey day=6 morning little plan=1000 reduced --software slow' 'honey open slow'
+include garden 'frock open slow' 'frock sales touch plan=0101 open slow' 'frock morning pad' \
+        'frock bare slow touch' 'frock sweep views slow --software' 'frock sales plan=0000 slow'
 include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
 include courier 'courier together' 'courier together duck slow'
 include courier 'courier locked change_mind' 'courier touch large slow' \
@@ -46,7 +48,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

@@ -113,3 +113,77 @@ func glaze_station():
         word(key,W-43.,58.,n-1,IVORY,BOLD,RIGHT)
     if v.count>0 and ready:
         button("rewind","重画"+undo,W-127.,H-176.,172.,55.,1,"",22+large)
+
+func swatch(x,y,r,id):
+    var a=Color(g.dress.TINT[id])
+    var c=Color(g.dress.STRIPES[id])
+    dot(x,y,r+2.,DARK)
+    dot(x,y,r,a)
+    var path=[]
+    var turn=-.475
+    for i in range(-3,4,2):
+        var lo=r*(i*.249-.13)
+        var hi=r*(i*.249+.13)
+        var left=sqrt(r*r-lo*lo)
+        var right=sqrt(r*r-hi*hi)
+        path=[]
+        for p in [Vector2(lo,-left),Vector2(hi,-right),Vector2(hi,right),Vector2(lo,left)]:
+            path.append(Vector2(x,y)+p.rotated(turn))
+        poly(path,c)
+    dot(x,y,r,PARCH,1.68)
+func fittings():
+    if hands.hidden:return
+    var d=g.dress
+    var n=d.N
+    edge_buttons()
+    var r=g.book.rosettes
+    var size=22+large/2
+    var extra="" if touch else ("  Y" if pad else "  R")
+    box(100.,24.,182.,59.,UNDER,29,Color("f8e59cd7"),1,2)
+    rosette(133.,51.,16.3)
+    word("绣花   "+str(r),163.,52.,size,IVORY,BOLD,LEFT,0,UNDER,104.)
+    var dx=132.
+    for i in 4:
+        var px=cx+(i-1.5)*dx
+        button("fitting@"+str(i),d.TABS[i],px,56.,dx-8.,55.,3 if d.category==i else 2,"",size)
+    button("look",d.LOOKS[(d.view+1)%3]+extra,W-182.,55.,153.,56.,2,"turn",21+large/2)
+    icon_button("capture","camera",W-59.,55.,29.)
+    shade(.0,H-212.,W,212.,Color("0b262400"),Color("0b261fed"))
+    var current=d.current()
+    var pitch=minf(196.,(W-391.)/5.)
+    var base=cx-140.-2.*pitch
+    for j in 5:
+        var x=base+pitch*j
+        var key="blind@"+str(j)
+        var w=pitch-10.
+        var at=d.work.has(j) if d.category==0 else d.work[d.category-1]==j
+        var selected=j==current
+        var y=H-78.-(9. if selected else .0)
+        var light=hover(key)
+        var bg=SUNNY if selected else PARCH if light else Color("12382fee")
+        var pen=DARK if light or selected else IVORY
+        box(x-w*.5,y-47.,w,94.,bg,19,IVORY if selected else Color("ffe0a593"),2,4)
+        swatch(x-w*.5+33.,y,21.32,j)
+        var cx1=x+21.
+        middle(n.CANVAS[j],cx1,y-17.,size,pen,BOLD,0,UNDER,w-63.)
+        var words="已拥有" if r>=n.COST[j] else "绣花   %d 朵"%n.COST[j]
+        if at and n.COST[j]<=r:words="试装中"
+        if d.committed()==d.work and at:words="使用中"
+        middle(words,cx1,y+17.,18+large/2,pen,REG,0,UNDER,w-59.)
+        register(key,Rect2(x-w*.5,y-47.,w,94.))
+    var px=cx+pitch*2.5+3.
+    var need=d.required()-r
+    var how="" if touch else ("  A" if pad else "  E")
+    var confirm="就这样吧" if d.work!=d.committed() else "回到街上" if not d.from_yard else "回到小院"
+    var label="还差 %d 朵绣花"%need if need>0 else confirm+how
+    button("adopt",label,px,H-77.,237.,71.,4 if need>0 else 3,"",size+1)
+    var tip="把花蜜淋在点心上，街坊会送来绣花。"
+    if r>0:
+        if touch:tip="拖动画面看店面。点选上方的部件，可以自由搭配。"
+        elif pad:tip="十字键上下选部件，左右换款式。推右摇杆看店面。"
+        else:tip="上下选部件     左右换款式     拖动画面     P  拍照     H  隐藏"
+    if need>0:tip="还差 %d 朵绣花。给街坊的点心淋上蜜试试吧。"%need
+    if d.warned>.0:tip="这次先试试看。已经有的绣花可以反复用。"
+    if d.view==0 and need<=0 and d.age<3.22:
+        tip="今日牌价    ·    杏派 %d 枚    甜卷 %d 枚"%[b.price(0),b.price(1)]
+    middle(tip,cx,H-176.,21+large/2,IVORY,BOLD,6,UNDER,W-166.)

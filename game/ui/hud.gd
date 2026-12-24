@@ -37,6 +37,7 @@ func _draw():
             "tram","depot": riding()
             "photo": viewfinder()
             "garden": decorate()
+            "facade": fittings()
             "loft","station","train","window","basket","trunk","shelf": home()
     else:
         menu_screen()
@@ -675,6 +676,9 @@ func decorate():
     var label="可用海贝  %d"%budget if not b.home else "海贝与贝币  %d"%budget
     var price="外婆的礼物" if n==Book.TABLE else ("阿穗的礼物" if n==Book.HIVE else "用去 %d 枚"%cost)
     button("remove","收回附近",W-157.,53.,204.,55.,2,"turn",22)
+    if b.home:
+        var name1="装扮店面"+("" if touch else ("  RB" if pad else "  V"))
+        button("dressing",name1,W-383.,53.,214.,55.,3 if b.rosettes else 2,"",22)
     box(104.,23.,300.,61.,Color("153d34ed"),31,Color("fbdda78d"),1)
     art("shell",137.,54.,19.)
     word(label,168.,51.,22,IVORY)

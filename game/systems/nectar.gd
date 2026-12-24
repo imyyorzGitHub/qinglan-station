@@ -11,7 +11,6 @@ const REQUESTS=[
     [[1,2],[3,5],[1,2],[1,1]],
     [[2,3],[1,1],[2,4],[1,2]],
     [[1,1],[1,2],[3,5],[1,2]]]
-const HONEY_TIME=3.14
 const REACH=4.8
 static func orders(day):
     return REQUESTS[posmod(day-1,REQUESTS.size())]
@@ -71,8 +70,14 @@ static func max_total(b):
             total-=table[(d-2)%REQUESTS.size()]-best(d,3,3)
     return total
 static func decorate(b,n):
-    if n<0 or n>=COST.size() or b.rosettes<COST[n] or not b.home:return false
-    b.canvas=n
+    return install(b,[n,n,n])
+static func install(b,parts):
+    if not b.home or parts.size()!=3:return false
+    for n in parts:
+        if not n is int or n<0 or n>=COST.size() or b.rosettes<COST[n]:return false
+    b.canvas=parts[0]
+    b.fascia=parts[1]
+    b.charm=parts[2]
     return true
 static func unlocked(amount):
     var n=0
@@ -80,12 +85,14 @@ static func unlocked(amount):
         if amount>=COST[i]:n=i
     return n
 static func valid(b):
-    if b.honey>7 or b.morning_jar>7 or b.poured>15 or b.canvas>=COST.size(): return false
+    if b.honey>7 or b.morning_jar>7 or b.poured>15:return false
+    for k in [b.canvas,b.fascia,b.charm]:
+        if k>=COST.size() or b.rosettes<COST[k]:return false
     if (b.honey or b.poured or b.rosettes) and (not b.home or b.day<2): return false
     if b.morning_jar and (b.phase!=b.CLOSED or not b.home): return false
     if b.poured>=(1<<b.sold.size()) or available(b)<0: return false
     var today=petals(b.day,b.poured)
-    if b.rosettes<today or b.rosettes<COST[b.canvas]:return false
+    if b.rosettes<today:return false
     if b.rosettes>0 and b.rosettes>max_total(b):return false
     if not b.integers(b.watered,0,b.purchases.size()-1,b.LIMIT,true): return false
     for i in b.watered:

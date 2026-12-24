@@ -47,6 +47,7 @@ func reset_press():
     g.fairs.reset_touch()
     g.tea.clear_touch()
     g.glaze.clear_touch()
+    g.dress.spin_id=-1
     g.galley.sash.release()
     g.courier.clear_touch()
     g.loft.rail.drag_slot=-1
@@ -173,6 +174,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="facade" and g.modal=="" and h=="" and g.dress.spin_id==-1:
+        g.dress.spin_id=i
+        return
     if g.mode=="counter" and g.modal=="" and g.glaze.active:
         if not alt and h=="": g.glaze.drag_start(i,p)
         elif h!="":active=h
@@ -239,6 +243,9 @@ func drag(i,p,v):
     if g.mode=="bake" and g.modal=="" and fan_id==i and record[3]=="":
         g.galley.draught.stroke(v,g.get_viewport().get_visible_rect().size.y)
         return
+    if g.dress.spin_id==i:
+        g.dress.slide(v)
+        return
     if g.glaze.pointer==i:
         g.glaze.drag(p)
         return
@@ -289,6 +296,10 @@ func up(i,p,cancelled=false):
     if g.mode=="bake" and fan_id==i:
         g.galley.draught.drag_vector=Vector2.ZERO
         if cancelled: g.galley.draught.drag=.0
+    if g.dress.spin_id==i:
+        g.dress.spin_id=-1
+        if not record[2] and not cancelled and hidden:hidden=false
+        return
     if g.glaze.pointer==i:
         g.glaze.release(p,cancelled)
         return
@@ -565,8 +576,20 @@ func press(code,shifted=false):
             if confirm or code==KEY_SPACE: g.film.skip()
         "hive":
             if confirm or code==KEY_SPACE: g.bees.turn()
+        "facade":
+            if confirm or code==KEY_SPACE:g.dress.adopt()
+            elif number>=0 and number<5:g.dress.switch(number)
+            elif code in [KEY_A,KEY_LEFT]:g.dress.change(-1)
+            elif code in [KEY_D,KEY_RIGHT]:g.dress.change(1)
+            elif code in [KEY_W,KEY_UP]:g.dress.select_part(g.dress.category-1)
+            elif code in [KEY_S,KEY_DOWN]:g.dress.select_part(g.dress.category+1)
+            elif code==KEY_H:hidden=not hidden
+            elif code==KEY_P:g.picture()
+            elif code==KEY_R:g.dress.cycle()
+            elif code in [KEY_G,KEY_V]:g.back()
         "garden":
-            if confirm: plant()
+            if code==KEY_V:g.dress.open()
+            elif confirm: plant()
             elif number>=0 and number<(book.TREASURES.size() if book.home else book.TABLE): yard.select(number)
             elif code==KEY_R: yard.rotate()
             elif code==KEY_G: garden()
@@ -641,7 +664,7 @@ func gamepad(button,pressed):
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
             elif g.mode=="parcel" and g.modal=="": g.courier.key(KEY_Q)
         JOY_BUTTON_RIGHT_SHOULDER:
-            if g.mode=="loft" and g.modal=="": press(KEY_V)
+            if g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
             if g.mode=="prep" and g.modal=="": quest.remove_bun()
@@ -652,7 +675,7 @@ func gamepad(button,pressed):
             if g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
-            elif g.mode in ["station","trunk","shelf"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.mode in ["station","trunk","shelf","facade"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
             else: press([KEY_B,KEY_C,KEY_G,KEY_P][button-JOY_BUTTON_DPAD_UP])
 func card_shift(by):
@@ -818,6 +841,11 @@ func invoke(h):
         "pattern": g.glaze.choose(num)
         "rewind": g.glaze.redo()
         "sort": quest.remove_bun(num)
+        "dressing": g.dress.open()
+        "fitting": g.dress.select_part(num)
+        "blind": g.dress.switch(num)
+        "look": g.dress.cycle()
+        "adopt": g.dress.adopt()
         "select": yard.select(num)
         "plant": plant()
         "rotate": yard.rotate()

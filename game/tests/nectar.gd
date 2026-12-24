@@ -28,7 +28,7 @@ func sell_all(b):
 func roundtrip(b,why):
     var restored=Ledger.new()
     check(restored.restore(JSON.parse_string(JSON.stringify(b.save_data()))),why)
-    check(restored.honey==b.honey and restored.poured==b.poured and restored.rosettes==b.rosettes and restored.canvas==b.canvas and restored.morning_jar==b.morning_jar,"reload totals")
+    check(restored.honey==b.honey and restored.poured==b.poured and restored.rosettes==b.rosettes and restored.canvas==b.canvas and restored.fascia==b.fascia and restored.charm==b.charm and restored.morning_jar==b.morning_jar,"reload totals")
 func refuse(b,field,v):
     var bad=b.save_data()
     bad[field]=v
@@ -72,6 +72,13 @@ func archive():
         check(N.decorate(b,N.unlocked(b.rosettes)),"unlock")
         roundtrip(b,"archive "+str(n))
     check(b.canvas==4 and b.archive.size()==31,"all shop decorations")
+    for i in 5:
+        for j in 5:
+            for k in 5:
+                check(N.install(b,[i,j,k]),"mix")
+                check([b.canvas,b.fascia,b.charm]==[i,j,k],"all three parts")
+                check(not N.install(b,[2,5,3]) and [b.canvas,b.fascia,b.charm]==[i,j,k],"atomic change")
+                roundtrip(b,"facade")
 func service(start,stock,three,choice):
     var b=Ledger.new()
     check(b.restore(start),"base restore")
@@ -110,12 +117,17 @@ func _initialize():
     refuse(b,"honey",1)
     refuse(b,"canvas",1)
     refuse(b,"rosettes",1)
+    refuse(b,"charm",1)
+    refuse(b,"fascia",-1)
+    refuse(b,"fascia",2)
+    for parts in [[],[0,1],[0,0,0,0],[0,1,0],[1,0,-1],[0,0,true],[0,0,2]]:
+        check(not N.install(b,parts) and [b.canvas,b.fascia,b.charm]==[0,0,0],"reject invalid or locked part")
     refuse(b,"watered",[0])
     refuse(b,"watered",[1,1])
     refuse(b,"watered",[7])
     refuse(b,"morning_jar",8)
     var old=b.save_data()
-    for s in ["morning_jar","honey","rosettes","watered","poured","canvas"]:old.erase(s)
+    for s in ["morning_jar","honey","rosettes","watered","poured","canvas","charm","fascia"]:old.erase(s)
     check(Ledger.new().restore(old),"existing save")
     check(b.dawn(),"day 2")
     for bad in [["honey",-1],["honey",8],["morning_jar",1],["rosettes",1],["poured",16],["canvas",5]]:refuse(b,bad[0],bad[1])
