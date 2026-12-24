@@ -69,6 +69,8 @@ func setup(owner):
         part.rotation.y=-PI*.5*turns[i]
         blocks.append(part)
     town.kit.make("Mossbank",town,ROOT,.0,1.,38.)
+    for i in 4:
+        town.kit.make("Shoal%d"%i,town,ROOT,.0,1.,38.)
     channel.setup(self)
     stream=Node3D.new()
     stream.name="Brook"

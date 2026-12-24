@@ -78,11 +78,21 @@ def hillside(o,spot,r,h,index=-1):
         return
     with o.at(spot,a):
         core=choice(['2c704f','326c5b','386847','3a7159','4e8240'])
-        o.Far.rings([(-.633*h,.514*r,.479*r),(.18*h,.711*r,.52*r),(.61*h,.526*r,.412*r,stem*.34,.0),(.845*h,.12*r,.166*r,stem*.54,.0)],
-                    core,7,paint=lambda p,u,k: shade(core,.7+.47*k))
+        # The furthest grove is many crowns deep. Give each crown a solid
+        # core for grazing views but omit rings hidden by its own leaves.
+        solid=o.Far
+        foot=solid.pt((0,0,-.686*h),shade(core,.698))
+        crown=solid.pt((stem*.57,0,.917*h),shade(core,1.19))
+        ring=[]
+        for j in range(5):
+            b=TAU*j/5
+            ring.append(solid.pt((r*.788*sin(b)+stem*.171,-r*.598*cos(b),.258*h),shade(core,.911-.071*cos(b))))
+        for j in range(5):
+            solid.face(foot,ring[j],ring[j-1])
+            solid.face(crown,ring[j-1],ring[j])
     for t in (.0,.471,1.):
         now=[]
-        for u in (-1.,-.36,.32,1.):
+        for u in (-1.,0.,1.):
             d=base+sweep*(r*u*ratio+t*stem)+out*(r*(.713-.403*u*u-.351*(2*t-1.)**2))+Z*h*(t*1.871-.683)
             uv=((tile%2+.5+u*.493)*.5,(1-tile//2+.5+(t-.5)*.987)*.5)
             now.append(m.pt(d,shade(dye,.74+.28*t),uv))

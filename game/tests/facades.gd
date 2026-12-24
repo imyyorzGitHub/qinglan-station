@@ -93,5 +93,37 @@ func run():
         verify(not far.visible,"hardware "+key)
         kit.lighting(true)
         obj.hide()
-    print("Six architectural LODs, ",faces," triangles, ",bad," failures")
+    var works=["Wheel","Sluice","Chute","Elbow","Shoal0","Shoal1","Shoal2","Shoal3","Windmill"]
+    var parent=Node3D.new()
+    stage.add_child(parent)
+    parent.position=Vector3(-21.,4.,-11.)
+    for key in works:
+        var root_pos=Vector3(5.37,1.74,0.) if key=="Wheel" else Vector3(-18.03,6.29,-18.58)
+        var obj=kit.make(key,parent if key=="Wheel" else stage,root_pos)
+        var entry=kit.large_models[-1]
+        var pivot=entry[0]
+        var far=entry[1]
+        verify(far.get_parent()==obj and obj.has_node("Sunblock"),"missing distant silhouette "+key)
+        if key=="Wheel":
+            verify(pivot.distance_to(obj.global_position)<.01,"waterwheel pivot in mill coordinates")
+            obj.rotation.x=1.47
+        var n=far.mesh.surface_get_array_index_len(0)/3
+        verify(n<1200,"budget "+key)
+        var shade=obj.get_node("Sunblock")
+        verify(shade.mesh==far.mesh and shade.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,"shadow proxy "+key)
+        for quality in [0,1,2,0]:
+            kit.lighting(quality==0)
+            kit.distance_models(pivot+Vector3.BACK*2.6,quality)
+            verify(not far.visible and entry[2][0].visible,"close "+key)
+            kit.distance_models(pivot+Vector3.BACK*34.,quality)
+            verify(far.visible and not entry[2][0].visible,"far "+key)
+            verify(far.global_transform.is_equal_approx(shade.global_transform),"moving shadow "+key)
+        obj.hide()
+    var jetty=kit.make("Jetty",stage,Vector3(3.2,1.,29.56))
+    kit.distance_models(Vector3(3.,3.,1.),0)
+    verify(kit.jetty_skin.mesh==kit.scenery["Breakwater"],"outer pier")
+    kit.distance_models(Vector3(3.,3.,15.),0)
+    verify(kit.jetty_skin.mesh==kit.scenery["Jetty"],"pier ropes")
+    jetty.hide()
+    print("Six cottages and ten waterside assemblies, ",faces," cottage triangles, ",bad," failures")
     quit(int(bad>0))

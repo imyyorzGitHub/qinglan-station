@@ -197,7 +197,13 @@ def mossbank():
     same dry floor on both sides of the first surge. Relative to the rack."""
     o=Object('Mossbank')
     m=o.Frame
-    d=o.Furnish
+    # A single 18 m strip would keep every tiny petal at full detail
+    # when crossing either bridge. Split it into four shelves so that
+    # the irises in front of the camera remain proper individual meshes.
+    banks=[Object('Shoal%d'%i) for i in range(4)]
+    shadows=[Object('Shoal%dMini'%i) for i in range(4)]
+    def part(p):
+        return int(max(0,min(3,(-p.y-205.)/449.)))
     hearths=[(-17.2,5.7),(-15.,5.30),(-12.,4.6),(-8.,4.16),(-4.,3.50),(-1.70,3.15),(.0,3.11),(3.81,3.11)]
     def top(z):
         for a,b in zip(hearths,hearths[1:]):
@@ -216,14 +222,24 @@ def mossbank():
             u=.41+.292*sin(3*t+.74)+.116*cos(q*14.)
             green=step(.231,.92,q+.29*u) if not bare else .0
             return shade(pigment(hue,'729341',green),.631+u*.16+.347*step(-.91,.719,q))
-        m.orb(p,(w*.97,w*rnd(1.053,1.57),h),hue,9,5,(.113,.114,a),power=.74,grad=patina,tilt=.74)
+        n=part(p)
+        span=(w*.97,w*rnd(1.053,1.57),h)
+        rocks=banks[n]
+        rocks.Frame.orb(p,span,hue,9,5,(.113,.114,a),power=.74,grad=patina,tilt=.74)
+        # The submerged grit doesn't cast onto the path. The larger
+        # stones keep their original outline and their individual moss.
+        if k+h>-.1:
+            shadows[n].Frame.orb(p,span,hue,5,3,(.113,.114,a),power=.74,grad=patina,tilt=.74)
         if not bare and w>=18:
+            d=rocks.Furnish
             leaf=choice(jade[1:])
             for i in range(6):
                 t=i*2.42
                 q=p+V((.61*w*cos(t),.64*w*sin(t),h*.841))
                 d.orb(q,(w*.481,w*.399,h*.267),leaf,7,4,rot=(.0,.171,t))
     def flax(p,k,flower):
+        o=banks[part(p)]
+        d=o.Furnish
         with o.at(p,rnd(0.,TAU),k):
             for j in range(11):
                 a=2.392*j
@@ -279,6 +295,7 @@ def mossbank():
         m.box((148.+s*31.,-227.,14.16),(10.,18.,9.62),seal,edge=1.63)
         m.hoop((148.+s*32.,-227.,-.87),4.609,1.38,copper,10,5)
     o.done()
+    for section in banks+shadows: section.done()
 
 def handwheel():
     # World X is the spindle axis. The copper drum at the opposite end

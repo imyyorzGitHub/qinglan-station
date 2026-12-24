@@ -203,5 +203,7 @@ if __name__=='__main__':
     landmarks.mill()
     landmarks.docks()
     coast()
+    import smallworks
+    smallworks.bake()
     finish('town/distance',save=False)
 

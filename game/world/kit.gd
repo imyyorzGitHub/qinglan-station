@@ -13,6 +13,7 @@ var scenery={}
 var large_models=[]
 var roofs=preload("res://world/architecture.gd").new()
 var distant_land=[]
+var jetty_skin:MeshInstance3D
 var tiny_hills=false
 var forest=preload("res://world/woodland.gd").new()
 func level_for_islands(level:int):
@@ -29,12 +30,17 @@ func landscape(scene:PackedScene):
 func distance_models(camera:Vector3,level:int):
     level_for_islands(level)
     roofs.update(camera,using_soft)
+    if jetty_skin:
+        var edge=18.6 if jetty_skin.mesh==scenery["Breakwater"] else 21.7
+        var distant=level==0 and camera.distance_squared_to(jetty_skin.global_position)>edge*edge
+        var skin=scenery["Breakwater"] if distant else scenery["Jetty"]
+        if jetty_skin.mesh!=skin: jetty_skin.mesh=skin
     if forest.records: forest.update(camera,0 if using_soft else level+1)
-    var cutoff=[19.,27.,43.][level]
     for rec in large_models:
         var dist=camera.distance_squared_to(rec[0])
-        var edge=rec[4] if using_soft else cutoff+rec[3]
-        var use_b=edge==0. or dist>pow(edge+(-1.52 if rec[1].visible else 1.07),2.)
+        var edge=rec[4] if using_soft else rec[3][level]
+        var range_end=edge+(-1.52 if rec[1].visible else 1.07)
+        var use_b=edge==0. or dist>range_end*range_end
         if rec[1].visible==use_b: continue
         rec[1].visible=use_b
         for node in rec[2]: node.visible=not use_b
@@ -48,7 +54,7 @@ func lighting(soft):
     if using_soft==soft: return
     using_soft=soft
     for key in materials:
-        if key in ["Canopy","Woods","Pastry"]: continue
+        if key in ["Canopy","Woods","Pastry","Far","Mountain"]: continue
         var mat=materials[key]
         mat.shader=SOFT_SURFACE if soft else SURFACE
         mat.set_shader_parameter("horizon",horizon)
@@ -62,6 +68,9 @@ func read(scene:PackedScene):
         var name=String(item.name)
         var key=name.get_slice("_",0)
         var surface=name.get_slice("_",1)
+        if key.begins_with("Shoal") and key.ends_with("Mini"):
+            scenery[key.trim_suffix("Mini")]=item.mesh
+            continue
         if not parts.has(key): parts[key]=[]
         parts[key].append([surface,item.mesh,item.transform])
     root.free()
@@ -82,8 +91,11 @@ func paint(surface:String):
             mat.set_shader_parameter("leaves",GREEN)
             materials[surface]=mat
             return mat
-        mat.shader=SOFT_SURFACE if using_soft else SURFACE
-        mat.set_shader_parameter("horizon",horizon)
+        if surface in ["Far","Mountain"]:
+            mat.shader=preload("res://shaders/archipelago.gdshader")
+        else:
+            mat.shader=SOFT_SURFACE if using_soft else SURFACE
+            mat.set_shader_parameter("horizon",horizon)
         mat.set_shader_parameter("texture_a",A)
         mat.set_shader_parameter("texture_b",B)
         mat.set_shader_parameter("kind",KINDS.get(surface,0))
@@ -159,10 +171,13 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         if surface in ["Brass","Detail","Furnish"]:
             var stop=25. if surface!="Furnish" else 37.
             piece.visibility_range_end=minf(stop,distance) if distance>0. else stop
+        if key.begins_with("Shoal") and surface=="Furnish":
+            piece.visibility_range_end=[6.31 if lightweight else 11.3,13.4,18.2][detail]
         if detail==0:
             if surface in ["Detail","Brass"] and key not in ["Bell","Copper","Blossom","Clapper","Oven","Wheel"]:
                 piece.visibility_range_end=minf(11. if lightweight else 17.,piece.visibility_range_end)
-            if surface=="Furnish": piece.visibility_range_end=minf(17. if lightweight else 25.,piece.visibility_range_end)
+            if surface=="Furnish":
+                piece.visibility_range_end=minf(17. if lightweight else 25.,piece.visibility_range_end)
             if key in ["Brush","Bush"]: piece.visibility_range_end=minf(20. if lightweight else 28.,piece.visibility_range_end)
         if surface in ["Cloth","Leaves","Canopy"]:
             piece.extra_cull_margin=.32
@@ -175,15 +190,39 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         far.lod_bias=1.58
         far.visible=false
         prop.add_child(far)
-        var edge=5. if key in ["Bakery","Jetty"] else .0
+        var edge=[24.,32.,48.] if key in ["Bakery","Jetty"] else [19.,27.,43.]
+        # A fixed outer shell writes the directional shadow map for
+        # both mesh tiers. Keep moving signs, vines and sails independent.
+        if key!="Jetty":
+            var shade=MeshInstance3D.new()
+            shade.name="Sunblock"
+            shade.mesh=scenery[key]
+            shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+            shade.lod_bias=.73
+            prop.add_child(shade)
+            far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            for part in others:
+                if String(part.name) in ["Frame","Detail","Furnish","Brass"]: part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         var midpoint=pos
         var closeup=.0
-        if key.begins_with("Coast"):
+        if key=="Jetty":
+            jetty_skin=far
+        elif key.begins_with("Shoal"):
+            midpoint=prop.transform*far.mesh.get_aabb().get_center()
+            closeup=7.63
+            edge=[12.,16.,21.]
+        elif key in ["Sluice","Chute","Elbow","Wheel","Windmill"]:
+            # Nested parts spin with their parents. Use a fixed pivot in
+            # world space for distance tests, never the offset in the rig.
+            if prop.is_inside_tree(): midpoint=prop.global_position
+            closeup={"Sluice":8.8,"Chute":7.91,"Elbow":7.91,"Wheel":8.9,"Windmill":12.}[key]
+            edge=[20.6,25.,29.9] if key=="Windmill" else [14.4,18.8,23.7]
+        elif key.begins_with("Coast"):
             midpoint=prop.transform*far.mesh.get_aabb().get_center()
             closeup=10.94
         elif key in ["Ticketoffice","Waitingroom","Platform","Stop"]:
             closeup=7.85
-            edge=-3.1
+            edge=[15.9,23.9,39.9]
         large_models.append([midpoint,far,others,edge,closeup])
         roofs.attach(key,midpoint,far)
     return prop
