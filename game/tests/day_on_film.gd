@@ -139,8 +139,9 @@ func dough():
     tap(KEY_E)
     await wait_seconds(1.11)
 func bake():
+    marker("tray")
+    await wait_seconds(1.49)
     marker("oven")
-    await wait_seconds(.67)
     for i in ceili(19./dt):
         if g.mode!="bake" or done: break
         if g.galley.temp<.51 and not hands.key(KEY_SPACE): key(KEY_SPACE,true)
@@ -222,12 +223,56 @@ func hang():
     await wait_seconds(.772)
     if done or not check(g.mode=="chat" and book.rang,"third peal"): return
     await speech()
+func creek(knob,angle):
+    var cam=g.lens.cam
+    var r=g.town.race
+    var src=r.blocks[knob].global_position+Vector3.UP*.263
+    var p=cam.unproject_position(src)
+    var radius=cam.unproject_position(src+Vector3.RIGHT*.47)-p
+    var start=-.27 if knob!=2 else 1.24
+    var arm=radius.rotated(start)
+    var at=p+arm
+    glide_mouse(at)
+    await wait_seconds(.174)
+    hold_mouse(at,true)
+    var count=ceili((.52+.069*absf(angle))/dt)
+    for j in count:
+        glide_mouse(p+arm.rotated(angle*smoothstep(.0,float(count),j+1.)))
+        await frame()
+        if done or failed: return
+    hold_mouse(cursor,false)
+    await wait_seconds(.743 if knob!=2 else .211)
+func pick_from_branch(i):
+    var p=g.fruit.starts[i]
+    var camera=g.lens.cam
+    var size=root.get_visible_rect().size
+    var q=g.quest
+    for j in ceili(9./dt):
+        if done or failed or not h.moving_to or g.mode!="field":break
+        await frame()
+        var d=p-h.body.position
+        if Vector2(d.x,d.z).length()>4.15:continue
+        if camera.is_position_behind(p):continue
+        var at=camera.unproject_position(p)
+        if not Rect2(size*.094,size*.812).has_point(at) or q.pluck.screen_fruit(g,at)!=i:continue
+        marker("reach")
+        glide_mouse(at)
+        hold_mouse(at,true)
+        hold_mouse(at,false)
+        if not check(q.auto_tag=="pluck"+str(i),"jump target"):return
+        await walk()
+        marker("leap")
+        await wait_seconds(1.291)
+        check(q.pluck.picked==1,"raised palm")
+        return
+    check(false,"ripe apricot in view")
 func go():
     await wait_seconds(.51)
     if done or not check(g.mode=="field","walkable"): return
     var current=book.contract()
     marker("walk_"+current)
     tap(KEY_T)
+    if current=="apricot1" and not book.fell(1):await pick_from_branch(2)
     await walk()
     await wait_seconds(.53)
     if done: return
@@ -242,10 +287,11 @@ func go():
         "sluice":
             marker("locks")
             await wait_seconds(1.21)
-            for k in [0,1,1,2]:
-                if done: return
-                tap(KEY_1+k)
-                await wait_seconds(.681)
+            for k in [0,1,2]:
+                if done or failed:return
+                marker("sluice"+str(k))
+                await creek(k,[1.429,2.92,-1.382][k])
+            if done or not check(book.water,"water reaches the mill"):return
             marker("spring")
             await wait_seconds(5.72)
         "field":
