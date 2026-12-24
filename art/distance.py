@@ -195,7 +195,7 @@ if __name__=='__main__':
         for f in (wall,window,roof,lantern,pot,vine,chimney,bakesign,door,bread,barrel,crate):
             setattr(mod,f.__name__,f)
     Object.done=one_surface
-    village.bakery()
+    village.bakery(distant=True)
     village.house('Coral',550,471,437,191,'ecbc86',jade,brick)
     village.house('Fern',518,415,289,189,'fce3ae',pine,['4b8e7d','44887c','609884','4a7e72','467d68'])
     village.house('Blue',497,481,414,162,'f4e1c0',blue,['517a8b','345e72','497182','45718a'])

@@ -36,6 +36,8 @@ var window_pos=Vector3.ZERO
 var moving=[]
 var bread_slots=[]
 var shaping=.0
+var hour_hand
+var minute_hand
 var rolling=preload("res://systems/rolling.gd").new()
 var oven_target
 var table_target
@@ -62,6 +64,9 @@ func setup(village,player,book):
     table_pos=table_spot.position
     oven_pos=oven_spot.position+Vector3(.081,0.,.91)
     window_pos=window_spot.position+Vector3(2.59,0.,3.75)
+    var axis=Vector3(2.3429,1.81381,3.0342)
+    hour_hand=kit.make("Shortneedle",window_spot,axis,.0,1.,19.)
+    minute_hand=kit.make("Longneedle",window_spot,axis+Vector3.BACK*.009,.0,1.,19.)
     layer=Node3D.new()
     layer.name="Pastry"
     town.add_child(layer)
@@ -237,6 +242,9 @@ func finish_bake():
     refresh()
 func tick(dt):
     elapsed+=dt
+    var hour=5.81+land.hour_of_day*13.76
+    hour_hand.rotation.z=-hour*(TAU/12.)
+    minute_hand.rotation.z=-fposmod(hour,1.)*TAU
     shaping=maxf(.0,shaping-dt)
     var t=elapsed
     if swing!=counter_wish:

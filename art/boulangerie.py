@@ -147,55 +147,133 @@ def flesh(m,p,a,w,d,h,yaw=0.):
     m.paint()
 
 def roll():
+    # A continuous, plump spiral lamination. Build a ribbon in polar
+    # coordinates so that its seam stays caramel-side up across two turns.
     o=Object("Roll")
     m=o.Furnish
-    base=[(.04,7.4,7.6),(.46,8.9,8.7),(1.23,9.3,9.7),(3.81,9.75,10.06),(5.5,9.4,9.7),
-        (7.34,8.8,8.91),(8.2,8.05,8.1),(8.86,7.19,7.36),(9.29,5.31,5.5),(9.76,2.13,2.41)]
-    def crust(p,t,k):
-        v=.68*step(.0,.35,k)+.04+.09*cos(t*7.+k*6.)-.39*step(.517,1.,k)
-        return pigment('8e3216','ffbb57',v)
-    def lopsided(p,t,k):
-        f=.197*sin(t*3.91+1.7*k)+.087*sin(t*9.-.749)
-        p.z+=step(.32,.61,k)*cos(t*2.13)*.37
-        return p+V((sin(t)*f,-cos(t)*f,.0))
-    m.rings(base,'bf4921',36,2,warp=lopsided,paint=crust)
-    # A continuous spiral tucked into itself. Each seam casts a baked-in
-    # ochre shadow into the preceding one. The cut side is a little paler.
-    def center(t):
-        a=t*TAU*2.171+.85
-        rad=(1.-t)*8.842
-        return V((rad*cos(a),rad*sin(a),5.81+t*5.25+sin(t*pi)*1.49-.53*cos(14*t)))
-    def width(t): return 2.634*(1.-.426*t)*(.61+.39*step(.0,.063,t))
-    def baked(p,t,k):
-        f=.36+.394*step(.0,.86,sin(t))+.21*step(.0,.39,-cos(t))
-        f-=.57*step(.847,1.,sin(t-1.11))
-        f+=.108*sin(31.*k)
-        return pigment('883315','ffba4c',f)
-    m.paint(CARAMEL)
-    parts=[i/88 for i in range(89)]
-    m.tube([center(t) for t in parts],[width(t) for t in parts],'fda73e',14,axis=Z,ratio=1.117,paint=baked)
-    # Drizzle that follows the spiral, with a little run at the edge.
-    ys=[.092+.789*i/57. for i in range(58)]
-    def sugar(t):
-        return center(t)+Z*(width(t)*.96)+V((.237*cos(23*t),.172*sin(22*t),.0))
+    m.paint(CARAMEL).rings([(.09,7.57,7.74),(.73,8.31,8.22),(2.17,8.56,8.51),
+             (6.36,7.53,7.54),(7.57,6.25,6.24),(9.86,3.32,3.01),(10.2,2.01,2.11)],
+             'b95823',30,paint=lambda p,t,k:pigment('82260e','ffc563',.12+sin(3.14*k)*.36))
+    def pin(t):
+        a=1.07+TAU*2.232*t
+        length=8.647*(1.-t)+.283
+        out=V((cos(a),sin(a),0))
+        pos=out*length+V((.193*sin(a*2.),-.146*cos(a),.0))
+        width=(2.126+.127*cos(a*3.281)-.234*t)*(.517+.522*step(.0,.061,t))*(1.-.693*step(.949,1.,t))
+        top=7.961+5.01*t+.373*cos(a+.41)+.366*sin(t*7.1)+.276*sin(17*t)
+        depth=(top-.299)*.5
+        return pos,out,width,depth
+    def steam(t,a):
+        pos,n,w,d=pin(t)
+        dr=w*signpow(cos(a),1.051)
+        z=.291+d*(1.+signpow(sin(a),.804))+.598*step(.86,.67,t)*cos(a)
+        return pos+n*dr+V((.0,.0,max(.161,z)))
+    prev=None
+    m.paint(BAKE)
+    for i in range(101):
+        t=i/100
+        lid=pin(t)[3]*2.
+        row=[]
+        for j in range(23):
+            a=TAU*j/23
+            p=steam(t,a)
+            edge=step(-.35,-.81,cos(a))
+            hot=step(.36,.891,p.z/lid)
+            bump=.053*cos(116.*t+sin(4.1*a))+.056*sin(57.*t-3.*a)
+            spots=.033*sin(83.*a-44*t)
+            toast=.76-.47*hot-.39*step(2.71,.031,p.z)+bump+spots-.23*edge
+            c=pigment('943114','ffc259',toast)
+            c=pigment(c,'ffd18d',step(.3,.97,sin(a))*.196)
+            c=pigment(c,'822d12',.64*step(.157,.011,t)+.39*step(.841,.24,sin(a))*hot)
+            row.append(m.pt(p,c))
+        if prev is None: m.close(row)
+        else: m.bridge(prev,row,flip=True)
+        prev=row
+    m.close(prev,True)
+    # Marmalade peeks through the hot crust. A narrow loop of sugar
+    # follows the highest turn and runs as far as the outside edge.
+    m.paint(FRUIT)
+    arc=[.074+i*.52/68 for i in range(69)]
+    m.tube([steam(t,2.31)+V((0,0,.117)) for t in arc],
+           [.364+.119*sin(t*76.) for t in arc],'ba3c0e',7,axis=Z,ratio=2.057,
+           paint=lambda p,a,t:pigment('982511','ff8c19',.595+.37*sin(a)+.15*sin(54*t)))
     m.paint(CREAM)
-    glaze=[.497+.135*sin(35*t)+.12*cos(53*t)+.11*cos(11.*t) for t in ys]
-    m.tube([sugar(t) for t in ys],glaze,'fff0bd',8,axis=Z,ratio=1.53)
-    for i in [0,-1]:
-        m.orb(sugar(ys[i]),(.74,.63,glaze[i]),'fff0bd',8,5)
-    for j in [0,1,3]:
-        a=-1.5+.353*j-.21*j*j
-        start=V((8.84*cos(a),9.07*sin(a),7.07))
-        middle=V((9.29*cos(a),9.58*sin(a),6.54))
-        end=V((9.68*cos(a-.021),10.*sin(a-.021),4.84-.533*j))
-        m.tube([start,middle,end],[.27,.362,.217],'ffdb93',6)
-        m.orb(end,(.311,.323,.422),'ffe5a2',7,4)
-    # Candied half and paper-thin toasted almonds.
-    flesh(m,(-.361,-.282,12.02),-.07,2.878,2.622,1.774,.53)
-    for x,y,z,t in [(3.46,-1.498,11.32,.75),(-3.424,1.903,11.88,-.61),(-4.237,1.02,11.53,.22),
-                    (1.913,-3.586,11.617,-.98),(-.918,-4.333,11.18,.16)]:
-        m.paint(CREAM).orb((x,y,z),(.73,1.243,.194),'ffdf93',9,5,(.16,.244,t),.867)
+    def icing(t): return steam(t,1.427+sin(t*17.693)*.13)-Z*.013
+    for start,end in [(.116,.545),(.591,.934)]:
+        arc=[mix(start,end,i/48) for i in range(49)]
+        widths=[.443+.133*cos(t*35.)+.093*sin(t*74.) for t in arc]
+        m.tube([icing(t) for t in arc],widths,'ffefb5',9,axis=Z,ratio=1.572,
+               paint=lambda p,a,t:pigment('ecad57','fff4ce',.612+.43*sin(a)))
+        for i in [0,-1]: m.orb(icing(arc[i]),widths[i],'ffefb5',7,4)
+    # A little hill of candied apricot, mint, and sliced almonds.
+    flesh(m,(-.437,.181,12.249),-.216,3.137,2.867,1.917,.49)
+    for j,d in enumerate([(.913,.287,.28),(.368,.868,.241)]):
+        p=V((1.211,.772,12.846))
+        axis=V(d).normalized()
+        loft=Z.cross(axis)
+        m.paint(FRUIT)
+        m.tube([p,p+axis*1.27+Z*.71,p+axis*2.78+Z*.96,p+axis*4.141+Z*.556],
+               [.11,.922,1.166,.022],'80bb32' if j==0 else '498d32',7,2,axis=loft,ratio=.267)
+        m.tube([p,p+axis*1.27+Z*.952,p+axis*2.78+Z*1.271,p+axis*4.052+Z*.599],
+               [.09,.125,.091,.02],'d6dd59',4,2,axis=loft)
     m.paint()
+    rng=random.Random(37)
+    for t in [.246,.26,.334,.379,.514,.654,.668,.844,.711]:
+        a=1.82+rng.uniform(-.4,.36)
+        mid=steam(t,a)
+        m.paint(CREAM).orb(mid,(.441,.794,.239),'f8ce8a',8,5,
+                          (.29*sin(5.*t),-.24,56.2*t),.71)
+    for i in range(28):
+        t=rng.uniform(.058,.779)
+        a=rng.uniform(.696,2.111)
+        r=rng.uniform(.066,.194)
+        m.orb(steam(t,a),(r,r*1.26,r*.864),'fff2c0' if i%3 else 'ffca5d',5,3,power=.516)
+    m.paint()
+    o.done()
+
+def kneaded():
+    o=Object('Dough')
+    m=o.Furnish
+    # A low, asymmetrical mound. Keep the top tangent profile in sync
+    # with the rolling pin's contact radius in systems/rolling.gd.
+    rings=[(.11,5.7,5.22),(.22,7.36,7.02),(.679,8.416,7.936),
+           (1.98,9.147,8.431),(3.441,9.003,8.43),(5.1,8.426,7.89),
+           (6.56,7.46,6.916),(7.871,5.045,4.637),(8.46,2.811,2.526),(8.59,.431,.472)]
+    def hollow(p,t=0,k=0):
+        cuts=abs(.761*p.x-.649*p.y-.27*cos(.38*p.x)+.174)
+        p.z-=.386*step(6.45,7.,p.z)*step(.857,.013,cuts)
+        return p+V((.114*cos(3.71*t),-.135*sin(2.89*t),.065*sin(t*3.)))
+    def skin(p,t,k):
+        return pigment('ad6126','ffe9ae',.24+.703*step(.0,.561,k)+.077*sin(4.77*t+2.11*k))
+    m.paint(BAKE).rings(rings,'f9db94',32,smooth=2,warp=hollow,paint=skin)
+    path=[(-4.193,-4.54,7.196),(-2.17,-2.67,8.186),(-.426,-.063,8.373),
+        (1.74,2.339,8.253),(3.42,4.36,7.591)]
+    m.tube(path,[.023,.443,.572,.472,.017],'c97a32',8,3,axis=Z,ratio=1.41,
+           paint=lambda p,t,k:pigment('c4732b','eeaa59',.579+.39*sin(2.6*t)))
+    for side in [-1,1]:
+        pts=[(x+side*.497,y-side*.362,z+.101*side+.165) for x,y,z in path]
+        m.tube(pts,[.043,.321,.348,.417,.036],'ffe8ac',7,3,axis=Z,ratio=1.29)
+    o.done()
+
+def pin():
+    o=Object("Rolling")
+    m=o.Frame
+    def grain(a,t,k):
+        c=pigment('b05f23','ffd285',.671+.107*sin(6.*t+7.1*k)+.061*sin(17.*t-6.41*k))
+        return pigment(c,'b97529',.9*step(.116,.02,k)+.9*step(.886,.96,k))
+    q=[(-21.31,.06),(-21.31,3.59),(-21.15,3.89),(-20.78,4.06),
+        (-18.66,4.1),(-9.41,4.1),(.0,4.1),(9.41,4.1),(18.66,4.1),(20.78,4.06),
+        (21.15,3.89),(21.31,3.59),(21.31,.06)]
+    m.tube([(d,0,0) for d,r in q],[r for d,r in q],honey,n=24,axis=Y,paint=grain)
+    for s in [-1,1]:
+        q=[(20.83,1.318),(21.83,1.406),(22.18,1.974),(23.42,2.08),
+            (24.69,1.813),(27.81,1.691),(29.36,1.992),(30.63,1.811),(31.79,.818),(31.91,.084)]
+        m.tube([(s*d,0,0) for d,r in q],[r for d,r in q],wood,n=13,axis=Z,
+               paint=lambda p,t,k:pigment('7c371e','db8040',.531+.21*sin(7.*t)+.145*cos(19*k)))
+        for x,w in [(19.09,.172),(19.71,.084)]:
+            m.hoop((s*x,0.,0.),4.073,w,'a95523',25,5,Y,Z)
+        m.hoop((s*22.932,.0,.0),2.026,.214,'e6a744',15,5,Y,Z)
+        m.hoop((s*30.18,.0,.0),1.934,.175,'efab52',15,5,Y,Z)
     o.done()
 
 def apricot_pie():

@@ -7,7 +7,7 @@ const GREEN=preload("res://assets/textures/canopy.png")
 const SURFACE=preload("res://shaders/plaster.gdshader")
 const A=preload("res://assets/textures/ochre.png")
 const B=preload("res://assets/textures/meadow.png")
-const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17}
+const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18}
 var parts={}
 var scenery={}
 var large_models=[]
@@ -121,11 +121,11 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.material_override=paint("Worktop")
         elif key.begins_with("Pave") or key.begins_with("Gravel"):
             piece.material_override=paint("Path")
-        elif key in ["Pie","Roll","Saltbread"]:
+        elif key in ["Pie","Roll","Saltbread","Dough"]:
             piece.material_override=paint("Pastry")
         elif key in ["Copper","Blossom","Clapper","Pan","Parasol","Seabloom"] and surface!="Cloth":
             piece.material_override=paint("Held")
-        elif key in ["Worktable","Board","Basket","Rolling","Plate","Dough","Apricotgold","Coin",
+        elif key in ["Worktable","Board","Basket","Rolling","Plate","Apricotgold","Coin",
                 "Fieldbook","Pencil","Sprinkler","Wheat","Kitten","Plume","Stare","Doze","EarL","EarR",
                 "Paw","Hind","Gull","SailL","SailR","Seat","Daisies","Poppies","Lavender",
                 "SulphurL","SulphurR","ButterL","ButterR","Scarletmail","Indigomail","Dandelionmail","MailL","MailR","Shell"]:
@@ -134,7 +134,7 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.material_override=paint("Streamer")
         else:
             piece.material_override=paint(surface)
-        if surface in ["Glow","Leaves","Far","Canopy","Woods","Glass","Windscreen","Detail","Brass","Furnish"]:
+        if surface in ["Glow","Leaves","Far","Canopy","Woods","Glass","Windscreen","Detail","Brass","Furnish","Pantry"]:
             piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if key in ["Daisies","Poppies","Lavender"]: piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
         piece.lod_bias=.84 if detail>0 else .32

@@ -244,7 +244,7 @@ def bakesign(o,p,r=68):
                 o.Brass.orb(((x+(2 if j%2 else -3))*s,-15,z),(3.45,1.33,7.9),lemon,7,4,(0,s*((.72 if j%2 else -.44)+.88-.139*j),0))
             o.Brass.line((s*13,-13,25),(s*13,-13,42),2,cream,5)
             o.Brass.line((s*5,-13,33),(s*21,-13,33),1.8,cream,5)
-def bakery():
+def bakery(distant=False):
     o=Object('Bakery')
     c='f6deab'; m=o.Frame
     with o.at((-173,0,0)):
@@ -342,14 +342,14 @@ def bakery():
         for j,z in enumerate([106,155,204]):
             m.box((0,-272,z),(285,58,6.35),oak)
             o.Furnish.box((0,-303,z+1.33),(288,5,6.16),honey)
+            # Keep the seeded colour stream stable for neighbouring roofs.
             for k in range(6):
-                x=(k-2.5)*45.
-                if (k>3 and j==2) or (k<2 and j==1):
-                    o.Furnish.rings([(z+4,11,11,x,-279),(z+22,11,11,x,-279),(z+26,8,8,x,-279)],coral,9)
-                    o.Furnish.rings([(z+25,9,9,x,-279),(z+31,10,10,x,-279)],milk,9)
-                    o.Furnish.box((x,-290,z+15),(13,1,9),cream)
-                else:
-                    bread(o,(x,-274,z+9.11),rnd(.86,1.21),rnd(-.43,.31),kind='round' if (k+j)%3==1 else 'long',rich=True)
+                if not ((k>3 and j==2) or (k<2 and j==1)):
+                    size=rnd(.86,1.21)
+                    tilt=rnd(-.43,.31)
+                    if distant:
+                        o.Frame.box(((k-2.5)*45.,-281,z+16),(29,23,22),
+                                    [honey,'ac4226',milk,pine][(j*6+k)%4])
         for s in (-1,1):
             for j in range(5):
                 x=s*(157-j*13)
@@ -464,6 +464,8 @@ def bakehouse_set():
 if __name__=='__main__':
     begin()
     bakehouse_set()
+    from pantry import crockery
+    crockery()
     house('Coral',550,471,437,191,'ecbc86',jade,brick)
     house('Fern',518,415,289,189,'fce3ae',pine,['4b8e7d','44887c','609884','4a7e72','467d68'])
     house('Blue',497,481,414,162,'f4e1c0',blue,['517a8b','345e72','497182','45718a'])

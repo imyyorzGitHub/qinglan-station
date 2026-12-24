@@ -63,6 +63,15 @@ void fragment(){
     float worn=1.-smoothstep(.089,.438,point.y);
     c*=1.-worn*.16;
     vec3 ambient=fill_color()*(.923+.1*n.y);
+    if(kind==18){
+        // Pale light from the serving window, honey light from the nook.
+        // The three oak shelves are fixed in the bakery's frame.
+        float recess=1.-smoothstep(-3.04,-2.62,point.z);
+        float side=.966+.035*cos(point.x*6.09);
+        vec3 fill=mix(vec3(.946,.831,.746),vec3(1.123,.866,.556),day_phase.y);
+        ambient=fill*(.937+min(.169,.189*n.y+.127*n.z)-.118*recess);
+        c=base*(.972+grain*.491+rough*.214)*side;
+    }
     if(kind==15 || kind==16){
         c=base*(.998+grain*.451);
         ambient=mix(ambient,vec3(.81,.853,.889),.52);

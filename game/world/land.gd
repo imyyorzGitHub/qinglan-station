@@ -140,7 +140,9 @@ func _weather():
     root_sun.shadow_enabled=true
     root_sun.light_energy=1.
     daylight(.24)
+var hour_of_day=.19
 func daylight(hour:float):
+    hour_of_day=hour
     # The first shift advances with the story. There is no real-time deadline.
     time_color=Vector3(smoothstep(.12,.7,hour),smoothstep(.55,.925,hour),smoothstep(.942,1.,hour))
     var x=lerpf(-.76,-.22,smoothstep(.0,.57,hour))

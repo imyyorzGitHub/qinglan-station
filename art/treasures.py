@@ -139,10 +139,7 @@ def fruit():
     m.orb((-3.76,-5.97,1.82),(.37,.28,.52),'ffe554',7,3)
     m.tube([(1.,0.,8.),(4.,1.21,9.5),(9.,1.21,9.1),(12.,2.16,7.)],[.33,2.46,2.16,.01],'7bb83e',8,2,axis=Y,ratio=.39)
     o.done()
-    o=Object("Dough")
-    o.Furnish.orb((0,0,3.7),(9.1,8.5,5.),'fff1c9',14,7,grad=lambda p,t,a:pigment('d29458','fff8d7',.53+.48*sin(a)+.14*cos(2.*t)))
-    o.Furnish.tube([(-4.2,-4.1,7.72),(-1,-1,8.86),(3,2,8.37)],[.27,.64,.08],'e3be7e',6,2)
-    o.done()
+    kitchen.kneaded()
     kitchen.saltbread()
 
 def pastries():
@@ -166,10 +163,7 @@ def pastries():
     o=Object("Plate")
     kitchen.ceramic(o,(0,0,0),14.8,14.8,3.36)
     o.done()
-    o=Object("Rolling")
-    o.Frame.line((-21,0,0),(21,0,0),4.1,soft,12)
-    o.Frame.line((-29.,0,0),(29.,0,0),1.9,cedar,9)
-    o.done()
+    kitchen.pin()
     o=Object("Basket")
     o.Frame.rings([(0,19,17),(5,21,18),(14.,25.,22.),(19.,27.,23.),(18.5,25.,21.),(3.,17.,15.)],wood,20)
     for i in range(6): o.Frame.hoop((0.,0.,3+i*2.94),(20+1.18*i,17+i*1.08),1.33,soft if i%2 else honey,20,4)

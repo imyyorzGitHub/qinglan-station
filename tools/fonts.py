@@ -14,7 +14,7 @@ charset+="· • / ：。；「」…、。【】《》！？”“→←↑↓�
 raw=Path("/usr/share/fonts/opentype/noto")
 brush=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'art/fonts/MaShanZheng-Regular.ttf'
 for source,target,text in [(Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),"math.ttf",charset),(raw/'NotoSansCJK-Regular.ttc','text.otf',charset),(raw/'NotoSansCJK-Bold.ttc','bold.otf',charset),(raw/'NotoSerifCJK-Bold.ttc','serif.otf',charset),(brush,'brush.ttf',charset)]:
-    f=TTFont(source,fontNumber=2 if '.ttc' in str(source) else 0)
+    f=TTFont(source,recalcTimestamp=False,fontNumber=2 if '.ttc' in str(source) else 0)
     chars=set(map(ord,text))
     cmap=f.getBestCmap()
     if target=='text.otf':
