@@ -19,7 +19,7 @@ include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tra
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
-include outside 'torrent drag' 'torrent drag touch fps=10 --software' 'torrent pad reduced' 'torrent tap touch large' 'torrent fps=60'
+include outside 'torrent drag approach' 'torrent drag touch loaf approach fps=10 --software' 'torrent pad apron reduced' 'torrent tap touch large sailor' 'torrent approach fps=60'
 include outside flour 'flour fps=60' 'flour carry fps=10 --software'
 include outside hamper 'hamper sailor fps=60' 'hamper apron fps=10 --software'
 include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picking touch other fps=10' 'picking fps=60'

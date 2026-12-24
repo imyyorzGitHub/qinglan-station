@@ -279,3 +279,38 @@ def mossbank():
         m.box((148.+s*31.,-227.,14.16),(10.,18.,9.62),seal,edge=1.63)
         m.hoop((148.+s*32.,-227.,-.87),4.609,1.38,copper,10,5)
     o.done()
+
+def handwheel():
+    # World X is the spindle axis. The copper drum at the opposite end
+    # passes drive to a short rack. The palm grips are 36 cm apart.
+    o=Object('Ratchet')
+    m=o.Frame
+    m.box((-18.5,0,-37.),(10.89,34.,18.5),oak,edge=1.5)
+    for i in (-1,1):
+        m.box((-18.5,i*11.5,-14.),(8.4,6.9,48.8),cedar,edge=1.)
+        m.box((-18.5,i*11.5,9.76),(8.99,7.5,4.91),seal,edge=.94)
+        o.Brass.line((-23.38,i*11.5,7.73),(-13.7,i*11.5,7.73),1.87,shine,8)
+    m.line((-18.5,-11.5,-34.),(-18.5,11.5,-11.),3.7,seal,8)
+    m.box((-18.5,0,11.),(11.06,29.5,5.),copper,edge=1.4)
+    m.line((-22.,0,0),(-6.1,0,0),9.71,seal,16)
+    for k in range(2):
+        m.hoop((-8.-k*10.,0,0),9.35,1.35,shine,18,6,Y,Z)
+    o.done()
+    o=Object("SluiceWheel")
+    m=o.Held
+    m.line((-13.,0,0),(1.,0,0),4.49,pickle,16)
+    m.hoop((.0,.0,.0),18.2,1.959,coral,42,9,Y,Z)
+    m.hoop((.14,.0,.0),16.67,.539,cherry,36,5,Y,Z)
+    for j in range(6):
+        with o.at((.0,.0,.0),(j*TAU/6,.0,.0)):
+            m.tube([(-1.,0,.0),(-1.1,6.,.0),(-.617,13.,.0),(.0,17.,.0)],
+                   [2.3,1.717,1.462,1.843],copper,8,2)
+            m.orb((.0,18.2,0.),(2.341,2.371,2.296),shine,10,6)
+            if j in (0,3):
+                m.line((.731,18.2,0.),(8.6,18.2,0.),1.34,seal,9)
+                m.tube([(2.42,18.2,0.),(4.271,18.2,0.),(6.1,18.2,0.),(8.61,18.2,0.)],
+                       [1.912,2.033,1.891,1.771],cherry,10,2,axis=Y)
+                m.orb((8.91,18.2,0.),(1.29,1.936,2.01),shine,10,5)
+    m.hoop((1.1,.0,.0),4.25,1.26,bronze,18,6,Y,Z)
+    m.orb((1.69,.0,.0),(1.69,3.291,3.291),shine,10,5)
+    o.done()

@@ -93,6 +93,7 @@ func setup(parent):
     yard=g.yard
     sound=g.sound
     life=g.life
+    dial.setup(self)
 func point(key):
     if key=="courier": return g.courier.van.position if is_instance_valid(g.courier.van) else g.courier.anchor
     if key=="shell":
@@ -350,7 +351,7 @@ func seek(key="",meet=false,walk=true):
             if not harvester.guide(g,int(key[-1])): interact(key)
         else:
             hero.go(to,4.39)
-            if key in ["mill","oven"] and meet: hero.approach=.023
+            if key in ["mill","oven","source"] and meet: hero.approach=.023
         lens.can_drift=not g.prefs.reduced
         if lens.can_drift:
             lens.goal_pitch=.296
@@ -424,7 +425,7 @@ func interact(key=""):
     life.stop_trail()
     cool=.21
     var dest=station(key)
-    if not key.begins_with("apricot") and key not in ["mill","oven"]: hero.turn_to(dest,.0,true)
+    if not key.begins_with("apricot") and key not in ["mill","oven","source"]: hero.turn_to(dest,.0,true)
     if key=="fair":
         g.fairs.join()
         return
@@ -636,10 +637,11 @@ func take_flour(at):
     g.update_hour()
     g.save_game()
 func sluice():
-    if book.water: return
+    if book.water or dial.guide(self): return
     g.state("sluice")
-    var pt=land.at(-15.36,-17.46)
-    hero.warp(pt,-1.57)
+    var pt=town.landmarks.source
+    hero.warp(pt,-PI*.5)
+    dial.start(self)
     hero.focus=town.race.blocks[0].global_position+Vector3.UP*.34
     lens.staging(pt+Vector3(-2.25,4.72,1.21),pt+Vector3(-1.81,.46,-.97),50.,.52)
     shelf=town.race.connected
@@ -647,7 +649,7 @@ func sluice():
 func rotate_gate(i,by=1):
     if g.mode!="sluice" or not town.race.rotate_piece(i,by): return
     shelf=i
-    hero.body.pose("hand",.39)
+    dial.kick(by)
     hero.focus=town.race.blocks[i].global_position+Vector3.UP*.24
     sound.play("slide",-1.7,.91+i*.041)
 func closest_gate(pos):
@@ -673,6 +675,7 @@ func flow():
         sound.play("thud",-5.8,.9)
     if race.locked:
         book.water=true
+        sound.play("spate",-1.4,.943,.089)
         g.film.begin("water",5.63)
         g.update_hour()
     g.save_game(false)
@@ -877,13 +880,15 @@ func actions(dt):
         "counter":
             transaction(dt)
         "bake":
+            var swings=galley.draught.strokes
             var held_fire=galley.draught.stoke(g,dt,g.hands.fanning())
+            if galley.draught.strokes>swings:
+                sound.play("gust"+str(1+swings%3),-1.3,.83+.083*sin(1.967*swings))
             if galley.heating(dt,held_fire):
                 galley.transfer.retrieve(g)
             elif held_fire:
                 hot-=dt
                 if hot<=.0:
                     hot=.384
-                    sound.play("letter",-12.,.834)
                     life.impact(galley.oven_target+Vector3.UP*.11,3,false,Color("ffde92"))
 

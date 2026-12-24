@@ -362,6 +362,7 @@ func track_for_shift():
     return "kitchen" if book.ready() else "dawn"
 func state(next):
     var before=mode
+    if before=="sluice" and next!="sluice":quest.dial.leave(quest)
     if before=="prep" and next!="prep": galley.rolling.leave(hero.body)
     if before=="bake" and next!="bake":
         galley.draught.leave()
@@ -611,6 +612,8 @@ func advance(dt):
             auto_save+=dt
             if auto_save>17. and ((mode=="field" and hero.grounded) or loft.active): save_game(false)
         simulation(dt)
+    sound.embers=galley.cooked
+    sound.heat=galley.temp+.61*galley.draught.breeze
     sound.tick(dt,hero.body.global_position,modal!="" or mode=="chat")
     ui.queue_redraw()
 func simulation(dt):
@@ -668,6 +671,7 @@ func simulation(dt):
     rain.cast(dt)
     town.mill_lift.pose(self)
     pack.tick(self,dt)
+    quest.dial.drive(quest,dt)
     galley.draught.gloves(hero.body)
     lens.tick(dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)

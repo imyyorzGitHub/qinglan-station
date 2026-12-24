@@ -45,7 +45,7 @@ func setup(owner):
     town.block(-17.28,-18.58,1.59,.78,1.07)
     town.block(-16.55,-17.07,.76,.71,1.12)
     town.block(-18.03,-20.49,.82,1.29,1.64)
-    town.landmarks["source"]=town.land.at(-15.07,-17.57)
+    town.landmarks["source"]=town.land.at(-15.36,-17.307)
     if not owner.graphics: return
     for i in 4:
         var mat=ShaderMaterial.new()

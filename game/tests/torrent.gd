@@ -148,21 +148,32 @@ func run():
     m=r.channel
     g.play()
     g.film.skip()
-    b.delivered=true
+    b.delivered=not "loaf" in args
+    if "apron" in args:b.clothes=1
+    if "sailor" in args:b.clothes=2
     g.sync()
     g.touch="touch" in args
     g.hands.pad="pad" in args
     g.prefs.large="large" in args
     g.prefs.reduced="reduced" in args
     step(.113)
-    g.hero.warp(g.town.landmarks.source)
+    g.hero.warp(g.town.landmarks.source+Vector3(.68,.0,.0) if "approach" in args else g.town.landmarks.source)
     q.sluice()
+    for i in ceili(3./dt):
+        if g.mode=="sluice": break
+        step(dt)
+    check(g.mode=="sluice","approach")
+    if g.mode!="sluice":
+        print("Approach ",g.hero.body.position," -> ",g.hero.auto_target," path ",g.hero.route," auto ",q.auto_tag," ground ",g.hero.grounded," err ",g.toast," inside ",g.nav.inside(-15.36,-17.307,.306))
     step(.767)
     tour()
     r.restore([3,0,1])
     step(.764)
     if "drag" in args:mistakes()
     await snap("before")
+    var hub=q.dial.rest-r.ROOT
+    await snap("hands",Vector3(.814,.477,-.812),hub,31.)
+    await snap("port",Vector3(.052,.327,1.91),hub+Vector3(.049,.033,.0),39.)
     await snap("bench",Vector3(-2.016,1.933,3.49),Vector3(.09,.241,.1),34.)
     await snap("stream",Vector3(-.951,.862,1.241),Vector3(.0,.28,.11),41.)
     await snap("splash",Vector3(-1.711,.956,.421),Vector3(-.721,.18,.111),42.)
@@ -182,6 +193,9 @@ func run():
         else:q.rotate_gate(i)
         step(.155)
         await snap("turn"+str(index))
+        if index==0:
+            await snap("pull",Vector3(-.423,.43,1.333),hub+Vector3(.117,.081,.0),39.)
+            await snap("wheel",Vector3(.804,.113,.949),hub+Vector3(.189,.193,.0),42.)
         step(.206)
         await snap("rise"+str(index))
         check(r.rotating==-1,"reset")
@@ -202,6 +216,10 @@ func run():
         if i>2.7 and i<3.: await snap("path",Vector3(-2.21,4.913,2.94),Vector3(.76,.173,.366),38.)
     step(1.27)
     check(g.mode=="field" and b.water and r.stream.visible and r.pond.visible and r.drive==1.,"back")
+    check(q.dial.grip_error<.0055 and q.dial.longest<.413,"spindle")
+    check(q.dial.angles>.49 and q.dial.turned>=4,"tilt")
+    if "loaf" in args:check(g.hero.body.desired_load and g.hero.body.vessel=="Saltbread","kept bun")
+    print("HELM ",q.dial.grip_error*1000.," mm  reach ",q.dial.longest,"  tilt ",q.dial.angles,"  turns ",q.dial.turned)
     print("TORRENT ",checks," checks ",failed," issues, ",paths," samples, max step ",radius,", lip ",err," across ",leaks," leaks. ",slides," drags.")
     g.sound.stop_all()
     g.queue_free()

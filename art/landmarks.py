@@ -165,12 +165,13 @@ def lighthouse():
     o.done()
 
 def troughs():
-    from canal import supply,cartridge,drifting,mossbank
+    from canal import supply,cartridge,drifting,mossbank,handwheel
     supply()
     cartridge("Elbow",True)
     cartridge("Chute",False)
     drifting()
     mossbank()
+    handwheel()
     o=Object('Intake')
     o.Frame.rings([(-44,107,107),(-22,152,152),(0,152,152)],'989383',18)
     for j in range(18):
