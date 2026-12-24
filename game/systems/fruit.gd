@@ -8,6 +8,7 @@ var town
 var land
 var hero
 var pets
+var pack
 var nav
 var life
 var shop
@@ -34,6 +35,7 @@ func setup(game):
     life=game.life
     shop=game.book
     galley=game.galley
+    pack=game.pack
     life.fruits=weakref(self)
     for i in 6:
         var q=FALLS[i]
@@ -90,9 +92,10 @@ func pickup(i,with_help=false,animate=true):
     if not shop.gather(i): return false
     helper=with_help
     if animate:
-        var goal=hero.body.position+Vector3.UP*.87
-        life.item("Apricotgold",world[i].position,goal,.38,.0,.316,1.42)
+        pack.stow(i,world[i].position,1.69)
         life.fire(world[i].position,10,.52)
+    else:
+        pack.stow(i,world[i].position,1.69,.49,.0 if with_help else .462)
     world[i].visible=false
     flash=.52
     galley.refresh()

@@ -190,6 +190,7 @@ func tick(g,dt):
         if not is_instance_valid(piece):
             piece=g.town.kit.make("Apricotgold",b)
         piece.visible=true
+        g.pack.held(caught,piece)
         piece.position=goal
         piece.rotation=Vector3.ZERO
         piece.scale=Vector3.ONE*1.69
@@ -213,17 +214,13 @@ func hold(g):
     if turning: b.rotation.y=lerp_angle(high_yaw,yaw,smoothstep(.024,.264,clock))
     var rise=smoothstep(.0,.128,clock)
     var lower=smoothstep(.241,.593,clock)
-    var closer=smoothstep(.437,.662,clock)
     b.smile_override=smoothstep(.121,.212,clock)*(1.-smoothstep(.357,.443,clock))
     var end=Vector3(side*.39,1.227,.212).lerp(Vector3(side*.247,.976,.353),lower)
     var palm=Basis(Vector3.UP,-side*.288*lower)*direction
     var grip_now=1.-smoothstep(.531,.716,clock)
     var tip=arm(b,pose.lerp(end,rise),palm,grip_now,.257*grip_now)
     holder=tip
-    var pouch=b.bone("Pouch").origin+Vector3(-.06,-.099,-.056)
-    piece.position=pose.lerp(tip,rise).lerp(pouch,closer)
+    piece.position=pose.lerp(tip,rise)
     piece.rotation=Vector3(.143*lower,clock*5.99,.613*side*lower)
-    piece.scale=Vector3.ONE*1.69*maxf(.008,1.-smoothstep(.462,.658,clock))
-    piece.visible=clock<.654
-    if rise>.999 and closer<.001:
+    if rise>.999 and piece.visible:
         tight=maxf(tight,piece.position.distance_to(tip))

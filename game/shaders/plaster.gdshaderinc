@@ -89,6 +89,14 @@ void fragment(){
         vec3 spec=normalize(normalize(CAMERA_POSITION_WORLD-point)+sun_v);
         c+=sunshower.x*.06*pow(sat(dot(spec,n)),16.);
     }
+    if(kind==22){
+        vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
+        float wicker=smoothstep(.39,.83,n.y);
+        float light=pow(1.-sat(dot(n,eye)),3.);
+        c=base*(.984+.463*grain+.067*rough+.061*wicker);
+        c+=vec3(.048,.029,.018)*(1.18*wicker+.633*light);
+        ambient=mix(ambient,vec3(.925,.876,.842),.422);
+    }
     if(kind==21){
         vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
         vec3 h=normalize(eye+vec3(-.43,.81,.61));

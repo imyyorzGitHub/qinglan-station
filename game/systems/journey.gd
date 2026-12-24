@@ -620,7 +620,7 @@ func flour():
     hero.body.pose("hand",.88)
     hero.hold_still(.47)
     var at=town.sacks[1].global_position
-    life.item("Sack",at,hero.body.position+Vector3.UP*.86,.67,.0,.54,.76)
+    g.pack.stow(6,at,1.4,.71)
     life.impact(at,12)
     book.milled=true
     fruit.refresh()
@@ -675,6 +675,7 @@ func flow():
         g.update_hour()
     g.save_game(false)
 func prepare():
+    if book.carried_home and hero.body.position.distance_to(g.galley.table_target)<4.7: g.pack.unload(g,true)
     if g.courier.active():
         g.courier.watch()
         return

@@ -93,6 +93,8 @@ func inside(loading=false):
     if g.fruit.returning>=0:
         var item=g.fruit.returning
         if g.fruit.pickup(item,true,false): g.quest.got_one(item)
+    if g.book.carried_home: g.pack.unload(g,true)
+    g.pack.restore()
     attach()
     rail.sync()
     gifts.reset_items()

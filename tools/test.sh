@@ -17,6 +17,7 @@ include story reunion 'reunion near reduced --software fps=10' 'reunion other to
 include story 'first_day days=5 cat' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
+include outside hamper 'hamper sailor fps=60' 'hamper apron fps=10 --software'
 include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picking touch other fps=10' 'picking fps=60'
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'

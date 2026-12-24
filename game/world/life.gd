@@ -202,10 +202,11 @@ func impact(pos,n=5,running=false,c=FLOUR):
         var dir=Vector3(sin(t),rng.randf_range(.34,.84),cos(t))*rng.randf_range(.12,.62)
         var size=rng.randf_range(.083,.253)*(.69 if running else 1.)
         effects.append([pos,dir,c,.0,rng.randf_range(.29,.622),size,.0,.03])
-func item(key,from,to,duration,delay=.0,rise=.64,unit=1.):
+func item(key,from,to,duration,delay=.0,rise=.64,unit=1.,landing=[]):
     var thing=town.kit.make(key,town,from,0.,unit)
     thing.visible=false
-    fly.append([thing,from,to,duration,-delay,rise,unit])
+    for obj in landing: obj.hide()
+    fly.append([thing,from,to,duration,-delay,rise,unit,landing])
 func harvest(j):
     if shake_tree>=0: town.green.trees[shake_tree].basis=branch_start
     shake=.0
@@ -229,6 +230,11 @@ func spin_items(dt):
         e[4]+=dt
         var t=clampf(e[4]/e[3],.0,1.)
         var p=e[0]
+        if not e[7].is_empty() and not is_instance_valid(e[7][0]):
+            # The player has already stepped up to the worktop.
+            fly.erase(e)
+            p.free()
+            continue
         if t<.01: continue
         p.visible=true
         var pos=e[1].lerp(e[2],smoothstep(0.,1.,t))+Vector3.UP*e[5]*sin(t*PI)
@@ -237,6 +243,9 @@ func spin_items(dt):
         p.rotation.z=.36*cos(t*9.2)
         p.scale=Vector3.ONE*e[6]*maxf(.01,smoothstep(.0,.16,t)*(1.-smoothstep(.7,1.,t)))
         mote(pos,e[6]*.39,white,.5*sin(PI*t),.0)
+        if t>=.856:
+            for obj in e[7]: obj.show()
+            e[7]=[]
         if t>=1.:
             fire(e[2],7,.56)
             fly.erase(e)

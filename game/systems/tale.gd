@@ -79,8 +79,8 @@ static func has_mailbox(book):
     return false
 static func dock(book):
     if not book.delivered:
-        var last="山上的木槽歪了。先把水引下来，磨坊才能磨面，果园也等着喝水呢。"
-        if book.water: last="我听见水车在转了！拿上磨坊的面粉，再摘六颗杏，够做一炉。"
+        var last="借你个背篓。山上的木槽歪了，去把水引回磨坊和果园吧。"
+        if book.water: last="这背篓给你！装一袋面粉、六颗杏，正好一炉。"
         if book.milled and book.got_fruit()==6: last="好家伙，材料都备齐了。那我等着你的好消息！"
         return [["tao","还是热的！我正想念这一口海盐呢。","taste","pair"],
                 ["tao","你瞧，铜片上这朵杏花，是你妈妈小时候刻的。","hand","face"],

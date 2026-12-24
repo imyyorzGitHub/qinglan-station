@@ -116,9 +116,9 @@ func refresh():
     bread_slots.clear()
     if is_instance_valid(pan): pan.free()
     pan=null
-    # An item still in Egg Yolk's basket cannot also be on the counter.
-    var on_wheels=shop.delivery[3] if shop.delivery else 0
-    var count=0 if shop.phase>=Book.PACKED or on_wheels&64 else shop.dough()
+    # One copy of each ingredient. Neither basket is the worktop.
+    var in_transit=shop.carried_home | (shop.delivery[3] if shop.delivery else 0)
+    var count=0 if shop.phase>=Book.PACKED or in_transit&64 else shop.dough()
     for i in 4:
         var prefix="Dough"
         var loc=Vector3(-.974+(i%2)*.222,.927,-.158+floor(i/2.)*.231)
@@ -128,7 +128,7 @@ func refresh():
         setup_items.append(f)
     var layer_count=shop.fruit()
     for i in range(6):
-        if on_wheels&(1<<i): layer_count-=1
+        if in_transit&(1<<i): layer_count-=1
     for i in range(6):
         var theta=TAU*i/5.
         var x=.842+.151*sin(theta) if i<5 else .842
