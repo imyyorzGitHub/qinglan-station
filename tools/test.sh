@@ -14,7 +14,7 @@ include() {
 include basics paint facades trade offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
 include story reunion 'reunion near reduced --software fps=10' 'reunion other touch fps=60' 'reunion left skip'
-include story 'first_day days=5 cat' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
+include story 'first_day days=5 cat tea' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery sales 'sales drag interrupt touch' 'sales day=2 pad rolls' 'sales day=3 drag touch large' \
         'sales day=4 fps=60' 'sales day=5 pies drag interrupt fps=10 --software'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
@@ -28,6 +28,8 @@ include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picki
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
 include outside 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
+include story 'tea hold' 'tea touch large slow roll' 'tea day=5 sailor pad fine' 'tea day=3 morning rain' \
+        'tea --software reduced slow day=2 apron morning' 'tea day=4 hold pie' 'tea day=3 touch slow'
 include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
 include courier 'courier together' 'courier together duck slow'
 include courier 'courier locked change_mind' 'courier touch large slow' \

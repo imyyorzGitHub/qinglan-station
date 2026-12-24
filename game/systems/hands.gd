@@ -45,6 +45,7 @@ func reset_press():
     quest.dial.clear(quest)
     g.film.porch.drop()
     g.fairs.reset_touch()
+    g.tea.clear_touch()
     g.courier.clear_touch()
     g.loft.rail.drag_slot=-1
     moving_id=-1
@@ -69,15 +70,17 @@ func key(code):
 func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
     var angle=Vector2(v.x*.0053,v.y*.0041*(-1. if g.prefs.invert else 1.))*g.prefs.speed
     if g.mode=="tram": g.tram.adjust(angle)
+    elif g.mode=="tea": g.tea.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
     if g.mode=="tram": g.tram.enlarge(distance)
+    elif g.mode=="tea": g.tea.zoom(distance)
     else: lens.zoom(distance)
 func looking():
     return camera_id!=-1 or key(KEY_I) or key(KEY_K) or key(KEY_J) or key(KEY_L) or (joy>=0 and axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y).length_squared()>.001)
@@ -158,7 +161,7 @@ func read(e):
             pad=false
             tab=""
         hovering=ui.hit_at(pointer)
-        if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="":
+        if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="" and (yard.aim==Vector3.INF or yard.selected!=book.TABLE):
             yard.pointer=pointer
             yard.aim=Vector3.INF
         for mouse_id in [100,101,102]:
@@ -168,6 +171,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="tea" and g.modal=="" and not alt and h in ["","pour"] and g.tea.grab(i,p,h=="pour"):
+        active=h
+        return
     if g.modal=="" and g.film.porch.active and h!="skip" and not alt:
         g.film.porch.grab(i,p)
         return
@@ -224,6 +230,9 @@ func drag(i,p,v):
     if g.mode=="bake" and g.modal=="" and fan_id==i and record[3]=="":
         g.galley.draught.stroke(v,g.get_viewport().get_visible_rect().size.y)
         return
+    if g.tea.pointer==i:
+        g.tea.drag(i,p)
+        return
     if g.film.porch.dragged==i:
         g.film.porch.drag(i,p)
         return
@@ -265,6 +274,10 @@ func up(i,p,cancelled=false):
     if g.mode=="bake" and fan_id==i:
         g.galley.draught.drag_vector=Vector2.ZERO
         if cancelled: g.galley.draught.drag=.0
+    if g.tea.pointer==i:
+        active=""
+        g.tea.drop(i,p,cancelled)
+        return
     if g.film.porch.dragged==i:
         g.film.porch.let_go(i,p,cancelled)
         return
@@ -306,6 +319,8 @@ func up(i,p,cancelled=false):
     match g.mode:
         "chat": g.film.advance()
         "field": quest.touch_world(p)
+        "tea":
+            if hidden:hidden=false
         "loft": g.loft.touch(p)
         "shelf": g.loft.gifts.touch(p)
         "station":
@@ -361,12 +376,18 @@ func plant():
     if yard.selected==4: g.visits.retry.pu=.0
     if yard.selected in [0,1,2,3]: g.visits.retry.gu=.0
     g.save_game()
+    if yard.selected==book.TABLE:
+        yard.fresh=-1
+        yard.pop=1.
+        g.field()
+        g.tea.begin(book.table_at())
 func reclaim():
     var j=yard.closest(3.16)
     if j<0 and not yard.pieces.is_empty(): j=yard.pieces.size()-1
+    var folding=j>=0 and book.table_at()==j
     if j>=0 and yard.remove_piece(j):
         sound.play("pat",-2.)
-        g.reward("已收回  ·  花费全部退回")
+        g.reward("折桌收进背篓了" if folding else "已收回  ·  花费全部退回")
         g.save_game()
     else: g.tell("还没有摆下东西。")
 func photo():
@@ -414,6 +435,7 @@ func press(code,shifted=false):
         if code==KEY_B and g.modal in ["ledger","card","mail","tickets"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
         elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
+        elif code==KEY_G and g.modal=="finish": invoke("teagarden")
         elif code==KEY_V and g.modal=="map" and g.fairs.announced(): invoke("invite")
         elif code in [KEY_A,KEY_LEFT,KEY_RIGHT,KEY_D]:
             var by=1 if code in [KEY_RIGHT,KEY_D] else -1
@@ -502,6 +524,11 @@ func press(code,shifted=false):
             elif code==KEY_H: hidden=not hidden
             elif code==KEY_R: lens.centre()
             elif code==KEY_P: photo()
+        "tea":
+            if code==KEY_P: g.picture()
+            elif code==KEY_H: hidden=not hidden
+            elif confirm or code==KEY_SPACE: g.tea.act()
+            elif code==KEY_R: g.tea.reply()
         "sit":
             if code==KEY_P: g.picture()
             elif code in [KEY_F,KEY_R]: g.birds.invite()
@@ -512,7 +539,7 @@ func press(code,shifted=false):
             if confirm or code==KEY_SPACE: g.film.skip()
         "garden":
             if confirm: plant()
-            elif number>=0 and number<6: yard.select(number)
+            elif number>=0 and number<(7 if book.home else 6): yard.select(number)
             elif code==KEY_R: yard.rotate()
             elif code==KEY_G: garden()
             elif code in [KEY_X,KEY_BACKSPACE,KEY_DELETE]: reclaim()
@@ -673,6 +700,10 @@ func invoke(h):
         "zoom-out": resize_view(.76)
         "hide": hidden=not hidden
         "photo": photo()
+        "teagarden": g.tea.by_the_sea()
+        "pour": g.tea.act()
+        "toast": g.tea.reply()
+        "clear_tea": hidden=true
         "garden": garden()
         "options","help","pause","ledger","map","sleep": g.panel(cmd)
         "setting": setting(param,1)

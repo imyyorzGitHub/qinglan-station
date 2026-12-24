@@ -57,6 +57,7 @@ var hands=Hands.new()
 var loft=Loft.new()
 var tram=Tram.new()
 var fairs=Fairs.new()
+var tea=preload("res://systems/teatime.gd").new()
 var rain=preload("res://systems/sunshower.gd").new()
 var ui=Hud.new()
 var mode="boot"
@@ -193,6 +194,7 @@ func load_harbor():
     sound.setup(town,hero)
     tram.setup(self)
     fairs.setup(self)
+    tea.setup(self)
     rain.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
@@ -239,6 +241,8 @@ func apply_prefs(save_pref=false):
         var config=ConfigFile.new()
         for k in prefs: config.set_value("settings",k,prefs[k])
         config.save(PREF)
+func _exit_tree():
+    tea.teardown()
 func _notification(what):
     if not loaded: return
     match what:
@@ -259,9 +263,12 @@ func save_game(visible=true):
         book.indoors=[hero.body.position.x,hero.body.position.z,hero.body.rotation.y]
     var p=loft.previous.origin if loft.active else hero.safe
     var roof=not loft.active and hero.grounded and nav.rooftop(hero.body.position)>0.
-    if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit"]:
+    if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
     if mode=="sit": p=yard.standing
+    if mode=="tea":
+        p=tea.return_spot
+        roof=false
     if mode in ["tram","depot"]:
         roof=false
         p=town.line.anchor[book.terminus if mode=="tram" else tram.here]
@@ -271,6 +278,7 @@ func save_game(visible=true):
             p=town.line.anchor[town.line.nearest(place.y)]
     if not nav.navigable(p) and not roof: p=nav.snap(p)
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
+    if mode=="tea": angle=tea.return_angle
     book.player_pos=[p.x,p.z,angle,lens.goal_yaw,lens.goal_pitch,lens.goal_radius,p.y]
     courier.pack()
     latest_write+=1
@@ -457,6 +465,7 @@ func back():
                 field(.12,.0)
                 fade=.67
                 tell("客人们等着你，回窗口就能继续。")
+        "tea": tea.finish()
         "garden","sit": field()
         "photo":
             state("field")
@@ -648,6 +657,9 @@ func simulation(dt):
         film.reunion.step(dt,film.timer)
     elif mode=="tram":
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
+    elif mode=="tea":
+        tea.tick(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode=="sit":
         hero.body.tick(dt,0.)
         hands.camera_controls(dt)
@@ -679,7 +691,9 @@ func simulation(dt):
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
-    crowd.draw_crowd(lens,fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null,courier.inspected())
+    var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
+    if mode=="tea":speaker=tea.mom
+    crowd.draw_crowd(lens,speaker,courier.inspected())
     life.tick(dt,lens.cam.position)
     quest.harvester.press(self)
     quest.pluck.reveal(self,dt)
@@ -687,6 +701,7 @@ func simulation(dt):
     air.draw()
     visits.draw()
     fairs.draw()
+    if mode=="tea": tea.draw()
     courier.draw()
     birds.draw()
     life.pool.visible_instance_count=life.used

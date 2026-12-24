@@ -5,6 +5,7 @@ const TITLE=["dawn","kitchen","evening","coda"]
 const FX={
     "walk1":-13.,"walk2":-12.,"walk3":-15.,"walk4":-14.,"pat":-12.,"knead":-9.5,
     "thud":-10.,"slide":-9.,"coin":-8.4,"paid":-8.7,"stamp":-12.,"letter":-14.,
+    "oolong":-2.6,"ceramic":-8.3,"toast":-7.2,"china":-8.7,
     "splash1":-6.6,"splash2":-7.1,"splash3":-7.3,
     "spate":-7.3,"gust1":-10.5,"gust2":-12.6,"gust3":-11.2,
     "flutter":-5.1,"flap":-10.5,
@@ -92,6 +93,7 @@ func play(key:String,extra=.0,pitch=1.,wait=.0):
     a.volume_linear=fx_volume*levels[counter]
     a.play()
     counter=(counter+1)%voices.size()
+    return a
 func clear():
     pending.clear()
     for v in voices: v.stop()

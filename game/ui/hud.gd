@@ -30,6 +30,7 @@ func _draw():
             "sluice": water()
             "chime": ribbon()
             "sit": seat()
+            "tea": tea_service()
             "party": after_hours()
             "parcel": postroad()
             "tram","depot": riding()
@@ -662,7 +663,7 @@ func decorate():
     edge_buttons()
     var budget=b.yard_funds()
     var label="可用海贝  %d"%budget if not b.home else "海贝与贝币  %d"%budget
-    var price="用去 %d 枚"%cost
+    var price="外婆的礼物" if n==Book.TABLE else "用去 %d 枚"%cost
     button("remove","收回附近",W-157.,53.,204.,55.,2,"turn",22)
     box(104.,23.,300.,61.,Color("153d34ed"),31,Color("fbdda78d"),1)
     art("shell",137.,54.,19.)
@@ -672,22 +673,23 @@ func decorate():
     middle(suggest,cx,121.,21+large,PARCH,BOLD,5,UNDER)
     var y=H-76.
     var touch_pad=minf(H*.124,106.) if touch else 0.
-    var dx=minf(187.,(W-81.-touch_pad*2.)/6.)
+    var choices=7 if b.home else 6
+    var dx=minf(187.,(W-81.-touch_pad*2.)/float(choices))
     var sw=dx-9.
     var px=cx+touch_pad
     shade(.0,H-211.,W,211.,Color("0d211600"),Color("0d261fcc"))
-    for k in 6:
+    for k in choices:
         var id="select@"+str(k)
-        var x=px+(k-2.5)*dx
+        var x=px+(k-(choices-1)*.5)*dx
         var ty=y-(13. if k==n else .0)
         var a=SUNNY if k==n else IVORY if hover(id) else Color("153d35e5")
         var c=DARK if k==n or hover(id) else PARCH
         box(x-sw*.5,ty-45.,sw,91.,a,19,Color("ffdf8bb5"),2,4)
         middle(names[k],x,ty-17.,21+large,c,BOLD,0,UNDER,sw-18.)
-        var tint=[Color("65acc1"),IVORY,SCARLET,Color("b899e9"),SCARLET,Color("e2ae54")][k]
+        var tint=[Color("65acc1"),IVORY,SCARLET,Color("b899e9"),SCARLET,Color("e2ae54"),Color("ff8760")][k]
         if k in [1,2,3]: flower(x-23.,ty+18.,14.,tint,HONEY)
-        else: art(["garden","","","","mail","sun"][k],x-23.,ty+18.,14.,tint,a)
-        middle(str(Book.COSTS[k]),x+16.,ty+16.,23,c)
+        else: art(["garden","","","","mail","sun","heart"][k],x-23.,ty+18.,14.,tint,a)
+        middle("赠" if k==Book.TABLE else str(Book.COSTS[k]),x+16.,ty+16.,23,c)
         register(id,Rect2(x-sw*.5,ty-49.,sw,101.))
     var state="放下   ·   "+price if yard.valid else yard.message
     var amount=clampf(measure(state,23)+85.,246.,444.)
@@ -951,3 +953,41 @@ func after_hours():
             var hot="" if touch else "  "+("A" if pad else "E")
             button("party","和妈妈一起"+hot,W-144.,H-68.,226.,58.,2,"",21+large/2)
 
+
+func tea_service():
+    if hands.hidden:return
+    var a=g.tea
+    var table=a.service
+    var close=a.running and a.task<2 and a.t>.536 and a.t<3.274
+    if not close:
+        button("back","起身",94.,54.,128.,52.,2,"back",21+large/2)
+        icon_button("capture","camera",W-56.,54.,30.)
+        icon_button("clear_tea","hide",W-139.,54.,25.,false,"")
+    if a.saying!="":
+        var line=a.saying
+        var n=24+large
+        var w=minf(W-362.,measure(line,n,BOLD)+103.)
+        var x=cx-w*.5
+        var y=54.
+        box(x,y-27.,w,55.,Color("123b36da"),28,Color("ffecb373"),1,2)
+        var actor="妈妈" if a.speaker==1 else "小满"
+        word(actor,x+21.,y-1.,19+large/2,SUNNY,BOLD)
+        middle(line,cx+26.,y-1.,n,IVORY,BOLD,0,UNDER,w-84.)
+    if not a.can_act():return
+    var at=camera.unproject_position(table.focus(a.task))
+    var size=25.+3.*cos(now*5.89)
+    var pos=at+Vector2(.0,-size-15.)
+    if not a.running and a.task<4:
+        draw_circle(pos,13.,Color("274435a7"))
+        star(pos.x,pos.y,11.,SUNNY,now*.17)
+    var cmd="" if touch else "    "+("A" if pad else "E")
+    var caption=("接着倒" if a.running else a.label())+cmd
+    var wide=maxf(233.,measure(caption,24+large/2)+80.)
+    button("pour",caption,cx,H-66.,wide,60.,3,"heart" if a.task==2 else "",24+large/2)
+    if a.task==2:
+        var txt="换句话" if touch else "换句话  "+("Y" if pad else "R")
+        button("toast",txt,cx+wide*.5+106.,H-66.,163.,53.,2,"turn",20+large/2)
+    if a.task<2 and not a.running and a.age>2.031:
+        var txt=("把壶拖向蓝杯子" if a.task==0 else "把红杯子推向妈妈") if not pad else "按住 A，松开停下"
+        if not touch and not pad:txt+="    ·    也可以按住 E"
+        middle(txt,cx,H-129.,20+large/2,IVORY,BOLD,4,UNDER)

@@ -17,9 +17,10 @@ const FAIRS=[
     ["杏花会",4,2,"果核能做花环，阿穗盼着六颗杏子都用上。"],
     ["赶集日",3,3,"有四家小摊等着送点心，一份三枚。"],
     ["长夏节",5,2,"店里每收一枚，街坊就替码头点一盏灯。"]]
-const TREASURES=["Seat","Daisies","Poppies","Lavender","Postbox","Camp"]
-const NAMES=["海蓝长椅","白雏菊","红虞美人","紫穗花","红邮筒","条纹遮阳伞"]
-const COSTS=[3,1,1,1,3,5]
+const TREASURES=["Seat","Daisies","Poppies","Lavender","Postbox","Camp","Teatable"]
+const NAMES=["海蓝长椅","白雏菊","红虞美人","紫穗花","红邮筒","条纹遮阳伞","外婆的折桌"]
+const COSTS=[3,1,1,1,3,5,0]
+const TABLE=6
 const LIMIT=20
 var day=1
 var introduced=false
@@ -257,6 +258,7 @@ func yard_funds():
     return earned+tender if home else earned
 func place(k:int,pos:Vector3,angle:float):
     if k<0 or k>=TREASURES.size() or purchases.size()>=LIMIT: return false
+    if k==TABLE and (not home or table_at()>=0):return false
     var cost=COSTS[k]
     if yard_funds()<cost: return false
     var shell_used=mini(cost,earned)
@@ -266,6 +268,10 @@ func place(k:int,pos:Vector3,angle:float):
     spent+=coins_used
     purchases.append([k,pos.x,pos.z,angle,shell_used,coins_used])
     return true
+func table_at():
+    for i in purchases.size():
+        if purchases[i][0]==TABLE:return i
+    return -1
 func take_back(i):
     if i<0 or i>=purchases.size(): return false
     var p=purchases[i]
@@ -369,7 +375,8 @@ func parse_ledger(saved)->bool:
         if (keepsakes&(1<<latest))==0: return false
         if (outing==day and phase!=CLOSED) or (outing<5 and (keepsakes>>latest)>1): return false
     if terminus>2 or (wind_car and (day<2 or not home)): return false
-    if not integers(letters,0,9,10,true): return false
+    if not integers(letters,0,10,11,true): return false
+    if 10 in letters and not home:return false
     if day<2 and 8 in letters: return false
     if 9 in letters and (not home or day<3): return false
     if promenade>3 or (promenade!=0 and (not home or season()!=2)): return false
@@ -427,6 +434,7 @@ func parse_ledger(saved)->bool:
     if purchases.size()>LIMIT or archive.size()>31: return false
     var coin_total=0
     var shell_total=0
+    var table=false
     for row in purchases:
         if not row is Array or row.size()!=6: return false
         for i in [0,4,5]:
@@ -436,6 +444,9 @@ func parse_ledger(saved)->bool:
             if not real_value(row[i]): return false
         if row[0]>=COSTS.size() or absf(row[1])>46. or absf(row[2])>46.: return false
         if row[4]+row[5]!=COSTS[row[0]]: return false
+        if row[0]==TABLE:
+            if not home or table:return false
+            table=true
         shell_total+=row[4]
         coin_total+=row[5]
     if coin_total!=spent or earned+trades+shell_total>9*(day-1)+shell_count(): return false

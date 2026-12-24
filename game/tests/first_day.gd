@@ -71,8 +71,11 @@ func start():
         await run_leg()
         if g.modal=="finish":
             await capture("ending")
+            if "tea" in args:
+                await teatime()
+                if failed:return
+            elif day_limit>1:g.back()
             if day_limit==1: break
-            g.back()
             spend(.52)
         if g.modal=="sleep":
             if not require(book.home and book.phase==book.CLOSED,"day ready"): return
@@ -259,3 +262,32 @@ func run_leg():
     if g.modal=="" and not require(g.mode=="field","leg "+key): return
     check_save("after "+key)
 
+func teatime():
+    print("Tea invitation at ",g.hero.body.position)
+    controls.invoke("teagarden")
+    print("Selected ",g.tea.pitch," from ",g.hero.body.position)
+    for i in 241:
+        spend(.112)
+        if not g.hero.moving_to:break
+    if not require(g.mode=="garden","walk to the shore"):return
+    spend(1.89)
+    print("Walked to ",g.hero.body.position)
+    await capture("shore")
+    controls.press(KEY_E)
+    spend(1.186)
+    if not require(g.mode=="tea" and book.table_at()>=0,"pick a spot"):return
+    await capture("seat")
+    for i in 4:
+        if not require(g.tea.task==i and not g.tea.running,"ready at "+str(i)):return
+        controls.press(KEY_E)
+        spend(1.316)
+        await capture("tea"+str(i))
+        spend(4.26)
+    if not require(10 in book.letters,"letter under the cloth"):return
+    check_save("picnic")
+    spend(8.)
+    await capture("tie")
+    controls.press(KEY_ESCAPE)
+    spend(1.32)
+    if not require(g.mode=="field" and g.nav.navigable(g.hero.body.position,.255),"back on the sand"):return
+    check_save("shore")

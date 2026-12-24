@@ -6,14 +6,15 @@ const Book=preload("res://systems/bakery.gd")
 const SHORES=[Vector2(-2.46,24.69),Vector2(8.46,24.43),Vector2(-6.63,23.39),
     Vector2(11.31,24.86),Vector2(-11.1,24.16),Vector2(16.54,24.23),
     Vector2(-16.31,24.59),Vector2(-19.47,24.28),Vector2(18.89,23.94)]
-const BOX=[Vector2(.816,.264),Vector2(.236,.236),Vector2(.236,.236),Vector2(.236,.236),Vector2(.34,.36),Vector2(.297,.297)]
-const TALL=[.91,.97,1.,1.,1.41,2.32]
-const EXTRA=[.211,.22,.22,.22,.139,.46]
-const SCALARS=[1.,.86,.86,.86,.91,1.]
+const BOX=[Vector2(.816,.264),Vector2(.236,.236),Vector2(.236,.236),Vector2(.236,.236),Vector2(.34,.36),Vector2(.297,.297),Vector2(.89,.441)]
+const TALL=[.91,.97,1.,1.,1.41,2.32,1.09]
+const EXTRA=[.211,.22,.22,.22,.139,.46,.193]
+const SCALARS=[1.,.86,.86,.86,.91,1.,1.]
 const DECOR_TIPS=[
     "旁边种上花，画画的客人也会来。","清早开的小雏菊，能把白蝴蝶引来。",
     "鲜红的虞美人，远远就能看见。","紫穗花开了，能等到黄色的蝴蝶。",
-    "立在常走的小路旁，街坊会给你写信。","给海边的小院留一片阴凉。"]
+    "立在常走的小路旁，街坊会给你写信。","给海边的小院留一片阴凉。",
+    "找个能看见海的地方，放好后到桌旁请妈妈喝茶。"]
 var town
 var book
 var hero
@@ -66,6 +67,7 @@ func setup(village,mover,paths,ledger,camera,pollen,animals,crowd):
     pets=animals
     guests=crowd
     life.yard=weakref(self)
+    kit.read(preload("res://assets/props/veranda.glb"))
     for j in SHORES.size():
         var p=SHORES[j]
         var center=land.at(p.x,p.y)
@@ -141,7 +143,7 @@ func leave():
     lens.goal_pitch=old_height
     lens.goal_radius=old_dist
 func select(k):
-    selected=posmod(k,Book.TREASURES.size())
+    selected=posmod(k,Book.TREASURES.size() if book.home else Book.TABLE)
     if not layout: return
     if is_instance_valid(ghost): ghost.free()
     ghost=kit.make(Book.TREASURES[selected],town,hero.body.position,angle,SCALARS[selected])
@@ -175,10 +177,13 @@ func point_to():
     ghost.rotation.y=angle
     marker.position=pin+Vector3.UP*.042
     marker.rotation.y=angle
-func reason(p):
-    var reach=hero.body.position.distance_to(p)
+func reason(p,stand=Vector3.INF):
+    var reach=(hero.body.position if stand==Vector3.INF else stand).distance_to(p)
     var box=BOX[selected]*SCALARS[selected]
     var r=box.length()
+    if selected==Book.TABLE:
+        if not book.home:return "等妈妈回家了再来喝茶吧"
+        if book.table_at()>=0:return "折桌已经摆好了，想换地方可以先收回"
     if p.y<.24 or absf(p.x)>36. or absf(p.z)>34.: return "要放在干燥的地面上"
     if town.line.nearby(p.x,p.z,1.71+r) or town.line.station_zone(p.x,p.z,r+.51): return "给小电车和等车的人留条路吧"
     if reach>5.81: return "走近一点再放吧"
@@ -296,6 +301,11 @@ func lights(fx):
         var k=book.purchases[j][0]
         var pos=node.position
         if k==0: fx.contact(pos,2.21,1.16,node.rotation.y,.361)
+        elif k==Book.TABLE:
+            fx.contact(pos,1.46,1.22,node.rotation.y,.362)
+            for side in [-1,1]:
+                var stool=node.to_global(Vector3(.654*side,.0,-.061))
+                fx.contact(stool,.751,.759,node.rotation.y,.41)
         elif k==4: fx.contact(pos,.86,.73,node.rotation.y,.36)
         elif k==5: fx.contact(pos,1.47,1.47,.0,.38)
         else: fx.contact(pos,.783,.79,.0,.62)

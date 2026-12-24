@@ -283,6 +283,15 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
             line(p+Vector2(-.821,-.359)*r,p+Vector2(.821,-.359)*r,c,w)
             draw_arc(p-Vector2(0.,.253)*r,r*.46,PI,TAU,15,c,w,true)
             star(x,y+.14*r,r*.39,second)
+        "hide":
+            var arch=[]
+            for i in 17:
+                var f=i/8.-1.
+                arch.append(p+Vector2(f*.84,.30-.618*f*f)*r)
+            stem(arch,c,w*1.16)
+            for i in [-1,0,1]:
+                var u=arch[8+5*i]
+                line(u,u+Vector2(.227*i,.331)*r,c,w*.94)
         "camera":
             box(x-.921*r,y-.59*r,1.842*r,r*1.228,c,5)
             box(x-.366*r,y-.817*r,.782*r,.358*r,c,3)

@@ -42,6 +42,8 @@ var was_air=false
 var resting=true
 var crouch=0.
 var seated=false
+var tea_lean=.0
+var tea_reach=.0
 var sit_blend=.0
 var sketch=.0
 var sprinkle=.0
@@ -375,12 +377,12 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         bias=lerpf(bias,minf(bias,maxf(-.285,available)),moving*ease)
     bias-=passing*(.027+(scale.x-1.)*.19)
     var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
-    var pelvis=Vector3(weight,bias,-.045*kneel-.042*dip+.068*passing)
+    var pelvis=Vector3(weight,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)
     pelvis.y-=.148*sit_blend
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
     var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
-    var crouched=bend+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
+    var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
     var counter=-yaw*1.93
@@ -390,10 +392,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var look_x=0.
     var look_y=sin(p*.89+diversity)*.108*quiet
     if target!=Vector3.ZERO:
-        var toward=to_local(target)-Vector3(0,1.34,0)
+        var toward=to_local(target)-Vector3(0,1.34-.195*sit_blend,tea_reach)
         if toward.length_squared()>.0001:
             look_y=clampf(atan2(toward.x,toward.z),-1.,1.)
-            look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46)
+            look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend)
     head_x=lerpf(head_x,look_x,1.-exp(-dt*6.5))
     head_y=lerpf(head_y,look_y,1.-exp(-dt*7.))
     eyes=lerpf(eyes,clampf((look_y-head_y*.82)*.008,-.0036,.0036),1.-exp(-dt*16.))

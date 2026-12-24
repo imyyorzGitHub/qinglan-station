@@ -337,7 +337,7 @@ func walk(dt):
         after-=dt
         if after<=.0: g.tell("外婆在门边挂了两只布燕子。",3.23,"妈妈说这封信要夹进账本里")
     linger=maxf(.0,linger-dt)
-    if not p.strolling: return
+    if not p.strolling or g.mode=="tea": return
     if not offer() and not together():
         end_trip(false)
         return

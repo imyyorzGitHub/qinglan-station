@@ -173,7 +173,7 @@ func verb(key):
     if key.begins_with("gift"):
         var j=int(key.substr(4))
         if j>=book.purchases.size(): return ""
-        return ["坐下歇一会","闻闻雏菊","闻闻花香","闻闻紫穗花","打开邮筒","在伞下乘凉"][int(book.purchases[j][0])]
+        return ["坐下歇一会","闻闻雏菊","闻闻花香","闻闻紫穗花","打开邮筒","在伞下乘凉","和妈妈喝茶"][int(book.purchases[j][0])]
     if key.begins_with("say_"):
         return "和%s聊聊"%crew.ALIASES[key.substr(4)]
     match key:
@@ -215,7 +215,7 @@ func priority(key,dist):
     if key=="fair": return 3.1 if g.fairs.after_close() else .0
     if key.begins_with("shell") and goal=="shell": return 6.
     if key.begins_with("shell"): return 2.2
-    if key.begins_with("gift"): return 1.49
+    if key.begins_with("gift"): return 2.16 if int(key.substr(4))==book.table_at() else 1.49
     if key=="say_lan" and g.rain.offer() and book.milled: return 1.95
     if key=="say_lan" and g.rain.together(): return -2.96
     if key.begins_with("say_"): return -.34
@@ -224,6 +224,9 @@ func priority(key,dist):
     if key.begins_with("apricot") and book.water: return 2.31
     if key=="bell" and not book.repaired: return -.63
     return .0
+func reach(k,fallback):
+    if k.begins_with("gift") and int(k.substr(4))==book.table_at():return 2.16
+    return RANGE.get(k,fallback)
 func focus_targets():
     current=""
     var best=-INF
@@ -249,7 +252,7 @@ func focus_targets():
     for k in zones:
         var d=point(k)-p
         var dist=d.length()
-        if dist>RANGE.get(k,1.88): continue
+        if dist>reach(k,1.88): continue
         if k.begins_with("shell") and dist>1.37: continue
         var score=priority(k,dist)-dist+.387*dir.dot(d.normalized())
         if score>best:
@@ -269,7 +272,7 @@ func update_goal():
         known=goal
         idle_t=.0
         life.stop_trail()
-        if hero.moving_to and auto_tag!="" and not auto_tag in zones and not auto_tag.begins_with("pluck"): auto_tag=""
+        if hero.moving_to and auto_tag not in ["","teagarden"] and not auto_tag in zones and not auto_tag.begins_with("pluck"): auto_tag=""
 func survey(dt):
     lens.orchard_side=.0
     if hero.moving_to and not g.prefs.reduced:
@@ -290,6 +293,9 @@ func survey(dt):
         var key=auto_tag
         auto_tag=""
         life.stop_trail()
+        if key=="teagarden" and hero.grounded:
+            g.tea.unfold()
+            return
         if key.begins_with("pluck") and hero.grounded:
             pluck.takeoff(g,int(key[-1]))
             return
@@ -343,7 +349,7 @@ func seek(key="",meet=false,walk=true):
         return false
     life.route(path)
     if walk:
-        if meet and hero.grounded and hero.body.position.distance_to(point(key))<=RANGE.get(key,1.48):
+        if meet and hero.grounded and hero.body.position.distance_to(point(key))<=reach(key,1.48):
             interact(key)
             return true
         auto_tag=key if meet else ""
@@ -514,6 +520,7 @@ func gift(j):
     var p=yard.pieces[j].position
     var kind=int(book.purchases[j][0])
     match kind:
+        Book.TABLE:g.tea.begin(j)
         0:
             if hero.body.desired_load:
                 g.tell("还捧着东西呢，送到再来歇脚吧。")
