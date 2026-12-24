@@ -45,7 +45,7 @@ var draught=preload("res://actors/stoking.gd").new()
 var oven_target
 var table_target
 var working=false
-var cash_register
+var cash_register=preload("res://actors/till.gd").new()
 var pastry_mat:ShaderMaterial
 var examples=[]
 func warm_piece(node:Node3D):
@@ -95,10 +95,7 @@ func setup(village,player,book):
     draught.setup(self)
     fire.visible=false
     town.hatch.visible=true
-    cash_register=kit.make("Board",window_spot,Vector3(3.867,SILL+.004,3.756),.03,.62)
-    kit.make("Coin",cash_register,Vector3(-.066,.043,.021),.0,.66).rotation.x=PI*.5
-    kit.make("Coin",cash_register,Vector3(.044,.043,-.05),.35,.67).rotation.x=PI*.5
-    kit.make("Coin",cash_register,Vector3(.019,.071,.056),.65,.62).rotation.x=PI*.5
+    cash_register.setup(self)
     refresh()
     swing=counter_wish
     move_awning()
@@ -172,8 +169,8 @@ func bake_camera(lens,time=.59):
     lens.staging(oven_pos+Vector3(-.018,1.306,2.767),oven_pos+Vector3(.493,.963,.167),35.5,time)
 func counter_camera(lens,time=.0):
     # The counter shot looks out to the square from behind the shelves.
-    lens.cam.near=1.89
-    lens.staging(window_pos+Vector3(.0,2.256,-2.191),window_pos+Vector3(.03,1.361,.18),37.3,time)
+    lens.cam.near=1.968
+    lens.staging(window_pos+Vector3(.0,2.256,-2.191),window_pos+Vector3(.076,1.361,.18),40.91,time)
 func tray_point(slot:int):
     return table_target+SLOTS[slot]+Vector3.UP*.074
 func give_tray():
@@ -253,6 +250,7 @@ func finish_bake(cancelled=false):
     pan=null
     refresh()
 func tick(dt):
+    cash_register.tick(dt)
     elapsed+=dt
     var hour=5.81+land.hour_of_day*13.76
     hour_hand.rotation.z=-hour*(TAU/12.)

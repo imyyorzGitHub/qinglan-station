@@ -207,20 +207,16 @@ func collect(key,good,origin=null):
     var p=people[key]
     hand_off(p,good)
     if origin!=null:
-        var coins=[]
-        for j in book.price(good):
-            var c=town.kit.make("Coin",town,eye(key),PI*.85,.03)
-            coins.append(c)
         var thanks=town.kit.make("Heart",town,eye(key),PI,.016)
-        transfer.append([p,origin,coins,thanks,.0])
+        transfer.append([p,origin,thanks,.0])
         p.actor.carry.scale=Vector3.ONE*.01
 func pass_goods(dt):
     for entry in transfer.duplicate():
         var p=entry[0]
         var target=p.actor.item_spot
         var origin=entry[1]
-        entry[4]+=dt
-        var age=entry[4]
+        entry[3]+=dt
+        var age=entry[3]
         if age<.44 and is_instance_valid(p.actor.carry):
             var a=smoothstep(.031,.37,age)
             var arc=Vector3.UP*(.18*sin(a*PI))
@@ -230,20 +226,12 @@ func pass_goods(dt):
             p.actor.carry.position=Vector3.ZERO
             p.actor.carry.scale=Vector3.ONE*.91
         var head=eye(p.name)
-        var thanks=entry[3]
-        var coin_pos=land.at(-.393,-1.772,1.18)
+        var thanks=entry[2]
         thanks.position=head+Vector3(.27,lerpf(.23,.86,minf(1.,age*.85)),.0)
         var love=smoothstep(.15,.51,age)*(1.-smoothstep(.85,1.29,age))
         thanks.scale=Vector3.ONE*maxf(.001,love*1.25)
         thanks.rotation.z=.29*sin(age*6.3)
-        for j in entry[2].size():
-            var coin=entry[2][j]
-            var cash=smoothstep(.19,.85,age-j*.071)
-            coin.scale=Vector3.ONE*maxf(.001,.71*smoothstep(.0,.16,cash)*(1.-smoothstep(.87,1.,cash)))
-            coin.position=(head-Vector3.UP*.244).lerp(coin_pos,cash)+Vector3.UP*(.534*sin(cash*PI))
-            coin.rotation=Vector3(1.58*cash*cash,-.51+9.71*cash,.16*sin(age*5.2))
         if age>1.31:
-            for c in entry[2]: c.free()
             thanks.free()
             transfer.erase(entry)
 func hand_off(p,good):

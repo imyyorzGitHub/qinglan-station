@@ -10,6 +10,7 @@ const Race=preload("res://world/race.gd")
 const Landmarks=preload("res://assets/town/landmarks.glb")
 var race=Race.new()
 var sails:Node3D
+var cupboard:Node3D
 var wheel:Node3D
 var jetty:Node3D
 var ferry:Node3D
@@ -120,7 +121,7 @@ func houses():
     oven=prop("Oven",-8.29,-1.18,.09,.99)
     table=prop("Worktable",-6.5,.06)
     if graphics:
-        kit.make("Cupboard",bakery,Vector3(2.59,.0,.06),.0,1.,19.)
+        cupboard=kit.make("Cupboard",bakery,Vector3(2.59,.0,.06),.0,1.,19.)
         hatch=kit.make("Door",oven,Vector3(0,.795,.904))
         awning=kit.make("Awning",bakery,Vector3(2.59,2.81,3.69))
         smoke_stacks.append(bakery.position+Vector3(-2.96,7.99,-1.02))

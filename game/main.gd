@@ -305,6 +305,7 @@ func sync():
     air.set_sail()
     fruit.refresh()
     galley.refresh()
+    galley.cash_register.rebuild()
     galley.swing=galley.counter_wish
     galley.move_awning()
     crowd.cancel_line()
@@ -377,6 +378,7 @@ func state(next):
         hero.body.hat_angle=.0
         hero.can_fly=not hero.body.desired_load
     if before=="counter" and next!="counter": lens.cam.near=.047
+    if before=="counter" or next=="counter":town.cupboard.visible=next!="counter"
 func field(bearing=null,seconds=.49):
     if mode=="garden": yard.leave()
     elif mode=="sit":

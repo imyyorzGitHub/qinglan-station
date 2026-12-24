@@ -829,7 +829,8 @@ func serve(slot,hand_pos=null):
     galley.refresh()
     hero.body.pose("hand",.76)
     sound.play("paid",-1.7,1.+book.sold.size()*.021,.24)
-    sound.play("coin",-2.5,1.+book.sold.size()*.036,.46)
+    var cash=crew.where(who).position+Vector3(.183,.913,-.151)
+    galley.cash_register.charge(amount,cash,sound)
     if book.phase==Book.OPEN: selected_slot=book.remaining_slots()[0]
     else: close_after=1.87
     g.update_hour()

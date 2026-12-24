@@ -567,7 +567,7 @@ func serve():
         var type=b.tray[j]
         var pick=hover(id) or ((pad or not touch and hands.key(KEY_LEFT)) and q.selected_slot==j)
         var title=b.GOODS[type] if touch or pad else "%d   %s"%[b.tray.size()-j,b.GOODS[type]]
-        var py=clampf(pos.y+108.,cy+172.,cy+272.)
+        var py=clampf(pos.y+167.,cy+225.,cy+284.)
         var bw=minf(164.,W*.148)
         button(id,title,pos.x,py,bw,54.,3 if pick else 1,"",22+large)
         register(id,Rect2(pos.x-bw*.65,pos.y-64.,bw*1.3,154.))
