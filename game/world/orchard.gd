@@ -6,6 +6,9 @@ var kit
 var rng=RandomNumberGenerator.new()
 var trees=[]
 var fruit=[]
+var buds=[]
+var stages=[]
+var ripeness=-1.
 var tones=[]
 var trunks=[]
 var plots=[]
@@ -70,7 +73,17 @@ func setup(village):
         var t=tree("Apricot",p[0],p[1],1.,j*1.57)
         trees.append(t)
         if graphics:
-            fruit.append(kit.make("Fruit",t,Vector3.ZERO,0.,1.,33.))
+            kit.make("Fruit",t,Vector3.ZERO,0.,1.,23.)
+            kit.make("Limb"+str(j),t,Vector3.ZERO,0.,1.,26.)
+            var pair=kit.make("Ripe"+str(j),t,Vector3.ZERO,0.,1.,35.)
+            fruit.append(pair)
+            for k in 2:
+                var stone=pair.get_node("Skin"+str(k))
+                var at=stone.get_aabb().get_center()
+                stone.lod_bias=1.62
+                stone.material_override=kit.paint("Blush")
+                buds.append(at)
+                stages.append(stone)
             for part in t.get_children():
                 if part.name not in ["Canopy","Crown"]: continue
                 var mat=part.material_override.duplicate()
@@ -225,5 +238,10 @@ func flagstone(kind,p,k,y,a,far=32.):
         n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func irrigate(water):
     for m in tones: m.set_shader_parameter("dry",.79*(1.-water))
-    for bush_node in fruit:
-        if is_instance_valid(bush_node): bush_node.scale=Vector3.ONE*maxf(.001,water)
+    if is_equal_approx(water,ripeness): return
+    ripeness=water
+    for i in stages.size():
+        var base=buds[i]+Vector3.UP*.118
+        var bloom=.074+.926*smoothstep(.11+.027*i,.87+.024*i,water)
+        stages[i].scale=Vector3.ONE*bloom
+        stages[i].position=base*(1.-bloom)

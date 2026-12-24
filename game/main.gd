@@ -282,6 +282,8 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    quest.harvester.active=false
+    quest.pluck.cancel()
     visits.reset()
     loft.chest.restore(self)
     town.race.restore(book.gates)
@@ -643,6 +645,7 @@ func simulation(dt):
     else:
         hero.tick(dt,Vector2.ZERO,lens.yaw,false,false,false)
         quest.actions(dt)
+    quest.pluck.tick(self,dt)
     var take=fruit.tick(dt,(mode=="field" or (mode=="parcel" and fruit.returning>=0)) and hero.grounded)
     if take>=0: quest.got_one(take)
     fairs.tick(dt)
@@ -663,6 +666,8 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     crowd.draw_crowd(lens,fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null,courier.inspected())
     life.tick(dt,lens.cam.position)
+    quest.harvester.press(self)
+    quest.pluck.reveal(self,dt)
     rain.draw(dt)
     air.draw()
     visits.draw()

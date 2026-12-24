@@ -39,6 +39,19 @@ void vertex() {
 }
 void fragment(){
     bool view_pass=PROJECTION_MATRIX[3][3]<.5;
+    if(view_pass && follow_view>0. && kind==20){
+        vec3 axis=girl_position+vec3(.0,1.03,.0)-CAMERA_POSITION_WORLD;
+        vec3 ray=point-CAMERA_POSITION_WORLD;
+        float t=dot(ray,axis)/max(.01,dot(axis,axis));
+        vec2 trunk=MODEL_MATRIX[3].xz-girl_position.xz;
+        vec2 toward=CAMERA_POSITION_WORLD.xz-girl_position.xz;
+        bool across=dot(trunk,toward)>.628*length(trunk)*length(toward);
+        if(t<.951 && (across || dot(trunk,trunk)>1.15)){
+            vec3 radius=ray-axis*t;
+            float mask=length(radius*vec3(1.,.57,1.))/clamp(t,.51,1.);
+            if(smoothstep(.378,.653,mask)<screen_dither(FRAGCOORD.xy)){discard;}
+        }
+    }
     if(view_pass && (kind==7 || kind==8 || kind==13) && open_view(point,CAMERA_POSITION_WORLD)<screen_dither(FRAGCOORD.xy)){discard;}
     if(view_pass && follow_view>0. && kind<15 && kind!=5 && kind!=14 && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
         if(blocks_hero(point,CAMERA_POSITION_WORLD,FRAGCOORD.xy)){discard;}
@@ -75,6 +88,18 @@ void fragment(){
         c+=vec3(.037,.044,.051)*(1.-sat(nd));
         vec3 spec=normalize(normalize(CAMERA_POSITION_WORLD-point)+sun_v);
         c+=sunshower.x*.06*pow(sat(dot(spec,n)),16.);
+    }
+    if(kind==21){
+        vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
+        vec3 h=normalize(eye+vec3(-.43,.81,.61));
+        float skin=dot(h,n);
+        float rim=1.-sat(dot(n,eye));
+        ambient=mix(ambient,vec3(.986,.946,.846),.78);
+        c=base*vec3(1.054,1.046,.98)*(.948+grain*.463+.078*n.y);
+        if(c.r>.66 && c.g>.16){
+            c+=vec3(.17,.116,.059)*rim*rim;
+            c+=vec3(.311,.422,.323)*smoothstep(.976,.998,skin);
+        }
     }
     if(kind==9){
         // Golden pastry, warm even in the shadow of the awning.
@@ -138,7 +163,7 @@ void fragment(){
     ambient*=1.-atten*.749;
     additive*=1.-atten*.286;
     float haze_here=haze;
-    if(sunshower.y>.001 && (kind==0 || kind==7 || kind==11)){
+    if(sunshower.y>.001 && (kind==0 || kind==7 || kind==11 || kind==20)){
         float wet=sunshower.y*smoothstep(.42,.88,n.y);
         vec3 eye=normalize(CAMERA_POSITION_WORLD-point);
         float glint=pow(sat(dot(n,normalize(sun_v+eye))),22.);

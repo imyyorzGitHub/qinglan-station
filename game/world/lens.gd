@@ -26,6 +26,7 @@ var from_fov=49.
 var roll=0.
 var smooth_pan=false
 var can_drift=true
+var orchard_side=.0
 var offset=Vector3.ZERO
 var from_dir=Vector3.ZERO
 var shoulder=.0
@@ -101,7 +102,7 @@ func tick(delta:float):
         var a=hero.body.position
         var key=hero.velocity*.056
         if hero.moving_to and can_drift:
-            var heading=hero.body.rotation.y+PI+.617*tandem
+            var heading=hero.body.rotation.y+PI+.617*tandem+orchard_side
             heading=lerp_angle(heading,.286,wait_at_mill)
             goal_yaw=lerp_angle(goal_yaw,heading,1.-exp(-dt*(2.28+3.74*wait_at_mill)))
         if hero.glide>.04:

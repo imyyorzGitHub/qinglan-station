@@ -7,7 +7,7 @@ const GREEN=preload("res://assets/textures/canopy.png")
 const SURFACE=preload("res://shaders/plaster.gdshader")
 const A=preload("res://assets/textures/ochre.png")
 const B=preload("res://assets/textures/meadow.png")
-const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19}
+const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19,"Orchard":20,"Blush":21}
 var parts={}
 var scenery={}
 var large_models=[]
@@ -114,10 +114,13 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
                 if mini_part[0]==surface:
                     distant_land.append([piece,rec[1],mini_part[1]])
                     if tiny_hills: piece.mesh=mini_part[1]
-        if key=="Streetlight" and surface=="Glow":
+        if key=="Apricotgold":
+            piece.material_override=paint("Blush")
+        elif key=="Streetlight" and surface=="Glow":
             piece.material_override=paint("Lamp")
         elif key=="Ridge" and surface=="Far":
             piece.material_override=paint("Mountain")
+        elif key=="Apricot" and surface in ["Frame","Detail"]: piece.material_override=paint("Orchard")
         elif surface in ["Frame","Detail","Furnish","Brass","Cloth"] and key in ["Lime","Oak","Italian","Fir","Golden","Apricot","Streetlight","Fruit","Fence","Marker","Sails"]:
             piece.material_override=paint("Bark")
         elif key.begins_with("Cotton") or key.begins_with("Quill") or key=="Crust":

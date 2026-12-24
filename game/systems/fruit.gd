@@ -15,6 +15,8 @@ var galley
 var world=[]
 var ends=[]
 var starts=[]
+var origins=[]
+var fall_span=[]
 var ages=[]
 var age=.0
 var returning=-1
@@ -39,10 +41,10 @@ func setup(game):
         if not nav.navigable(p,.381): p=nav.snap(p)
         ends.append(p)
         var tree=town.green.trees[i>>1]
-        var reach=p-tree.position
-        reach.y=.0
-        var branch=tree.position+reach.normalized()*1.023+Vector3.UP*(2.34+.29*(i%2))
+        var branch=tree.to_global(town.green.buds[i])
         starts.append(branch)
+        origins.append(branch)
+        fall_span.append(sqrt(maxf(.2,branch.y-.12-p.y)*2./11.7))
         ages.append(5.)
         world.append(town.kit.make("Apricotgold",town,p+Vector3.UP*.123,i*1.5,1.69,37.))
     refresh()
@@ -52,6 +54,9 @@ func refresh():
     for i in 6:
         world[i].visible=shop.drop_at(i)
         if not shop.drop_at(i): ages[i]=5.
+        if ages[i]>=5.:
+            world[i].position=ends[i]+Vector3.UP*.123
+            world[i].scale=Vector3.ONE*1.69
     for bag in town.sacks: bag.visible=not shop.milled
     returning=-1
     fetching=-1
@@ -60,8 +65,13 @@ func hit(j):
     if not shop.shake(j): return false
     life.harvest(j)
     town.green.fruit[j].visible=false
-    ages[2*j]=-.17
-    ages[2*j+1]=-.36
+    ages[2*j]=-.119
+    ages[2*j+1]=-.296
+    for i in [2*j,2*j+1]:
+        world[i].rotation=Vector3(.0,1.5*i,.0)
+        origins[i]=starts[i]
+        world[i].position=origins[i]
+        world[i].visible=true
     call_at=age+1.16
     return true
 func nearest(j):
@@ -105,8 +115,11 @@ func tick(dt,walking):
         var obj=world[i]
         ages[i]+=dt
         var t=ages[i]
-        obj.visible=t>=.0
-        if not obj.visible: continue
+        obj.visible=true
+        if t<.0:
+            origins[i]=town.green.trees[i>>1].to_global(town.green.buds[i])
+            obj.position=origins[i]
+            continue
         if i==returning:
             obj.position=pets.face.to_global(Vector3(0.,-.083,.179))
             obj.rotation.x=.76
@@ -115,15 +128,26 @@ func tick(dt,walking):
                 continue
             waited+=dt
             continue
-        if t<.54:
-            var k=t/.54
-            obj.position=starts[i].lerp(ends[i]+Vector3.UP*.125,k*k)
-            obj.rotation.z=t*8.1
+        if t<fall_span[i]:
+            var k=t/fall_span[i]
+            # Throw downwards under gravity. Most of the sideways motion
+            # is set at release. Keep a little momentum for the roll.
+            var at=origins[i].lerp(ends[i],.746*k)
+            at.y=lerpf(origins[i].y,ends[i].y+.123,k*k)
+            obj.position=at
+            obj.rotation.z=k*3.77
             continue
-        var wave=t-.54
-        obj.position=ends[i]+Vector3.UP*(.123+.244*absf(sin(wave*11.3))*exp(-wave*3.4)+.023*sin(age*5.11+i))
-        obj.rotation.z=4.31+.91*(1.-exp(-wave*3.))
-        obj.rotation.y=age*.91+i
+        var wave=t-fall_span[i]
+        var speed=1.-exp(-wave*7.8)
+        var pos=origins[i].lerp(ends[i],.746+.254*speed)
+        var lift=.267*absf(sin(wave*10.7))*exp(-wave*3.93)
+        var squash=(1.-smoothstep(.0,.107,wave))*.143
+        var surface=land.floor_y(pos.x,pos.z) if wave<.67 else ends[i].y
+        pos.y=surface+.122+lift-.092*squash
+        obj.position=pos
+        obj.scale=Vector3(1.-squash,1.+squash*.45,1.+squash*.46)*1.69
+        obj.rotation.z=3.77+1.449*speed
+        obj.rotation.y=i*1.5+.28*speed
         var distance=player.distance_to(ends[i])
         if not walking or found!=-1: continue
         if distance<1.038:
@@ -153,5 +177,8 @@ func lights(fx):
         var p=world[i].position
         if fx.point.distance_squared_to(p)>225.: continue
         fx.mote(p,.47,Color("ffcb41"),.51)
+        var height=clampf((p.y-ends[i].y-.13)*.54,.0,1.)
+        var width=.431+.277*height
+        fx.contact(Vector3(p.x,land.floor_y(p.x,p.z),p.z),width,width,.0,.631*(1.-height))
         if ages[i]<1.: continue
         fx.mote(p+Vector3.UP*.246,.17,Color("ffeeb4"),.96,1.,sin(age*3.2)*.407)

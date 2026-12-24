@@ -108,11 +108,46 @@ def hardwood(name,height=650,radius=266,mode='summer',low=False):
                 q=p+V((cos(a)*.794,sin(a)*.794,-.53-rnd(.01,.29)))*r
                 q.z=max(168,q.z)
                 m=leaves_obj.Furnish
-                m.orb(q,(11.13,10.95,11.81),lemon,9,6,grad=lambda v,t,a:pigment('e97026','ffcb38',.59+.4*sin(a)+.16*cos(t)))
+                m.orb(q,(7.98,7.811,8.31),lemon,8,5,grad=lambda v,t,a:pigment('749434','e7df71',.41+.41*sin(a)+.14*cos(t)))
                 m.line(q+Z*6,q+Z*29,1.09,umber,4)
                 twig(leaves_obj.Leaves,q+Z*10.,q+Z*18.+X*rnd(11,18)+Y*5.,4.5,'659032')
         leaves_obj.done()
     o.done()
+def ready_apricots():
+    # Pairs on lower branches. Their two independent skins can be ripened
+    # from the stem as water reaches the tree. The centre of each is the
+    # launch point used by Godot, including when the delivery duck helps.
+    for n,pair in enumerate([[(56,-96,197),(120,82,186)],
+                             [(-121,-21,210),(68,119,216)],
+                             [(26,110,206),(126,-48,217)]]):
+        o=Object('Limb'+str(n))
+        bowl=Object('Ripe'+str(n))
+        for k,where in enumerate(pair):
+            q=V(where)
+            d=V((q.x,q.y,0.)).normalized()
+            w=V((-d.y,d.x,.0))
+            hook=q+Z*28.
+            fork=hook-d*31.+Z*16.
+            start=-X*6.+Z*(q.z-38.)
+            branch(o,[start,start+d*29+Z*34.,fork-d*22.+w*10.,fork,hook],
+                   [6.83,5.1,3.07,2.31,1.39],'80543a',True)
+            o.Frame.tube([hook,q+Z*18.+X*1.5,q+Z*9.7],[1.51,.911,.68],'6a532c',6,res=2)
+            for s in [-1.,1.]:
+                tip=hook+w*s*36.+d*13.+Z*6.
+                branch(o,[fork,hook+w*s*11.+Z*5.,tip],[1.9,1.42,.42],'645731',True)
+                for t in range(7):
+                    a=tip.lerp(hook,t/8.)
+                    b=a+d*(14. if t%2 else -15.)+w*s*13.+Z*(7-t*2.3)
+                    o.Leaves.paint(.789).tube([a,a.lerp(b,.45)+Z*1.9,b],[.39,7.,.4],
+                        choice(['63923c','89ac4c','549241','7baa44']),5,res=2,axis=w,ratio=.188)
+            m=getattr(bowl,'Skin'+str(k))
+            m.orb(q,(12.61,12.13,12.42),lemon,16,10,
+                  grad=lambda p,t,a:pigment('ec5920','ffce3a',.537+.392*sin(a+.24)+.18*cos(t+1.19)))
+            o.Leaves.paint(.64).tube([hook-Z*8.,hook+d*12.+w*6.-Z*1.,hook+d*21.+w*10.-Z*7.],[.7,6.6,.4],
+                                    '83a43a',5,res=2,axis=w,ratio=.248)
+        o.done()
+        bowl.done()
+
 def cypress(name,ht,mode):
     o=Object(name)
     branch(o,[V((0,0,-42)),V((0,0,11)),V((2,4,ht*.22)),V((-2,6,ht*.76))],[22,18,14,6.1],'67503e',True)
@@ -199,4 +234,5 @@ for j in range(3): stone('Slab'+str(j),True)
 offshore()
 paving()
 light_offshore()
+ready_apricots()
 finish('nature/orchard')

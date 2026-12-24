@@ -53,6 +53,14 @@ lamp_count={
 "type": "float",
 "value": 0.0
 }
+golden_pair_a={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+golden_pair_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 clear_stage={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

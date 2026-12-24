@@ -47,6 +47,8 @@ var show_places=true
 var landing=.0
 var rings=[]
 var shake_tree=-1
+var branch_axis=Vector3.UP
+var branch_start=Basis.IDENTITY
 var shake=.0
 var fly=[]
 var puffs=[]
@@ -205,9 +207,13 @@ func item(key,from,to,duration,delay=.0,rise=.64,unit=1.):
     thing.visible=false
     fly.append([thing,from,to,duration,-delay,rise,unit])
 func harvest(j):
+    if shake_tree>=0: town.green.trees[shake_tree].basis=branch_start
     shake=.0
     shake_tree=j
     var tree=town.green.trees[j]
+    branch_start=tree.basis
+    branch_axis=Vector3.UP.cross(tree.position-hero.body.position).normalized()
+    if branch_axis.length_squared()<.5: branch_axis=Vector3.FORWARD
     for k in 18:
         var pos=tree.position+Vector3(rng.randf_range(-1.,1.),rng.randf_range(2.01,2.83),rng.randf_range(-1.,1.))
         var vel=Vector3(rng.randf_range(-1.,1.),rng.randf_range(-.36,.71),rng.randf_range(-1.,1.))
@@ -216,7 +222,8 @@ func spin_items(dt):
     if shake_tree>=0:
         shake+=dt
         var tree=town.green.trees[shake_tree]
-        tree.rotation.z=.052*(1.-smoothstep(.21,1.19,shake))*sin(shake*28.)
+        var sway=.038*(1.-smoothstep(.163,1.19,shake))*sin(shake*26.)
+        tree.basis=Basis(branch_axis,sway)*branch_start
         if shake>1.19: shake_tree=-1
     for e in fly.duplicate():
         e[4]+=dt

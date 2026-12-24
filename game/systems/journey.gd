@@ -17,6 +17,8 @@ var pets
 var crew
 var lens
 var fruit
+var pluck=preload("res://actors/scrump.gd").new()
+var harvester=preload("res://actors/harvester.gd").new()
 var galley
 var yard
 var sound
@@ -164,6 +166,7 @@ func verb(key):
         var j=int(key[-1])
         if not book.water: return "看看卷起的叶子"
         if book.fell(j): return "捡杏子"
+        if pluck.near(g,hero.body.position)>=0: return "摇杏树  ·  也可以跳摘"
         return "摇杏树"
     if key.begins_with("gift"):
         var j=int(key.substr(4))
@@ -264,13 +267,18 @@ func update_goal():
         known=goal
         idle_t=.0
         life.stop_trail()
-        if hero.moving_to and auto_tag!="" and not auto_tag in zones: auto_tag=""
+        if hero.moving_to and auto_tag!="" and not auto_tag in zones and not auto_tag.begins_with("pluck"): auto_tag=""
 func survey(dt):
+    lens.orchard_side=.0
+    if hero.moving_to and not g.prefs.reduced:
+        if auto_tag.begins_with("pluck"): lens.orchard_side=1.112
+        elif auto_tag.begins_with("apricot"): lens.orchard_side=.973
     cool=maxf(.0,cool-dt)
     next_note-=dt
     idle_t+=dt
     update_goal()
     focus_targets()
+    harvester.update(g,dt)
     if hero.invalid:
         hero.cancel()
         auto_tag=""
@@ -280,6 +288,9 @@ func survey(dt):
         var key=auto_tag
         auto_tag=""
         life.stop_trail()
+        if key.begins_with("pluck") and hero.grounded:
+            pluck.takeoff(g,int(key[-1]))
+            return
         if key.begins_with("air") and hero.grounded: g.air.arrive(int(key[-1]))
         if key!="" and hero.grounded and key in zones and cool<=.0:
             if point(key).distance_to(hero.body.position)<RANGE.get(key,2.)+.26: interact(key)
@@ -334,7 +345,9 @@ func seek(key="",meet=false,walk=true):
             interact(key)
             return true
         auto_tag=key if meet else ""
-        hero.go(to,4.39)
+        if book.water and key.begins_with("apricot") and meet and not book.fell(int(key[-1])):
+            if not harvester.guide(g,int(key[-1])): interact(key)
+        else: hero.go(to,4.39)
         lens.can_drift=not g.prefs.reduced
         if lens.can_drift:
             lens.goal_pitch=.296
@@ -376,6 +389,9 @@ func near_point(screen:Vector2):
             best=rating
     return key
 func touch_world(screen):
+    if book.water and book.shaken!=7 and hero.grounded and not harvester.active:
+        var fruit_id=pluck.screen_fruit(g,screen)
+        if fruit_id>=0 and pluck.seek(g,fruit_id): return
     var key=near_point(screen)
     if key!="":
         seek(key,true)
@@ -405,7 +421,7 @@ func interact(key=""):
     life.stop_trail()
     cool=.21
     var dest=station(key)
-    hero.turn_to(dest,.0,true)
+    if not key.begins_with("apricot"): hero.turn_to(dest,.0,true)
     if key=="fair":
         g.fairs.join()
         return
@@ -430,7 +446,7 @@ func interact(key=""):
             var k=fruit.nearest(j)
             if k>=0 and fruit.ages[k]>.48:
                 if fruit.pickup(k): got_one(k)
-        else: shake(j,false)
+        else: harvester.begin(g,j)
         return
     if key.begins_with("gift"):
         gift(int(key.substr(4)))
@@ -572,24 +588,21 @@ func pat():
     g.save_game(false)
 func shake(j,jumping=false):
     if not fruit.hit(j): return
-    hero.turn_to(town.green.trees[j].position,.0,true)
-    if not jumping:
-        hero.hold_still(.45)
-        hero.body.pose("shake",.88)
-    else:
+    if jumping:
         g.reward("跳一跳，杏子就掉下来啦！")
     sound.play("thud",-1.,.86,.081)
     sound.play("pat",-3.,1.17,.68)
     sound.play("pat",-3.,1.36,.89)
-    cool=.67
+    cool=.49 if not jumping else .56
     if g.flag("apricots"):
         g.tell("杏子滚到草丛里啦。",3.21,"跑过去就能捡，也可以点地上的果子")
     update_goal()
     g.save_game(false)
-func got_one(i):
+func got_one(i,treat=""):
     if not book.fruit_bits & (1<<i): return
     sound.play("coin",-4.,1.03+book.got_fruit()*.061,.16)
     var title="麦粒叼来了杏子！" if fruit.helper else "熟杏  +1"
+    if treat!="": title=treat
     g.reward(title+"   %d / 6"%book.got_fruit())
     g.update_hour()
     update_goal()

@@ -31,6 +31,18 @@ float breeze(vec3 p,float t){
     return sin(p.x*.73+p.z*.29-t*1.72)*.55+cos(p.z*.84-p.x*.24-t*1.33)*.31+sin(p.x*1.72+p.y*1.25-t*3.16)*.26;
 }
 global uniform vec4 clear_stage;
+global uniform vec4 golden_pair_a;
+global uniform vec4 golden_pair_b;
+// Make a small opening in the leaves just in front of each ripe fruit.
+float twig_window(vec3 p,vec3 camera,vec4 fruit){
+    vec3 axis=fruit.xyz-camera;
+    vec3 ray=p-camera;
+    float depth=dot(ray,axis)/max(.001,dot(axis,axis));
+    vec3 delta=ray-axis*clamp(depth,0.,1.);
+    float radius=clamp(depth,.432,1.)*fruit.w;
+    float edge=1.-smoothstep(.321*radius,.671*radius,length(delta));
+    return edge*(1.-smoothstep(1.,1.083,depth));
+}
 float open_view(vec3 p,vec3 camera){
     bool playing=clear_stage.w>.01;
     vec3 axis=(playing?clear_stage.xyz:girl_position+vec3(0.,1.,0.))-camera;
@@ -39,7 +51,12 @@ float open_view(vec3 p,vec3 camera){
     float extent=clear_stage.w*clamp(t+.085,.29,1.);
     float fade=playing?smoothstep(extent,extent+.52,length(dir)):smoothstep(1.12,1.56,length(dir)*(.68+.74*t));
     fade*=smoothstep(1.29,1.766,length(p-camera));
-    return mix(fade,1.,smoothstep(.86,1.039,t));
+    fade=mix(fade,1.,smoothstep(.86,1.039,t));
+    if(golden_pair_a.w>.019){
+        float removed=max(twig_window(p,camera,golden_pair_a),twig_window(p,camera,golden_pair_b));
+        fade=min(fade,1.-removed);
+    }
+    return fade;
 }
 float screen_dither(vec2 p){
     return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));

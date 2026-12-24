@@ -45,6 +45,7 @@ var focus_strength=.0
 var burst=.0
 var auto_target=Vector3.ZERO
 var moving_to=false
+var approach=.127
 var umbrella
 var ocean=false
 func change_umbrella(use_ocean):
@@ -85,6 +86,7 @@ func warp(p:Vector3,angle=0.):
     dy=.0
     cancel()
 func cancel():
+    approach=.127
     route.clear()
     moving_to=false
     arrived=false
@@ -124,7 +126,7 @@ func auto_walk(dt):
     d.y=.0
     var dist=d.length()
     var last=cursor==route.size()-1
-    if dist<(.127 if last else .26):
+    if dist<(approach if last else .26):
         cursor+=1
         last_distance=INF
         stuck=0.
