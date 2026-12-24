@@ -8,6 +8,7 @@ func menu_screen():
         "honeybook": honey_book()
         "mail": one_letter()
         "card": postcard()
+        "printing":choose_bedside_frame()
         "pause": paused()
         "options": options()
         "help": help()
@@ -150,3 +151,53 @@ func confirm():
     button("back","再等等" if sleeping else "保留进度",cx-155.,y+294.,246.,61.,1,"",23)
     button("start_day" if sleeping else "reset","睡到早上" if sleeping else "重新开始",cx+155.,y+294.,246.,61.,0 if sleeping else 5,"",23)
 
+
+func print_in(photo,base):
+    var k=minf(base.size.x/photo.get_width(),base.size.y/photo.get_height())
+    var bounds=Vector2(photo.get_size())*k
+    draw_texture_rect(photo,Rect2(base.get_center()-bounds*.5,bounds),false)
+
+func choose_bedside_frame():
+    var m=g.prints
+    if not m.pending:return
+    leaf(1238.,654.)
+    var x=cx-576.
+    var y=cy-272.
+    word("留在阁楼的夏天",x,y+12.,41,PINE,PEN)
+    var subtitle=m.pending.place+"    ·    第 %d 天"%m.pending.day
+    word(subtitle,x+633.,y+13.,22+large,MUD,SONG,RIGHT)
+    draw_set_transform(Vector2(x+317.,cy-4.),-.021,Vector2.ONE)
+    box(-333.,-197.,666.,420.,IVORY,6,LINE,2,8)
+    print_in(m.pending_texture,Rect2(-317.,-182.,634.,356.))
+    for j in [-1.,1.]:
+        box(j*264.-36.,-209.,72.,25.,Color("d9bc80b5"),2)
+    middle("晴岚镇    ·    小满的相片",0.,197.,23,MUD,PEN)
+    canvas_reset()
+    var start=cx+132.
+    var tip="挑一只床头相框" if touch else "选相框   ·   "+("方向键" if pad else "1   2   3")
+    word(tip,start,y+11.,26+large,PINE,SONG)
+    for i in 3:
+        var current=m.selection==i
+        var id="print@"+str(i)
+        var hot=hover(id)
+        var by=y+58.+i*128.
+        var panel=Rect2(start-5.,by,448.,113.)
+        box(panel.position.x,by,panel.size.x,panel.size.y,PINE if current else (PARCH if hot else IVORY),15,HONEY if hot else LINE,2,3)
+        var mat=Rect2(start+11.,by+11.,161.,91.)
+        box(mat.position.x,mat.position.y,161.,91.,Color("f1dfbc"),3)
+        if m.copies[i]:
+            print_in(m.copies[i],mat)
+        else:
+            star(start+91.,by+55.,16.,PARCH)
+            dot(start+91.,by+55.,5.21,HONEY)
+        word(m.formats[i],start+196.,by+33.,25+large,SUNNY if current else PINE,SONG)
+        word(m.caption(i) if m.records[i] else "还空着",start+196.,by+76.,19+large,IVORY if current else MUD,BOLD,LEFT,0,CLEAR,229.)
+        if current:star(start+409.,by+31.,11.,SUNNY)
+        register(id,panel)
+    var stage="换掉这一张" if m.records[m.selection] else "挂起来"
+    if not touch:stage+="    "+("A" if pad else "E")
+    button("attach",stage,start+217.,cy+235.,419.,69.,3,"",26+large)
+    var info=m.latest_error
+    if not info:info="照片只留在这个浏览器里。" if OS.has_feature("web") else "照片只留在这台电脑里。"
+    if m.records[m.selection] and not m.latest_error:info+="  更换会覆盖旧相片。"
+    middle(info,x+314.,cy+268.,21+large,MUD if not m.latest_error else RUST)

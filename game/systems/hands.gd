@@ -364,6 +364,7 @@ func up(i,p,cancelled=false):
             if hidden:hidden=false
         "loft": g.loft.touch(p)
         "shelf": g.loft.gifts.touch(p)
+        "album":g.prints.touch(p)
         "station":
             if g.loft.rail.traffic_light(p): g.loft.rail.dispatch()
         "window","basket": g.back()
@@ -475,7 +476,8 @@ func press(code,shifted=false):
         invoke(tab)
         return
     if g.modal!="":
-        if code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
+        if g.modal=="printing":g.prints.key(code)
+        elif code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
         elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
         elif code==KEY_G and g.modal=="finish": invoke("teagarden")
@@ -500,7 +502,11 @@ func press(code,shifted=false):
             elif g.modal=="map": invoke("itinerary")
             elif g.modal not in ["reset","erase"]: g.back()
         return
+    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","tram","trunk","window","basket"]:
+        g.picture(true)
+        return
     match g.mode:
+        "album":g.prints.key(code)
         "title":
             if confirm or code==KEY_SPACE: invoke("play")
             if code in [KEY_UP,KEY_DOWN]: advance_tab(1 if code==KEY_DOWN else -1)
@@ -508,6 +514,7 @@ func press(code,shifted=false):
             if confirm or code in [KEY_SPACE,KEY_F]: g.loft.near()
             elif code==KEY_T: g.loft.go("bed")
             elif code==KEY_R: g.loft.go("station")
+            elif code==KEY_Q: g.loft.go("album")
             elif code==KEY_V: g.loft.go("shelf")
             elif code==KEY_C: g.loft.go("basket")
             elif code==KEY_P: g.picture()
@@ -688,7 +695,8 @@ func gamepad(button,pressed):
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
             elif g.mode=="parcel" and g.modal=="": g.courier.key(KEY_Q)
         JOY_BUTTON_RIGHT_SHOULDER:
-            if g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
+            if g.modal=="" and g.mode in ["photo","companion","sit","tea","tram","trunk","window","basket"]:press(KEY_Q)
+            elif g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
             if g.mode=="prep" and g.modal=="": quest.remove_bun()
@@ -696,7 +704,8 @@ func gamepad(button,pressed):
         JOY_BUTTON_BACK: press(KEY_M)
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
-            if g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
+            if g.modal=="printing" or g.mode=="album" and g.modal=="":g.prints.choose(g.prints.selection+step)
+            elif g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
             elif g.mode=="photo":g.moments.select(g.moments.chosen+step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
@@ -780,6 +789,12 @@ func invoke(h):
         "advice": g.loft.rail.offer_help()
         "hint": quest.seek("",false,false)
         "centre": lens.centre()
+        "hang":g.picture(true)
+        "print":g.prints.choose(num)
+        "frame":g.prints.choose(g.prints.selection+num)
+        "inspect":g.prints.magnify()
+        "attach":g.prints.mount()
+        "copy":g.prints.copy_photo()
         "portrait":g.moments.front()
         "pose":g.moments.select(g.moments.chosen+(num if num else 1))
         "cat": follow_cat()

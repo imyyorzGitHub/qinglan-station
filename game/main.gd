@@ -38,6 +38,8 @@ var lens=Lens.new()
 var hero=Traveler.new()
 var crowd=Crowd.new()
 var pets=Wildlife.new()
+var taking_picture=false
+var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
@@ -205,6 +207,7 @@ func load_harbor():
     tea.setup(self)
     rain.setup(self)
     moments.setup(self)
+    prints.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
     apply_prefs()
@@ -432,6 +435,7 @@ func flag(key):
 func panel(next):
     var old=modal
     if old==next: next=""
+    if old=="printing":prints.forget_pending()
     if next!="" and old=="":
         if mode in ["field","garden"]: hero.hold_still(.11)
         hands.clear()
@@ -459,7 +463,7 @@ func back():
         return
     match mode:
         "title": pass
-        "loft","station","train","window","basket","trunk","shelf": loft.back()
+        "loft","station","train","window","basket","trunk","shelf","album": loft.back()
         "field": panel("pause")
         "tram","depot": tram.cancel()
         "party": fairs.back()
@@ -766,12 +770,20 @@ func simulation(dt):
             var distance=hero.body.position-hero.jump_at
             book.best_flight=maxf(book.best_flight,Vector2(distance.x,distance.z).length())
             if distance.y>3.6: quest.stamp(2)
-func picture():
+func picture(pin=false):
+    if taking_picture or modal!="":return
+    var where=mode
+    taking_picture=true
     ui.visible=false
     await RenderingServer.frame_post_draw
-    var image=get_viewport().get_texture().get_image()
-    var file="Windbell-"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")+".png"
+    taking_picture=false
     ui.visible=true
+    if mode!=where or modal!="":return
+    var image=get_viewport().get_texture().get_image()
+    if pin:prints.offer(image)
+    else:save_image(image)
+func save_image(image,base="Windbell"):
+    var file=base+"-"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")+"-%03d.png"%(Time.get_ticks_msec()%1000)
     if OS.has_feature("web"):
         JavaScriptBridge.download_buffer(image.save_png_to_buffer(),file,"image/png")
         tell("照片正在下载")

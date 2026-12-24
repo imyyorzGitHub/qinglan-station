@@ -42,6 +42,7 @@ include garden 'honey from_garden night slow remove pause cancel' 'honey drag ma
         'honey day=6 morning little plan=1000 reduced --software slow' 'honey open slow'
 include garden 'frock open slow' 'frock sales touch plan=0101 open slow' 'frock morning pad' \
         'frock bare slow touch' 'frock sweep views slow --software' 'frock sales plan=0000 slow'
+include room prints 'prints slow touch large reduced --software' 'prints pad'
 include room epilogue 'epilogue slow touch large reduced' curios 'curios touch large slow' 'curios pad'
 include courier 'courier together' 'courier together duck slow'
 include courier 'courier locked change_mind' 'courier touch large slow' \

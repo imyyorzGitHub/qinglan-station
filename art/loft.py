@@ -211,8 +211,8 @@ def room():
     lamp(o,(-208,43,311),1.19,False,'fb8641')
     lamp(o,(243,74,298),.854,False,'e89652')
     for i in range(3):
-        x=-398.+31*i
-        k=104.+45.*sin(i*1.827)
+        x=-438.+19*i
+        k=52.+13.*sin(i*1.827)
         o.Furnish.line((x,249,376),(x,240,375.-k),1.,straw,5)
         o.Furnish.orb((x,240,375.-k),6.8,choice(ceramic),10,5)
         vine(o,(x,240,375.-k),(x+13,220,311.-k),13,['fb9e56','ffb761'])
@@ -318,13 +318,27 @@ def study():
     m.box((285,239,336),(19,4,19),cherry,rot=(0,.785,0))
     m.box((285,236,331),(20,4,7),dark)
     m.orb((285,232,331),(5,3,3),lemon,8,5)
-    for x in [-391,-336,-270]:
-        m.box((x,254,202),(51,14,67),umber,edge=2.3)
-        m.box((x,249,202),(45,8,61),linen)
-        m.box((x,242,205),(39,2,44),choice([babyblue,tea,soft]))
+    # Three miniature wooden frames, with a hand-cut ivory mat and
+    # little brass clips. Actual photographs slide over the dried flowers.
+    for j,x in enumerate([-392,-327,-262]):
+        m.box((x,255,203),(61,11,52),umber,edge=2.1)
+        m.box((x,249,203),(57,4,48),chestnut,edge=1.3)
+        m.box((x,246,203),(54.5,3.3,45.2),linen,edge=.93)
+        m.box((x,244,205),(50,1.1,31),choice([babyblue,tea,soft]))
         for d in [-1,1]:
-            m.orb((x+8*d,237,202),(8.7,1.76,9.64),choice([rose,lemon,pool]),12,6)
-            m.line((x,238,184),(x+d*8,238,204),1.,forest,6)
+            m.orb((x+8*d,242,206),(7.39,1.22,7.67),choice([rose,lemon,pool]),13,8)
+            m.line((x,241.6,191),(x+d*8,241.6,206),.716,forest,6)
+        m.box((x,244.04,185.31),(16.,1.01,4.66),oak,edge=.43)
+        o.Brass.box((x,243.4,185.31),(14.65,.96,3.62),straw,edge=.36)
+        for d in range(j+1):
+            m.orb((x+(d-.5*j)*3.04,242.916,185.31),(.82,.56,.82),umber,8,6)
+        for d in [-1,1]:
+            for k in [-1,1]:
+                m.box((x+27.77*d,244,203+22.55*k),(3.6,.91,3.74),wood,edge=.51)
+                o.Brass.orb((x+27.77*d,243.44,203+22.55*k),.836,straw,9,5)
+        # A loop in the cord hangs from a warm brass nail.
+        m.tube([(x-18.,255.,229.),(x,259.,238.2),(x+18.,255.,229.)],.471,oak,6,axis=Y)
+        o.Brass.orb((x,258.74,238.39),1.392,straw,10,6)
     o.done()
 def entry():
     o=Object("Landing")

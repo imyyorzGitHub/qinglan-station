@@ -16,6 +16,9 @@ func home():
     var a=g.loft
     var rail=a.rail
     var end=H-54.
+    if g.mode=="album":
+        photo_wall()
+        return
     if g.mode=="shelf":
         curios(a.gifts)
         return
@@ -51,7 +54,7 @@ func home():
     icon_button("capture","camera",W-187.,51.)
     var walk=a.stroll
     var view=g.lens.cam
-    for place in ["bed","station","shelf","window","mother","basket","trunk"]:
+    for place in ["bed","station","shelf","window","mother","basket","trunk","album"]:
         if a.close>.13: break
         if place=="bed" and b.phase!=b.CLOSED: continue
         var via=walk.action==place
@@ -61,6 +64,7 @@ func home():
         var spot=walk.LOOK[place]
         if place=="bed": spot+=Vector3(.15,.38,.0)
         if place=="station": spot.y+=.38
+        if place=="album":spot.y+=.516
         if place=="shelf": spot+=Vector3(.159,.829,.0)
         if place=="window": spot.y+=.33
         if place=="mother": spot.y+=.69
@@ -72,7 +76,7 @@ func home():
             star(p.x,p.y,8.5+1.6*sin(now*3.4),IVORY)
             register(chip,Rect2(p.x-29.,p.y-29.,58.,58.))
             continue
-        var label={"bed":"休息","station":"小火车","shelf":"纪念架","window":"看海","mother":"妈妈","basket":"麦粒","trunk":"海员箱"}[place]
+        var label={"album":"相框","bed":"休息","station":"小火车","shelf":"纪念架","window":"看海","mother":"妈妈","basket":"麦粒","trunk":"海员箱"}[place]
         p.y+=.0 if g.prefs.reduced else sin(now*2.43)*2.4
         var w=measure(label,19)+52.
         p.x=clampf(p.x,16.+w*.5,W-16.-w*.5)
@@ -264,3 +268,31 @@ func curios(a):
         middle(a.remark(),cx,H-123.,25+large,IVORY,SONG,5,UNDER,W-154.)
         button("back","放回去"+("" if touch else "    "+("B" if pad else "Esc")),cx-127.,H-57.,211.,55.,2,"",22+large/2)
         button("fiddle",activity+extra,cx+116.,H-57.,239.,56.,3,"",23+large/2)
+
+func photo_wall():
+    if hands.hidden:return
+    var a=g.prints
+    var x=a.selection
+    button("back","后退" if a.close else "回房间",121.,62.,166.,55.,2,"back",21+large)
+    if a.records[x]:
+        var key="   P" if not touch and not pad else ""
+        button("copy","保存照片"+key,W-157.,62.,224.,55.,1,"camera",20+large)
+    if not a.close and g.elapsed>.62:
+        for i in 3:
+            var site=a.frames[i].global_position
+            var at=g.lens.cam.unproject_position(site+Vector3.DOWN*.34)
+            var id="print@"+str(i)
+            var hot=x==i or hover(id)
+            var r=21. if hot else 17.
+            dot(at.x,at.y,r,SUNNY if hot else UNDER)
+            middle(str(i+1),at.x,at.y,21 if hot else 18,DARK if hot else IVORY)
+            register(id,Rect2(at.x-49.,at.y-41.,98.,82.))
+    var mask=a.caption(x) if a.records[x] else ("拍一张喜欢的照片，选「挂在阁楼」" if touch else a.DEFAULT_NOTE)
+    var w=measure(mask,22+large)+78.
+    var y=H-64.
+    box(cx-.5*w,y-28.,w,56.,UNDER,28,IVORY,1,4)
+    middle(mask,cx,y,22+large,IVORY)
+    button("frame@-1","‹",cx-.5*w-52.,y,64.,55.,1,"",29)
+    button("frame@1","›",cx+.5*w+52.,y,64.,55.,1,"",29)
+    var hint="收起" if a.close else "凑近看"
+    button("inspect",hint+("" if touch else ("  A" if pad else "  E")),W-137.,y,178.,55.,3,"",22+large)

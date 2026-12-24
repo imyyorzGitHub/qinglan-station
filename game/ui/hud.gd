@@ -38,7 +38,7 @@ func _draw():
             "photo": viewfinder()
             "garden": decorate()
             "facade": fittings()
-            "loft","station","train","window","basket","trunk","shelf": home()
+            "loft","station","train","window","basket","trunk","shelf","album": home()
     else:
         menu_screen()
     flashes()
@@ -651,6 +651,7 @@ func seat():
         button("seeds",label,143.,58.,204.,55.,1,"dough",21+large)
     button("back","起身",W-131.,H-70.,157.,55.,2,"",23)
     icon_button("capture","camera",69.,H-70.,31.)
+    hang_button(236.,H-70.)
 func viewfinder():
     if hands.hidden:return
     var d=39.
@@ -663,6 +664,7 @@ func viewfinder():
     middle(label,cx,63.,21+large,IVORY,BOLD,5,UNDER)
     var pose=("X    " if pad else ("F    " if not touch else ""))+m.NAMES[m.chosen]
     var shot=("Y    " if pad else ("R    " if not touch else ""))+("看风景" if m.close else "拍正面")
+    hang_button(166.,H-85.)
     icon_button("capture","camera",cx,H-86.,44.,true)
     button("portrait",shot,cx-196.,H-85.,203.,56.,1,"turn",20+large)
     button("pose",pose,cx+196.,H-85.,211.,56.,2,"",21+large)
@@ -827,6 +829,7 @@ func riding():
     dot(sx+span*amount,top,9.,PINE)
     dot(sx+span*amount,top,6.8,HONEY)
     button("back","直接到站",W-132.,top,180.,50.,2,"",20)
+    hang_button(W-349.,top)
     var size=23+large
     var text="看车窗" if car.pov else "看前方"
     var s0="摇铃"
@@ -985,6 +988,7 @@ func tea_service():
         button("back","起身",94.,54.,128.,52.,2,"back",21+large/2)
         icon_button("capture","camera",W-56.,54.,30.)
         icon_button("clear_tea","hide",W-139.,54.,25.,false,"")
+        if a.saying=="" and a.can_act():hang_button(W-296.,54.)
     if a.saying!="":
         var line=a.saying
         var n=24+large
@@ -1101,7 +1105,12 @@ func companion():
         var knob=base+hands.stick*55.
         dot(knob.x,knob.y,31.,Color("fff7d9bb"))
     var key="  Y" if pad else ("  R" if menu else "")
+    if c.front:hang_button(163.,69.)
     icon_button("capture","camera",W-85.,79.,34.)
     button("back","放下"+ok,W-128.,H-65.,177.,57.,2,"",22+large)
     button("caress","蹭蹭"+pet,W-326.,H-65.,195.,57.,1,"",22+large)
     button("catcam",("走走" if c.front else "合影")+key,W-528.,H-65.,175.,57.,1,"",22+large)
+
+func hang_button(x,y):
+    var key="" if touch else ("  RB" if pad else "  Q")
+    button("hang","挂在阁楼"+key,x,y,206.,57.,2,"",21+large)

@@ -87,6 +87,7 @@ func attach():
     rail.setup(self)
     chest.setup(self)
     gifts.setup(self)
+    g.prints.attach()
     place.hide()
 func inside(loading=false):
     if active: return
@@ -223,6 +224,7 @@ func tick(dt):
     var cam_local=place.to_local(lens.cam.position)
     var through=cam_local.distance_to(h.position+Vector3.UP*1.491)<1.82
     h.visible=not (g.mode=="shelf" or g.mode in ["station","window","train"] and (g.elapsed>.286 or through) or around and through)
+    if g.mode=="album":h.visible=false
     if g.mode=="loft" and h.visible: around=false
     g.town.kit.distance_models(lens.cam.position,g.prefs.quality)
 
@@ -257,6 +259,7 @@ func label(key):
     match key:
         "bed": return "钻进被窝" if g.book.phase==g.book.CLOSED else "整理床铺"
         "basket": return "轻轻摸麦粒"
+        "album": return "看看床头照片"
         "door": return "下楼"
         "mother": return "和妈妈说话"
         "station": return "玩小火车"
@@ -269,6 +272,9 @@ func back():
     match g.mode:
         "station","train": rail.return_to_room()
         "shelf": gifts.back()
+        "album":
+            if g.prints.close:g.prints.magnify()
+            else:resume()
         "loft": leave()
         _: resume()
 func leave(dawn=false):
@@ -316,7 +322,7 @@ func leave(dawn=false):
         g.save_game(false)
 func resume(duration=.444):
     if g.mode=="trunk": chest.finish()
-    around=g.mode in ["station","train","window","shelf"]
+    around=g.mode in ["station","train","window","shelf","album"]
     g.state("loft")
     h.target=Vector3.ZERO
     h.gesture=""
@@ -348,8 +354,8 @@ func touch(p):
     for key in stroll.LOOK:
         var v=place.to_global(stroll.LOOK[key])
         if view.is_position_behind(v): continue
-        var rad={"bed":.163,"basket":.109,"window":.134,"mother":.089,"trunk":.088,"station":.113,"shelf":.121,"door":.116}[key]
-        var delta=(view.unproject_position(v)-p)/Vector2(1.64 if key=="station" else 1.,1.54 if key in ["door","mother"] else 1.)
+        var rad={"album":.113,"bed":.163,"basket":.109,"window":.134,"mother":.089,"trunk":.088,"station":.113,"shelf":.121,"door":.116}[key]
+        var delta=(view.unproject_position(v)-p)/Vector2(1.69 if key in ["station","album"] else 1.,1.54 if key in ["door","mother"] else 1.)
         var c=delta.length()/maxf(41.,size.y*rad)
         if c<cost:
             cost=c
@@ -373,6 +379,7 @@ func act(key):
     close=.0
     stroll.facing=atan2(at.x-h.position.x,at.z-h.position.z)
     match key:
+        "album":g.prints.begin()
         "shelf":
             h.pose("hand",.667)
             gifts.begin()

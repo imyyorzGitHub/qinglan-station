@@ -20,6 +20,7 @@ parser.add_argument('--path',default='',help='Local preview path from server roo
 parser.add_argument('--touch',action='store_true')
 parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
+parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
@@ -84,6 +85,21 @@ def run(browser,url):
         next_frames(7)
         wait(1610)
         capture('world')
+        if args.prints:
+            key('p')
+            next_frames(4)
+            key('3')
+            next_frames(22)
+            capture('pose')
+            if args.touch: click(166,725)
+            else: key('q')
+            next_frames(7)
+            capture('mount')
+            click(1069,640)
+            next_frames(6)
+            capture('saved-photo')
+            key('Escape')
+            next_frames(6)
         if args.short:
             assert not errors,errors[:4]
             return
@@ -119,6 +135,19 @@ def run(browser,url):
         click(382,572)
         next_frames(12)
         capture('continued')
+        if args.prints:
+            key('p')
+            next_frames(4)
+            key('4')
+            next_frames(27)
+            key('q')
+            next_frames(8)
+            capture('two-photos')
+            key('Escape')
+            next_frames(4)
+            key('Escape')
+            next_frames(4)
+            capture('after-camera')
     except Exception:
         traceback.print_exc()
         if not page.is_closed():

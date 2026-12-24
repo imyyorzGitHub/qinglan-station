@@ -12,6 +12,7 @@ const SOLIDS=[
     Rect2(1.48,.405,1.41,1.17)]     # basket
 const HERE={
     "bed":Vector2(-2.384,.458),
+    "album":Vector2(-1.688,-.312),
     "trunk":Vector2(-2.314,1.16),
     "mother":Vector2(-.531,-.816),
     "window":Vector2(-.096,-1.149),
@@ -21,6 +22,7 @@ const HERE={
     "door":Vector2(3.712,.833)}
 const LOOK={
     "bed":Vector3(-3.12,.673,-.651),
+    "album":Vector3(-3.27,2.052,-2.389),
     "trunk":Vector3(-3.32,.514,1.22),
     "mother":Vector3(-1.41,1.411,-1.193),
     "window":Vector3(-.189,1.993,-2.413),
@@ -28,7 +30,7 @@ const LOOK={
     "shelf":Vector3(3.414,1.453,-2.409),
     "basket":Vector3(2.12,.654,1.06),
     "door":Vector3(4.241,1.331,.78)}
-const RANGE={"bed":.888,"mother":1.046,"window":.913,"station":1.36,"basket":1.03,"door":1.21,"trunk":1.,"shelf":1.12}
+const RANGE={"album":.603,"bed":.888,"mother":1.046,"window":.913,"station":1.36,"basket":1.03,"door":1.21,"trunk":1.,"shelf":1.12}
 const START=Vector2(.66,1.137)
 const D=Vector2(.071,.071)
 var corners=[]
