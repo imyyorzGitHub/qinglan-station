@@ -1,10 +1,12 @@
 extends RefCounted
 ## Secondary animation in the girl's moving frame. Each bend has its own
-## natural frequency. A closed-form response to a constant load keeps the
-## two-stage ribbons stable on low frame rates and dropped frames.
+## natural frequency. Integrate the wind and changing velocity over a
+## frame, so an abrupt stop cannot displace the free end a frame early.
 class Bend:
     var angle=Vector3.ZERO
     var rate=Vector3.ZERO
+    var previous=Vector3.ZERO
+    var fresh=true
     func sample(goal:Vector3,dt:float,hz:float,damping:float)->Vector3:
         var w=TAU*hz
         var loss=w*damping
@@ -12,9 +14,19 @@ class Bend:
         var shrink=exp(-loss*dt)
         var c=cos(wd*dt)*shrink
         var s=sin(wd*dt)*shrink/wd
-        var delta=angle-goal
-        angle=goal+delta*(c+loss*s)+rate*s
-        rate=rate*(c-loss*s)-delta*(w*w*s)
+        # The moving equilibrium is a ramp. Its particular solution
+        # trails the target by 2*zeta/w times the velocity of that ramp.
+        # Only the remaining displacement follows free damped motion.
+        var drift=Vector3.ZERO
+        if not fresh and dt>.0005:drift=(goal-previous)/dt
+        else:previous=goal
+        var lag=drift*(2.*damping/w)
+        var delta=angle-previous+lag
+        var relative=rate-drift
+        angle=goal-lag+delta*(c+loss*s)+relative*s
+        rate=drift+relative*(c-loss*s)-delta*(w*w*s)
+        previous=goal
+        fresh=false
         return angle
 
 var prev=Vector3.ZERO

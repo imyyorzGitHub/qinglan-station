@@ -36,6 +36,25 @@ func check(ok,note):
     if ok: return
     bad+=1
     if bad<=7: print("FAIL ",h.outfit," ",note," t=",now)
+func ramp():
+    # Uniform, irregular and single-step clocks see the same linear load.
+    var model=preload("res://actors/streamers.gd")
+    for hz in [2.84,4.18]:
+        for damping in [.471,.711]:
+            var ref=model.Bend.new()
+            var start=Vector3(.24,-.11,.1)
+            var end=Vector3(-.37,.264,.003)
+            ref.sample(start,.161,hz,damping)
+            ref.sample(end,.1,hz,damping)
+            for spans in [[.001,.013,.056,.03],[.04,.06],[.02,.02,.02,.02,.02]]:
+                var probe=model.Bend.new()
+                probe.sample(start,.161,hz,damping)
+                var elapsed=.0
+                for time in spans:
+                    elapsed+=time
+                    probe.sample(start.lerp(end,elapsed/.1),time,hz,damping)
+                check(probe.angle.distance_to(ref.angle)<.000011,"ramp angle")
+                check(probe.rate.distance_to(ref.rate)<.000076,"ramp rate")
 func run():
     args=OS.get_cmdline_user_args()
     for a in args:
@@ -49,6 +68,7 @@ func run():
     await g.booted
     await process_frame
     h=g.hero.body
+    ramp()
     g.play()
     g.film.skip()
     g.ui.hide()
@@ -58,6 +78,10 @@ func run():
     for outfit in ["man","apron","sailor"]:
         h.change(load("res://assets/actors/"+outfit+".glb"))
         now=.0
+        peak=.0
+        tail_min=100.
+        tail_max=-100.
+        tail_vel=.0
         var last=h.bone("TipR").origin
         var rest=.0
         var momentum=.0
@@ -97,7 +121,7 @@ func run():
             if now>=4.36: await shot(outfit,"look",Vector3(-.8,-.13,1.))
         check(peak>.414 and momentum>.029,"bounce")
         check(rest<.078,"settle "+str(rest))
-        print(outfit," ",1./dt," fps   peak ",peak,"  tip range ",tail_min," .. ",tail_max,"   speed ",tail_vel,"  rest ",rest)
+        print(outfit," ",1./dt," fps   peak ",peak," momentum ",momentum,"  tip range ",tail_min," .. ",tail_max,"   speed ",tail_vel,"  rest ",rest)
     print("Ribbon ",tests," checks, ",bad," failed")
     g.sound.stop_all()
     g.queue_free()
