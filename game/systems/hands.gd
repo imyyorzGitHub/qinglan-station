@@ -551,6 +551,9 @@ func walk_or_talk():
     quest.interact()
 func guide():
     if g.mode!="field": return
+    if g.scout.active():
+        g.scout.follow()
+        return
     if hero.moving_to:
         hero.cancel()
         quest.auto_tag=""

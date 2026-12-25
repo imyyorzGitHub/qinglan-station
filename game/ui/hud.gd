@@ -233,8 +233,15 @@ func signpost():
     var navigating=hero.moving_to
     var label=q.label if not navigating or q.auto_tag!="" else "朝选好的位置走"
     var primary=q.goal
+    var tour=g.scout
+    var walking=tour.active()
     var fetching=g.courier.active() and not navigating
     if fetching: label=g.courier.errand()
+    if walking:
+        label="麦粒在带路"
+        if tour.phase=="sniff":label="麦粒闻到了什么？"
+        elif tour.phase=="dig":label="麦粒找到了！"
+        elif tour.waiting:label="麦粒在等我"
     var near=q.distance<1.86
     var tint=Color("ffed9a") if not navigating else Color("d9ffbd")
     var h=111.
@@ -257,6 +264,9 @@ func signpost():
     elif primary.begins_with("apricot"): symbol="fruit"
     elif primary=="mill": symbol="dough"
     if navigating: symbol="pause"
+    if walking:
+        symbol="cat"
+        near=false
     art(symbol,a,c+pulse,18.,tint,PINE)
     if near and not navigating: star(a+22.,c-22.,6.8,IVORY)
     var left=x+82.
@@ -269,9 +279,16 @@ func signpost():
     if fetching:
         prompt="也去帮忙" if g.courier.destination>0 else "回店等它"
         if not touch: prompt+="  ·  "+("Y" if pad else "T")
+    if walking:
+        road=""
+        prompt=("停下等一等" if tour.accompanying else "跟着脚印走")+shortcut("T","Y")
     word(road+prompt,left,y+66.,19+int(large*.5),tint,BOLD,LEFT,4,SHADOW)
     register("guide",Rect2(4.,7.,span,h+6.))
-    if g.fairs.open_today() and not navigating and g.banner_time<.09:
+    if walking:
+        var end_walk="叫麦粒回来"+shortcut("C","↓")
+        var length=measure(end_walk,19+large)+64.
+        button("findit",end_walk,x+length*.5,y+122.,length,45.,2,"",19+large)
+    elif g.fairs.open_today() and not navigating and g.banner_time<.09:
         var cmd="" if touch else "    "+("L3" if pad else "V")
         var task=g.fairs.invitation()+cmd
         var width_inv=measure(task,20+large)+81.

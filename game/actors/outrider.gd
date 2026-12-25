@@ -28,6 +28,9 @@ var can=false
 var voice=.0
 var focus=""
 var kept=0.
+var accompanying=false
+var underway=false
+var pace=.0
 
 func setup(game):
     g=game
@@ -43,7 +46,57 @@ func clear():
     focus=""
     kept=.0
     voice=.0
+# The cat always asks first. T gives the next few steps to the normal
+# walking controller. Wait for the first paw prints, leave a cat's length
+# at bends, and never start an interaction on arrival.
+func same_path():
+    return underway and man.moving_to and g.quest.auto_tag.is_empty() and man.auto_target==goal.target
+
+func release():
+    if accompanying and same_path():man.cancel()
+    accompanying=false
+    underway=false
+    pace=.0
+
+func follow():
+    if not active():return
+    if accompanying:
+        release()
+        return
+    if not man.grounded:return
+    man.cancel()
+    g.life.stop_trail()
+    g.quest.auto_tag=""
+    accompanying=true
+    g.sound.play("pat",-6.,1.08)
+
+func pace_with(dt,distance):
+    if not accompanying:return
+    if g.hands.movement().length_squared()>.01 or man.jump_queue>.0 or (man.moving_to and not same_path()):
+        release()
+        return
+    if not underway:
+        if phase=="sniff" or (phase=="lead" and gap<1.681 and not waiting):return
+        if not man.go(goal.target,1.13):
+            release()
+            return
+        underway=true
+        pace=1.13
+        man.approach=.374
+    if not same_path():
+        release()
+        return
+    var speed=3.08
+    if waiting:speed=3.411
+    elif phase=="lead" and distance>before.distance_to(goal.point):
+        speed=clampf(2.776+(gap-2.31)*1.71,.897,4.29)
+    elif phase=="lead":
+        speed=1.373
+    pace=move_toward(pace,speed,dt*7.36)
+    man.route_speed=pace
+
 func quit_walk():
+    release()
     if phase!="" and k:
         k.leading=false
         k.lead_face=Vector3.INF
@@ -198,6 +251,7 @@ func prepare(dt):
     before=k.cat.position
     age+=dt
     var distance=man.body.position.distance_to(goal.point)
+    pace_with(dt,distance)
     if gap>8.5 or (not man.grounded and absf(man.body.position.y-before.y)>2.):
         lapse+=dt
         if gap>12.61 or lapse>2.98:

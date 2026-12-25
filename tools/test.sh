@@ -78,6 +78,7 @@ include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastr
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
 include outside 'seashore loop load' 'seashore tray loop fps=12' 'seashore loop fps=10 --software' 'seashore loop apron fps=60' 'seashore loop sailor fps=20'
 include outside 'ramble smell' 'ramble pad letter fps=12 reduced --software' 'ramble touch flower large' 'ramble mother' 'ramble return fps=60'
+include outside 'ramble pair soon' 'ramble pair pad mother fps=12 reduced' 'ramble pair touch soon flower large fps=10 reduced --software'
 include outside 'paws flour' 'paws flour touch apron fps=10 reduced --software' 'paws angles' 'paws touch large angles reduced apron fps=10 --software' 'paws pad sailor angles fps=60'
 include outside 'torrent drag approach' 'torrent drag touch loaf approach fps=10 --software' 'torrent pad apron reduced' 'torrent tap touch large sailor' 'torrent approach fps=60'
 include outside flour 'flour fps=60' 'flour carry fps=10 --software'

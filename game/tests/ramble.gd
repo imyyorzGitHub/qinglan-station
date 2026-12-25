@@ -34,6 +34,12 @@ func steer():
         g.hands.gamepad(JOY_BUTTON_Y,true)
         g.hands.gamepad(JOY_BUTTON_Y,false)
     else:g.hands.press(KEY_X)
+func escort():
+    if g.touch:g.hands.invoke("guide")
+    elif g.hands.pad:
+        g.hands.gamepad(JOY_BUTTON_Y,true)
+        g.hands.gamepad(JOY_BUTTON_Y,false)
+    else:g.hands.press(KEY_T)
 func run():
     draw=DisplayServer.get_name()!="headless"
     trace="trace" in args
@@ -85,6 +91,25 @@ func explore():
     var place=hero.body.position
     print("POI ",key," ",target)
     await photo("sniff")
+    if "soon" in args:
+        escort()
+        check(nose.accompanying and not hero.moving_to,"wait for the cat to take a step")
+        span(.91)
+        check(hero.body.position.distance_to(place)<.061,"leave room")
+        span(1.623)
+        check(hero.moving_to and nose.accompanying,"take off")
+        escort()
+        span(.516)
+        check(not hero.moving_to and not nose.accompanying and nose.active(),"wait together")
+        escort()
+        span(.327)
+        check(hero.moving_to,"return to the walk")
+        g.hands.keys[KEY_A]=true
+        span(.143)
+        g.hands.keys.erase(KEY_A)
+        check(not hero.moving_to and not nose.accompanying,"steer freely")
+        span(.307)
+        place=hero.body.position
     span(.92)
     await photo("lift")
     span(2.81)
@@ -103,7 +128,10 @@ func explore():
         return
     var first=false
     var saw=false
-    check(hero.go(target,2.758),"walk to destination")
+    if "pair" in args:
+        escort()
+        check(nose.accompanying,"follow the cat")
+    else:check(hero.go(target,2.758),"walk to destination")
     for n in ceili(28./dt):
         g.advance(dt)
         if trace and n%roundi(1./dt)==0:print("STEP ",motion())
@@ -117,6 +145,8 @@ func explore():
             await photo("dig")
     span(.36)
     print("END ",motion())
+    if "pair" in args:
+        check(not hero.moving_to and not nose.accompanying and g.mode=="field","we choose the interaction")
     check(not nose.active() and nose.focus==key,"found "+key)
     check(k.cat.position.distance_to(hero.body.position)>.373,"room for two")
     check(nose.steps>1. or saw,"kitten moved")
