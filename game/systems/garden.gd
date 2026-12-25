@@ -56,6 +56,7 @@ var bounds=[]
 var last_pt=Vector3.INF
 var update=.0
 var shell_near=-1
+var tide_pool=Vector2.INF
 func setup(village,mover,paths,ledger,camera,pollen,animals,crowd):
     town=village
     land=town.land
@@ -187,6 +188,7 @@ func reason(p,stand=Vector3.INF):
         if not book.home:return "等妈妈回家了再来喝茶吧"
         if book.table_at()>=0:return "折桌已经摆好了，想换地方可以先收回"
     if p.y<.24 or absf(p.x)>36. or absf(p.z)>34.: return "要放在干燥的地面上"
+    if Vector2(p.x,p.z).distance_to(tide_pool)<1.709+r:return "给寄居蟹留一块沙滩吧"
     if town.line.nearby(p.x,p.z,1.71+r) or town.line.station_zone(p.x,p.z,r+.51): return "给小电车和等车的人留条路吧"
     if reach>5.81: return "走近一点再放吧"
     if reach<.43+r: return "给自己留一点地方"

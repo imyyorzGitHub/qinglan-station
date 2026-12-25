@@ -42,6 +42,8 @@ func gather():
     if not b.rang or b.home:
         offer("tower",q.point("tower"),"风车坡","从这里撑开伞，能飞到谁家屋顶呢？",.641,"wind")
         offer("light",q.point("light"),"灯塔岬","两排小爪印，一直走到海边的灯下。",.687,"sun")
+    if b.neighbours<3 and g.cove.available():
+        offer("tide",q.point("tide"),"会走路的螺壳","好几双小眼睛，正偷偷看着你。",3.397 if b.wind_mail() or b.home else 2.116,"tenant")
     if g.fairs.open_today():
         offer("fair",q.point("fair"),g.fairs.label(),g.fairs.invitation(),4.27,"star")
     if g.courier.offered() and g.courier.live() and not g.courier.active():

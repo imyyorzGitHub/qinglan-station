@@ -47,6 +47,7 @@ func reset_press():
     g.film.porch.drop()
     g.fairs.reset_touch()
     g.tea.clear_touch()
+    g.cove.clear_touch()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
     g.dress.spin_id=-1
@@ -185,6 +186,12 @@ func down(i,p,alt,finger):
         hidden=false
         contact.erase(i)
         return
+    if g.mode=="shade" and g.modal=="" and not alt and h=="":
+        if hidden:
+            hidden=false
+            contact.erase(i)
+            return
+        if g.cove.down(i,p):return
     if g.mode=="cater" and g.modal=="" and not alt and g.provisions.grab(i,p,h):
         active=h
         return
@@ -265,6 +272,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.cove.pointer==i:
+        if record[2]:g.cove.drag(i,p)
+        return
     if g.galley.handmade.id==i:
         g.galley.handmade.drag(g,i,p)
         return
@@ -327,6 +337,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.cove.pointer==i:
+        g.cove.up(i)
+        return
     if g.galley.handmade.id==i:
         g.galley.handmade.clear_touch()
         active=""
@@ -562,7 +575,7 @@ func press(code,shifted=false):
             elif g.modal=="map": invoke("itinerary")
             elif g.modal not in ["reset","erase"]: g.back()
         return
-    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","patio","tram","sail","isle","trunk","window","basket"]:
+    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","shade","patio","tram","sail","isle","trunk","window","basket"]:
         g.picture(true)
         return
     if code==KEY_O and g.mode=="field":
@@ -570,6 +583,7 @@ func press(code,shifted=false):
         return
     match g.mode:
         "sail","isle":g.voyage.key(code)
+        "shade":g.cove.press(code,number)
         "patio":g.patio.key(KEY_1+number if number>=0 else code)
         "cater":g.provisions.key(code)
         "album":g.prints.key(code)
@@ -787,7 +801,7 @@ func gamepad(button,pressed):
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
             elif g.mode=="parcel" and g.modal=="": g.courier.key(KEY_Q)
         JOY_BUTTON_RIGHT_SHOULDER:
-            if g.modal=="" and g.mode in ["photo","companion","sit","tea","patio","tram","sail","isle","trunk","window","basket"]:press(KEY_Q)
+            if g.modal=="" and g.mode in ["photo","companion","sit","tea","shade","patio","tram","sail","isle","trunk","window","basket"]:press(KEY_Q)
             elif g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
@@ -932,6 +946,9 @@ func invoke(h):
         "portrait":g.moments.front()
         "pose":g.moments.select(g.moments.chosen+(num if num else 1))
         "findit":g.scout.request()
+        "shelter":g.cove.choose(num)
+        "movein":g.cove.press(KEY_E,-1)
+        "unshade":g.cove.press(KEY_R,-1)
         "cat": follow_cat()
         "seeds": g.birds.invite()
         "capture": g.picture()
@@ -960,7 +977,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan"])
+            quest.seek(param,param in ["fair","say_lan","tide"])
         "wind":
             g.panel("")
             g.air.choose(num)

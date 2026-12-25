@@ -237,6 +237,18 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
             dot(x,y,r*.502,Color("e79837"))
             star(x,y,r*.569,Color("ffdd7c"))
             star(x+r*.6,y-r*.59,r*.308,IVORY)
+        "tenant":
+            for s in [-1.,1.]:
+                var leg=Vector2(x+s*r*.53,y+.16*r)
+                for j in 2:
+                    var joint=leg+Vector2(r*s*(.36-.14*j),r*(.13+.19*j))
+                    line(leg,joint,c,r*.119)
+                    line(joint,joint+Vector2(.092*r*s,.238*r),c,r*.134)
+                dot(x+r*.86*s,y-r*.21,.257*r,second)
+                dot(x+r*.33*s,y-r*.642,.229*r,c)
+                dot(x+r*.33*s,y-r*.641,.105*r,Color("522c2a"))
+            oval(x,y+.092*r,r*.739,r*.492,second,.0,16)
+            oval(x,y+.149*r,r*.457,r*.282,c,.0,14)
         "shell":
             var d=Vector2(x,y+.56*r)
             for i in 9:

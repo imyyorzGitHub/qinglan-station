@@ -36,6 +36,7 @@ func _draw():
             "sit": seat()
             "tea": tea_service()
             "hive": honey_collect()
+            "shade": poolside()
             "patio":picnic()
             "cater": cater()
             "party": after_hours()
@@ -1235,3 +1236,67 @@ func kitten_walk():
         var q1=p+Vector2(.0,13.)
         arrow(q1.x,q1.y,11.,UNDER,PI*.5,true)
         arrow(q1.x,q1.y-2.,8.,SUNNY,PI*.5,true)
+
+func poolside():
+    var bay=g.cove
+    var plan=bay.q
+    if hands.hidden:return
+    var motion=plan.stage in ["inspect","change","refuse","welcome"]
+    icon_button("back","back",52.,54.,30.)
+    if motion and bay.speak<=.0:return
+    if not motion:
+        box(99.,26.,234.,57.,UNDER,27,Color("ffdf975c"),1.49,3.)
+        art("tenant",132.,54.,19.,IVORY,Color("fc754c"))
+        word("搬家日",165.,53.,22+large/2,IVORY)
+        for i in 3:
+            dot(254.+29.*i,55.,9.4,Color("92b7a4") if i>=plan.reached else Color("fed775"))
+            if i<plan.reached:art("check",254.+29.*i,54.,6.3,INK)
+        icon_button("capture","camera",W-54.,54.,30.)
+        if bay.finished:hang_button(W-212.,54.)
+    var y=H-61.
+    if bay.finished:
+        button("unshade","再看一次"+shortcut("R","Y"),cx-129.,y,224.,57.,1,"",22+large)
+        button("movein","起身"+shortcut("E","A"),cx+131.,y,219.,57.,3,"",22+large)
+    elif plan.available() and bay.clock>=bay.locked:
+        if not touch:
+            if plan.actor<0:
+                var tip="摇杆移动伞影，A 招呼小蟹" if pad else "按数字选一只，或拖动伞影"
+                var w=measure(tip,21+large/2,BOLD)+56.
+                box(cx-w*.5,y-26.,w,54.,UNDER,26)
+                middle(tip,cx,y-2.,21+large/2,IVORY,BOLD)
+            else:
+                button("unshade","松手"+shortcut("R","Y"),cx-132.,y,162.,56.,2,"",21+large/2)
+                button("movein","往空壳去"+shortcut("E","A"),cx+96.,y,246.,58.,3,"",22+large)
+        else:
+            if plan.actor<0:
+                button("movein","点一只小蟹，拖动伞影",cx,y,332.,54.,2,"",21+large/2)
+            else:
+                button("unshade","松手",cx-99.,y,133.,57.,2,"",22+large/2)
+                button("movein","往空壳去",cx+91.,y,201.,59.,3,"",22+large)
+        if bay.lens_shift<.24:
+            for i in 3:
+                if not plan.eligible(i):continue
+                var point=bay.scene.location(plan.points[i],.127)
+                var pic=camera.unproject_position(point)
+                if not touch and not pad and plan.actor<0:
+                    var p=camera.unproject_position(point+Vector3.UP*(.162+.046*i))
+                    var r=20.
+                    dot(p.x,p.y,r+1.,UNDER)
+                    dot(p.x,p.y,r,Color("ffe3a2"),1.61)
+                    middle(str(i+1),p.x,p.y-1.,23,IVORY,BOLD)
+                    register("shelter@"+str(i),Rect2(p.x-31.,p.y-31.,62.,62.))
+                if i==plan.actor and plan.stage=="curious":
+                    art("heart",pic.x,pic.y-61.,14.,Color("ff5947"))
+            if plan.actor>=0 or (plan.quiet>4.6 and g.prefs.hints):
+                var p=camera.unproject_position(bay.scene.location(plan.space(),.223))
+                p.y-=19.+4.1*bob(now*4.11)
+                var tint=Color("fff3c1")
+                dot(p.x,p.y,21.,UNDER)
+                art("shell",p.x,p.y,14.)
+                arrow(p.x,p.y+25.,8.,tint,PI*.5,true)
+    if bay.speak>.0:
+        var font=21+large/2
+        var w=measure(bay.say,font,BOLD)+63.
+        var pos=H-79. if motion or bay.clock<bay.locked else H-134.
+        box(cx-w*.5,pos-24.,w,55.,Color("153732f4"),24,Color("e1d79aab"),1.6,2.)
+        middle(bay.say,cx,pos+1.,font,IVORY,BOLD)

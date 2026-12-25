@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var cove=preload("res://systems/cove.gd").new()
 var scout=preload("res://actors/outrider.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
@@ -206,6 +207,7 @@ func load_harbor():
     chime.setup(self)
     quest.setup(self)
     scout.setup(self)
+    cove.setup(self)
     loft.setup(self)
     add_child(sound)
     sound.setup(town,hero)
@@ -345,6 +347,7 @@ func sync():
     pets.together=book.cat_friend
     pets.waiting=false
     yard.restore()
+    cove.reset()
     bees.restore()
     glaze.reset()
     visits.revive()
@@ -529,6 +532,7 @@ func back():
                 field(.12,.0)
                 fade=.67
                 tell("客人们等着你，回窗口就能继续。")
+        "shade":cove.leave()
         "patio":patio.back()
         "tea": tea.finish()
         "act","companion": pal.stop()
@@ -742,6 +746,8 @@ func simulation(dt):
         glaze.step(dt)
     elif mode=="hive":
         bees.step(dt)
+    elif mode=="shade":
+        cove.step(dt)
     elif mode=="patio":
         patio.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
@@ -771,6 +777,7 @@ func simulation(dt):
     scout.prepare(dt)
     pets.tick(dt,lens.cam.position)
     scout.pose(dt)
+    cove.town_step(dt)
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
@@ -813,6 +820,7 @@ func simulation(dt):
     courier.draw()
     birds.draw()
     whistler.draw()
+    cove.draw()
     life.pool.visible_instance_count=life.used
     if start_mode=="companion" and mode=="companion":
         sound.step()

@@ -21,6 +21,7 @@ parser.add_argument('--touch',action='store_true')
 parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
+parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
@@ -69,15 +70,22 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
-        if args.journey or args.voyage or args.picnic:
+        if args.tide or args.journey or args.voyage or args.picnic:
             from visit_web import travel
-            travel(page,out,capture,record,args.voyage,args.picnic)
+            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None)
             assert not errors,errors[:4]
             page.reload(wait_until='domcontentloaded')
             ready()
             click(382,572)
             next_frames(14)
-            capture("day-two-reload")
+            capture("tide-reload" if args.tide else "day-two-reload")
+            if args.tide:
+                key('m')
+                next_frames(5)
+                capture("remembered-cove")
+                d=page.evaluate("()=>JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
+                assert d['neighbours']==3 and d['day']==1,d
+                record('WEB PASS three moves and a return to the bay')
             assert not errors,errors[:4]
             return
         next_frames(7)

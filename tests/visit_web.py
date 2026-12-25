@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,38 @@ def travel(page, out, capture, record, sail=False, picnic=False):
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if tide:
+        press('Escape',.91)
+        until('chapter start',lambda d:d.get('introduced'))
+        press('m',.62)
+        press('Return',12.96)
+        capture('first-delivery')
+        press('Escape',.81)
+        until('first parcel',lambda d:d.get('delivered'))
+        press('m',.48)
+        capture('coast')
+        tide(650,651)
+        wait(8.1)
+        capture('tenants')
+        for j in (3,2,1):
+            press(str(j),.64)
+            capture('parasol-'+str(j))
+            press('e',1.343)
+            capture('visit-'+str(j))
+            until('new shell '+str(j),lambda d:d.get('neighbours',0)==4-j,28)
+            wait(2.71)
+        capture('moved-in')
+        press('Escape',1.32)
+        capture('reunion')
+        assert state().get('neighbours')==3 and not state()['earnings']
+        limit=time.monotonic()+30.
+        while time.monotonic()<limit:
+            data=page.evaluate(READ_LEDGER)
+            if data and json.loads(data).get('neighbours')==3:
+                record('Shell chain in IndexedDB and synchronous backup')
+                return
+            page.wait_for_timeout(350)
+        raise AssertionError('no matching IndexedDB chain')
     d=play(press,capture,wait,until,press_until,state)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])

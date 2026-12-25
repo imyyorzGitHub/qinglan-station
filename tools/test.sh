@@ -11,6 +11,8 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include tide 'tenants all' 'sunshade map window' 'sunshade quick again fps=45' \
+    'sunshade touch large' 'sunshade quick touch taps resume' 'sunshade pad reduced --software fps=10'
 include reel 'summer_reel part=car' 'summer_reel part=birds' 'summer_reel part=rain' 'summer_reel part=boat'
 include reel 'summer_reel part=lights' 'summer_reel part=lunch' 'summer_reel part=tea' 'summer_reel part=ducks'
 include room 'threshold fps=17' 'threshold fps=60 reduced --software'
