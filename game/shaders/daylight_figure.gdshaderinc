@@ -1,3 +1,4 @@
+#include "res://shaders/lamplight.gdshaderinc"
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
 global uniform vec4 oven_glow;
@@ -179,6 +180,13 @@ void fragment(){
     moon=mix(moon,stroke.rgb*vec3(.883,.827,.903),stroke.a);
 #endif
     ALBEDO=mix(lit,moon,night*.91);
+    if(paper_port.w>.001){
+        vec3 pigment=base;
+#ifdef PORTRAIT
+        pigment=mix(base,stroke.rgb,stroke.a);
+#endif
+        ALBEDO=deck_light(CAMERA_POSITION_WORLD-sight,N,eye_vec,ALBEDO,pigment);
+    }
     if(oven_glow.w>.001){
         vec3 rd=oven_glow.xyz-CAMERA_POSITION_WORLD+sight;
         float power=1.-smoothstep(.16,2.31,dot(rd,rd));

@@ -50,6 +50,15 @@ movie_writer/movie_file="res://capture.avi"
 
 [shader_globals]
 
+paper_port={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+paper_starboard={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 brim_pivot={
 "type": "vec4",
 "value": Vector4(0, -10, 0, 0)

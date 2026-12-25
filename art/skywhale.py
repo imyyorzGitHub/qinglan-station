@@ -435,6 +435,17 @@ def collar(o):
         m.line((-90.99,y-74.,height),(90.99,y-74.,height),r,tone,11)
     for x in (-72,-64,-38,-30,30,38,64,72):
         m.line((x,y-74.,216),(x,y-74.,257),1.321,sand,7)
+    # A pair of brass belays loop under a leather-taped handhold.
+    # The right hand can stay on it even on a steep banking turn.
+    for x in (-79.,-59.):
+        brace=[(x,-218.,253.),(x,-222.,267.),(x,-225.6,272.1),(x,-226.6,274.2),(x,-226.6,275.6)]
+        m.tube(brace,1.324,sand,n=9,res=2)
+        m.line((x,-221.,215.),(x,-221.,257.),1.86,under,9)
+        m.orb((x,-226.6,275.6),2.38,gold,10,6)
+    m.line((-79.,-226.6,275.6),(-59.,-226.6,275.6),1.48,wine,11)
+    for k in range(16):
+        a=-77.33+k*1.061
+        m.line((a,-226.6,275.6),(a+.932,-226.6,275.6),1.58,gold if k in (0,15) else copper,11)
     # The bow vane catches the same crosswind as the paper streamers.
     for z,r,c in [(0,16,copper),(5,12,gold),(9,9,ruby)]:
         m.line((0,-385,168+z),(0,-385,176+z),r,c,15)

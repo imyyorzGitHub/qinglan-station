@@ -9,6 +9,8 @@ varying vec3 world;
 // Centre, heading, wash. Negative w until the packet rounds the point.
 uniform vec4 lark = vec4(0.,0.,0.,-1.);
 uniform vec2 mainsail;
+// World centre and heading of the airborne paper lantern.
+uniform vec4 lantern_ship=vec4(.0,-1.,.0,.0);
 uniform vec4 packet = vec4(0.,0.,0.,-1.);
 void vertex(){
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -64,6 +66,40 @@ vec3 boats(vec3 water,vec2 p,vec3 ray,float grain,float strokes,float wave,float
     }
     return water;
 }
+// Intersect a mirrored ray with a few soft ellipsoids. The reflection
+// of the empty sky remains blue between the fins, tail and cabin.
+float outline(vec3 o,vec3 d,vec3 inv){
+    vec3 p=o*inv;
+    vec3 u=d*inv;
+    float k=dot(p,u)/max(dot(u,u),.0001);
+    vec3 diff=p-u*max(k,.0);
+    return dot(diff,diff);
+}
+vec3 night_swimmer(vec3 sea,vec3 ray,float brush_mark,float wiggle,float ripple){
+    vec2 f=vec2(sin(lantern_ship.w),cos(lantern_ship.w));
+    vec2 side=vec2(f.y,-f.x);
+    vec3 delta=lantern_ship.xyz-world;
+    vec3 p=vec3(dot(delta.xz,side),delta.y,dot(delta.xz,f));
+    vec3 u=vec3(-dot(ray.xz,side),ray.y,-dot(ray.xz,f));
+    float miss=length(cross(p,u));
+    if(miss>9.6 || dot(p,u)<.0)return sea;
+    p.x+=.29*wiggle+.16*ripple;
+    p.z+=.31*wiggle-.4*brush_mark;
+    p.y+=.7*ripple+.37*wiggle;
+    float body=outline(p+vec3(.0,.0,1.21),u,vec3(.491,.537,.205));
+    float fluke=outline(p-vec3(.0,.0,5.89),u,vec3(.349,1.97,.766));
+    float wing=outline(p+vec3(.0,-.316,.61),u,vec3(.183,1.849,.791));
+    float tail=outline(p-vec3(.0,.0,3.559),u,vec3(1.34,1.75,.29));
+    float mat=min(min(body,tail),min(wing,fluke));
+    float tint=1.-smoothstep(.61,1.34,mat);
+    float line=1.-smoothstep(.16,.55,abs(body-.81));
+    float shine=clamp(.477+.983*brush_mark+.184*wiggle,.0,1.);
+    float gold=1.-smoothstep(.14,.887,body);
+    vec3 coat=mix(vec3(.02,.119,.221),vec3(1.,.622,.254),gold);
+    coat+=vec3(.74,.493,.134)*line;
+    coat+=vec3(.332,.616,.754)*smoothstep(.0,.661,mat)*.477;
+    return mix(sea,coat,tint*(.243+.412*shine));
+}
 void fragment(){
     vec2 p=world.xz;
     float time=TIME*.94;
@@ -118,7 +154,9 @@ void fragment(){
     float warm=pow(sat(dot(normalize(ray.xz),-normalize(sun_v.xz))),10.);
     vec3 orange=mix(vec3(.456,.493,.651),vec3(1.,.753,.466),warm*.7+.18);
     c=mix(c,orange,day_phase.y*(.62+.28*warm));
-    c=mix(c,vec3(.113,.236,.363),day_phase.z);
+    vec3 indigo=mix(vec3(.061,.168,.286),vec3(.173,.259,.451),smoothstep(.0,1.13,.627*broad+.479*curl));
+    indigo+=vec3(.0,.109,.058)*(1.-smoothstep(.0,3.,depth));
+    c=mix(c,indigo,day_phase.z);
     vec3 white=mix(vec3(.902,1.,.978),vec3(1.,.889,.622),day_phase.y);
     white=mix(white,vec3(.488,.715,.973),day_phase.z);
     // Small broken strokes instead of synchronous parallel stripes.
@@ -147,7 +185,11 @@ void fragment(){
         vec2 turn=vec2(-ray.z,ray.x);
         for(int j=0;j<9;j++){
             vec2 m=harbor+(turn*(.187*ripples+.1*noise)-ray.xz)*(k/192.);
+            // A clamped texel at the end of the channel otherwise
+            // projects a straight band all the way past Lemon Island.
+            float border=max(abs(m.x-.5),abs(m.y-.5));
             float h=textureLod(tidal,m,clamp(.58+.076*k,.0,2.81)).g*23.;
+            h*=1.-smoothstep(.481,.499,border);
             mirror=max(mirror,smoothstep(.07,1.09,h-ray.y*k)*(.337+.663*exp(-k*.086)));
             k*=1.519;
         }
@@ -184,7 +226,10 @@ void fragment(){
     c=mix(c,white,clamp(max(.92*max(foam,breaker),max(tideline,.81*ink)),.0,1.));
     if(day_phase.z>.02){
         float lunar=smoothstep(.983,.999,dot(normalize(ray.xz),normalize(vec2(.497,-.865)))+.023*noise);
-        c=mix(c,vec3(.687,.788,.992),day_phase.z*lunar*glints*(.097+.584*soft));
+        float scatter=smoothstep(.943,.994,dot(normalize(ray.xz),normalize(vec2(.497,-.865)))+.076*noise);
+        c+=vec3(.061,.117,.178)*scatter*day_phase.z*(.492+.507*curl);
+        float foil=smoothstep(.581,.892,strokes+.124*noise+.113*soft);
+        c=mix(c,vec3(.687,.788,.992),day_phase.z*lunar*max(foil,glints)*(.131+.68*soft));
     }
     // A broken ribbon of fire on the bay, directly below each paid lamp.
     if(lamp_count>.5 && day_phase.y>.42 && p.y>11. && abs(p.x-3.2)<26.){
@@ -300,6 +345,7 @@ void fragment(){
         vec3 wash=mix(white,vec3(.871,1.,.991),.785);
         c=mix(c,wash,min(1.,max(ring*.69,motion*max(churn,bow*.69))));
     }
+    if(lantern_ship.y>.01)c=night_swimmer(c,ray,strokes,noise,ripples);
     float line=smoothstep(68.,176.,distance_m);
     c=mix(c,white,.13*sun_patch*smoothstep(.632,.828,strokes)*line);
     ALBEDO=mix(c,mist_color(),line);

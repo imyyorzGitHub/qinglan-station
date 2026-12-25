@@ -11,6 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include night spool clouds 'stargazer fps=12 cat pan' 'stargazer fps=10 fast reduced apron --software' 'stargazer fps=30 sailor'
 include fountain bottler 'fountain price try pad slow series reload up pair' \
         'fountain morning touch swipe series mind pin improve' 'fountain morning rain sailor slow road pin order=6' \
         'fountain morning rain order=2 slow touch' 'fountain lights emblem reload slow order=7 up' \

@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled;
 // 0 rice paper, 1 brass outlines, 2 stars, 3 eyelid, 4 numbered panes,
 // 5,6 pectoral, 7,8 tail flukes, 9,10 open carriage and its lamps.
 uniform int layer=0;
+uniform vec4 riders=vec4(4.,.0,4.,.0);
 uniform sampler2D brush : filter_linear_mipmap,repeat_enable;
 uniform vec4 tide=vec4(.0,.0,.0,.0);       // Tail phase, amplitude, bank, expression.
 uniform vec4 show=vec4(100.,1.,1.,.0);      // Occupancy, gas pressure, moonlight, cabinet.
@@ -85,6 +86,53 @@ void vertex(){
     }
     VERTEX=p;
 }
+float oval(vec2 p,vec2 limit){
+    vec2 q=p/limit;
+    return 1.-smoothstep(.154,1.,dot(q,q));
+}
+float velvet(vec2 q,float light){
+    // Flat-felled seams and tiny honey-coloured saddle stitches.
+    vec2 margin=abs(q)-vec2(.303,.188);
+    float rim=length(max(margin,vec2(.0)))+min(max(margin.x,margin.y),.0);
+    float tuck=1.-smoothstep(.0,.006,abs(rim-.014));
+    float edging=1.-smoothstep(.0,.0037,abs(rim+.001));
+    float stitch=.5+.5*cos((q.x+q.y)*313.);
+    return .11*light*tuck-.166*tuck+.182*edging*smoothstep(.14,.81,stitch);
+}
+vec3 carriage(vec3 p,vec3 N,vec3 c){
+    vec3 offset=vec3(abs(p.x),p.yz);
+    vec3 lamp=vec3(.91,3.05,2.86)-offset;
+    float dist=length(lamp);
+    float beam=dot(normalize(lamp+vec3(.00001)),vec3(N.x*sign(p.x),N.yz));
+    float beam1=(.27+.73*smoothstep(-.37,1.,beam))*(1.-smoothstep(.17,1.676,dist));
+    float textile=smoothstep(.27,.43,dye.r-dye.b)*(1.-smoothstep(2.599,2.632,p.y));
+    vec2 painted=vec2(p.x+.27*p.y,p.z-.641*p.y);
+    float g=texture(brush,painted*1.93).b;
+    float soft=1.-smoothstep(.002,.007,length(fwidth(painted)));
+    float thread=soft*sin(744.*p.z+83.*p.y)*cos(873.*p.x+.796*g);
+    float grain=.149*(g-.42)+.039*thread;
+    c*=vec3(.896,.851,.895)+grain*textile;
+    c+=beam1*dye*vec3(.622,.347,.153)*show.y;
+    c+=beam1*vec3(.077,.042,.016);
+    float shade=1.;
+    if(p.y>2.49 && p.y<2.586 && p.z<2.288 && p.z>1.698 && abs(p.x)<.79){
+        float u=smoothstep(2.491,2.558,p.y);
+        float edge=velvet(offset.xz-vec2(.4,2.),beam);
+        float fade=1.-smoothstep(.001,.021,length(fwidth(painted)));
+        c+=vec3(.96,.724,.519)*(edge*u*fade);
+        shade*=.76+.24*smoothstep(1.742,2.02,p.z);
+        float seat=oval(p.xz-riders.xy-vec2(.018,.054),vec2(.293,.401));
+        vec2 cat=spin(p.xz-vec2(riders.z,1.95),riders.w);
+        float toes=oval(abs(cat)-vec2(.056,.119),vec2(.06,.071));
+        float body=oval(cat,vec2(.21,.325));
+        shade*=1.-.529*seat-.288*body-.346*toes;
+    }else if(p.y<2.261){
+        float heel=oval(p.xz-vec2(riders.x,2.337),vec2(.331,.235));
+        float seat=oval(p.xz-vec2(.0,1.85),vec2(1.2,.569));
+        shade*=1.-.44*heel-.32*seat;
+    }
+    return c*mix(vec3(.17,.21,.272),vec3(1.),shade);
+}
 void fragment(){
     vec3 N=normalize(n);
     vec3 eye=normalize(look);
@@ -121,5 +169,6 @@ void fragment(){
     if(layer==3)col=mix(col,base,.714);
     if(layer==4 || layer==2 || layer==10)col+=glow*show.y;
     col+=pow(max(.0,edge),3.73)*vec3(.131,.176,.208)*(.32+.49*moon);
+    if(layer==9)col=carriage(surface,N,col);
     ALBEDO=min(col,vec3(1.));
 }

@@ -4,6 +4,7 @@ render_mode unshaded, cull_back;
 // Wheat shares the warm shadow and fine edge light of a face. Tufts
 // follow the mesh when the kitten twists. The copper bell has a second
 // much narrower highlight, the spec in the eye stays nearly white.
+#include "res://shaders/lamplight.gdshaderinc"
 uniform float flour_dab=0.;
 varying vec3 p;
 varying vec3 face;
@@ -71,5 +72,6 @@ void fragment(){
     bead+=vec3(1.,.907,.692)*(.051*glint+.263*bell*step(.813,flash));
     vec3 c=mix(fur,bead,enamel)*dawn;
     c=mix(c,vec3(1.,.989,.942),enamel*smoothstep(.89,.92,colour.b));
+    if(paper_port.w>.001)c=deck_light(CAMERA_POSITION_WORLD-ray,n,v,c,colour);
     ALBEDO=mix(c,mist_color(),mist(length(ray)));
 }

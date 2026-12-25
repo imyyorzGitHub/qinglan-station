@@ -1,8 +1,9 @@
 extends Node
 ## Mix the original recordings in layers. There are short stretches of
 ## quiet between the cues so walking, water, paws and the bell take a turn.
-const TITLE=["dawn","kitchen","evening","coda","lee"]
+const TITLE=["dawn","kitchen","evening","coda","lee","nocturne"]
 const FX={
+    "hello":-9.28,"blow":-13.1,"little":-10.5,"answer":-10.85,
     "ding":-8.63,"stand":-8.51,"cable":-9.217,
     "punch":-10.44,"clipper":-9.31,"minirail":-14.7,"whistle":-19.21,
     "drawer":-10.61,"inkpad":-10.52,"impress":-8.04,"notepaper":-9.37,"inkbox":-10.81,
