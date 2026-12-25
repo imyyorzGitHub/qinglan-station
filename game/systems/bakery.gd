@@ -23,6 +23,17 @@ const COSTS=[3,1,1,1,3,5,0,0]
 const TABLE=6
 const HIVE=7
 const Nectar=preload("res://systems/nectar.gd")
+const Cargo=preload("res://systems/freight.gd")
+# When away, keep a sea or island position separately from the safe
+# mainland coordinates. Old saves have an empty hold and no sale.
+var deck=[]
+var freight=[]
+var crates=[]
+var last_run=[]
+var soda=false
+var shipments=0
+var cargo_day=0
+var island_income=0
 var honey=0
 var morning_jar=0
 var poured=0
@@ -119,7 +130,8 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "phase","tender","shell_bits","earned","warmth","repaired","rang","home","cat_friend","pet_today",
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
-    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered"]
+    "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
+    "deck","freight","crates","last_run","soda","shipments","cargo_day","island_income"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -375,7 +387,8 @@ func restore(saved)->bool:
 func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
-        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered"] and not saved.has(tag): continue
+        if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
+            "deck","freight","crates","last_run","soda","shipments","cargo_day","island_income"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -479,7 +492,8 @@ func parse_ledger(saved)->bool:
         shell_total+=row[4]
         coin_total+=row[5]
     if coin_total!=spent or earned+trades+shell_total>9*(day-1)+shell_count(): return false
-    var cash=earnings+trades-spent-(10 if repaired else 0)-(SERVICE_COST if wind_car else 0)
+    if not Cargo.valid(self):return false
+    var cash=earnings+island_income+trades-spent-(10 if repaired else 0)-(SERVICE_COST if wind_car else 0)
     for slot in sold: cash+=price(tray[slot])
     if cash!=tender: return false
     for row in archive:

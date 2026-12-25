@@ -152,6 +152,10 @@ func atlas():
     var arrow1=Vector2.UP.rotated(g.hero.body.rotation.y+PI)
     var v=Vector2(sin(g.hero.body.rotation.y),cos(g.hero.body.rotation.y))
     poly([loc+v*19.,loc+v.rotated(.69)*8.71,loc+v.rotated(-.69)*8.71],SCARLET)
+    if g.voyage.useful():
+        var c=centre+Vector2(-193.,261.)
+        var title="和妈妈出海" if b.crates.is_empty() else "做早班船的点心"
+        button("canal",title+("" if touch else "  R3" if pad else "  O"),c.x,c.y,253.,61.,0,"",22+large)
     var north=centre+Vector2(-298.,-269.)
     star(north.x,north.y,28.,INK)
     star(north.x,north.y,20.,PARCH)

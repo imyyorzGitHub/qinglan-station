@@ -42,6 +42,7 @@ func setup(place):
     locations={"lark":at(-1.57,-15.313),"kiosk":at(3.32,3.051),"brine":at(1.487,-4.616),
         "lemon0":at(-4.349,-1.389),"lemon1":at(-4.414,.571),"lemon2":at(-5.184,2.506),
         "turn":at(-1.496,3.711),"rocks":at(-1.324,-6.17)}
+    town.landmarks["sail"]=land.at(5.86,35.776)
     # A generous clear gap on the east side leaves room to board.
     block(-2.432,-12.71,.081,3.41,.63)
     block(-.658,-10.823,.083,1.97,.64)

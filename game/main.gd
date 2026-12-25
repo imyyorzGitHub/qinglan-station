@@ -60,6 +60,7 @@ var quest=Journey.new()
 var hands=Hands.new()
 var loft=Loft.new()
 var tram=Tram.new()
+var voyage=preload("res://systems/voyage.gd").new()
 var fairs=Fairs.new()
 var tea=preload("res://systems/teatime.gd").new()
 var dress=preload("res://systems/dress_shop.gd").new()
@@ -208,6 +209,7 @@ func load_harbor():
     rain.setup(self)
     moments.setup(self)
     prints.setup(self)
+    voyage.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
     apply_prefs()
@@ -288,6 +290,10 @@ func save_game(visible=true):
         var place=town.line.deck(p.x,p.z)
         if place.x>.0 and absf(land.floor_y(p.x,p.z)-p.y)>.54:
             p=town.line.anchor[town.line.nearest(place.y)]
+    voyage.pack()
+    if voyage.logged():
+        roof=false
+        p=town.landmarks.sail
     if not nav.navigable(p) and not roof: p=nav.snap(p)
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
     if mode=="tea": angle=tea.return_angle
@@ -340,6 +346,7 @@ func sync():
     restore_cargo()
     update_hour(true)
     rain.reset()
+    voyage.on_shift()
 func restore_cargo():
     hero.body.carry_object()
     if not book.delivered:
@@ -375,7 +382,8 @@ func play(resume=false):
         lens.snap_angle(bearing,clampf(at[4],.06,.65) if at.size()>=5 else .24,clampf(at[5],3.,6.8) if at.size()>=6 else 4.43)
         lens.pursuit(.0)
         sound.music(track_for_shift())
-        if book.home and book.indoors.size()==3: loft.inside(true)
+        if book.home and not book.deck.is_empty():voyage.resume()
+        elif book.home and book.indoors.size()==3: loft.inside(true)
         else: banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],"欢迎回来，小满",2.31)
         fade=1.
         return
@@ -466,6 +474,7 @@ func back():
         "loft","station","train","window","basket","trunk","shelf","album": loft.back()
         "field": panel("pause")
         "tram","depot": tram.cancel()
+        "sail","isle": voyage.back()
         "party": fairs.back()
         "parcel": courier.back()
         "chat","film": film.skip()
@@ -646,7 +655,7 @@ func advance(dt):
         if mode not in ["title","boot"]:
             book.seconds+=dt
             auto_save+=dt
-            if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active): save_game(false)
+            if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active or voyage.logged()): save_game(false)
         simulation(dt)
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
@@ -684,6 +693,7 @@ func simulation(dt):
         galley.transfer.step(self,dt)
     elif mode=="film" and film.animation=="reunion":
         film.reunion.step(dt,film.timer)
+    elif mode in ["sail","isle"]:pass
     elif mode=="tram":
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="counter" and galley.sash.active:
@@ -711,6 +721,7 @@ func simulation(dt):
     bees.tick(dt)
     glaze.tick(dt)
     rain.walk(dt)
+    voyage.step(dt)
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
     pets.tick(dt,lens.cam.position)

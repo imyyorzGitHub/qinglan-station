@@ -74,16 +74,18 @@ func key(code):
 func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","companion"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","companion","sail","isle"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
     var angle=Vector2(v.x*.0053,v.y*.0041*(-1. if g.prefs.invert else 1.))*g.prefs.speed
-    if g.mode=="tram": g.tram.adjust(angle)
+    if g.mode=="sail":g.voyage.lens.adjust(angle)
+    elif g.mode=="tram": g.tram.adjust(angle)
     elif g.mode=="tea": g.tea.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
-    if g.mode=="tram": g.tram.enlarge(distance)
+    if g.mode=="sail":g.voyage.lens.zoom(distance)
+    elif g.mode=="tram": g.tram.enlarge(distance)
     elif g.mode=="tea": g.tea.zoom(distance)
     else: lens.zoom(distance)
 func looking():
@@ -118,7 +120,7 @@ func motion(dt):
             yard.aim=Vector3.INF
         g.flag("walk")
     if g.mode=="photo": v=Vector2.ZERO
-    hero.tick(dt,v,lens.yaw,run and g.mode=="field",g.mode=="field" and (key(KEY_SPACE) or pad_jump or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo")
+    hero.tick(dt,v,lens.yaw,run and g.mode in ["field","isle"],g.mode in ["field","isle"] and (key(KEY_SPACE) or pad_jump or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo")
 func read(e):
     if e is InputEventKey:
         if e.echo: return
@@ -225,13 +227,13 @@ func down(i,p,alt,finger):
             return
     if not alt and h!="":
         active=h
-        if h=="jump" and g.mode=="field":
+        if h=="jump" and g.mode in ["field","isle"]:
             jump_id=i
             hero.jump()
-        if h=="fan": fan_id=i
+        if h=="fan" or h=="stroke": fan_id=i
         return
     if g.modal!="": return
-    if g.mode in ["field","garden","loft","companion"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+    if g.mode in ["field","garden","loft","companion","isle","sail"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
         moving_id=i
         base=p
     elif g.mode=="bake" and not alt: fan_id=i
@@ -385,7 +387,10 @@ func up(i,p,cancelled=false):
         "counter":
             var index=g.galley.pick_bun(lens,p,true,1.41)
             if index!=-1: quest.serve(index)
-        "photo","tram": hidden=not hidden
+        "photo","tram","sail": hidden=not hidden
+        "isle":
+            if hidden:hidden=false
+            else:g.voyage.walk.touch(p)
         "sit": g.back()
 func walk_or_talk():
     if g.mode!="field" or not hero.grounded: return
@@ -479,6 +484,7 @@ func press(code,shifted=false):
         if g.modal=="printing":g.prints.key(code)
         elif code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
+        elif code==KEY_O and g.modal=="map":g.voyage.visit()
         elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
         elif code==KEY_G and g.modal=="finish": invoke("teagarden")
         elif code==KEY_V and g.modal=="map" and g.fairs.announced(): invoke("invite")
@@ -502,10 +508,14 @@ func press(code,shifted=false):
             elif g.modal=="map": invoke("itinerary")
             elif g.modal not in ["reset","erase"]: g.back()
         return
-    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","tram","trunk","window","basket"]:
+    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","tram","sail","isle","trunk","window","basket"]:
         g.picture(true)
         return
+    if code==KEY_O and g.mode=="field":
+        g.voyage.visit()
+        return
     match g.mode:
+        "sail","isle":g.voyage.key(code)
         "album":g.prints.key(code)
         "title":
             if confirm or code==KEY_SPACE: invoke("play")
@@ -688,14 +698,18 @@ func gamepad(button,pressed):
         JOY_BUTTON_Y:
             if g.mode=="prep" and g.modal=="": quest.quit_prep()
             elif g.mode=="field" and g.modal=="": guide()
-            elif g.mode=="loft" and g.modal=="": press(KEY_T)
+            elif g.mode in ["loft","sail","isle"] and g.modal=="": press(KEY_T)
             else: press(KEY_R)
+        JOY_BUTTON_RIGHT_STICK:
+            if g.mode=="isle" and g.modal=="":press(KEY_X)
+            elif g.mode=="field" or g.modal=="map":press(KEY_O)
         JOY_BUTTON_LEFT_STICK:
-            if g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
+            if g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
+            elif g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
             elif g.mode=="parcel" and g.modal=="": g.courier.key(KEY_Q)
         JOY_BUTTON_RIGHT_SHOULDER:
-            if g.modal=="" and g.mode in ["photo","companion","sit","tea","tram","trunk","window","basket"]:press(KEY_Q)
+            if g.modal=="" and g.mode in ["photo","companion","sit","tea","tram","sail","isle","trunk","window","basket"]:press(KEY_Q)
             elif g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
@@ -710,6 +724,8 @@ func gamepad(button,pressed):
             elif g.mode=="photo":g.moments.select(g.moments.chosen+step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["station","trunk","shelf","facade"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.mode=="isle":press([KEY_1,KEY_2,KEY_3,KEY_N][button-JOY_BUTTON_DPAD_UP])
+            elif g.mode=="sail":press([KEY_T,KEY_M,KEY_H,KEY_P][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
             else: press([KEY_B,KEY_C,KEY_G,KEY_P][button-JOY_BUTTON_DPAD_UP])
 func card_shift(by):
@@ -769,6 +785,15 @@ func invoke(h):
         "station_walk":
             g.panel("")
             if g.mode=="field": quest.seek("platform"+param,true)
+        "canal": g.voyage.visit()
+        "stroke":g.voyage.sea.row()
+        "skipper":g.voyage.key(KEY_T)
+        "east":g.voyage.key(KEY_R)
+        "cross":g.voyage.key(KEY_E)
+        "harbor":g.voyage.key(KEY_M)
+        "hideboat":g.voyage.key(KEY_H)
+        "grove":g.voyage.walk.head_for(g.voyage.walk.SITES[num])
+        "unload":g.voyage.walk.undo(num)
         "repair": g.tram.repair()
         "join": g.tram.link()
         "ride": g.tram.book_place(num)

@@ -157,7 +157,7 @@ func clock(dt,center:Vector2,yaw,pace,turn,wind,fill,trim,reef,rowing,cycle,lash
         info[2].basis=Basis(Vector3.BACK,-side*level)*Basis(Vector3.RIGHT,twist*side)*Basis(Vector3.UP,PI if side<.0 else .0)
         tips[j]=info[2].to_global(Vector3(1.704,.0,.0))
         grips[j]=info[2].to_global(Vector3(-.738,.0,.0))
-func serve(dt,turn,pace,rowing,stage=1.):
+func serve(dt,turn,pace,rowing,stage=1.,boarding=false):
     var t=sea_clock
     var half=.5 if g.prefs.reduced else 1.
     var roll=hull.rotation.z
@@ -172,6 +172,11 @@ func serve(dt,turn,pace,rowing,stage=1.):
     captain.target=peek_at if peek>.0 else lark*Vector3(SEAT.x+.383*sin(t*.84),1.27,SEAT.z)
     captain.smile_override=.714+.286*sin(t*1.19)
     captain.tick(dt,.0)
+    for j in 2:
+        var side=-oars[j][0]
+        var aim=Basis(Vector3.UP,-side*swing)
+        hold(captain,side,grips[j],aim*Basis(Vector3.BACK,PI)*(Grip.LEFT if side>0. else Grip.RIGHT),Vector3(.78*side,-.649,-.413),stage)
+    if boarding:return
     # The tiller has a long arm. She counterbalances it with her right
     # hand on the thwart and looks forward of the turn.
     var balance=-.159*roll+turn*.071
@@ -184,10 +189,9 @@ func serve(dt,turn,pace,rowing,stage=1.):
     pilot.hat_angle=-half*gentle*.32
     pilot.smile_override=.366+.429*smoothstep(.4,.94,sin(t*1.14))+.265*gentle
     pilot.tick(dt,.0)
-    for j in 2:
-        var side=-oars[j][0]
-        var aim=Basis(Vector3.UP,-side*swing)
-        hold(captain,side,grips[j],aim*Basis(Vector3.BACK,PI)*(Grip.LEFT if side>0. else Grip.RIGHT),Vector3(.78*side,-.649,-.413),stage)
+    steady(stage)
+func steady(stage):
+    var lark=hull.global_transform
     var over=Basis(Vector3.BACK,.316*PI)*Grip.LEFT
     hold(pilot,1.,tiller_tip,over,Vector3(.7,-1.,-.539),stage)
     hold(pilot,-1.,lark*Vector3(-.559,.611,-1.058),Basis(Vector3.BACK,-2.877)*Grip.RIGHT,Vector3(-.376,.0,-.7),stage)

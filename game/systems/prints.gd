@@ -121,6 +121,8 @@ func caption(i):
 
 func where():
     if g.mode=="companion" or g.mode=="act":return "我和麦粒"
+    if g.mode=="isle":return "柠檬屿"
+    if g.mode=="sail":return "和妈妈出海"
     if g.mode=="tram":return "乘风车"
     if g.mode=="tea":return "和妈妈喝茶"
     if g.mode=="sit":return "树下的长椅"

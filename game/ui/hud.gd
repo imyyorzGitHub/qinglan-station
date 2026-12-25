@@ -1,4 +1,4 @@
-extends "res://ui/counter.gd"
+extends "res://ui/nautical.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -21,6 +21,7 @@ func _draw():
         match g.mode:
             "title": cover()
             "field": roam()
+            "sail","isle": boating()
             "chat": say()
             "film": film()
             "act","companion": companion()
@@ -342,7 +343,7 @@ func flashes():
         if g.toast_time>0. and g.modal=="pause": toast_label(g.toast,cx,H-48.,21)
         return
     if g.mode in ["title","chat","film"]: return
-    if g.banner_time>0. and g.mode=="field":
+    if g.banner_time>0. and (g.mode=="field" or (g.mode in ["isle","sail"] and not hands.hidden and not g.voyage.walk.shelves)):
         var a=minf(smoothstep(.0,.31,g.banner_time),smoothstep(.0,.46,g.quest_time-g.banner_time))
         var y=141.-(1.-a)*12.
         var w=minf(840.,maxf(measure(g.splash,56,PEN),measure(g.title_text,27,BOLD))+178.)
@@ -353,7 +354,7 @@ func flashes():
         for side in [-1.,1.]:
             star(cx+side*w*.389,y+12.,6.,colour(SUNNY,a))
         middle(g.title_text,cx,y+39.,27+large,colour(IVORY,a),BOLD,5,colour(UNDER,a),888.)
-    if g.gain_time>0. and g.mode in ["field","garden","act","sit"]:
+    if g.gain_time>0. and (g.mode in ["field","garden","act","sit"] or g.mode=="isle" and not (g.voyage.walk.shelves or hands.hidden)):
         var a=minf(smoothstep(.0,.31,g.gain_time),smoothstep(.0,.25,1.71-g.gain_time))
         var y=cy-128.-(1.65-g.gain_time)*21.5
         var x=cx
@@ -369,15 +370,17 @@ func flashes():
         var y=H-193.
         if g.mode in ["prep","counter","sluice","bake"]: y=H*.241
         if g.mode=="garden": y=H*.31
+        if g.mode=="isle" and g.voyage.walk.shelves:y=H-87.
         if g.mode=="sit": y=H-70.
         if g.mode=="depot": y=H-231.
         if g.mode=="photo": y=H-146.
         var n=22+large
         var tw=minf(962.,maxf(measure(g.toast,n),measure(g.detail,n-2))+64.)
+        var anchor=W*.294 if g.mode=="isle" and g.voyage.walk.shelves else cx
         var height1=54 if g.detail=="" else 86
-        box(cx-tw*.5,y-27.,tw,height1,colour(Color("11332fe6"),a),26,colour(LINE,a*.52),1)
-        middle(g.toast,cx,y-1.,n,colour(IVORY,a),BOLD,0,UNDER,tw-36.)
-        if g.detail!="": middle(g.detail,cx,y+32.,n-2,colour(SUNNY,a),REG)
+        box(anchor-tw*.5,y-27.,tw,height1,colour(Color("11332fe6"),a),26,colour(LINE,a*.52),1)
+        middle(g.toast,anchor,y-1.,n,colour(IVORY,a),BOLD,0,UNDER,tw-36.)
+        if g.detail!="": middle(g.detail,anchor,y+32.,n-2,colour(SUNNY,a),REG)
 func make_food():
     shade(.0,.0,W,135.,Color("132f2dc4"),Color("192d2c00"))
     shade(.0,H-213.,W,213.,Color("17251f00"),Color("142b29cf"))
