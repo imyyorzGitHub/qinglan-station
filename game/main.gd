@@ -64,6 +64,7 @@ var quest=Journey.new()
 var hands=Hands.new()
 var loft=Loft.new()
 var tram=Tram.new()
+var supper=preload("res://systems/supper.gd").new()
 var provisions=preload("res://systems/provisions.gd").new()
 var voyage=preload("res://systems/voyage.gd").new()
 var fairs=Fairs.new()
@@ -214,6 +215,7 @@ func load_harbor():
     add_child(sound)
     sound.setup(town,hero)
     tram.setup(self)
+    supper.setup(self)
     fairs.setup(self)
     tea.setup(self)
     patio.setup(self)
@@ -298,7 +300,7 @@ func save_game(visible=true):
     if mode=="tea":
         p=tea.return_spot
         roof=false
-    if mode in ["tram","depot"]:
+    if mode in ["tram","depot","supper"]:
         roof=false
         p=town.line.anchor[book.terminus if mode=="tram" else tram.here]
     elif mode=="field" and not roof:
@@ -329,6 +331,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    supper.discard()
     scout.clear()
     whistler.reset()
     quest.harvester.active=false
@@ -409,7 +412,8 @@ func play(resume=false):
         lens.snap_angle(bearing,clampf(at[4],.06,.65) if at.size()>=5 else .24,clampf(at[5],3.,6.8) if at.size()>=6 else 4.43)
         lens.pursuit(.0)
         sound.music(track_for_shift())
-        if book.home and book.outdoor:patio.start(true)
+        if Book.Vouchers.onboard(book):supper.open(true)
+        elif book.home and book.outdoor:patio.start(true)
         elif book.home and not book.deck.is_empty():voyage.resume()
         elif book.home and book.indoors.size()==3: loft.inside(true)
         else: banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],"欢迎回来，小满",2.31)
@@ -483,16 +487,17 @@ func panel(next):
         hands.clear()
         quest.auto_tag=""
     if next in ["options","help","reset"] and old=="pause": parent_menu="pause"
-    elif next in ["mail","tickets","honeybook","cargo","banquet"] and old=="ledger": parent_menu="ledger"
+    elif next in ["mail","tickets","honeybook","cargo","banquet","breakfast"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":
         book.opened_book=true
-        if old not in ["mail","card","tickets","honeybook","cargo","banquet"]:
+        if old not in ["mail","card","tickets","honeybook","cargo","banquet","breakfast"]:
             page=1 if mode=="prep" else 0
             memo=0
             ui.candidate=Vector2i(-1,-1)
             ui.compare=false
     if next=="banquet" and book.dining:patio.journal.open(book)
+    if next=="breakfast" and book.breakfast:supper.note.open(book)
     if next=="pause": save_game(false)
     modal=next
     ui.appear=.0
@@ -508,6 +513,7 @@ func back():
         "title": pass
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
+        "supper":supper.back()
         "tram","depot": tram.cancel()
         "sail","isle": voyage.back()
         "cater": provisions.back()
@@ -741,6 +747,9 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="supper":
+        supper.step(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="tram":
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="counter" and galley.sash.active:

@@ -1,4 +1,4 @@
-extends "res://ui/mark.gd"
+extends "res://ui/diner.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -47,6 +47,10 @@ func _draw():
             "facade": fittings()
             "loft","station","train","window","basket","trunk","shelf","album": home()
             "signet":printing_bench()
+            "supper":dining_car()
+    elif g.modal=="breakfast":
+        box(.0,.0,W,H,Color("092c2aab"))
+        receipts()
     elif g.modal=="banquet":
         box(.0,.0,W,H,Color("092c2aab"))
         seating_chart()
@@ -872,6 +876,9 @@ func riding():
                 if not touch and not pad: option=str(i+1)+"   "+option
                 button("ride@"+str(i),option,cx-139.+j*278.,y,253.,62.,3 if car.dest==i else 1,"",23+large)
                 j+=1
+            if g.supper.ready():
+                var text="试吃餐车" if not g.supper.Book.today(b) else "再坐餐车"
+                button("diner",text+shortcut("F","Y"),W*.119,y,206.,61.,3,"",22+large/2)
             note="纸鸢号    ·    "+names[car.here]+" 站"
             if not touch: note+="      "+("方向键选择  A 上车" if pad else "左右选择  E 上车")
         elif car.here!=1:

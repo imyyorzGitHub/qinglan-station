@@ -103,8 +103,12 @@ func day_book():
     word("走了 %d 步    ·    最远飞过 %.1f 米"%[b.steps,b.best_flight],z,next+71.,20+large/2,INK)
     word("布置 %d 件   ·   找到 %d 张明信片"%[b.purchases.size(),b.views.size()],z,next+112.,20+large/2,INK)
     if b.day>1:
-        var cash=b.earnings+(b.projected() if b.phase==b.CLOSED else 0)
-        word("历次开店共收入 %d 枚贝币"%cash,z,next+153.,21+large/2,RUST,BOLD)
+        var cash=b.earnings
+        for slot in b.sold:cash+=b.price(b.tray[slot])
+        if b.island_income or b.bags:
+            var ledger="面包 %d    轮渡 %d    餐车 %d 枚"%[cash,b.island_income,b.Vouchers.paid(b.bags)]
+            word(ledger,z,next+153.,20+large/2,RUST,BOLD,LEFT,0,CLEAR,447.)
+        else:word("历次开店共收入 %d 枚贝币"%cash,z,next+153.,21+large/2,RUST,BOLD)
     else:
         var end="风铃又响了，船长回家了。" if b.home else "正等着妈妈的船靠岸。"
         word(end,z,next+153.,21+large/2,RUST,BOLD)
@@ -251,10 +255,15 @@ func journal():
     var y=cy-299.
     art("book",cx-484.,y,24.,PINE,HONEY)
     word("小满手记",cx-438.,y-2.,35,PINE,PEN)
-    if b.dining:button("banquet","座次"+("" if touch or pad else " L"),cx-254.,y,102.,42.,1,"",18+large/2)
-    if b.last_run: button("freightbook","装船"+("" if touch or pad else " O"),cx+463.,y,114.,43.,1,"",18+large/2)
+    if b.breakfast:
+        if b.dining:button("banquet","座次"+("" if touch or pad else " L"),cx-235.,y,97.,42.,1,"",18+large/2)
+        button("breakfast","餐车"+("" if touch or pad else " J"),cx+393.,y,91.,42.,1,"",18+large/2)
+    elif b.dining:button("banquet","座次"+("" if touch or pad else " L"),cx-254.,y,102.,42.,1,"",18+large/2)
+    if b.last_run:
+        var xo=493. if b.breakfast else 463.
+        button("freightbook","装船"+("" if touch or pad else " O"),cx+xo,y,95. if b.breakfast else 114.,43.,1,"",18+large/2)
     for j in 3:
-        var px=cx-101.+j*211.
+        var px=cx-93.+j*(172. if b.breakfast else 208.)
         var id="page@"+str(j)
         var active=g.page==j
         var label=["日常","试配方","明信片"][j]

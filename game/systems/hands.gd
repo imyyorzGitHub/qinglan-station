@@ -49,6 +49,7 @@ func reset_press():
     g.tea.clear_touch()
     g.cove.clear_touch()
     g.seal.clear_touch()
+    g.supper.reset_input()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
     g.dress.spin_id=-1
@@ -190,6 +191,14 @@ func down(i,p,alt,finger):
         hidden=false
         contact.erase(i)
         return
+    if g.mode=="supper" and g.modal=="":
+        if hidden:
+            hidden=false
+            contact.erase(i)
+            return
+        if not alt and g.supper.down(i,p,h):
+            active=h
+            return
     if g.mode=="signet" and g.modal=="" and h=="":
         if hidden:
             hidden=false
@@ -283,6 +292,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.supper.drag==i:
+        if record[2]:g.supper.dragged(i,p)
+        return
     if g.seal.pointer==i:
         if record[2]:g.seal.drag(i,p)
         return
@@ -351,6 +363,10 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.supper.drag==i:
+        active=""
+        g.supper.release(i,p,cancelled)
+        return
     if g.seal.pointer==i:
         g.seal.up(i,p,cancelled)
         return
@@ -560,7 +576,10 @@ func press(code,shifted=false):
         invoke(tab)
         return
     if g.modal!="":
-        if g.modal=="banquet":
+        if g.modal=="breakfast":
+            g.supper.note.key(code,number)
+        elif g.modal=="ledger" and code==KEY_J and book.breakfast:invoke("breakfast")
+        elif g.modal=="banquet":
             if code in [KEY_B,KEY_L]:g.back()
             else:g.patio.journal.key(code)
         elif g.modal=="ledger" and code==KEY_L and book.dining:invoke("banquet")
@@ -602,6 +621,7 @@ func press(code,shifted=false):
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
         "signet":g.seal.press(code,number,shifted)
+        "supper":g.supper.press(code,number,shifted)
         "patio":g.patio.key(KEY_1+number if number>=0 else code)
         "cater":g.provisions.key(code)
         "album":g.prints.key(code)
@@ -623,6 +643,7 @@ func press(code,shifted=false):
             if number in [0,1,2]: car.choose(number)
             elif code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
                 car.choose(3-car.here-car.dest)
+            elif code==KEY_F:g.supper.open()
             elif code==KEY_R and not book.wind_car: car.repair()
             elif confirm or code==KEY_SPACE:
                 if book.wind_car: car.start()
@@ -780,6 +801,14 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.mode=="supper" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.supper.pad(button)
+        return
+    if g.modal=="breakfast":
+        match button:
+            JOY_BUTTON_X:press(KEY_H);return
+            JOY_BUTTON_Y:press(KEY_F);return
+            JOY_BUTTON_RIGHT_SHOULDER:press(KEY_R);return
     if g.mode=="signet" and g.modal=="" and button!=JOY_BUTTON_START:
         g.seal.pad(button)
         return
@@ -808,7 +837,8 @@ func gamepad(button,pressed):
             elif g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(1)
             else: press(KEY_SPACE)
         JOY_BUTTON_Y:
-            if g.mode=="prep" and g.modal=="": quest.quit_prep()
+            if g.mode=="depot" and g.modal=="" and book.wind_car:press(KEY_F)
+            elif g.mode=="prep" and g.modal=="": quest.quit_prep()
             elif g.mode=="field" and g.modal=="": guide()
             elif g.mode in ["loft","sail","isle"] and g.modal=="": press(KEY_T)
             else: press(KEY_R)
@@ -835,7 +865,7 @@ func gamepad(button,pressed):
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
             if g.modal=="printing" or g.mode=="album" and g.modal=="":g.prints.choose(g.prints.selection+step)
-            elif g.modal=="banquet":press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.modal in ["banquet","breakfast"]:press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal=="cargo" or (g.mode=="cater" and g.provisions.drawer and g.modal==""):press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
@@ -887,6 +917,12 @@ func invoke(h):
         "next": g.film.advance()
         "interact": walk_or_talk()
         "luncheon":g.patio.guide()
+        "diner":g.supper.open()
+        "supper":g.supper.command(param)
+        "sample":g.supper.pick(g.supper.focus,num)
+        "breakfast":
+            if book.breakfast:g.panel("breakfast")
+        "orderbook":g.supper.note.touch(param)
         "banquet":
             if book.dining:g.panel("banquet")
         "swap":g.patio.journal.change(int(num/4),num%4)

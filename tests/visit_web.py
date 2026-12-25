@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -130,11 +130,17 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         d=parcels(press,capture,wait,until,press_until,state)
         (out/'parcels.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
         record('PARCELS PASS with a printed shop mark and four parcels')
+    if dining:
+        from journey import excursion
+        d=excursion(press,capture,wait,until,press_until,state)
+        (out/'dining.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        record('DINER PASS four diners and a breakfast order payable tomorrow')
     until_time=time.monotonic()+26.
     while time.monotonic()<until_time:
         body=page.evaluate(READ_LEDGER)
         disk=json.loads(body) if body else {}
-        if mark:ok=disk.get('emblem')==d['emblem'] and disk.get('phase')==4 and disk.get('day')==2
+        if dining:ok=disk.get('breakfast')==d['breakfast'] and disk.get('tickets')==[] and disk.get('wind_car')
+        elif mark:ok=disk.get('emblem')==d['emblem'] and disk.get('phase')==4 and disk.get('day')==2
         elif sail:ok=disk.get('shipments')==1
         elif picnic:ok=disk.get('patches')==2
         else:ok=disk.get('tray')==[0]

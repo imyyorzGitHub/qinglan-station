@@ -22,12 +22,14 @@ parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
+parser.add_argument('--dining',action='store_true',help='After day two restore the tram, issue tickets and serve four passengers')
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
+if args.dining:args.mark=True
 site=args.root.resolve()
 out=args.out.resolve()
 out.mkdir(exist_ok=True,parents=True)
@@ -73,7 +75,7 @@ def run(browser,url):
         click(382,572)
         if args.tide or args.mark or args.journey or args.voyage or args.picnic:
             from visit_web import travel
-            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None)
+            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None,args.dining)
             assert not errors,errors[:4]
             page.reload(wait_until='domcontentloaded')
             ready()
@@ -83,9 +85,18 @@ def run(browser,url):
             if args.mark:
                 d=page.evaluate("()=>JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
                 assert d['day']==2 and d['phase']==4 and len(d['emblem'])==2
-                key('m')
-                next_frames(6)
-                capture("mark-reload")
+                if args.dining:
+                    assert d['breakfast']==[2,[1,0,1,2,0,1]] and d['wind_car'] and d['bags']==0
+                    key('b')
+                    next_frames(7)
+                    capture('ledger-reload')
+                    key('j')
+                    next_frames(6)
+                    capture('dining-reload')
+                else:
+                    key('m')
+                    next_frames(6)
+                    capture("mark-reload")
                 record('WEB PASS second batch and shop mark recovered')
             if args.tide:
                 key('m')

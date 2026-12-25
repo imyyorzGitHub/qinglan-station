@@ -475,6 +475,7 @@ func tick(dt):
     var bell_time=1.37-bell_delay
     bell.rotation.z=.637*sin(bell_time*17.1)*exp(-bell_time*3.96)*smoothstep(.0,.22,bell_delay)
     open_time=maxf(.0,open_time-dt)
+    if stage=="excursion":return
     if stage=="fix":
         step(dt)
         var t=clampf(age/2.37,.0,1.)

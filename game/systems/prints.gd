@@ -125,6 +125,7 @@ func where():
     if g.mode=="sail":return "海里的燕子" if g.voyage.shoal.framing() else "和妈妈出海"
     if g.mode=="tram":return "乘风车"
     if g.mode=="shade":return "沙滩上的搬家日"
+    if g.mode=="supper":return "风铃号的试吃班车"
     if g.mode=="patio":return "长桌上的午饭"
     if g.mode=="tea":return "和妈妈喝茶"
     if g.mode=="sit":return "树下的长椅"

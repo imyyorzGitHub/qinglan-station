@@ -11,6 +11,9 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include dinner passbook 'carriage riders 5 food' 'supper day=4 touch slow cancel' 'supper resume cancel emblem' \
+    'supper pad queue slow --software reduced' 'supper day=3 reverse light slow' 'supper queue replay' \
+    'supper steer day=5 resume slow reverse' 'supper steer keys morning' 'supper steer touch day=4 slow'
 include print hallmark 'signet busy resume newday' 'signet day touch busy newday' \
     'signet pad reduced --software slow busy' 'signet day pad busy newday' 'signet touch large slow resume'
 include tide 'tenants all' 'sunshade map window' 'sunshade quick again fps=45' \

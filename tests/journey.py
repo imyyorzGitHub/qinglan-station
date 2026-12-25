@@ -355,11 +355,56 @@ def parcels(press,shot,wait,until,press_until,state):
     until('second opening',lambda d:d['phase']==3,15)
     wait(1.73)
     for n in range(4):
-        item=next(i for i in range(4) if i not in state()['sold'])
+        market=state()
+        rack=[i for i in range(4) if i not in market['sold']]
+        item=rack[(market['day']+2*n)%len(rack)]
         press_until(str(4-item),'gift'+str(n),lambda d:len(d['sold'])==n+1,18)
         shot('gift'+str(n))
         wait(2.01)
     d=state()
     assert d['emblem']==design and d['phase']==4 and d['tender']==8
     shot('takeaway')
+    return d
+
+def excursion(press,shot,wait,until,press_until,state):
+    """Drive the real input path from the bakery door to the overlook.
+    Every step reads the app's own current save, with no injected fixtures.
+    """
+    wait(5.26)
+    press('m',.68)
+    shot('where-is-the-tram')
+    press('r',7.56)
+    shot('windmill-road')
+    press_until('r','tram repaired',lambda d:d.get('wind_car'),36)
+    wait(3.72)
+    shot('windmill-station')
+    press('f',1.42)
+    shot('invitations')
+    roster=[1,0,1,2,0,1]
+    for n in '13446':
+        press(n,.389)
+    until('issued slips',lambda d:d.get('tickets')==[0,0,roster],16)
+    wait(.53)
+    shot('tickets')
+    press('e',1.671)
+    until('boarding',lambda d:d.get('tickets')==[1,0,roster],14)
+    shot('boarding')
+    wait(4.161)
+    press('f',2.17)
+    shot('table-railway')
+    until('first delivery',lambda d:bool(d.get('tickets') and d['tickets'][1]),27)
+    shot('first-delivery')
+    until('reservations',lambda d:d.get('breakfast')==[2,roster],85)
+    wait(2.491)
+    shot('all-together')
+    press('b',.63)
+    shot('confirmed')
+    press('h',.4)
+    shot('binary-model')
+    press('Escape',.62)
+    press('e',.73)
+    press('e',.95)
+    shot('return-platform')
+    d=state()
+    assert d['breakfast']==[2,roster] and d['tender']==0 and not d['tickets'] and d['wind_car'] and d['bags']==0
     return d
