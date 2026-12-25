@@ -16,6 +16,7 @@ const DECOR_TIPS=[
     "立在常走的小路旁，街坊会给你写信。","给海边的小院留一片阴凉。",
     "找个能看见海的地方，放好后到桌旁请妈妈喝茶。",
     "在蜂箱旁种不同的花，浇过水，每种能得一勺蜜。"]
+signal changed
 var town
 var book
 var hero
@@ -107,6 +108,7 @@ func restore():
         stamps.append(nav.reserve(p,BOX[k]*SCALARS[k],rec[3],TALL[k]))
         pieces.append(kit.make(Book.TREASURES[k],town,p,rec[3],SCALARS[k],46.))
     pets.refresh_flowers()
+    changed.emit()
 func find_shell():
     var best=INF
     var found=-1
@@ -242,6 +244,7 @@ func build():
     hero.turn_to(pin,.0,true)
     hero.body.pose("plant",.89)
     pets.refresh_flowers()
+    changed.emit()
     return true
 func closest(reach=2.24):
     var best=reach*reach
@@ -264,6 +267,7 @@ func remove_piece(j):
     fresh=-1
     last_pt=Vector3.INF
     pets.refresh_flowers()
+    changed.emit()
     return true
 func by_flowers(pos):
     for j in pieces.size():

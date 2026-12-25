@@ -231,3 +231,26 @@ func look_at_point(p,dt):
     sight=sight.lerp(saccade,1.-exp(-dt*24.26))
     aim.x=sight.x
     aim.y=sight.y
+
+func perch_at(place:Transform3D):
+    transform=place
+    hz=5.531
+    walking=.0
+    effort=.0
+    span=.0
+    flare=.0
+    airborne=.0
+    bank=.0
+    tuck=.0
+    squeeze=.0
+    blink=.0
+    nod=.0
+    peck=.0
+    sing=.0
+    open=.0
+    ruffle=.0
+    aim=Vector3.ZERO
+    saccade=Vector2.ZERO
+    sight=Vector2.ZERO
+    hold=.0
+    pose(.0)
