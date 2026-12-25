@@ -8,15 +8,21 @@ var reach=.0
 var leash=.0
 var idle=.0
 var yaw=.0
-var distance=.0
-var height=.0
+var lift=.0
+var rising=.0
+var lifted=false
+var last_eye=Vector3.ZERO
+var last_aim=Vector3.ZERO
+var yaw_speed=.0
+var arm_speed=.0
+var course_delta=Vector3.ZERO
 var drift=.0
 var pace=.0
-var slide=.0
 var field=46.
 var eye=Vector3.ZERO
 var aim=Vector3.ZERO
 func reset(angle):
+    lifted=false
     style=0
     requested=Vector2.ZERO
     orbit=Vector2.ZERO
@@ -27,6 +33,7 @@ func reset(angle):
     pace=.0
     yaw=angle
 func change(g):
+    lifted=false
     style=(style+1)%3
     requested=Vector2.ZERO
     orbit=Vector2.ZERO
@@ -72,7 +79,7 @@ func look_at_pier(g,side,boarding,rate):
         field=40.966
     if side==1:eye.y+=.184
     commit(g)
-func basin(g,t,launch):
+func basin(g,t,launch,dt=.0):
     var v=g.voyage
     var ship=v.ship
     var course=ship.last_angle
@@ -86,34 +93,85 @@ func basin(g,t,launch):
     eye=pos+frame*Vector3(.0,lerpf(2.176,3.56,ease),lerpf(-5.493,-7.643,ease))+drift_m
     aim=pos+frame*Vector3(.0,lerpf(1.213,1.428,ease),lerpf(.147,.828,ease))+drift_m
     field=lerpf(41.413,46.6,ease)
-    avoid(g,v.sea)
+    avoid(g,v.sea,dt,t<=.0)
     commit(g)
-func avoid(g,sea):
-    # A gentle lift over the mail packet, fishing boats and outcrops.
-    var y=maxf(.314,g.land.floor_y(eye.x,eye.z)+.713)
-    for j in range(1,6):
-        var part=j*.2
-        var p=aim.lerp(eye,part)
+func overhead(g,sea,origin,subject):
+    # The quay and the island both have a shallow apron before the edge
+    # of the planks. A continuous profile keeps the camera off that step.
+    var want=maxf(.312,g.land.floor_y(origin.x,origin.z)+.68)-origin.y
+    for j in range(2,8):
+        var part=j/7.
+        var p=subject.lerp(origin,part)
         var q=Vector2(p.x,p.z)
-        var h=.01
-        if p.z<38. and absf(p.x-3.2)<3.41:h=2.23
-        if absf(p.x-20.45)<1.5 and absf(p.z-104.28)<4.31:h=1.98
+        var shore=maxf(absf(q.x-3.2)-3.41,q.y-38.)
+        var lemon=maxf(absf(q.x-20.45)-1.5,absf(q.y-104.28)-4.31)
+        var h=maxf(2.233*(1.-smoothstep(.0,1.883,shore)),1.982*(1.-smoothstep(.0,1.925,lemon)))
         for k in sea.LEGS.size():
             var edge=sea.LEGS[k]
             var d=q.distance_to(Geometry2D.get_closest_point_to_segment(q,edge[0],edge[1]))
-            h=maxf(h,(5.797 if k==0 else 6.27)*(1.-smoothstep(.93,2.362,d)))
+            h=maxf(h,(4.671 if k==0 else 6.062)*(1.-smoothstep(1.647 if k==0 else 1.157,4.514 if k==0 else 4.278,d)))
         for stone in sea.STONES:
             var dist=q.distance_to(Vector2(stone.x,stone.y))
-            h=maxf(h,(stone.z+.46)*(1.-smoothstep(stone.z*.339,stone.z*1.443,dist)))
-        if h>p.y:y=maxf(y,eye.y+(h-p.y)/part)
-    eye.y=maxf(eye.y,minf(8.154,y))
+            h=maxf(h,(stone.z+.466)*(1.-smoothstep(stone.z*.584,stone.z*1.711+.438,dist)))
+        if h>p.y:want=maxf(want,(h-p.y)/part)
+    return clampf(want,.0,maxf(.0,8.154-origin.y))
+func avoid(g,sea,dt,instant=false):
+    var wanted=overhead(g,sea,eye,aim)
+    if instant or not lifted:
+        yaw_speed=.0
+        arm_speed=.0
+        course_delta=Vector3.ZERO
+        lift=wanted
+        rising=.0
+        lifted=true
+    elif dt>0.:
+        # Lead the boom in a turn. Look ahead along the actual camera
+        # trajectory, which may run opposite to the direction of travel.
+        var alpha=1.-exp(-dt*12.16)
+        var old=last_eye-last_aim
+        var arm=eye-aim
+        var omega=wrapf(atan2(arm.x,arm.z)-atan2(old.x,old.z),-PI,PI)/dt
+        yaw_speed=lerpf(yaw_speed,clampf(omega,-4.63,4.63),alpha)
+        arm_speed=lerpf(arm_speed,clampf((arm.length()-old.length())/dt,-4.,4.),alpha)
+        course_delta=course_delta.lerp(((aim-last_aim)/dt).limit_length(5.71),alpha)
+        var sweep=[.166,.317,.513,.718] if absf(yaw_speed)>.64 else [.267,.518]
+        for horizon in sweep:
+            var pivot=aim+course_delta*horizon
+            var ahead=arm.rotated(Vector3.UP,yaw_speed*horizon)
+            var point=pivot+ahead.normalized()*maxf(1.,arm.length()+arm_speed*horizon)
+            var future=overhead(g,sea,point,pivot)
+            wanted=maxf(wanted,future*(1.-horizon*horizon*.781))
+        # Damped lift, in metres. Move a little more slowly on the way
+        # down to avoid a second bounce as the stern clears the sail.
+        var n=ceili(dt*90.)
+        var slice=dt/n
+        for j in n:
+            var error=wanted-lift
+            var speed=13.92 if error>.0 else 7.281
+            var push=error*speed*speed-2.*speed*rising
+            rising=clampf(rising+clampf(push,-39.,44.)*slice,-5.011,8.542)
+            lift=maxf(.0,lift+rising*slice)
+    last_eye=eye
+    last_aim=aim
+    # A manual flick on the very first frame has no velocity history.
+    # Keep the near plane above the waves and the solid part of the rock.
+    var floor_m=.312
+    for stone in sea.STONES:
+        var delta=Vector2(eye.x-stone.x,eye.z-stone.y)
+        if delta.length_squared()<(stone.z+.41)**2.:
+            floor_m=maxf(floor_m,stone.z+.298-.641*delta.length_squared()/stone.z)
+    if eye.y+lift<floor_m:
+        lift=floor_m-eye.y
+        rising=maxf(.0,rising)
+    eye.y+=lift
 func sail(g,dt,sea,ship,immediate=false):
     var w=g.prefs.reduced
     var eased=1.-exp(-dt*8.41)
     idle=maxf(.0,idle-dt)
     if idle==.0 and style==0 and not g.hands.hidden:
         requested=Vector2(lerp_angle(requested.x,.0,1.-exp(-dt*.961)),lerpf(requested.y,.0,1.-exp(-dt*.946)))
-    orbit=Vector2(lerp_angle(orbit.x,requested.x,eased),lerpf(orbit.y,requested.y,eased))
+    var orbit_speed=2.474 if w else 3.353
+    orbit=Vector2(rotate_toward(orbit.x,lerp_angle(orbit.x,requested.x,eased),orbit_speed*dt),lerpf(orbit.y,requested.y,eased))
     leash=lerpf(leash,reach,eased)
     var shift=1. if immediate else 1.-exp(-dt*(7.74 if w else 4.836))
     yaw=lerp_angle(yaw,sea.yaw,shift)
@@ -147,5 +205,5 @@ func sail(g,dt,sea,ship,immediate=false):
         eye=pos+Vector3.UP*(1.017+gap*sin(pitch))+arm.z*gap*cos(pitch)
         aim=pos+Vector3.UP*.968-arm.z*.221
         field=36.4
-    avoid(g,sea)
+    avoid(g,sea,dt,immediate)
     commit(g)

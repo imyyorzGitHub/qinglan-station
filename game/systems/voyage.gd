@@ -117,12 +117,12 @@ func step(dt):
         if age>=pier.HOP: push_away()
     elif stage=="cast":
         pier.out(g,dt,age/LAUNCH)
-        lens.basin(g,age/LAUNCH,true)
+        lens.basin(g,age/LAUNCH,true,dt)
         if age>=LAUNCH: depart()
     elif stage=="helm": sail(dt)
     elif stage=="furl":
         pier.home(g,dt,age/MOORING)
-        lens.basin(g,age/MOORING,false)
+        lens.basin(g,age/MOORING,false,dt)
         if age>=MOORING: stop()
     elif stage=="land":
         moored(dt)
