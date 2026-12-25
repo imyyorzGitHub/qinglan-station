@@ -514,17 +514,26 @@ class Figure:
         s='R' if i<0 else 'L'
         a,b,h='Arm'+s,'Fore'+s,'Hand'+s
         def weights(p):
-            if p.z<72: return blend_weight(h,b,step(63.91,67.16,p.z))
+            if p.z<72: return blend_weight(h,b,step(62.896,68.482,p.z))
             return blend_weight(b,a,step(81.7,88.7,p.z))
         m.set(weights)
         # Stop under the cuff on clothed arms. Hidden skin can otherwise
         # cut through the fabric when an elbow is folded against the chest.
-        arm_profile=[(63,2.36,2.51,19.2*i,-2.5),(65.3,2.36,2.53,19.2*i,-2.36),(69,2.44,2.56,19.18*i,-1.91),
+        # Run one continuous section from the heel of the fingers up
+        # through the turning wrist. Two capped meshes intersected and
+        # left a dark seam when the palms were turned towards the floor.
+        arm_profile=[
+            (58.54,1.54,2.36,18.99*i,-3.44),(59.314,1.837,2.92,19.182*i,-3.277),
+            (60.2,2.037,3.21,19.22*i,-3.1),(61.431,2.32,3.294,19.24*i,-2.961),
+            (62.55,2.45,3.23,19.21*i,-2.81),(63.818,2.401,2.932,19.218*i,-2.514),
+            (64.961,2.309,2.63,19.22*i,-2.388),(65.66,2.284,2.511,19.218*i,-2.337),
+            (66.598,2.331,2.505,19.205*i,-2.226),(67.734,2.366,2.516,19.2*i,-2.098),
+            (69,2.44,2.56,19.18*i,-1.91),
             (76.18,3.26,3.46,18.96*i,-.21),(81.31,3.56,3.61,18.74*i,.39),(84.3,3.23,3.48,18.48*i,.86),
             (86.12,3.28,3.52,18.16*i,.75),(89.6,3.62,3.71,17.61*i,.28),(97.76,3.91,4.04,15.72*i,.1),
             (103.7,3.65,3.71,14.23*i,.1)]
         end=getattr(self,'cuff_end',104.)
-        m.rings([r for r in arm_profile if r[0]<=end],self.skin,14,paint=lambda p,t,k:pigment(self.skin,self.shade,.19*exp(-((p.z-84)/2.4)**2)+.16*step(89,94,p.z)+.17*step(66,63,p.z)))
+        m.rings([r for r in arm_profile if r[0]<=end],self.skin,14,paint=lambda p,t,k:pigment(self.skin,self.shade,.19*exp(-((p.z-84)/2.4)**2)+.16*step(89,94,p.z)+.038*exp(-((p.z-65.7)/.93)**2)))
         m.set(a)
         def pleat(v,t,k):
             c=(.46*sin(t*6+k*2.17)+.29*sin(t*9.1-k*.21))*(1-k)**.66
@@ -539,8 +548,6 @@ class Figure:
                 self.linen,16,paint=lambda p,t,k:pigment('d2a07c',self.linen,step(0,.51,k)))
             m.hoop((17.5*i,0,94.11),(5.27,5.42),.122,'e6c4a1',16,5)
         m.set(h)
-        m.rings([(58.54,1.54,2.36,18.99*i,-3.44),(60.2,2.03,3.21,19.22*i,-3.1),
-          (62.55,2.45,3.23,19.21*i,-2.81),(65.4,2.25,2.48,19.23*i,-2.39),(66.81,1.88,2.25,19.23*i,-2.08)],self.skin,12)
         if not self.lod or getattr(self,"articulated",False):
             self.fingers(i,s,h)
             return
