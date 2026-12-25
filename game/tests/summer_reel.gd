@@ -28,6 +28,10 @@ func run():
     h=g.hero
     book=g.book
     begin_day()
+    await perform()
+    if not failed and not done:stop()
+
+func perform():
     match episode:
         "car":await electric()
         "lunch":await sunny()
@@ -37,7 +41,6 @@ func run():
         "birds":await sparrow()
         "ducks","lights":await fair()
         _:check(false,"unknown part")
-    if not failed and not done:stop()
 
 func batch(close=true):
     book.milled=true
