@@ -42,7 +42,50 @@ func sky_visibility():
     var edges=Image.create_from_data(1536,1536,false,Image.FORMAT_R8,data.slice(VOLUME))
     edges.generate_mipmaps()
     shelter=ImageTexture.create_from_image(edges)
+# Keep exact ground contacts for movement and pathfinding. The separate
+# index buffers affect only the software renderer. Geometry at all levels
+# shares the same border samples and the same surface paint.
+var terrain_tiles={}
+var survey_colors:ImageTexture
+var contours=[]
 var using_soft=false
+func contour_data():
+    var source=FileAccess.get_file_as_bytes("res://assets/nature/contours.field")
+    var entries=source.decompress_dynamic(8388608,FileAccess.COMPRESSION_GZIP).to_int32_array()
+    assert(entries.size()>4 and entries[0]==N and entries[1]==SIDE and entries[2]==4)
+    var at=4
+    var result={}
+    for k in entries[3]:
+        var tile=Vector2i(entries[at],entries[at+1])
+        at+=2
+        var levels=[]
+        for t in entries[2]:
+            var n=entries[at]
+            at+=1
+            levels.append(entries.slice(at,at+n))
+            at+=n
+        result[tile]=levels
+    assert(at==entries.size())
+    return result
+func contour_meshes():
+    if contours:return
+    var sheets=contour_data()
+    survey_colors=ImageTexture.create_from_image(Image.create_from_data(N,N,false,Image.FORMAT_RGBA8,weights))
+    for key in terrain_tiles:
+        var tile=terrain_tiles[key]
+        var arrays=tile.mesh.surface_get_arrays(0)
+        var frames=sheets[key]
+        arrays[Mesh.ARRAY_INDEX]=frames[0]
+        var levels={}
+        var index_count=frames[0].size()
+        for lod in 3:
+            var ids=frames[lod+1]
+            if ids.size()>=index_count:continue
+            index_count=ids.size()
+            levels[[.073,.179,.327][lod]]=ids
+        var surface=ArrayMesh.new()
+        surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],levels)
+        contours.append([tile,tile.mesh,surface])
 func lighting(soft:bool):
     if using_soft==soft: return
     using_soft=soft
@@ -63,10 +106,13 @@ func lighting(soft:bool):
     sea_mat.set_shader_parameter("tidal",tidal)
     if island.shoals:sea_mat.set_shader_parameter("citrus",island.shoals)
     if vessels.size()==8: sea_mat.set_shader_parameter("moored",vessels)
-    if soft: color_mat.set_shader_parameter("day_field",soil_light)
-    for node in get_children():
-        if node is MeshInstance3D and node.material_override==color_mat:
-            node.lod_bias=.52 if soft else 1.
+    if soft:
+        contour_meshes()
+        color_mat.set_shader_parameter("day_field",soil_light)
+        color_mat.set_shader_parameter("survey_paint",survey_colors)
+    for entry in contours:
+        entry[0].mesh=entry[2] if soft else entry[1]
+        entry[0].lod_bias=.52 if soft else 1.
 func setup(graphics=true):
     var buf=FileAccess.get_file_as_bytes("res://assets/nature/hills.field")
     assert(buf.size()==COUNT*8,"The survey file is missing.")
@@ -240,6 +286,7 @@ func _mesh():
             mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,surfaces,[],levels[strip])
             var node=MeshInstance3D.new()
             node.name="Ridge_%s_%s"%[i,j]
+            terrain_tiles[Vector2i(i,j)]=node
             node.mesh=mesh
             node.material_override=color_mat
             node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

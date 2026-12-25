@@ -44,6 +44,7 @@ bake_island() {
 case "${1:-help}" in
     all)
         "$PYTHON" art/landforms.py
+        OPENBLAS_NUM_THREADS=1 "$PYTHON" art/contours.py
         "$PYTHON" art/citrus_shore.py
         for file in "${workshops[@]}"; do make_prop "$file"; done
         bake_loft
@@ -57,7 +58,10 @@ case "${1:-help}" in
     attic) bake_loft ;;
     facades) bake_walls; "$GODOT" --headless --path game --import ;;
     canopy) bake_canopy ;;
-    hills) "$PYTHON" art/landforms.py; "$PYTHON" art/citrus_shore.py ;;
+    hills)
+        "$PYTHON" art/landforms.py
+        OPENBLAS_NUM_THREADS=1 "$PYTHON" art/contours.py
+        "$PYTHON" art/citrus_shore.py ;;
     models)
         shift
         if [[ $# -eq 0 ]]; then set -- "${workshops[@]}"; fi
