@@ -42,6 +42,7 @@ var spooling=.0
 var chain:AudioStreamPlayer
 var ratchet=.0
 var rolling=0.
+var readings=preload("res://systems/lines.gd").new()
 var voices=[]
 var levels=[]
 var cue=""
@@ -74,6 +75,7 @@ func asset(key:String):
         clips[key]=load("res://assets/sound/"+key+".ogg")
     return clips[key]
 func setup(village,person):
+    readings.setup(self)
     town=village
     hero=person
     sea=attach("harbor",true)
@@ -119,6 +121,7 @@ func play(key:String,extra=.0,pitch=1.,wait=.0):
     counter=(counter+1)%voices.size()
     return a
 func clear():
+    readings.silence()
     pending.clear()
     for v in voices: v.stop()
 func step():
@@ -134,7 +137,8 @@ func step():
     else:
         play("walk"+str(foot%4+1),extra,pitch)
     path_rate=.115
-func settings(music_amplitude,sounds_amplitude,mute=false):
+func settings(music_amplitude,sounds_amplitude,mute=false,dialogue=.89):
+    readings.settings(dialogue,mute)
     bg_volume=music_amplitude
     fx_volume=sounds_amplitude
     muted=mute
@@ -142,6 +146,7 @@ func settings(music_amplitude,sounds_amplitude,mute=false):
 func tick(dt,place:Vector3,dim=false):
     if not awake: return
     age+=dt
+    readings.tick(dt)
     path_rate-=dt
     if not pending.is_empty():
         for note in pending.duplicate():
@@ -156,7 +161,7 @@ func tick(dt,place:Vector3,dim=false):
     near_sea=lerpf(near_sea,.025+edge*.68,speed)
     near_pond=lerpf(near_pond,water*maxf(town.race.water,.18*(1.-smoothstep(1.,4.,absf(place.z+18.)))),speed)
     duck=lerpf(duck,.54 if dim else 1.,1.-exp(-dt*4.))
-    sea.volume_linear=near_sea*fx_volume*duck*gain()
+    sea.volume_linear=near_sea*fx_volume*duck*gain()*lerpf(.44,1.,readings.duck)
     if under_way>.026 and not bow.playing:bow.play()
     if bow.playing:
         var surf=under_way*fx_volume*duck*gain()*.662
@@ -195,7 +200,7 @@ func tick(dt,place:Vector3,dim=false):
         if showers<=.004 and shower.volume_linear<.002: shower.stop()
     mill.volume_linear=near_pond*fx_volume*duck*gain()*.63
     for j in voices.size():
-        if voices[j].playing: voices[j].volume_linear=levels[j]*gain()*fx_volume
+        if voices[j].playing: voices[j].volume_linear=levels[j]*gain()*fx_volume*lerpf(.47,1.,readings.duck)
     quiet-=dt
     if now!=cue and not cue.is_empty():
         if score[cue].playing:
@@ -220,10 +225,11 @@ func tick(dt,place:Vector3,dim=false):
         var a=score[k]
         if a.playing:
             var active=now==k and cue==k
-            var want=.388*gain()*bg_volume*duck if active else .0
+            var want=.388*gain()*bg_volume*duck*readings.duck if active else .0
             a.volume_linear=lerpf(a.volume_linear,want,1.-exp(-dt*(1.8 if active else 2.96)))
             if not active and a.volume_linear<.001: a.stop()
 func stop_all():
+    readings.silence()
     awake=false
     for player in get_children():
         if player is AudioStreamPlayer:

@@ -12,6 +12,10 @@ var hero
 var crew
 const Phrase=preload("res://actors/phrase.gd")
 var phrase
+var readout=[]
+var spoken_time=.0
+var reading_start=.0
+var revealed=false
 var strip=[]
 var id=""
 var name=""
@@ -83,6 +87,8 @@ func title(reset=true):
         hero.focus=x.position+Vector3(.31+1.28*absf(sin(t*.387+1.84)),1.37+.24*sin(t*.64),2.64)
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
 func clear():
+    g.sound.readings.fade()
+    readout=[]
     g.smith.finish()
     porch.away()
     if reunion.ready: reunion.finish()
@@ -242,12 +248,31 @@ func advance(force=false):
         porch.restore()
     if not force and timer<.19: return
     if not force and visible_chars()<line.length():
-        timer=maxf(timer,line.length()*.035+.17)
-        crew.say("")
+        revealed=true
+        if not readout:
+            timer=maxf(timer,line.length()*.035+.17)
+            crew.say("")
     else:
         next()
 func visible_chars():
+    if revealed:return line.length()
+    if readout:return phrase.caption_chars(spoken_time)
     return clampi(floori((timer-.061)/.035),0,line.length())
+func audible():
+    return not readout.is_empty() and g.sound.awake and g.sound.readings.volume>.0
+
+func repeat_line():
+    if g.mode!="chat" or porch.active or not audible():return
+    var speaker=strip[number][0]
+    revealed=true
+    reading_start=timer
+    spoken_time=.0
+    var actor=crew.where(speaker)
+    crew.say(speaker)
+    actor.voicing=true
+    actor.tick_speech=Vector3.ZERO
+    g.sound.readings.begin(readout,true)
+
 func next():
     g.smith.finish()
     finish_exchange()
@@ -265,7 +290,12 @@ func next():
     line=cue[1]
     timer=.0
     crew.say(speaker)
-    phrase=Phrase.new(line,{"pu":1.233,"man":1.146,"lin":.954,"lan":1.021}.get(speaker,1.109))
+    revealed=false
+    spoken_time=.0
+    reading_start=.0
+    readout=g.sound.readings.take(speaker,line)
+    g.sound.readings.begin(readout,g.sound.awake)
+    phrase=Phrase.new(line,{"pu":1.233,"man":1.146,"lin":.954,"lan":1.021}.get(speaker,1.109),readout)
     actor.voicing=true
     actor.tick_speech=Vector3.ZERO
     # A blink on the cut before the next full expression.
@@ -427,13 +457,16 @@ func chat(dt):
     var t=timer
     var speaker=strip[number][0]
     var speaker_body=crew.where(speaker)
+    var elapsed=t-reading_start
+    var heard=g.sound.readings.position(elapsed,g.benchmark) if readout else elapsed
+    spoken_time=maxf(spoken_time,heard)
     if speaker_body.talk:
-        if t>=phrase.length:
+        if spoken_time>=phrase.length:
             speaker_body.talk=false
             speaker_body.voicing=false
             speaker_body.mood="calm"
         else:
-            speaker_body.tick_speech=phrase.sample(t)
+            speaker_body.tick_speech=phrase.sample(spoken_time)
     reaction(a,active,t,speaker_body)
     if id=="intro" and number==4 and once("finder",1.943):
         var gull=g.whistler.call_back()
@@ -456,6 +489,11 @@ func chat(dt):
     if id=="dock" and number==0 and active.gesture=="" and t>1.38 and active.hold>.9 and not events.has("taste"):
         events["taste"]=true
         active.pose("taste",1.21)
+    if g.prefs.autoplay:
+        var breath=maxf(phrase.length+.449,1.167+.131*line.length())
+        if frame=="planish":breath=maxf(breath,4.31)
+        if id=="intro" and number==4:breath=maxf(breath,3.98)
+        if elapsed>=breath and spoken_time>=phrase.length:next()
 func film(dt):
     var t=timer
     match animation:

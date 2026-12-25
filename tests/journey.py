@@ -107,7 +107,11 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None):
     wait(1.47)
     press('e',1.36)
     shot('planishing')
-    wait(2.94)
+    if florist:
+        press('r',1.89)
+        shot('listen-again')
+        wait(2.99)
+    else:wait(4.86)
     shot('new-tongue')
     assert not state()['repaired'] and state()['tender']==10
     press('e',.621)
@@ -129,6 +133,16 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None):
     shot('reunion')
     wait(6.58)
     shot('mother')
+    if florist:
+        # Check the captain’s first two replies, including the
+        # silence after 'the second time', then switch back to waiting.
+        press('t',4.148)
+        shot('auto')
+        wait(3.2)
+        shot('answer')
+        wait(2.062)
+        press('t',.71)
+        shot('deck')
     press('Escape',1.55)
     if florist:
         wait(.66)

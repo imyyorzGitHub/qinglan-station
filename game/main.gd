@@ -29,7 +29,7 @@ const Hands=preload("res://systems/hands.gd")
 const Hud=preload("res://ui/hud.gd")
 const VERSION="0.1.0"
 const PREF="user://settings-windbell.cfg"
-var prefs={"music":.81,"effects":.92,"quality":2,"muted":false,"large":false,
+var prefs={"music":.81,"effects":.92,"dialogue":.9,"autoplay":false,"quality":2,"muted":false,"large":false,
     "speed":1.,"touch":false,"hints":true,"reduced":false,"invert":false,"running":false}
 var land=Land.new()
 var town=Town.new()
@@ -175,7 +175,7 @@ func _ready():
     if preview_quality>=0: prefs.quality=preview_quality
     prefs.quality=clampi(prefs.quality,0,2)
     prefs.speed=clampf(prefs.speed,.4,2.)
-    for k in ["music","effects"]: prefs[k]=clampf(prefs[k],.0,1.)
+    for k in ["music","effects","dialogue"]: prefs[k]=clampf(prefs[k],.0,1.)
     initial_quality=prefs.quality
     touch=DisplayServer.is_touchscreen_available() or prefs.touch
     var layer=CanvasLayer.new()
@@ -279,7 +279,7 @@ func apply_prefs(save_pref=false):
     pets.low=quality==0
     crowd.light_work=quality==0
     touch=DisplayServer.is_touchscreen_available() or prefs.touch
-    sound.settings(prefs.music,prefs.effects,prefs.muted)
+    sound.settings(prefs.music,prefs.effects,prefs.muted,prefs.dialogue)
     if save_pref and not test_mode:
         var config=ConfigFile.new()
         for k in prefs: config.set_value("settings",k,prefs[k])

@@ -49,14 +49,14 @@ func options():
     line(Vector2(cx,y+63.),Vector2(cx,y+515.),LINE,1.37)
     var t=0
     var sections=[
-        ["音乐","music"],["环境与动作","effects"],["画面质量","quality"],["镜头灵敏","speed"],["全屏显示","full"],["全部静音","muted"],
-        ["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减弱运镜","reduced"],["反转俯仰","invert"]]
+        ["音乐","music"],["环境与动作","effects"],["剧情配音","dialogue"],["画面质量","quality"],["镜头灵敏","speed"],["全屏显示","full"],["全部静音","muted"],
+        ["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减弱运镜","reduced"],["反转俯仰","invert"],["自动对话","autoplay"]]
     for row in sections:
         var key=row[1]
-        var x=left if t<6 else right
-        var yy=y+96.+(t%6)*74.
+        var x=left if t<7 else right
+        var yy=y+89.+(t%7)*65.7
         word(row[0],x,yy,22+large/2,INK)
-        var bool_opt=t>=5
+        var bool_opt=t>=6
         var button_x=x+321.
         var gap=110.
         var value=g.prefs.get(key)

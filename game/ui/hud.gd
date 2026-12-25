@@ -163,7 +163,13 @@ func say():
     if f.visible_chars()==f.line.length():
         var x=cx+463.
         arrow(x,H-65.+bob(now*4.1)*4.,13.,SUNNY,TAU*.25,true)
-    register("next",Rect2(.0,87.,W,H-87.))
+    register("next",Rect2(.0,90.,W,H-90.))
+    var run_key="" if touch else ("Y  " if pad else "T  ")
+    var run_name="自动播放中" if g.prefs.autoplay else "自动"
+    button("setting@autoplay",run_key+run_name,W-242.,64.,160.,43.,0 if g.prefs.autoplay else 2,"",19)
+    if f.audible():
+        var again="重听" if touch else ("X  重听" if pad else "R  重听")
+        button("listen_again",again,W-400.,64.,133.,43.,2,"",19)
     button("skip","跳过",W-89.,64.,121.,43.,2,"",20)
 func film():
     var f=g.film

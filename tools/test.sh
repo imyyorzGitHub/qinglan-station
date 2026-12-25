@@ -11,6 +11,8 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include voices 'voices repeat reveal fps=14' 'voices debt=1 pad repeat cut fps=12' \
+    'voices debt=2 touch large quiet fps=16 --software' 'voices debt=0 muted fps=31'
 include quay 'peen debt=2 fps=60' 'peen debt=0 fps=10' 'peen debt=1 fps=21 reduced --software' 'peen debt=2 fps=17 cut'
 include shore bridle 'kite cancel reload emblem' 'kite pad fine fast queue sailor' \
     'kite touch slow abandon morning' 'kite touch large slow reduced --software' \

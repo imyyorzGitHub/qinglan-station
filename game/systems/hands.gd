@@ -822,6 +822,8 @@ func press(code,shifted=false):
             elif confirm or code in [KEY_SPACE,KEY_W,KEY_A,KEY_S,KEY_D]: g.back()
         "chat":
             if confirm or code==KEY_SPACE: g.film.advance()
+            elif code==KEY_R:g.film.repeat_line()
+            elif code==KEY_T and not g.film.porch.active:setting("autoplay",1)
         "film":
             if g.film.keepsake.ready:
                 if confirm or code==KEY_SPACE:g.film.keepsake.act()
@@ -917,6 +919,9 @@ func gamepad(button,pressed):
         if button==JOY_BUTTON_X and g.voyage.useful():
             g.voyage.visit()
             return
+    if g.mode=="chat" and g.modal=="" and button in [JOY_BUTTON_X,JOY_BUTTON_Y]:
+        press(KEY_R if button==JOY_BUTTON_X else KEY_T)
+        return
     if g.mode=="kite" and g.modal=="" and button!=JOY_BUTTON_START:
         g.sands.pad(button)
         return
@@ -1025,7 +1030,7 @@ func card_shift(by):
     g.card=list[posmod(list.find(g.card)+by,list.size())]
 func setting(name,by):
     match name:
-        "music","effects":
+        "music","effects","dialogue":
             g.prefs[name]=clampf(snappedf(g.prefs[name]+.1*by,.1),.0,1.)
         "quality":
             g.prefs.quality=posmod(g.prefs.quality+by,3)
@@ -1061,6 +1066,7 @@ func invoke(h):
             if g.film.keepsake.reading:g.film.keepsake.act()
         "back","skip","close": g.back()
         "next": g.film.advance()
+        "listen_again":g.film.repeat_line()
         "interact": walk_or_talk()
         "luncheon":g.patio.guide()
         "cycle":g.milk.fetch()
