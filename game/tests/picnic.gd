@@ -158,11 +158,15 @@ func run():
         g.hands.press(KEY_1+z)
         span(.616)
         await photo("swap")
-        span(4.379)
+        for j in ceili(4.919/dt):
+            if a.settled():break
+            g.advance(dt)
         check(a.settled() and a.seats[0]==z and a.seats[-1]==x,"exchange while watching")
         a.select(x)
         a.select(z)
-        span(4.411)
+        for j in ceili(5.561/dt):
+            if a.settled():break
+            g.advance(dt)
         check(a.settled() and a.seats==initial,"exchange back")
         a.undo()
         span(.68)

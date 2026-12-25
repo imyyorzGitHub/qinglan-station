@@ -36,6 +36,7 @@ var reach_error=.0
 var support_error=.0
 var bite_error=.0
 var track_contacts=false
+var step_back=false
 func prepare(game,furniture):
     g=game
     b=g.book
@@ -129,7 +130,7 @@ func stop():
     hot=null
 func steer(dt,chosen,serving=false,group=false):
     var pos=table.root.to_local(child.position)
-    var z=1.368
+    var z=1.996 if step_back else 1.368
     var x=REST.x
     var target_yaw=PI
     var aim=table.world(Vector3(.0,.973,.0))

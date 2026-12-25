@@ -10,6 +10,24 @@ const HOLD=[Vector3(-.862,.0,-1.829),Vector3(-.179,.0,-1.947),
             Vector3(.557,.0,-1.892),Vector3(1.327,.0,-1.779)]
 const GATE=[Vector3(-2.254,.0,.49),Vector3(-.061,.0,-1.513),
             Vector3(1.114,.0,-1.451),Vector3(2.169,.0,.491)]
+# Two people cannot simply follow shortest paths over the same strip
+# of ground. The longer arc goes round the outside of each elbow.
+# Distances use local metres so the parasol and both lanes rotate together.
+const SWAPS={
+    1:[Vector2(-2.367,.399),Vector2(-2.571,-.394),Vector2(-2.525,-1.408),Vector2(-2.096,-2.061),Vector2(-1.414,-2.236),Vector2(-.382,-1.934)],
+    10:[Vector2(-.266,-1.31),Vector2(-.77,-1.468),Vector2(-1.622,-1.601),Vector2(-2.032,-1.337),Vector2(-2.066,-.566),Vector2(-2.028,.257)],
+    2:[Vector2(-2.341,.457),Vector2(-2.551,-.31),Vector2(-2.513,-1.504),Vector2(-2.01,-2.134),Vector2(-1.031,-2.246),Vector2(.488,-1.906),Vector2(1.062,-1.468)],
+    20:[Vector2(.916,-1.364),Vector2(.19,-1.498),Vector2(-1.466,-1.579),Vector2(-2.06,-1.378),Vector2(-2.099,-.456),Vector2(-2.031,.286)],
+    3:[Vector2(-.858,.687),Vector2(.921,.687)],
+    30:[Vector2(1.164,1.042),Vector2(.646,1.279),Vector2(-.768,1.279),Vector2(-1.315,.994)],
+    12:[Vector2(-.094,-1.654),Vector2(.332,-1.927),Vector2(.906,-1.801)],
+    21:[Vector2(.732,-1.255),Vector2(.287,-1.291)],
+    13:[Vector2(.057,-1.886),Vector2(1.069,-2.027),Vector2(1.933,-1.802),Vector2(2.465,-1.301),Vector2(2.514,-.284),Vector2(2.27,.322)],
+    31:[Vector2(2.018,.17),Vector2(2.04,-.632),Vector2(1.582,-1.207),Vector2(.93,-1.413),Vector2(.191,-1.387)],
+    23:[Vector2(1.178,-1.594),Vector2(1.757,-1.777),Vector2(2.422,-1.371),Vector2(2.542,-.57),Vector2(2.247,.39)],
+    32:[Vector2(2.058,.268),Vector2(2.04,-.511),Vector2(1.584,-.947)]
+}
+var lane=-1
 var g
 var table
 var who
@@ -103,18 +121,24 @@ func move(state):
     step=state
     clock=.0
     from=body.position
-func path():
+func path(previous=-1):
     wait=rush
     rush=.0
     var to=table.floor_at(HOLD[who] if wish==-1 else GATE[wish])
-    var points=g.nav.route(body.position,to)
-    if to.distance_squared_to(body.position)<.008:points.clear()
-    if not points or points[-1].distance_to(to)>.043:points.append(to)
+    var points=PackedVector3Array()
+    lane=10*previous+wish if previous>=0 and wish>=0 and previous!=wish else -1
+    if lane>=0:
+        wait=.0
+        for xz in SWAPS[lane]:points.append(table.floor_at(Vector3(xz.x,.0,xz.y)))
+    elif previous<0 or previous!=wish:
+        points=g.nav.route(body.position,to)
+        if to.distance_squared_to(body.position)<.008:points.clear()
+        if not points or points[-1].distance_to(to)>.043:points.append(to)
     if wish>=0:
         points.append(table.floor_at(SIDE[wish]))
     p.path=points
     p.cursor=0
-    p.pace=2.461+.12*float(who==0)
+    p.pace=(2.712 if lane>=0 else 2.461)+.12*float(who==0)
     p.speed=clampf(speed,.0,1.3)
     body.terrain=g.nav
     move("walking")
@@ -123,18 +147,30 @@ func glance(spot):
     return atan2(diff.x,diff.z)
 func turn_to(ang,dt):
     body.rotation.y=lerp_angle(body.rotation.y,ang,1.-exp(-dt*11.43))
+func occupied():
+    if wish<0 or p.cursor+1<p.path.size():return false
+    # A second change can arrive halfway through sitting down. The
+    # retiring guest owns the chair until both feet clear the seat.
+    for other in g.patio.people:
+        if other!=self and other.chair==wish:return true
+    return false
 func motion(dt,seen):
     var target=table.world(Vector3(.0,1.,.0))
     var aim=body.rotation.y
     if step=="walking":
         if wait>.0:
             wait=maxf(.0,wait-dt)
+        elif occupied():
+            target=table.chair(wish)+Vector3.UP*1.222
+            aim=glance(target)
+            p.speed=move_toward(p.speed,.0,dt*12.)
         elif p.pacing():
             g.crowd.walk(p,dt)
             if p.pacing():
                 target=p.path[p.cursor]+Vector3.UP*1.141
                 aim=body.rotation.y
             if not p.pacing():
+                lane=-1
                 body.pose("",.07)
                 if wish<0:move("stood")
                 else:
@@ -184,8 +220,9 @@ func motion(dt,seen):
         aim=glance(table.floor_at(GATE[chair]))
         table.pull[chair]=.192*(1.-smoothstep(.093,.328,clock))
         if clock>.36:
+            var previous=chair
             chair=-1
-            path()
+            path(previous)
     elif step=="sat":
         aim=table.back(chair)
         body.position=spot(chair)
@@ -200,14 +237,16 @@ func motion(dt,seen):
     if pole!=Vector3.ZERO:target=pole
     body.target=target
     turn_to(aim,dt)
-func tick(dt,seen):
+var before=Vector3.ZERO
+func change_position(dt,seen):
     age+=dt
     clock+=dt
     greeting=maxf(.0,greeting-dt)
     soft=maxf(.0,soft-dt)
-    var before=body.position
+    before=body.position
     angle=body.rotation.y
     motion(dt,seen)
+func animate(dt,seen):
     var v=before.distance_to(body.position)/maxf(dt,.0001)
     speed=move_toward(speed,minf(3.1,v),dt*19.)
     turn=wrapf(body.rotation.y-angle,-PI,PI)/maxf(.001,dt)

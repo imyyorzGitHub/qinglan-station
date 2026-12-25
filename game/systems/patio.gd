@@ -5,6 +5,7 @@ extends RefCounted
 const Plan=preload("res://systems/luncheon.gd")
 const Table=preload("res://actors/garden_table.gd")
 const Guest=preload("res://actors/lunch_guest.gd")
+const Aisle=preload("res://actors/aisle.gd")
 const Waitress=preload("res://actors/lunch_run.gd")
 const STITCH=["归航的帆","信里有风","五瓣杏花","满满一篮","一盏小灯"]
 const DAYS=[
@@ -202,8 +203,7 @@ func restart_patrons():
     for i in count:
         var dest=seats[i] if i<seats.size() else -1
         var v=people[i]
-        # One side of a swap gives the returning guest a head start.
-        v.place(dest,false,.417 if i%2==1 and v.chair>=0 else .0)
+        v.place(dest)
     var old=promise
     promise=Plan.total(b.day,seats)
     change=1.161 if old<promise else -.863
@@ -529,6 +529,12 @@ func step(dt):
     var now=current()
     var focus=people[now] if now>=0 and now<count and stage!="share" else null
     runner.manual=g.hands.movement().x
+    runner.step_back=false
+    if stage=="seats":
+        for guest in people:
+            if guest.lane in [3,30]:
+                runner.step_back=true
+                if guest.lane==30:focus=guest
     runner.steer(dt,focus,stage=="serve",stage=="share")
     for j in people.size():
         if stage=="share":
@@ -536,7 +542,9 @@ func step(dt):
             people[j].soft=maxf(.68,people[j].soft)
             if age>=1.15 and age-dt<1.15 and j==0:
                 people[j].body.pose("wave",1.3)
-        people[j].tick(dt,stage=="seats" and not full() and j==now)
+        people[j].change_position(dt,stage=="seats" and not full() and j==now)
+    if stage=="seats":Aisle.space(people,dt)
+    for j in people.size():people[j].animate(dt,stage=="seats" and not full() and j==now)
     for i in 4:
         table.light(i,.81 if i==picked else .49 if i==cursor else .0)
     table.dress(dt)
