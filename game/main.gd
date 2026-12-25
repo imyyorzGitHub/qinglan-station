@@ -948,7 +948,7 @@ func simulation(dt):
     voyage.step(dt)
     smith.step()
     taste.tick(dt)
-    crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
+    crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null,mode=="field",quest.auto_tag)
     taste.stage()
     skiff.delivery(dt)
     if mode!="stroll":film.hands(dt)

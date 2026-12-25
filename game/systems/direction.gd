@@ -303,6 +303,9 @@ func next():
     crew.where(partner).mood="calm"
     hero.body.mood="calm"
     if gesture in ["laugh","surprise"]: actor.mood=gesture
+    elif id=="small" and gesture=="wave" and actor.gesture in ["tip","salute","wave"]:
+        # Let a greeting that started in the lane finish on camera.
+        actor.mood="happy"
     else: actor.pose(gesture,1.43 if gesture!="bell" else 2.03)
     if id=="dock" and number==3:
         actor.mood="consider"

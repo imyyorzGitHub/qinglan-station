@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from children import *
 import postboy
+import seacap
 
 # hair, shade, highlight, skin, pant, blouse, trim, leather, build XY, head XYZ
 PEOPLE={
@@ -94,6 +95,8 @@ class Neighbour(Figure):
                     if w=='Brow' and self.name in ['Lin','Tao','Gu']:
                         z=(z-140)*(1.8 if self.name=='Tao' else 1.)+139.5
                         y-=.12
+                    if self.name in ('Tao','Lan') and m in (self.hairmesh,self.strands):
+                        x,y,z=seacap.shape_hair(x,y,z)
                     if self.name=='Pu' and m in (self.hairmesh,self.strands) and z>136.:
                         # The cap rides low over one ear. Tuck all upper
                         # locks inside its sweatband, including on a run.
@@ -155,7 +158,8 @@ class Neighbour(Figure):
             shine=.43*exp(-((k-.333+.07*sin(3*t))/.093)**2)+.13*(1.+cos(t))
             return pigment(pigment(h,light,shine),dark,.51*step(.4,.99,k))
         def curl(points,widths,axis=X,ratio=.66,detail=2):
-            m.tube(points,widths,h,11 if name=='Pu' else 7,detail+int(name=='Pu'),axis=axis,ratio=ratio,paint=flow)
+            matched=name in ('Lan','Tao','Pu')
+            m.tube(points,widths,h,11 if matched else 7,detail+int(matched),axis=axis,ratio=ratio,paint=flow)
         m.rings([(131.5,5,4,0,10.2),(135.8,14.95,11.32,0,4.81),(143.3,16.4,15.27,0,1.85),
             (149.8,16.41,16,0,.83),(154.1,12.6,13.89,0,1.92),(156.5,8.,9.,0,2.61),(157.64,.73,1.32,0,2.05)],
             h,20,paint=lambda p,t,k:pigment(dark,light,.61*k+.14*cos(9*t)))
@@ -258,26 +262,8 @@ class Neighbour(Figure):
                     curl(pts,[2.81,3.41,2.82,.021],X,.81)
 
     def hats(self):
-        m=self.weave.set('Hat')
-        met=self.metal.set('Hat')
         if self.name in ('Tao','Lan'):
-            navy='213352' if self.name=='Lan' else '28597e'
-            c=milk if self.name=='Lan' else '5b91a6'
-            # Curved visor, embroidered cord, anchor and crossed lanyards.
-            m.rings([(144.33,16.74,16.65),(145.,17.45,17.69),(150.7,17.55,17.8),(151.9,16.87,16.8)],navy,24)
-            m.rings([(149.4,17.,17.,0,.8),(151.24,19.85,20.,0,-1.),(155.65,20.46,21.8,0,-1.3),(157.2,19.05,19.41),
-                    (158.6,14.,14.),(159.4,7.,7.),(159.67,1.,1.)],c,23,
-                    warp=lambda p,t,k:V((p.x,p.y,p.z-.138*p.y+.19*cos(t*7.))))
-            m.orb((0,-14.61,145.19),(14.74,11.33,.94),navy,22,5,rot=(.109,0,0))
-            for s in [-1,1]:
-                self.stud(met,(s*13.73,-11.84,147.43),1.03,gold)
-            met.tube([(-14.1,-11.83,147.39),(-10.,-15.64,146.61),(0,-18.56,146.),(10.,-15.64,146.61),(14.1,-11.83,147.39)],.43,gold,6,3)
-            met.orb((0,-22.89,155.61),(3.38,.63,3.73),navy,14,7)
-            met.hoop((0,-23.57,157.24),.72,.23,gold,11,5,X,Z)
-            met.line((0,-23.56,156.74),(0,-23.55,153.86),.28,gold,6)
-            met.line((-1.61,-23.56,155.98),(1.61,-23.56,155.98),.25,gold,6)
-            met.tube([(-2.48,-23.53,155.55),(-1.93,-23.59,154.33),(0,-23.59,153.72),(1.93,-23.59,154.33),(2.48,-23.53,155.55)],
-                 [.11,.36,.34,.36,.11],gold,6,2)
+            seacap.cover(self)
         if self.name=='Pu':
             postboy.cap(self)
     def coat(self):

@@ -2,6 +2,7 @@ extends Node3D
 ## Centred at the feet, local forward = +Z. All limb transforms use the same
 ## rest basis. The stance leg moves backwards one metre per metre travelled.
 const Sole=preload("res://actors/footplant.gd")
+const Cap=preload("res://actors/hat_tip.gd")
 const Cradle=preload("res://actors/cradle.gd")
 const Palette = preload("res://actors/palette.gd")
 var sk:Skeleton3D
@@ -265,6 +266,7 @@ func _expression(delta, head_pose, wave, act):
     var blink=maxf(slow_blink,smoothstep(.0,.068,-eye_delay)*(1.-smoothstep(.094,.184,-eye_delay)))
     var mood_wish=1. if mood=="laugh" else (.238 if mood=="happy" else .0)
     var wish=maxf(maxf(maxf(smile_override,delight),laughing),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
+    if gesture in ["tip","salute"]:wish=maxf(wish,.364*act)
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -401,6 +403,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var stoop=.0
     match gesture:
         "wave": waving=act
+        "tip","salute":
+            gaze=-Cap.nod(t)*(.221 if gesture=="tip" else .104)
+            hunch=Cap.nod(t)*.336
         "shore":
             # Sink through the knees before taking weight on the front foot.
             # Keep the right knee back so the reaching hand has a clear path.
@@ -525,6 +530,17 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
     head_pose.z+=.152*cheek+ease.z
+    if gesture=="tip":
+        # Tuck the chin as the hand comes up. The eyes can keep
+        # following a friend crossing behind the raised forearm.
+        var hold_cap=Cap.timing(t)
+        var tilt_cap=maxf(.164+.117*Cap.nod(t),head_pose.x)
+        head_pose.x=lerpf(head_pose.x,tilt_cap,hold_cap)
+        head_pose.y=lerpf(head_pose.y,clampf(head_pose.y,-.16,.468),hold_cap)
+    elif gesture=="salute":
+        var attentive=Cap.timing(t)
+        head_pose.y=lerpf(head_pose.y,clampf(head_pose.y,-.362,.438),attentive)
+        head_pose.x=lerpf(head_pose.x,clampf(head_pose.x,-.26,.296),attentive)
     _expression(dt,head_pose,breath,act)
     for side in [1,-1]:
         var suffix="L" if side>0 else "R"
@@ -825,6 +841,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
     rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)
     rot("Hat",hat_angle+helm+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
+    if gesture in ["tip","salute"]:
+        if gesture=="tip":rot("Hat",hat_angle+helm+.012*flap*wind+.019*lag*moving-.123*Cap.incline(t),.0,.013*breath+.021*lean)
+        Cap.greeting(self,t,gesture=="tip")
     if not streamers: rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
     if streamers and is_inside_tree():
         # A second, analytic shadow for the flexible brim. Let sunlight

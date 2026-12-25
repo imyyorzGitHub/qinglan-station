@@ -132,9 +132,7 @@ func advance(c,p,dt):
     v.rotation.y=yaw+turn*smoothstep(.0,.714,u)
     v.target=head
     p.speed=Vector2(next.x-at.x,next.z-at.z).length()/maxf(.001,dt)
-    if p.greeting<.0 and v.gesture=="":
-        v.pose("wave",1.393)
-        p.greeting=10.2
+    c.greet(p)
     return true
 
 # The shoe on the open side takes the first step. The other follows

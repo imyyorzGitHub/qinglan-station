@@ -65,7 +65,7 @@ func together(mid,who,dir,turn,pace,tag=""):
     g.town.tick(.35)
     for j in 12:
         g.hero.tick(step,Vector2.ZERO,.0,false,false,true,c)
-        c.tick(step,x.position)
+        c.tick(step,x.position,null,true)
     var prev=[null,null]
     var hold=[false,false]
     var active=false
@@ -78,7 +78,7 @@ func together(mid,who,dir,turn,pace,tag=""):
     for frame in ceili(2.816/step):
         var s=passer.aside
         g.hero.tick(step,street(dir),.0,pace,false,true,c)
-        c.tick(step,x.position)
+        c.tick(step,x.position,null,true)
         var d=x.position-v.position
         minimum=minf(minimum,d.length())
         if s.active():

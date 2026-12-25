@@ -83,6 +83,7 @@ include picnic 'picnic day=3 flowers little large touch reverse resume --softwar
 include picnic fitting 'aisles all' 'aisles quick all' 'aisles fuzz all' picnic 'picnic day=2 seats=0123 pad rethink slow' 'picnic day=3 little large touch reverse resume --software'
 include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow touch resume rethink' 'picnic day=6 little reverse slow reduced'
 include basics crossings upswing
+include lanes 'hello fps=10' hello 'goodmorning angles fps=10' 'goodmorning angles fps=60'
 include lanes oncoming 'sidestep turn' 'sidestep turn fps=10' 'sidestep turn fps=60'
 include lanes 'foottraffic long many rush detail fps=10' 'foottraffic many rush fps=16' 'foottraffic many rush fps=60' 'foottraffic long fps=42'
 include basics cobbles 'cobbles fps=12' 'cobbles fps=30' 'cobbles fps=120' 'cobbles family' 'cobbles family fps=30' \

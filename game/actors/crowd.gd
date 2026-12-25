@@ -306,7 +306,54 @@ func passing(v,bike,dt):
     return Vector3.ZERO
 func may_move(p):
     return not serving and p.line<0 and not anchored and p.holding<=0. and (not p.visiting or p.pacing()) and not p.joining and not p.strolling and p.name not in ["tao","lin"]
-func tick(dt,point:Vector3,bike=null):
+var walking=false
+var reply=""
+var answer_delay=.0
+var answered=.0
+var addressee=""
+
+func greet(p):
+    var a=p.actor
+    if p.greeting>.0 or a.gesture!="" or p.holding>.0 or anchored:return
+    if walking and not a.desired_load and not a.seated and p.name in ["pu","lan"]:
+        if p.name=="pu":a.pose("tip",1.63)
+        else:a.pose("salute",1.392)
+    else:
+        a.pose("wave" if p.name!="tao" else "listen",1.42)
+    p.greeting=10.2
+    if walking and reply.is_empty() and answered<=.0 and p.name in ["pu","su","lan"]:
+        reply=p.name
+        answer_delay=.308
+
+func wave_back(dt):
+    answered=maxf(.0,answered-dt)
+    var a=hero.body
+    if walking and a.gesture=="wave" and answered>2.96 and not addressee.is_empty():
+        var sight=eye(addressee)-a.position
+        if a.basis.z.dot(sight)>.046:hero.focus=eye(addressee)
+    if reply.is_empty():return
+    if not walking or anchored or serving or a.gesture!="" or a.talk or not hero.grounded or a.desired_load or a.hold>.02 or a.seated:
+        reply=""
+        return
+    answer_delay-=dt
+    if answer_delay>.0:return
+    var friend=where(reply)
+    var toward=friend.position-a.position
+    if toward.length_squared()<13.56 and (a.basis.z.dot(toward)>-.42 or hero.actual_speed<.32):
+        a.pose("wave",1.04)
+        answered=4.34
+        addressee=reply
+        hero.focus=eye(reply)
+    elif answer_delay>-.43 and hero.velocity.dot(toward)>.1:
+        # She may still be a stride too far away. Give the same window
+        # to a fast runner, a slow walk, and a low-refresh display.
+        return
+    reply=""
+
+func tick(dt,point:Vector3,bike=null,street=false,destination=""):
+    walking=street
+    wave_back(dt)
+    var hailed=destination.trim_prefix("say_") if street and hero.moving_to and destination.begins_with("say_") else ""
     now+=dt
     checkout=maxf(.0,checkout-dt)
     var girl=hero.body.position
@@ -354,7 +401,8 @@ func tick(dt,point:Vector3,bike=null):
         var hammering=k=="tao" and smith and smith.duty(p,dt,far,gap,on_hold)
         var sweeping=k=="lin" and stoop and stoop.duty(p,dt,far,gap,on_hold)
         var mobile=may_move(p)
-        var yielding=mobile and bike==null and p.lead<=.0 and p.aside.advance(self,p,dt)
+        var waiting_for_child=k==hailed and p.line<0 and not p.visiting and not p.joining and not anchored
+        var yielding=mobile and (not waiting_for_child or p.aside.active()) and bike==null and p.lead<=.0 and p.aside.advance(self,p,dt)
         if not yielding:p.aside.cancel()
         if yielding:
             moving=true
@@ -381,10 +429,11 @@ func tick(dt,point:Vector3,bike=null):
             if p.holding>0. and v.gesture=="receive":
                 v.rotation.y=lerp_angle(v.rotation.y,-1.867,1.-exp(-dt*10.1))
             p.lead-=dt
-        elif k=="gu" and painter and painter.called() and painter.available():
-            # He can hear her call from the lane. Keep the original path
-            # so he can carry on walking if the player changes her mind.
+        elif waiting_for_child or (k=="gu" and painter and painter.called() and painter.available()):
+            # Tapping someone on an errand calls out to them. Their
+            # original route is still there if Xiaoman turns away.
             v.target=eye("man")
+            if gap<30.25:greet(p)
             var turn=girl-v.position
             v.rotation.y=lerp_angle(v.rotation.y,atan2(turn.x,turn.z),tween)
         elif p.pacing() and (not attention or p.line>=0 or p.holding>.0 or k=="lan" or waiting):
@@ -397,9 +446,7 @@ func tick(dt,point:Vector3,bike=null):
                 v.target=eye("man")
                 var turn=girl-v.position
                 face=atan2(turn.x,turn.z)
-                if p.greeting<0. and v.gesture=="" and p.holding<=0. and not anchored:
-                    v.pose("wave" if k!="tao" else "listen",1.42)
-                    p.greeting=10.2
+                greet(p)
             elif p.line>=0:
                 v.target=land.at(-1.67,-1.74,1.31)
                 if serving and p.line==0:
