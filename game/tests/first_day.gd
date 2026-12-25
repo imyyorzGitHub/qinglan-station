@@ -120,6 +120,7 @@ func check_save(name):
     var data=JSON.parse_string(JSON.stringify(g.saved))
     var b=Game.Book.new()
     if not require(b.restore(data),"JSON restore "+name): return
+    if not require(b.trimmings==book.trimmings,"same cut-outs "+name):return
     if not require(b.contract()==book.contract() and b.dough()==book.dough() and b.fruit()==book.fruit() and b.tender==book.tender and b.earned==book.earned,"invariant "+name): return
     checkpoints+=1
 func run_leg():
@@ -215,10 +216,28 @@ func run_leg():
                     controls.press(KEY_1+i)
                     spend(.381)
                 check_save("recipe")
+            if "flowers" in args:
+                controls.press(KEY_V)
+                spend(.697)
+                if not require(g.galley.handmade.state=="floret","copper moulds"):return
+                for j in sequence.size():
+                    controls.press(KEY_RIGHT)
+                    spend(.637)
+                    var flower=[2,1,4,3][j]
+                    controls.press(KEY_1+flower-1)
+                    spend(.417)
+                    await capture("lift"+str(j))
+                    spend(.788)
+                    check_save("crimp")
+                    await capture("shaped"+str(j))
+                    if not require(book.flower_at(j)==flower,"placed "+str(j)):return
+                controls.press(KEY_E)
+                spend(.717)
             await capture("choosing")
             controls.press(KEY_ENTER)
             spend(.66)
             if not require(book.phase==book.PACKED and g.mode=="field","packed"): return
+            if "flowers" in args and not check_tray():return
             await capture("packed")
         "bake":
             for _i in 351:
@@ -230,6 +249,7 @@ func run_leg():
             controls.keys.erase(KEY_SPACE)
             if not require(book.phase==book.BAKED and book.warmth==3 and g.mode=="field","baked"): return
             spend(.71)
+            if "flowers" in args and not check_tray():return
             await capture("out")
         "counter":
             for j in book.tray.size():
@@ -252,6 +272,16 @@ func run_leg():
                 if not require(book.tender-prior==book.price(k),"received price"): return
                 spend(.48)
                 await capture("thanks"+str(j))
+                if "flowers" in args:
+                    var index=book.sold[-1]
+                    var answer=preload("res://systems/tale.gd").FLOWERS[q.last_key][book.flower_at(index)-1]
+                    print("Cut-out ",index," ",q.last_name," ",q.welcome)
+                    if not require(answer==q.welcome,"a guest remembers "+str(index)):return
+                    if j==0:
+                        spend(1.328)
+                        await capture("firstgift")
+                        spend(1.721)
+                        await capture("bite")
                 check_save("transaction")
             spend(2.08)
             await capture("sold")
@@ -282,6 +312,11 @@ func teatime():
     controls.press(KEY_E)
     spend(1.186)
     if not require(g.mode=="tea" and book.table_at()>=0,"pick a spot"):return
+    if "flowers" in args and book.sold:
+        var code=book.trimmings[book.sold[-1]]
+        for item in g.tea.service.pieces:
+            var flower=item.get_node_or_null("Trimming")
+            if not require(flower and flower.get_meta("floret")==code,"half a flower"):return
     await capture("seat")
     for i in 4:
         if not require(g.tea.task==i and not g.tea.running,"ready at "+str(i)):return
@@ -298,6 +333,14 @@ func teatime():
     if not require(g.mode=="field" and g.nav.navigable(g.hero.body.position,.255),"back on the sand"):return
     check_save("shore")
 
+func check_tray():
+    var n=0
+    for cake in g.hero.body.carry.get_children():
+        if cake.get_meta("model","") not in ["Pie","Roll"]:continue
+        var result=cake.get_node_or_null("Trimming")
+        if not require(result and result.visible and result.get_meta("floret")==book.trimmings[n],"decoration "+str(n)):return false
+        n+=1
+    return require(n==book.tray.size(),"still on the tray")
 # All the way from the orchard to the till, including each hand gesture.
 func roll_by_hand(product):
     var m=g.galley.handmade

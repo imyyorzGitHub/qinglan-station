@@ -46,6 +46,8 @@ func cook(items):
         b.gather(2*j)
         b.gather(2*j+1)
     for j in items: check(b.add(j),"recipe")
+    if "frills" in flags:
+        for i in b.tray.size():check(b.decorate(i,[1,18,11,16][i]),"decorate")
     check(b.pack(),"pack")
     check(b.bake(3),"bake")
 func sell(items):

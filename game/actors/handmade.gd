@@ -16,6 +16,7 @@ const LEAD=.495
 const FINISH=LEAD+BAKE_TIME+LIFT
 const BEAT=.524
 const EDGE=Vector3(.0,.9261,-.562)
+var flowers=preload("res://systems/pressflowers.gd").new()
 var lace=preload("res://actors/lace.gd").new()
 var prior=.0
 var active=false
@@ -114,6 +115,7 @@ func face(g,dt):
         h.smile_override=smoothstep(.421,.737,powder_age)*(1.-smoothstep(1.458,1.817,powder_age))*.923
     if h.portrait:h.portrait.set_shader_parameter("flour_dab",dab)
 func clear_touch():
+    flowers.clear()
     lace.clear()
     id=-1
     touched=.0
@@ -170,6 +172,8 @@ func enter(g):
 func leave(g,restore=true):
     if not active: return
     var k=g.galley
+    var decorated=state==flowers.CODE
+    if decorated:flowers.close(g)
     if is_instance_valid(stock): stock.show()
     if is_instance_valid(target):
         target.position=plate_center
@@ -210,11 +214,16 @@ func leave(g,restore=true):
     j.spirit=g.hero.body.at_pin
     if restore:
         k.prep_camera(g.lens,.0 if g.prefs.reduced else .411)
-        if delivered: g.craft.label("刚擀好的"+g.book.GOODS[kind]+"   ·   进烤盘啦")
+        if decorated:
+            if g.book.flower_at(flowers.slot):g.craft.label("面花捏好啦")
+        elif delivered: g.craft.label("刚擀好的"+g.book.GOODS[kind]+"   ·   进烤盘啦")
         else: g.sound.play("pat",-6.,.831)
 func press(g,i,p):
     if id!=-1 or not active: return
     id=i
+    if state==flowers.CODE:
+        flowers.down(g,p)
+        return
     if state!="press":
         lace.down(g,self,p)
         return
@@ -223,6 +232,9 @@ func press(g,i,p):
     swept=false
 func drag(g,i,p):
     if not active or i!=id:return
+    if state==flowers.CODE:
+        flowers.move(g,p)
+        return
     if state!="press":
         lace.move(g,self,p)
         return
@@ -233,6 +245,7 @@ func drag(g,i,p):
     var unit=maxf(243.,g.get_viewport().get_visible_rect().size.y)
     want=clampf(want+dy/(.111*unit),-1.,1.)
 func release(g,p,cancelled=false):
+    if active and state==flowers.CODE:flowers.drop(g,p,cancelled)
     if active and state=="pick":
         lace.drop(g,self,p,cancelled)
     clear_touch()
@@ -246,7 +259,8 @@ func hand_mode(g):
         g.sound.play("letter",-3.,1.167)
 
 func advance(g=null):
-    if state=="press":
+    if state==flowers.CODE and g!=null:flowers.finish(g)
+    elif state=="press":
         auto=true
     elif state=="pick" and g!=null and lace.chosen!=-1:
         choose(g,1)
@@ -256,7 +270,7 @@ func advance(g=null):
         else:
             skip=true
 func choose(g,k):
-    if not active or state=="assemble" or k not in [0,1]:return
+    if not active or state in ["assemble",flowers.CODE] or k not in [0,1]:return
     if not g.book.room(k):
         g.sound.play("thud",-6.,.943)
         g.tell("杏派得有两颗杏。这颗留给甜卷吧。")
@@ -365,6 +379,9 @@ func shift(g,dt):
         clear_touch()
         g.sound.play("pat",-2.,1.243)
 func step(g,dt):
+    if state==flowers.CODE:
+        flowers.tick(g,self,dt)
+        return
     var k=g.galley
     var j=k.rolling
     var body=g.hero.body

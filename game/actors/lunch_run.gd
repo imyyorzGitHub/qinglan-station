@@ -84,10 +84,11 @@ func present(person):
     chink=false
     guest.thanked=false
     hot=g.town.kit.make(sweet,table.root,Vector3.ZERO,.0,.86)
+    preload("res://actors/trimmings.gd").mount(b,g.town.kit,hot,j)
     hot.hide()
-    portions=split(seat,sweet,false)
+    portions=split(seat,sweet,false,j)
     return true
-func split(i,kind,left_half):
+func split(i,kind,left_half,slip):
     var portions_here=[]
     var who=b.outdoor[1].find(i)
     if who>=0 and b.Promise.invited(b,Plan.GUESTS[who]):
@@ -98,6 +99,7 @@ func split(i,kind,left_half):
     for j in 2:
         var letter="A" if j==0 else "B"
         var obj=g.town.kit.make("Serving"+kind+letter,table.plates[i],Vector3(-.009 if j==0 else .009,.019,.0),-.28,.841)
+        preload("res://actors/trimmings.gd").mount(b,g.town.kit,obj,slip,null,j)
         var filling=g.town.kit.make("Filling"+kind+letter,obj)
         table.loads.append(obj)
         obj.visible=left_half and j==0
@@ -110,7 +112,7 @@ func restore(people):
     for p in people:
         var slip=Plan.slip(b,p.who)
         if slip in b.sold:
-            split(p.chair,b.MODELS[b.tray[slip]],true)
+            split(p.chair,b.MODELS[b.tray[slip]],true,slip)
             p.thanked=true
 func stop():
     if guest!=null:

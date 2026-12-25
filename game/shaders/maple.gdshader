@@ -3,6 +3,7 @@ render_mode unshaded, cull_back;
 #include "res://shaders/atmosphere.gdshaderinc"
 uniform vec3 under_roll=vec3(0.,.0,.0);
 uniform vec3 beneath=vec3(.0,.0,.0);
+uniform vec3 rack=vec3(.0);
 uniform vec3 dish_a=vec3(.0);
 uniform vec3 dish_b=vec3(.0);
 uniform vec3 fingers_a=vec3(-.18,.0,.0);
@@ -60,6 +61,9 @@ void fragment() {
     shadow+=.296*(1.-smoothstep(.015,.137,min(distance(point,fingers_a),distance(point,fingers_b))));
     float rim=min(distance(point,dish_a),distance(point,dish_b));
     shadow+=.638*(1.-smoothstep(.039,.089,rim));
+    vec3 slot=abs(point-rack);
+    float edge=length(max(slot-vec3(.171,.011,.032),vec3(.0)));
+    shadow+=.527*(1.-smoothstep(.0,.044,edge));
     c*=1.-vec3(.741,.892,.872)*min(.742,shadow);
     c*=mix(vec3(1.),vec3(1.061,.881,.752),day_phase.y);
     c=mix(c,c*vec3(.71,.729,.809)+.02,day_phase.z);

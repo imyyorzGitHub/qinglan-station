@@ -959,7 +959,7 @@ func serve(slot,hand_pos=null,glazed=false):
     last_name=crew.ALIASES[who]
     last_price=amount
     buy_kind=good
-    sold_time=1.36
+    sold_time=2.171 if book.flower_at(slot) else 1.36
     welcome=Tale.thanks(who,book)
     if book.day==1 and book.paper_ship and book.phase==Book.CLOSED:
         welcome="连小船也一起，留到晚茶吧。" if who=="lin" else "这条船，我来送到码头。"

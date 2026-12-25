@@ -367,6 +367,10 @@ func down(i,p,alt,finger):
         return
     if g.modal=="" and g.mode=="prep":
         var handmade=g.galley.handmade
+        if h=="frills" and not handmade.active:
+            if not alt:handmade.flowers.open(g)
+            contact.erase(i)
+            return
         if h=="knead":
             if alt or not handmade.enter(g):
                 contact.erase(i)
@@ -1020,10 +1024,12 @@ func press(code,shifted=false):
             elif code in [KEY_D,KEY_RIGHT]: quest.shelf=posmod(quest.shelf+1,3)
         "prep":
             if g.galley.handmade.active:
-                if number in [0,1]: g.galley.handmade.choose(g,number)
+                if g.galley.handmade.state=="floret":g.galley.handmade.flowers.key(g,code,number,confirm)
+                elif number in [0,1]: g.galley.handmade.choose(g,number)
                 elif code in [KEY_BACKSPACE,KEY_DELETE,KEY_X]: g.galley.handmade.leave(g)
                 elif code==KEY_F:g.galley.handmade.hand_mode(g)
                 elif confirm: g.galley.handmade.advance(g)
+            elif code==KEY_V: g.galley.handmade.flowers.open(g)
             elif code==KEY_SPACE: g.galley.handmade.enter(g)
             elif number in [0,1]: quest.mixing(number)
             elif code==KEY_R: g.craft.pair()
@@ -1166,10 +1172,14 @@ func gamepad(button,pressed):
     if g.mode=="prep" and g.modal=="":
         var knead=g.galley.handmade
         if knead.active and button!=JOY_BUTTON_START:
-            if button in [JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER]: knead.leave(g)
+            if knead.state=="floret":knead.flowers.pad(g,button)
+            elif button in [JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER]: knead.leave(g)
             elif button==JOY_BUTTON_Y: knead.advance(g)
             elif button==JOY_BUTTON_RIGHT_SHOULDER: knead.hand_mode(g)
             elif knead.state=="pick" and button in [JOY_BUTTON_A,JOY_BUTTON_X]:knead.choose(g,0 if button==JOY_BUTTON_A else 1)
+            return
+        if button==JOY_BUTTON_RIGHT_STICK:
+            knead.flowers.open(g)
             return
         if button==JOY_BUTTON_LEFT_STICK:
             knead.enter(g)
@@ -1482,6 +1492,9 @@ func invoke(h):
         "turn": card_shift(num)
         "start_day": g.start_day()
         "gate": quest.rotate_gate(num)
+        "frills":g.galley.handmade.flowers.open(g)
+        "floret":
+            if g.galley.handmade.state=="floret":g.galley.handmade.flowers.command(g,param)
         "knead":g.galley.handmade.enter(g)
         "finishknead":g.galley.handmade.advance(g)
         "handmode":g.galley.handmade.hand_mode(g)

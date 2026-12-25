@@ -56,6 +56,9 @@ var picked=[false,false,false]
 var shaken=0
 var fruit_bits=0
 var tray=[]
+# Each of the four slots keeps its own scrap of trimmed dough.
+# Zero is bare. Otherwise four motifs at each of five spots on the rim.
+var trimmings=[0,0,0,0]
 var sold=[]
 var phase=WAIT
 var tender=0
@@ -202,7 +205,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message","trimmings"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -246,6 +249,17 @@ func add(k:int):
     carried_home=0
     tray.append(k)
     return true
+func decorate(index:int,code:int)->bool:
+    if phase!=WAIT or index<0 or index>=tray.size() or code<0 or code>20:return false
+    trimmings[index]=code
+    return true
+func cutaway(i:int):
+    tray.remove_at(i)
+    trimmings.remove_at(i)
+    trimmings.append(0)
+func flower_at(index:int):
+    if index<0 or index>=tray.size() or not trimmings[index]:return 0
+    return 1+(trimmings[index]-1)%4
 func change_pastry(index:int,new_type:int):
     if phase!=WAIT or index<0 or index>=tray.size() or new_type not in [PIE,ROLL]: return false
     if new_type==tray[index] or (new_type==PIE and fruit()==0): return false
@@ -262,11 +276,12 @@ func reshape(i:int,j=-1):
     else:
         if j<0 or j==i or j>=tray.size() or tray[i]!=ROLL or tray[j]!=ROLL: return false
         tray[j]=PIE
-        tray.remove_at(i)
+        if not trimmings[j]:trimmings[j]=trimmings[i]
+        cutaway(i)
     return true
 func remove(index=-1):
     if phase!=WAIT or tray.is_empty() or index>=tray.size(): return false
-    tray.remove_at(index if index>=0 else tray.size()-1)
+    cutaway(index if index>=0 else tray.size()-1)
     return true
 func pack():
     if not close_tray() or phase!=WAIT: return false
@@ -408,6 +423,7 @@ func dawn():
     quote=[0,0]
     indoors=[]
     tray=[]
+    trimmings=[0,0,0,0]
     sold=[]
     lunch_count=0
     picked=[false,false,false]
@@ -470,7 +486,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message","trimmings"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -572,6 +588,9 @@ func parse_ledger(saved)->bool:
             if not collected and not j in delivery[4]: return false
         delivery[3]=carried
     if not integers(tray,0,1,4) or not integers(first_bake,0,1,4): return false
+    if trimmings.size()!=4 or not integers(trimmings,0,20,4):return false
+    for index in range(tray.size(),4):
+        if trimmings[index]:return false
     if not integers(sold,0,tray.size()-1,tray.size(),true): return false
     if not integers(views,0,2,3,true) or not integers(gifts,0,4,5,true): return false
     if ocean and wind_mail()!=3: return false

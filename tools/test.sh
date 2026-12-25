@@ -79,6 +79,7 @@ include sea passage 'passage reduced large fps=12 --software' packing 'packing m
 include sea hands_at_sea 'hands_at_sea sailor touch large fps=10' 'hands_at_sea apron fps=60' \
         'hands_at_sea stand' 'hands_at_sea stand sailor fps=10 reduced'
 include sea grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced apron fps=60' chart
+include picnic 'picnic day=3 flowers little large touch reverse resume --software' 'picnic day=5 flowers slow touch resume rethink'
 include picnic fitting 'aisles all' 'aisles quick all' 'aisles fuzz all' picnic 'picnic day=2 seats=0123 pad rethink slow' 'picnic day=3 little large touch reverse resume --software'
 include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow touch resume rethink' 'picnic day=6 little reverse slow reduced'
 include basics crossings upswing
@@ -91,7 +92,7 @@ include story flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
 include story 'reactions fps=10' 'reactions rapid reduced' 'reactions fps=60'
 include story reunion 'reunion near reduced --software fps=10' 'reunion other touch fps=60' 'reunion left skip'
-include story 'first_day hand cat tea' 'first_day days=5 cat tea' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
+include story 'first_day hand cat tea flowers' 'first_day flowers recipe=2 tea' 'first_day days=5 cat tea' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery 'sales skip day=2' 'sales day=3 tea touch pull fps=10' 'sales day=4 tea fps=60 pull' sales 'sales drag interrupt touch' 'sales day=2 pad rolls' 'sales day=3 drag touch large' \
         'sales day=4 fps=60' 'sales day=5 pies drag interrupt fps=10 --software'
 include bakery shipwright crane 'paper_ship clean touch' 'paper_ship ink=1 restore cancel' 'paper_ship rolls other pad hold slow --software' \
@@ -100,6 +101,7 @@ include bakery wafer tasting 'tasting skip touch' 'tasting day=2 pad rolls --sof
         'tasting day=3 pies hot reduced' 'tasting day=4 touch low large' 'tasting day=5 away fps=60'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
+include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
 include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --software' 'handmade apron pad' 'handmade sailor touch slow large reduced'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \

@@ -3,7 +3,7 @@ with an X11 window or a locally served Web build in an isolated browser.
 These functions read the game’s own autosaves, never edit them.
 """
 
-def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False, weave=None):
+def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False, weave=None, frills=None):
     shot('opening')
     press('Escape',.76)
     until('chapter start',lambda d:d.get('introduced'))
@@ -63,6 +63,23 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None, 
             wait(1.08)
             shot('fold')
             press('Return',.68)
+    if frills:
+        wait(.568)
+        frills(937,369)
+        wait(.932)
+        shot('moulds')
+        for j,style in enumerate((3,2,1,4)):
+            if j:
+                frills(1322,429)
+                wait(.861)
+            slot=(3+j)%4
+            frills((521,657,786,921)[style-1],260)
+            until('stamp '+str(slot),lambda d:d['trimmings'][slot]==8+style,8)
+            wait(1.09)
+            shot('cake'+str(j))
+        assert state()['trimmings']==[10,9,12,11]
+        frills(719,748)
+        wait(.931)
     shot('tray')
     press('Return',.74)
     until('tray taken',lambda d:d['phase']==1)
@@ -95,6 +112,9 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None, 
             shot('plate')
         press_until(key,'serve'+str(j),lambda d:len(d['sold'])==j+1,22)
         wait(1.84)
+        if frills:
+            assert state()['trimmings'][state()['sold'][-1]]==(9,10,11,12)[j]
+            shot('chosen'+str(j))
     until('sold out',lambda d:d['phase']==4 and d['tender']==10)
     wait(2.26)
     shot('till')
@@ -194,6 +214,7 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None, 
         shot(name)
         wait(4.837)
     until('letter from mum',lambda d:10 in d['letters'])
+    if frills:assert state()['trimmings']==[10,9,12,11]
     wait(7.31)
     shot('knot')
     assert state()['tender']==0

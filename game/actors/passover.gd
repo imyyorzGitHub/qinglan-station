@@ -26,6 +26,7 @@ var in_reach=true
 var offer=Vector3.ZERO
 var give_yaw=.0
 var take_yaw=.0
+var turn=.0
 static func destination(a,b):
     var v=a.position.lerp(b.position,.5+.365*(1.-b.scale.x))
     v.z-=.137
@@ -56,6 +57,8 @@ func assign(crowd,p,kind,source,item):
     take_yaw=give_yaw+PI
     if is_instance_valid(pastry):
         start_size=pastry.global_basis.get_scale().x
+        if pastry.has_node("Trimming"):
+            turn=wrapf(pastry.global_rotation.y-take_yaw,-PI,PI)
         pastry.reparent(paper)
         gift=pastry.get_node_or_null("Ship")
         if is_instance_valid(gift):
@@ -104,11 +107,13 @@ func pose(crowd,dt):
         var snatch=smoothstep(.0,.288,age)
         var arc=origin.lerp(arriving+Vector3.UP*.003,snatch)
         arc.y+=.126*sin(PI*snatch)
-        pastry.global_transform=Transform3D(bearing.scaled(Vector3.ONE*lerpf(start_size,size,snatch)),arc)
+        var ease=turn*(1.-smoothstep(.034,.403,age))
+        var oriented=bearing*Basis(Vector3.UP,ease)
+        pastry.global_transform=Transform3D(oriented.scaled(Vector3.ONE*lerpf(start_size,size,snatch)),arc)
         if is_instance_valid(gift):
             var place=smoothstep(.0,.379,age)
             var hop=sin(PI*place)
-            gift.rotation.y=lerp_angle(gift_yaw,-PI*.5,place)
+            gift.rotation.y=lerp_angle(gift_yaw,-PI*.5,place)-ease
             gift.position=gift.basis*Vector3(.0,lerpf(.012,.046,place)+.049*hop,.128+.027*hop)
             clip.scale=Vector3.ONE*maxf(.0001,smoothstep(.126,.278,age))
         for i in 4:

@@ -77,6 +77,8 @@ func prepare(event,node,kind):
         brims.append(glaze(cup,rim,"fbac43"))
         var name=kind+("B" if right else "A")
         var half=kit.make("Serving"+name,root)
+        if g.book.sold:
+            preload("res://actors/trimmings.gd").mount(g.book,kit,half,g.book.sold[-1],null,i)
         pudding.append(kit.make("Filling"+name,half))
         pieces.append(half)
         var v=a.family[i]

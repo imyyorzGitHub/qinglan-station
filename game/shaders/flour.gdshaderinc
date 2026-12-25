@@ -55,6 +55,33 @@ void fragment(){
     float blush=1.-smoothstep(.036,.082,min(length(near_a),length(near_b)));
     c*=1.-vec3(.396,.574,.643)*blush;
 #endif
+#ifdef OFFCUTS
+    vec3 spot=CAMERA_POSITION_WORLD-eye;
+    vec3 reach=vec3(1.,.71,1.);
+    float finger=min(length((spot-pad_a)*reach),length((spot-pad_b)*reach));
+    float ao=.33*(1.-smoothstep(.006,.072,finger));
+    if (piece==0){
+        vec3 d=(spot-sugar_at)*vec3(1.,.59,1.);
+        ao+=.43*(1.-smoothstep(.017,.039,length(d)));
+        // Cooled dough has low ridges where its surface is pinched.
+        c*=vec3(.936,.891,.815)+vec3(.017,.046,.065)*sky;
+        c*=.957+.043*smoothstep(.002,.071,point.y);
+    } else if (piece==1) {
+        c*=vec3(.961,.934,.911);
+    } else {
+        c=crust*(.716+.171*sky+.121*sun+.052*gleam);
+        if (piece==2){
+            vec3 p=spot-bun_at.xyz;
+            float rim=length(p.xz)-bun_at.w;
+            float weight=1.-smoothstep(.011,.151,abs(p.y));
+            ao+=weight*(.34*(1.-smoothstep(-.008,.013,rim))+
+                      .32*(1.-smoothstep(-.007,.037,rim)));
+        } else {
+            c*=.919+.101*gleam;
+        }
+    }
+    c*=1.-vec3(.69,.893,.924)*min(.817,ao);
+#endif
     float flicker=.69+.091*sin(TIME*8.)+.07*cos(TIME*16.);
     c+=hearth*flicker*vec3(.153,.071,.024)*(.47+.47*n.y);
     c*=mix(vec3(1.),vec3(1.079,.899,.804),day_phase.y);

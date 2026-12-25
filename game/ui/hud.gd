@@ -466,8 +466,55 @@ func flashes():
         box(anchor-tw*.5,y-27.,tw,height1,colour(Color("11332fe6"),a),26,colour(LINE,a*.52),1)
         middle(g.toast,anchor,y-1.,n,colour(IVORY,a),BOLD,0,UNDER,tw-36.)
         if g.detail!="": middle(g.detail,anchor,y+32.,n-2,colour(SUNNY,a),REG)
+func scatter_flour(f):
+    var extra=clampi(large,0,5)
+    var n=20+extra
+    var row=b.tray.size()
+    var title=b.GOODS[b.tray[f.slot]]
+    if f.exiting:return
+    edge_buttons()
+    icon_button("floret@take","camera",W-54.,52.,27.)
+    tagged("floret@pin",("Q  " if not touch and not pad else "")+"挂相片",W-165.,52.,n)
+    if row>1:
+        tagged("floret@left","上一只" if touch else ("LB   " if pad else "A   ")+"上一只",118.,H*.53,n)
+        tagged("floret@right","下一只" if touch else ("RB   " if pad else "D   ")+"下一只",W-118.,H*.53,n)
+    var w=220.+2.*extra
+    box(cx-w*.5,20.,w,54.,UNDER,27,colour(PARCH,.53),1,6)
+    middle(title+"     %d / %d"%[f.slot+1,row],cx,46.,n+2,IVORY,BOLD)
+    var mark=f.mark(g)
+    if f.touchable:
+        for i in 4:
+            var p=f.project(g,f.home(i))
+            var chosen=f.choice==i and (pad or f.pointer in [0,1,2,3])
+            if not touch and not pad:
+                dot(p.x,p.y-83.,16.,UNDER)
+                middle(str(i+1),p.x,p.y-84.,19,IVORY,BOLD)
+            if chosen:arrow(p.x,p.y+80.,13.,SUNNY,-PI*.5,true)
+        if f.pointer>=0 and f.pointer<5 and f.swept:
+            for j in 5:
+                var p=f.project(g,f.landing(g,j))
+                var lit=f.close_to and j==f.hover
+                dot(p.x,p.y,9. if lit else 6.,UNDER)
+                dot(p.x,p.y,6. if lit else 4.,SUNNY if lit else IVORY)
+    shade(.0,H-169.,W,169.,Color("30260900"),Color("2f1b12ae"))
+    var line1="用面皮边角捏朵花，拖到点心上"
+    if pad:line1="左右选花   A  贴上   上下挪位置"
+    elif not touch:line1="拖到点心上，或按 1 到 4 选面花"
+    if mark:
+        var name1=f.Stamp.NAMES[mark-1]
+        if not pad:line1=name1+"   ·   "+("点一下挪位置，左右滑动换点心" if row>1 and touch else "点一下或左右拖动，换个位置" if touch else "拖动面花，或按 W S 挪位置")
+        else:line1=name1+"   ·   "+line1
+    elif not f.first and touch:line1="在铜模上轻点，或把面花拖过来"
+    middle(line1,cx,H-122.,n+2,PARCH,BOLD,5,UNDER,W-126.)
+    var ok=("Y    " if pad else "" if touch else "E    ")+"放回烤盘"
+    button("floret@done",ok,cx,H-61.,257.,57.,3 if mark else 1,"",23+extra)
+    if f.gestures or mark:tagged("floret@undo",("X  " if pad else "" if touch else "Z  ")+"撤销",118.,H-61.,n)
+    if mark and not pad:tagged("floret@bare",("X  " if not touch else "")+"取下来",W-118.,H-61.,n)
 func by_hand():
     var m=g.galley.handmade
+    if m.state==m.flowers.CODE:
+        scatter_flour(m.flowers)
+        return
     shade(.0,.0,W,111.,Color("25221388"),Color("192d2c00"))
     edge_buttons()
     var loom=m.lace
@@ -598,6 +645,14 @@ func make_food():
         dot(arrow_at.x,arrow_at.y,3.1,SUNNY)
         tagged("knead",tag,tip.x,tip.y,19+large/2)
         register("knead",Rect2(p.x-.141*H,p.y-25.,.282*H,54.))
+    if kitch.handmade.flowers.available(g) and not g.lens.still_moving():
+        var p=camera.unproject_position(kitch.rolling.pin.global_position)
+        var tip=p+Vector2(.268*H,-26.-3.*sin(g.elapsed*2.958))
+        var arrow_at=p+Vector2(.119*H,.0)
+        line(tip+Vector2(-47.,4.),arrow_at,IVORY,2.)
+        dot(arrow_at.x,arrow_at.y,5.6,IVORY)
+        dot(arrow_at.x,arrow_at.y,3.1,SUNNY)
+        tagged("frills",("R3   " if pad else "" if touch else "V   ")+"捏面花",tip.x,tip.y,19+large/2)
     for k in 2:
         var resource=(b.dough()-int(g.craft.placed)) if k==0 else b.fruit()
         var max_n=4 if k==0 else 6
@@ -735,6 +790,8 @@ func first_mouthful():
     icon_button("crumb@shoot","camera",53.,53.,28.)
     if touch:icon_button("crumb@hide","hide",274.,53.,24.)
     tagged("crumb@pin","挂相片" if touch else ("RB   " if pad else "Q   ")+"挂相片",164.,54.,n)
+    if t>=.07 and t<2.63 and b.sold and b.flower_at(b.sold[-1]):
+        toast_label(g.quest.last_name+"   "+g.quest.welcome,cx,68.,21+large)
     if refresh and t<2.91:
         var action="给点心扇扇风" if touch else ("按住 X  " if pad else "按住空格  ")+"给点心扇扇风"
         button("crumb@fan",action,cx,H-66.,335.,59.,3 if act.intensity>.17 else 1,"wind",n)

@@ -29,6 +29,9 @@ func batch():
     b.shaken=7
     b.fruit_bits=63
     for i in [0,0,0] if size==3 and b.day==day else [1,0,1,0]:b.add(i)
+    if "flowers" in args:
+        for j in b.tray.size():
+            check(b.decorate(j,[9,18,3,12][j]),"press pastry")
     check(b.pack() and b.bake(3),"baked for day "+str(b.day))
 func day_one():
     b.introduced=true
@@ -190,6 +193,14 @@ func run():
             g.advance(dt)
             if a.runner.tempo>.0:break
         span(.78)
+        if "flowers" in args:
+            var code=b.trimmings[a.runner.slot]
+            var cut=a.runner.hot.get_node_or_null("Trimming")
+            check(cut and cut.get_meta("floret")==code,"same offcut")
+            for j in 2:
+                var piece=a.runner.portions[j].get_node_or_null("Trimming")
+                var marked=code>=9 and code<=12 or (code<=8)==(j==0)
+                check(marked==(piece!=null),"split along the diameter")
         await photo("hand"+str(i))
         span(.681)
         await photo("paid"+str(i))
@@ -232,6 +243,15 @@ func run():
             await boot(state2)
             check(g.mode=="patio" and a.stage=="serve" and a.seats==seats and a.settled() and b.tender==coins,"reload after 1 course")
             check(a.runner.slots.size()==size and not a.runner.slots[b.sold[0]].visible,"plate stays on table")
+            if "flowers" in args:
+                var n=b.sold[0]
+                var id=b.trimmings[n]
+                var visible_frill=false
+                for part in a.table.plates[seats[i]].get_children():
+                    if not part.visible:continue
+                    var item=part.get_node_or_null("Trimming")
+                    if item and item.get_meta("floret")==id:visible_frill=true
+                check((id<=12)==visible_frill,"uneaten half still in place")
             a.request(seats[i])
             check(a.runner.guest==null and b.tender==coins,"no duplicate payment")
     print("ARM ",[a.runner.reach_error,a.runner.support_error,a.runner.bite_error])

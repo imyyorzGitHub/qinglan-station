@@ -148,8 +148,18 @@ static func customers(key,k,book):
     if book.season()==2 and key=="pu" and book.promenade==2:line="给我个%s。你们俩怎么都湿了？"
     if book.Promise.invited(book,key):line=book.Promise.WELCOME[book.Promise.GUESTS.find(key)]
     return line%book.GOODS[k]
+# The order calls for a kind of bread. Which of the matching plates
+# crosses the counter is the baker's choice.
+const FLOWERS={
+    "pu":["麦粒也来盖邮戳啦！","我要寄给春天。","快信！燕子来取件了。","这封信，寄给大海！"],
+    "su":["我花盆里也有这脚印。","杏树又开一回了！","花棚里住着一对呢。","它喷水，能浇几盆花？"],
+    "gu":["四颗小豆子。别动，我画！","还留了一片绿。","这两笔尾巴，好！","蓝里加点绿，像咱们的海。"],
+    "lin":["麦粒洗过爪子了？","这副铜模子，还认得呀。","屋檐底下有个空窝呢。","给船长。尾巴留给你。"]}
 static func thanks(key,book):
     if book.Promise.invited(book,key):return book.Promise.THANKS[book.Promise.GUESTS.find(key)]
+    if book.sold and FLOWERS.has(key):
+        var motif=book.flower_at(book.sold[-1])
+        if motif:return FLOWERS[key][motif-1]
     if key=="pu" and book.flour_dab==1:return "嘿，鼻尖上还藏着一撮面粉！"
     if key=="pu" and book.flour_dab==2:return "呀，麦粒也和你一起揉面啦？"
     if key=="su" and book.day==1 and not book.bouquet:return "花在窗台上！"

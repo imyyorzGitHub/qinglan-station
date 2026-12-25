@@ -82,6 +82,8 @@ func run():
     b.phase=b.BAKED
     b.warmth=3
     b.tray=[0,0,0] if "pies" in args else [1,1,1,1] if "rolls" in args else [1,0,0,1]
+    if "flowers" in args:
+        for j in b.tray.size():b.trimmings[j]=[9,10,12,11][j]
     var prior=7 if d>1 else 0
     b.tender=prior
     if d>1 and "tea" in args:b.letters=[4,10]
@@ -132,6 +134,10 @@ func run():
                 break
         var item=g.galley.bread_slots[slot]
         var amount=b.price(b.order())
+        if "flowers" in args:
+            var obj=item.get_node_or_null("Trimming")
+            var facing=(cam.global_position-item.global_position).normalized()
+            check(obj and facing.dot((obj.global_position-item.global_position).normalized())>.69,"see the motif from the window")
         if "drag" in args:
             var origin=cam.unproject_position(g.galley.hand_positions(slot))
             var end=cam.unproject_position(g.crowd.eye(key)-Vector3.UP*.173)

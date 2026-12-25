@@ -1,6 +1,7 @@
 extends RefCounted
 ## Physical stock and baked goods. All shop furniture stays in the world
 ## while the camera changes. Individual tray slots can be picked directly.
+const Floret=preload("res://actors/trimmings.gd")
 const Book=preload("res://systems/bakery.gd")
 # Surface of the five counter planks (97 cm + half the plank thickness).
 const SILL=.989
@@ -81,6 +82,7 @@ func setup(village,player,book):
     d_stack=kit.make("Board",table_spot,Vector3(-.863,.877,-.043),-.16,1.04)
     a_stack=kit.make("Basket",table_spot,Vector3(.842,.885,-.091),.11,1.134)
     rolling.setup(table_spot,kit)
+    kit.read(Floret.FILE)
     handmade.setup(kit,table_spot)
     kit.make("Plate",table_spot,Vector3(-.897,.89,.314),-.11,.891)
     kit.make("Plate",table_spot,Vector3(.885,.89,.314),.12,.891)
@@ -151,6 +153,7 @@ func refresh():
         for i in shop.tray.size():
             var roll=kit.make(Book.MODELS[shop.tray[i]],pan,SLOTS[i],.037*float(i%2),.89)
             warm_piece(roll)
+            Floret.mount(shop,kit,roll,i,pastry_mat)
             roll.scale.y=.69
             slices.append(roll)
         for j in range(shop.tray.size(),4):
@@ -163,7 +166,14 @@ func refresh():
             setup_items.append(plate)
             saucers.append(plate)
             if i>=shop.tray.size(): continue
-            var good=kit.make(Book.MODELS[shop.tray[i]],plate,Vector3(0,.022,0),.3*i,.97)
+            # Keep both batches of the same recipe distinguishable, even
+            # on a tall roll. The window looks back into the square.
+            var turn=.3*i
+            if shop.trimmings[i]:
+                var angle=Floret.ANGLES[floori((shop.trimmings[i]-1)*.25)]
+                turn=PI+.177*(i-1.5)-.416*angle
+            var good=kit.make(Book.MODELS[shop.tray[i]],plate,Vector3(0,.022,0),turn,.97)
+            Floret.mount(shop,kit,good,i)
             good.visible=not shop.sold.has(i)
             if shop.day==1 and shop.paper_ship and good.visible:
                 preload("res://actors/chart.gd").stow(good,shop.paper_ship-1)
@@ -188,6 +198,7 @@ func give_tray():
     var tray=kit.make("Pan",null,Vector3.ZERO,0.,PAN_SIZE)
     for j in shop.tray.size():
         var bun=kit.make(Book.MODELS[shop.tray[j]],tray,SLOTS[j],.13*j,.86)
+        Floret.mount(shop,kit,bun,j,pastry_mat if shop.phase==Book.PACKED else null)
         if shop.phase==Book.PACKED:
             warm_piece(bun)
             bun.scale.y=.68
@@ -255,6 +266,7 @@ func finish_bake(cancelled=false):
     for good in slices:
         good.scale=Vector3(.86,.86 if ready else .68,.86)
         if ready:
+            Floret.tint(good,kit.paint("Pastry"))
             for child in good.get_children():
                 if child is MeshInstance3D: child.material_override=kit.paint("Pastry")
     pan.get_parent().remove_child(pan)

@@ -119,6 +119,7 @@ func purchases():
             cartels[j].hide()
             cartels[j].queue_free()
             cartels[j]=kit.make(item,spots[j],Vector3(-.69,1.149,.53),.0,1.09,19.)
+        preload("res://actors/trimmings.gd").mount(b,kit,cartels[j],idx)
     if b.phase==b.CLOSED: invite()
 func invite():
     if stall_set: return

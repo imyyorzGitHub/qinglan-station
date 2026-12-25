@@ -359,7 +359,9 @@ func words():
             if running:
                 if t<1.83:line(0,"这半边是你的。")
                 elif t>3.16:line(1,"咦，你怎么把果酱都分给我了？")
-            elif age<4.96:line(1,"外婆只给了一只盘子。怎么分呢？")
+            elif age<4.96:
+                var motif=b.flower_at(b.sold[-1]) if b.sold else 0
+                line(1,["外婆只给了一只盘子。怎么分呢？","麦粒的爪子，咱俩一人两颗豆豆？","舍不得掰开了。杏花还开着呢。","这只小燕子，也从海上飞回来了。","这条小鲸鱼，跟你书包上那条是姐妹吧？"][motif])
         4:
             if running:return
             if not later:
