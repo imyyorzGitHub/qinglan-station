@@ -430,7 +430,7 @@ func cast(dt):
     for key in PALETTE:
         var v=g.crowd.where(key)
         var node=active if key=="man" else canopies[key]
-        var side=-1. if key=="lan" else 1.
+        var side=-1. if key in ["lan","su"] else 1.
         var unit=v.scale.x
         var want=canopy(key,v)
         var pos=pair if key=="lan" else contact(v,side)

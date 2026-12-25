@@ -58,6 +58,7 @@ var people={}
 var printing
 var smith
 var stoop
+var flowers
 var town
 var land
 var hero
@@ -288,6 +289,7 @@ func tick(dt,point:Vector3,bike=null):
         var p=people[k]
         var v=p.actor
         if not v.visible or p.strolling:
+            if k=="su" and flowers and flowers.working:flowers.stop()
             if k=="lin" and stoop and stoop.working:stoop.rest()
             continue
         if k=="lan" and on_deck:
@@ -420,7 +422,9 @@ func tick(dt,point:Vector3,bike=null):
         if light_work and far>72.: delay=.128
         if p.simulate>=delay or v.talk:
             v.terrain=nav if far<169. or v.talk else null
+            if k=="su" and flowers:flowers.prepare(p,p.simulate,far)
             v.tick(p.simulate,p.speed/v.scale.x)
+            if k=="su" and flowers:flowers.direct(v)
             if hammering:smith.direct(v)
             if sweeping:stoop.direct(v)
             p.simulate=.0

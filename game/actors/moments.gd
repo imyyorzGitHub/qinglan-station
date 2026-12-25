@@ -163,6 +163,18 @@ func idle(dt):
         if amount<=.001:clear()
         else:move_body(dt,false)
         return
+    var seeds=g.flower_round.field
+    var tuft=seeds.gaze()
+    if tuft!=Vector3.ZERO:
+        if pose!=FREE:clear()
+        rest_time=.0
+        h.focus=tuft
+        focus_override=true
+        var after=seeds.time-seeds.tickled
+        var smile=smoothstep(.0,.237,after)*(1.-smoothstep(.447,1.21,after))
+        body.delight=smile*.946
+        return
+    if focus_override and pose==FREE:clear()
     rest_time+=dt
     if pose!=FREE:
         at+=dt

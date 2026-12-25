@@ -78,6 +78,8 @@ include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastr
         'exchange swift' 'exchange touch' 'exchange hold'
 include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --software' 'closeups others orbit' 'closeups pad fps=46'
 include outside 'footfall fps=10 --software' 'footfall fps=30' 'footfall fps=60'
+include outside 'seedflight fps=30 wait' 'seedflight day=2 pad sailor fps=24' 'seedflight day=2 touch apron fps=10 --software reduced'
+include outside 'seedflight road fps=60' 'seedflight day=3 fps=12' 'seedflight day=3 fps=19 road --software'
 include outside squint 'squint fps=10 apron reduced touch --software' 'squint fps=60 sailor pad'
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
 include outside 'seashore loop load' 'seashore tray loop fps=12' 'seashore loop fps=10 --software' 'seashore loop apron fps=60' 'seashore loop sailor fps=20'

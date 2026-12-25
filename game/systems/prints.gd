@@ -140,6 +140,11 @@ func where():
     if g.mode=="trunk":return "妈妈的海员箱"
     if g.loft.active:return "面包房阁楼"
     if g.hero.glide>.1:return "顺风飞"
+    if g.mode in ["field","photo"]:
+        var round_=g.flower_round
+        if round_.age>.453 and round_.age<3.434 and round_.rack.is_visible_in_tree():return "阿穗吹来的风"
+        if round_.field.brim.visible:return "帽檐上的小伞"
+        if round_.field.plant:return "给春天留个位置"
     var p=g.hero.body.position
     if p.z>27.:return "海港"
     if p.z>16.:return "海风坡"

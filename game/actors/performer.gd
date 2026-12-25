@@ -15,6 +15,8 @@ var spring=0.
 var eye_delay=2.4
 var eye_lid=1.
 var slow_blink=.0
+var blow=.0
+var laughing=.0
 var eyes=0.
 var eyes_y=0.
 var jaw=0.
@@ -256,7 +258,7 @@ func _expression(delta, head_pose, wave, act):
         if fmod(clock,8.9)<.91:eye_delay=.28
     var blink=maxf(slow_blink,smoothstep(.0,.068,-eye_delay)*(1.-smoothstep(.094,.184,-eye_delay)))
     var mood_wish=1. if mood=="laugh" else (.238 if mood=="happy" else .0)
-    var wish=maxf(maxf(smile_override,delight),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
+    var wish=maxf(maxf(maxf(smile_override,delight),laughing),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -269,6 +271,9 @@ func _expression(delta, head_pose, wave, act):
         else:
             vowel=pow(clampf(.4+.55*sin(clock*24.1)+.27*sin(clock*42.6)+.23*cos(clock*10.),0.,1.),.74)
             narrow=smoothstep(.4,.97,sin(clock*12.53))*.823
+    if blow>.0 and not talk:
+        vowel=.293*blow
+        narrow=.966*blow
     var nod=tick_speech.z if voicing and talk else .0
     phrase_beat=lerpf(phrase_beat,nod,1.-exp(-delta*12.8))
     var surprise=1. if mood=="surprise" else .0
