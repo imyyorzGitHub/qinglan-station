@@ -108,6 +108,10 @@ clear_stage={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+near_wall={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 follow_view={
 "type": "float",
 "value": 0.0

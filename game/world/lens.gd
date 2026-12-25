@@ -139,6 +139,8 @@ var window_turn=.0
 var window_focus=.0
 var at_window=false
 var aperture=.0
+var jamb=Vector4.ZERO
+var kiln=preload("res://world/kiln.gd").new()
 var shell_last=.0
 var passenger=Vector3.ZERO
 var strolling=false
@@ -242,6 +244,12 @@ func tick(delta:float):
         if absf(shell-shell_last)>.001:
             RenderingServer.global_shader_parameter_set("follow_view",shell)
             shell_last=shell
+        if aperture>.0 and paths.near_wall!=jamb and paths.near_wall!=Vector4.ZERO:
+            jamb=paths.near_wall
+            RenderingServer.global_shader_parameter_set("near_wall",jamb)
+        elif aperture==.0 and jamb!=Vector4.ZERO:
+            jamb=Vector4.ZERO
+            RenderingServer.global_shader_parameter_set("near_wall",jamb)
         var close=1.-smoothstep(2.27,3.71,clear_radius)
         var extra=close*.082
         # Pan to one side when the parasol opens, leaving the skyline
@@ -265,6 +273,7 @@ func tick(delta:float):
     if style=="frame":
         RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)
     render(dt)
+    kiln.update(self,dt)
 func render(dt:float):
     shot_age+=dt
     var q=1. if shot_time<=0. else smoothstep(0.,shot_time,shot_age)

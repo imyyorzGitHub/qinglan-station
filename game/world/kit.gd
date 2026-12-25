@@ -10,6 +10,16 @@ const SURFACE=preload("res://shaders/plaster.gdshader")
 const A=preload("res://assets/textures/ochre.png")
 const B=preload("res://assets/textures/meadow.png")
 const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19,"Orchard":20,"Blush":21,"Wicker":22,"Joinery":23,"StandingSack":24,"Pennon":25,"Turned":26}
+const FIRED={"Hearth":0,"HearthBrass":6,"HearthGlow":4}
+var oven_mask=.0
+func shade_oven(amount):
+    oven_mask=amount
+    for key in FIRED:
+        if key in materials:materials[key].set_shader_parameter("hearth_mask",amount)
+func finish_surface(mat,key):
+    mat.set_shader_parameter("kind",FIRED.get(key,KINDS.get(key,0)))
+    if key in FIRED:mat.set_shader_parameter("hearth_mask",oven_mask)
+
 var parts={}
 var scenery={}
 var large_models=[]
@@ -65,7 +75,7 @@ func lighting(soft):
         mat.set_shader_parameter("horizon",horizon)
         mat.set_shader_parameter("texture_a",A)
         mat.set_shader_parameter("texture_b",B)
-        mat.set_shader_parameter("kind",KINDS.get(key,0))
+        finish_surface(mat,key)
 var counts={}
 func read(scene:PackedScene):
     var root=scene.instantiate()
@@ -124,7 +134,7 @@ func paint(surface:String):
             mat.set_shader_parameter("horizon",horizon)
         mat.set_shader_parameter("texture_a",A)
         mat.set_shader_parameter("texture_b",B)
-        mat.set_shader_parameter("kind",KINDS.get(surface,0))
+        finish_surface(mat,surface)
         materials[surface]=mat
     return materials[surface]
 func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0.):
@@ -156,6 +166,8 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         # Keep the foreground aperture for scenery behind the saddle.
         if key in ["RoadFrame","RoadFork","RoadCrank","RoadStand","RoadFront","RoadRear","RoadPedal","BasketCarrier","LoafBag1","LoafBag2","MorningDrop","MilkFlag","BushelSeal"]:
             piece.material_override=paint("Turned" if surface=="Brass" else "Held" if key in ["LoafBag1","LoafBag2","BushelSeal"] else "Wicker")
+        elif key in ["Oven","Door"]:
+            piece.material_override=paint("Hearth"+surface if surface in ["Glow","Brass"] else "Hearth")
         elif surface=="Held" and (key.begins_with("Sash") or key in ["Ledgercase","Cashdrawer","Cipherring","Giltcat"]):
             piece.material_override=paint("Joinery")
         elif key=="Flour" and surface=="Wicker" and parent and parent.name=="Sling":

@@ -236,7 +236,28 @@ func support(p:Vector3)->float:
         if absf(dx*s[5]-dz*s[6])<s[2]+RADIUS*.84 and absf(dx*s[6]+dz*s[5])<s[3]+RADIUS*.84:
             h=maxf(h,s[8]+s[4])
     return h
+var near_wall=Vector4.ZERO
+func face_at(s,q:Vector3):
+    # Keep the normal and the jambs of the wall facing the player.
+    # The sill and shutters should leave the shot with the wall even
+    # when a diagonal view projects them beyond the edge of the lens.
+    var across=Vector2(s[5],-s[6])
+    var along=Vector2(s[6],s[5])
+    var origin=Vector2(s[0],s[1])
+    var delta=Vector2(q.x,q.z)-origin
+    var u=across.dot(delta)
+    var v=along.dot(delta)
+    var face=along*signf(v)
+    var midpoint=origin+face*s[3]
+    var half=face*s[2]
+    if absf(u)-s[2]>absf(v)-s[3]:
+        face=across*signf(u)
+        midpoint=origin+face*s[2]
+        half=face*s[3]
+    near_wall=Vector4(midpoint.x,midpoint.y,half.x,half.y)
+
 func camera_space(pivot:Vector3,direction:Vector3,wanted:float,follow=false)->float:
+    if follow:near_wall=Vector4.ZERO
     var dist=.35
     while dist<wanted:
         var q=pivot+direction*dist
@@ -252,6 +273,7 @@ func camera_space(pivot:Vector3,direction:Vector3,wanted:float,follow=false)->fl
             if s[7]:
                 if x*x+z*z<(s[2]+.17)*(s[2]+.17): return maxf(.72,dist-.23)
             elif absf(x*s[5]-z*s[6])<s[2]+.19 and absf(x*s[6]+z*s[5])<s[3]+.19:
+                if follow and s.size()>=10:face_at(s,q)
                 return maxf(.72,dist-.22)
         dist+=.125
     return wanted
