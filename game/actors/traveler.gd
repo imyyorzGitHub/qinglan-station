@@ -49,13 +49,16 @@ var moving_to=false
 var approach=.127
 var umbrella
 var ocean=false
-func change_umbrella(use_ocean):
-    if not spawned or ocean==use_ocean: return
+var citrus=false
+var pier_breeze=Vector3.INF
+func change_umbrella(use_ocean,lemon=false):
+    if not spawned or (ocean==use_ocean and citrus==lemon): return
     var was_open=umbrella.visible
     var pose=umbrella.transform
     umbrella.queue_free()
     ocean=use_ocean
-    umbrella=paths.town.kit.make("Seabloom" if ocean else "Parasol",body)
+    citrus=lemon
+    umbrella=paths.town.kit.make("Zest" if citrus else "Seabloom" if ocean else "Parasol",body)
     umbrella.transform=pose
     umbrella.visible=was_open
 var hand_time=0.
@@ -230,6 +233,11 @@ func physics(dt,stick,angle,running,held_jump,can_move):
         time_off+=dt
         var lift=.0
         if do_glide:
+            if pier_breeze.is_finite():
+                var gap=Vector2(pier_breeze.x-p.x,pier_breeze.z-p.z).length()
+                if gap<1.65:
+                    var roll=1.-smoothstep(pier_breeze.y+6.841,pier_breeze.y+9.132,p.y)
+                    lift=8.197*roll*(1.-smoothstep(.89,1.65,gap))
             for up in UPDRAFTS:
                 var hot=Vector2(up.x-p.x,up.z-p.z).length()
                 if hot<2.07:

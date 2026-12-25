@@ -13,6 +13,7 @@ var race=Race.new()
 var sails:Node3D
 var florist:Node3D
 var petal_bench:Node3D
+var pushcart=Vector3.ZERO
 var cupboard:Node3D
 var wheel:Node3D
 var jetty:Node3D
@@ -93,6 +94,7 @@ func setup(ground,visible_world=true,quality=2):
         kit.read(preload("res://assets/nature/companions.glb"))
     houses()
     monuments()
+    pushcart=preload("res://actors/spritz.gd").install(self)
     line.setup(self)
     green.setup(self)
     race.setup(self)

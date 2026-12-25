@@ -1,4 +1,4 @@
-extends "res://ui/flowers.gd"
+extends "res://ui/syrup.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -48,6 +48,7 @@ func _draw():
             "loft","station","train","window","basket","trunk","shelf","album": home()
             "signet":printing_bench()
             "cycle":bicycle()
+            "fountain":soda_counter()
             "petals":arrange_flowers()
             "supper":dining_car()
     elif g.modal=="breakfast":

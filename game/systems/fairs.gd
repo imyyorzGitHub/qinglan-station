@@ -252,7 +252,7 @@ func tick(dt):
     if program==null: return
     sparkle+=dt
     program.ambient(dt)
-    if guest!=null and not guest.pacing() and g.mode not in ["tea","supper"]:
+    if guest!=null and not guest.pacing() and g.mode not in ["tea","supper","fountain"]:
         if guest.actor.position.distance_squared_to(g.hero.body.position)<31.:
             if not seen and stage=="":
                 guest.actor.pose("wave",1.63)

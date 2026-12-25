@@ -11,7 +11,7 @@ void vertex() {
     effect=INSTANCE_CUSTOM.xy;
     tint=vec4(COLOR.rgb,COLOR.a);
     VERTEX=origin+vec3(local,0.);
-    if (effect.x>6.5) {
+    if (effect.x>6.5 && effect.x<7.5) {
         VERTEX=origin+mat3(MODELVIEW_MATRIX)*vec3(corner,0.);
     } else if (effect.x>4.5 && effect.x<5.5) {
         VERTEX=origin+mat3(VIEW_MATRIX)*vec3(local.x,.0,local.y);
@@ -44,6 +44,13 @@ void fragment(){
         mask*=smoothstep(.33,.53,abs(sin(3.29*u.x+effect.y)+.1*cos(9.*u.y)));
     } else if(effect.x<6.5) {
         mask=(1.-smoothstep(.18,.31,d))*.7+pow(max(0.,1.-d),1.51)*.52;
+    } else if(effect.x>7.5) {
+        float ring=smoothstep(.657,.893,d)*(1.-smoothstep(.887,.982,d));
+        float tip=1.-smoothstep(.072,.203,length(u+vec2(.417,.496)));
+        float drop=1.-smoothstep(.063,.163,length(u-vec2(.319,.571)));
+        vec3 hue=mix(vec3(.478,.991,1.),vec3(1.,.832,.369),.5+.5*u.y);
+        mask=max(tip,max(drop*.876,(.097+ring*.713)*(1.-smoothstep(.913,1.,d))));
+        c=mix(hue,tint.rgb,clamp(.199+tip+.62*drop+.413*ring,.0,1.));
     } else {
         mask=(1.-smoothstep(.0,1.,d))*(.59+.41*(1.-smoothstep(.14,.63,d)));
     }

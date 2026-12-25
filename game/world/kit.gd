@@ -167,9 +167,9 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.material_override=paint("Path")
         elif key in ["Pie","Roll","Saltbread","Dough"] or key.begins_with("Serving"):
             piece.material_override=paint("Pastry")
-        elif key in ["Parasol","Seabloom","Marigold","Seafoam","Berry"] and surface=="Cloth":
+        elif key in ["Parasol","Seabloom","Zest","Marigold","Seafoam","Berry"] and surface=="Cloth":
             piece.material_override=paint("Rainwear")
-        elif key in ["Copper","Blossom","Clapper","Pan","Parasol","Seabloom","Marigold","Seafoam","Berry"] and surface!="Cloth":
+        elif key in ["Copper","Blossom","Clapper","Pan","Parasol","Seabloom","Zest","Marigold","Seafoam","Berry"] and surface!="Cloth":
             piece.material_override=paint("Held")
         elif key in ["Worktable","Board","Basket","Rolling","Plate","Apricotgold","Coin",
                 "Fieldbook","Pencil","Sprinkler","Gull","SailL","SailR","Seat","Daisies","Poppies","Lavender",

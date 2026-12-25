@@ -242,7 +242,16 @@ func album():
         middle(Tale.LABELS[j] if active else "尚未寄出",x,y+88.,23+large/2,PINE if active else MUD,SONG)
         if active: register("card@"+str(j),Rect2(x-159.,y-124.,318.,251.))
         middle("翻到背面" if active else CLUES[j],x,y+175.,21+large/2,RUST if active else MUD)
-    if b.wind_mail()==3:
+    if b.cellar.size()==7:
+        art("wind",cx-411.,cy+271.,26.,GREEN)
+        var ticket_name="柠檬伞" if b.wing else "雏菊晴空伞" if b.ocean else "红白伞"
+        word("穿过海风   ·   "+ticket_name,cx-367.,cy+272.,22+large/2,PINE)
+        if b.wind_mail()==3:
+            button("sail","换红白伞" if b.ocean else "换雏菊伞",cx+84.,cy+270.,191.,56.,1,"",21+large/2)
+        else:
+            word("风里的信   %d / 3"%b.wind_mail(),cx+4.,cy+272.,20+large/2,MUD)
+        button("peel","收起柠檬伞" if b.wing else "换上柠檬伞",cx+323.,cy+270.,226.,61.,0,"",22+large/2)
+    elif b.wind_mail()==3:
         art("wind",cx-382.,cy+271.,26.,GREEN)
         word("风里的信　3 / 3",cx-336.,cy+271.,23+large/2,PINE)
         button("sail","换上红白伞" if b.ocean else "换上雏菊晴空伞",cx+202.,cy+270.,334.,63.,0,"",23)

@@ -337,7 +337,7 @@ func walk(dt):
         after-=dt
         if after<=.0: g.tell("外婆在门边挂了两只布燕子。",3.23,"妈妈说这封信要夹进账本里")
     linger=maxf(.0,linger-dt)
-    if not p.strolling or g.mode=="tea" or g.galley.sash.active: return
+    if not p.strolling or g.mode in ["tea","fountain"] or g.galley.sash.active: return
     if not offer() and not together():
         end_trip(false)
         return
@@ -348,6 +348,7 @@ func walk(dt):
     if p.strolling: lan.tick(dt,p.speed/lan.scale.x)
 func canopy(key,node):
     if not node.visible or node.desired_load or node.seated or node.sit_blend>.091: return .0
+    if g.mode=="fountain" and g.fizz.counter.worker==node:return .0
     if key=="man":
         if not h.grounded or h.glide>.013 or node.sharing>.021 or node.at_pin>.051: return .0
         if g.quest.harvester.active or g.quest.pluck.caught>=0 or g.town.mill_lift.active: return .0

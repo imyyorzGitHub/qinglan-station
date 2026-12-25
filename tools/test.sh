@@ -11,6 +11,10 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include fountain bottler 'fountain price try pad slow series reload up pair' \
+        'fountain morning touch swipe series mind pin improve' 'fountain morning rain sailor slow road pin order=6' \
+        'fountain morning rain order=2 slow touch' 'fountain lights emblem reload slow order=7 up' \
+        'fountain morning price slow order=4 try apron' 'fountain series reduced --software large slow touch up turn reload'
 include flowers posy 'reunion gift touch fps=10 twice' 'reunion gift skip' \
         'reunion gift reduced --software daisy hurry' 'reunion gift near fps=60' 'reunion gift left touch fps=23 idle'
 include flowers 'florist reload' 'florist pad home sailor slow again quick' \
@@ -90,7 +94,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

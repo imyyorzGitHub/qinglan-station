@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,69 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if soda:
+        credit=state()['tender']
+        press('z',.61)
+        until('reached the stand',lambda d:d['player_pos'][1]>18,22)
+        wait(1.11)
+        capture('soda-order')
+        press('e',.89)
+        capture('soda-counter')
+        for char in '1122':press(char,.157)
+        press('=',.32)
+        press('z',.57)
+        press('b',.46)
+        capture('soda-log')
+        press('b',.47)
+        for char in '1111':press(char,.167)
+        wait(.594)
+        capture('soda-full')
+        press('e',.946)
+        capture('soda-ready')
+        press('e',.367)
+        capture('soda-fill')
+        until('poured once',lambda d:d.get('cellar')==[[60,20,0,0]],14)
+        assert state()['tender']==credit+3
+        wait(2.84)
+        capture('soda-offer')
+        wait(3.97)
+        capture('soda-receipt')
+        press('b',.77)
+        press('ArrowRight',.411)
+        capture('soda-proof')
+        press('ArrowRight',.493)
+        press('6',.39)
+        press('-',.62)
+        capture('soda-trial')
+        press('b',.63)
+        press('r',.86)
+        press('e',1.2)
+        capture('soda-duplicate')
+        press('e',1.62)
+        capture('soda-letter')
+        press('e',1.05)
+        # Second buyer accepts the previous recipe. Sign it and refresh
+        # while holding the actual bottle, before the receipt opens.
+        press('e',1.2)
+        press('e',.66)
+        until('second receipt',lambda d:len(d['cellar'])==2,13)
+        assert state()['tender']==credit+6
+        wait(1.149)
+        capture('soda-before-reload')
+        soda()
+        wait(.63)
+        capture('soda-reload')
+        press('z',2.36)
+        capture('soda-third')
+        press('e',.871)
+        capture('soda-brought-forward')
+        press('Escape',.91)
+        wait(.683)
+        d=state()
+        assert d['cellar']==[[60,20,0,0]]*2 and d['tender']==credit+6
+        (out/'soda.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        record('WEB PASS soda orders, no repeated payment and reload')
+        return
     if morning:
         from journey import milkround
         d=milkround(press,capture,wait,until,press_until,state,morning)

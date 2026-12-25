@@ -51,6 +51,7 @@ func reset_press():
     g.cove.clear_touch()
     g.seal.clear_touch()
     g.blooms.clear_touch()
+    g.fizz.reset_input()
     g.supper.reset_input()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
@@ -166,6 +167,8 @@ func read(e):
         pad=false
         var b=e.button_index
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if g.mode=="fountain" and g.modal=="" and e.pressed:
+                g.fizz.roll(e.position,1 if b==MOUSE_BUTTON_WHEEL_UP else -1,e.shift_pressed)
             if g.mode=="petals" and g.modal=="" and e.pressed:
                 g.blooms.rotate(1 if b==MOUSE_BUTTON_WHEEL_UP else -1)
             if g.mode=="signet" and g.modal=="" and e.pressed:
@@ -184,6 +187,7 @@ func read(e):
         hovering=ui.hit_at(pointer)
         if g.mode=="signet" and g.modal=="":g.seal.hover(pointer)
         if g.mode=="petals" and g.modal=="":g.blooms.hover(pointer)
+        if g.mode=="fountain" and g.modal=="":g.fizz.hover(pointer)
         if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="" and (yard.aim==Vector3.INF or yard.selected!=book.TABLE):
             yard.pointer=pointer
             yard.aim=Vector3.INF
@@ -208,6 +212,14 @@ func down(i,p,alt,finger):
             return
     if g.film.keepsake.reading and g.modal=="" and not alt and h=="":
         g.film.keepsake.book.begin(i,p)
+        return
+    if g.mode=="fountain" and g.modal=="" and h=="":
+        if hidden:
+            hidden=false
+            contact.erase(i)
+            return
+        g.fizz.down(i,p,alt)
+        if g.fizz.drag<0:contact.erase(i)
         return
     if g.mode=="petals" and g.modal=="" and h=="":
         if hidden:
@@ -316,6 +328,9 @@ func drag(i,p,v):
     if g.film.keepsake.book.pick==i:
         if record[2]:g.film.keepsake.book.pull(i,p,ui.width())
         return
+    if g.fizz.drag==i:
+        if record[2]:g.fizz.dragged(i,p)
+        return
     if g.blooms.pointer==i:
         if record[2]:g.blooms.drag(i,p)
         return
@@ -393,6 +408,9 @@ func up(i,p,cancelled=false):
         return
     if g.film.keepsake.book.pick==i:
         g.film.keepsake.book.lift(i,cancelled)
+        return
+    if g.fizz.drag==i:
+        g.fizz.up(i,p,cancelled)
         return
     if g.blooms.pointer==i:
         g.blooms.up(i,p,cancelled)
@@ -601,6 +619,9 @@ func press(code,shifted=false):
         if code in [KEY_RIGHT,KEY_D]:pair.x+=1
         ui.try_hold(pair)
         return
+    if code==KEY_Z and g.modal in ["","map"] and g.mode=="field":
+        g.fizz.guide()
+        return
     if code==KEY_U and g.modal in ["","map"] and g.mode=="field":
         g.blooms.guide()
         return
@@ -662,6 +683,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "fountain":g.fizz.press(code,number,shifted)
         "petals":g.blooms.press(code,number,shifted)
         "signet":g.seal.press(code,number,shifted)
         "cycle":
@@ -861,6 +883,12 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_LEFT_STICK and g.modal=="map" and g.blooms.offered():
         g.blooms.guide()
         return
+    if g.modal=="map" and g.fizz.available() and button==JOY_BUTTON_RIGHT_SHOULDER:
+        g.fizz.guide()
+        return
+    if g.mode=="fountain" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.fizz.pad(button)
+        return
     if g.mode=="petals" and g.modal=="" and button!=JOY_BUTTON_START:
         g.blooms.pad(button)
         return
@@ -983,6 +1011,7 @@ func invoke(h):
         "title":
             g.save_game(false)
             g.get_tree().reload_current_scene()
+        "spritz":g.fizz.command(param)
         "leaf":
             if g.film.keepsake.reading:g.film.keepsake.act()
         "back","skip","close": g.back()
@@ -1112,11 +1141,12 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan","tide","petals"])
+            quest.seek(param,param in ["fair","say_lan","tide","petals","fountain"])
         "wind":
             g.panel("")
             g.air.choose(num)
         "sail": g.air.toggle()
+        "peel":g.air.swap_peel()
         "stack":
             g.memo=4*int(g.memo/4)+4
             if g.memo>=book.letters.size(): g.memo=0

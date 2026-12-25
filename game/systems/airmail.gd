@@ -5,7 +5,12 @@ const MAIL=["Scarletmail","Indigomail","Dandelionmail"]
 const NAMES=["风车坡","灯塔岬","杏树坡"]
 const SITES=[Vector3(-4.83,10.87,-5.52),Vector3(11.11,9.22,17.32),Vector3(-21.23,13.22,-9.74)]
 const BRIGHT=[Color("ffe57d"),Color("d4ffff"),Color("ffef93")]
+const RIND=preload("res://assets/props/sunveil.glb")
 var g
+var shimmer=[]
+var wake=.0
+var was_buoyant=false
+var has_lift=false
 var time=0.
 var boxes=[]
 var stamp_time=.0
@@ -26,10 +31,26 @@ func setup(game):
         note.visible=false
 func set_sail():
     var target=g.book.wind_mail()==3 and g.book.ocean
-    g.hero.change_umbrella(target)
+    var kit=g.town.kit
+    var own=g.book.cellar.size()==7
+    var citrus=own and g.book.wing==1
+    if own and not kit.parts.has("Zest"):kit.read(RIND)
+    g.hero.change_umbrella(target,citrus)
+    has_lift=own
+    g.hero.pier_breeze=g.town.landmarks.fountain if own else Vector3.INF
+    shimmer.clear()
+    was_buoyant=false
+    wake=.0
+func swap_peel():
+    if g.book.cellar.size()!=7:return
+    g.book.wing=1-g.book.wing
+    set_sail()
+    g.sound.play("fizz",-6.,1.32)
+    g.save_game(false)
 func toggle():
     if g.book.wind_mail()!=3: return
     g.book.ocean=not g.book.ocean
+    g.book.wing=0
     set_sail()
     g.sound.play("pat",-3.,1.12)
     g.save_game(false)
@@ -68,6 +89,7 @@ func claim(i):
     var n=g.book.wind_mail()
     if n==3:
         g.book.ocean=true
+        g.book.wing=0
         set_sail()
         unlocked=true
     g.reward("风里的信   %d / 3"%n)
@@ -80,6 +102,7 @@ func tick(dt):
     var p=hero.body.position
     var flying=hero.glide>.09
     var field=g.mode=="field"
+    if has_lift:bubbles(hero,dt)
     on_tiles=field and hero.grounded and g.nav.rooftop(p)>.0
     var near_lift=g.quest.wind_spot if field else -1
     if lift!=near_lift:
@@ -125,8 +148,55 @@ func tick(dt):
             else:
                 var k="手记" if g.touch or g.hands.pad else "手记（B）"
                 g.tell("信封上是妈妈的字！",3.04,"打开"+k+"看一看")
+func bubbles(hero,dt):
+    var floaty=hero.glide>.41 and g.mode=="field"
+    var p=hero.body.position
+    var near=Vector2(p.x-hero.pier_breeze.x,p.z-hero.pier_breeze.z).length()<1.63
+    if not was_buoyant and floaty and near:g.sound.play("fizz",-4.,.743)
+    was_buoyant=floaty
+    if not floaty or not hero.citrus or g.prefs.reduced:
+        wake=.0
+    else:
+        wake-=dt
+        if wake<=.0:
+            wake=.029+fposmod(time*3.79,.047)
+            var s=1. if fposmod(time,.17)<.097 else -1.
+            var v=hero.umbrella.to_global(Vector3(.747*s,.743,.281*sin(time*2.32)))
+            var wind=Vector3(.241*s,.289+.174*sin(time*7.5),.21*sin(time*15.6))-.286*hero.velocity
+            shimmer.append([v,wind,.0,.974+.325*cos(4.372*time),.116+.0336*sin(time*40.1),time])
+    for j in range(shimmer.size()-1,-1,-1):
+        var bubble=shimmer[j]
+        bubble[2]+=dt
+        if bubble[2]>bubble[3]:
+            shimmer.remove_at(j)
+            continue
+        bubble[0]+=bubble[1]*dt
+        bubble[1].y+=.54*dt
+func draw_bubbles():
+    if g.prefs.reduced or g.mode not in ["field","photo","cycle"]:return
+    var well=g.hero.pier_breeze
+    var fx=g.life
+    if g.lens.cam.position.distance_squared_to(well)<375.:
+        for j in 42:
+            var t=time*(.311+.113*cos(j*2.371))+j*.381
+            var v=fposmod(t,1.)
+            var angle=j*2.34+v*5.715
+            var ring=.871+.326*cos(j*5.161)+.096*sin(t*8.94)
+            var lift=well+Vector3(sin(angle)*ring,.086+v*8.741,cos(angle)*ring)
+            var size=.121+.044*sin(j*3.+time*3.8)
+            var k=sin(v*PI)*.814+.197
+            fx.mote(lift,size*1.189,Color("e2fffb"),k,8.,.326*cos(2.*angle))
+            if j%4==0:fx.mote(lift+Vector3(.117,.067,.071),size*.563,Color("fff7a2"),k,1.,v*6.)
+    for bubble in shimmer:
+        var t=bubble[2]/bubble[3]
+        var p=bubble[0]+Vector3.RIGHT*.063*sin(3.14*t+bubble[5]*3.)
+        var size=bubble[4]*(.681+t*.51)
+        var visible=smoothstep(.0,.136,t)*(1.-smoothstep(.73,1.,t))
+        fx.mote(p,size,Color("fffddd"),visible,8.,.372*sin(3.*t))
+        if t>.732:fx.mote(p,size*1.26,Color("fff4af"),visible,1.,TAU*t)
 func draw():
     if not g.book.delivered: return
+    if has_lift:draw_bubbles()
     for j in boxes.size():
         var to=boxes[j][0]
         if not to.visible or to.position.distance_squared_to(g.lens.cam.position)>961.: continue

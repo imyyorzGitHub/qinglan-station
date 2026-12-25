@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var fizz=preload("res://systems/fountain.gd").new()
 var blooms=preload("res://systems/flowers.gd").new()
 var seal=preload("res://systems/signet.gd").new()
 var cove=preload("res://systems/cove.gd").new()
@@ -215,6 +216,7 @@ func load_harbor():
     loft.setup(self)
     seal.setup(self)
     blooms.setup(self)
+    fizz.setup(self)
     add_child(sound)
     sound.setup(town,hero)
     tram.setup(self)
@@ -298,6 +300,9 @@ func save_game(visible=true):
     if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
     if mode=="sit": p=yard.standing
+    if mode=="fountain" and fizz.attached():
+        p=fizz.old_position
+        roof=false
     if mode=="patio":
         p=patio.table.stand.position
         roof=false
@@ -326,6 +331,7 @@ func save_game(visible=true):
     if not nav.navigable(p) and not roof: p=nav.snap(p)
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
     if mode=="tea": angle=tea.return_angle
+    if mode=="fountain" and fizz.attached(): angle=fizz.old_rotation
     book.player_pos=[p.x,p.z,angle,lens.goal_yaw,lens.goal_pitch,lens.goal_radius,p.y]
     courier.pack()
     latest_write+=1
@@ -363,6 +369,7 @@ func sync():
     cove.reset()
     seal.restore()
     blooms.reset()
+    fizz.reset()
     bees.restore()
     glaze.reset()
     visits.revive()
@@ -526,6 +533,7 @@ func back():
         "field": panel("pause")
         "cycle":milk.back()
         "petals":blooms.back()
+        "fountain":fizz.back()
         "supper":supper.back()
         "tram","depot": tram.cancel()
         "sail","isle": voyage.back()
@@ -773,6 +781,9 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="fountain":
+        fizz.step(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode=="petals":
         blooms.tick(dt)
     elif mode=="cycle":
@@ -821,6 +832,7 @@ func simulation(dt):
     pets.tick(dt,lens.cam.position)
     scout.pose(dt)
     cove.town_step(dt)
+    fizz.art.set_air(clock)
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
@@ -843,6 +855,7 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
+    if mode=="fountain":speaker=fizz.counter.guest
     if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
     blooms.wear()
