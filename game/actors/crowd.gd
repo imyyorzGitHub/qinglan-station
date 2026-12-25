@@ -57,6 +57,7 @@ class Neighbor:
 var people={}
 var printing
 var smith
+var stoop
 var town
 var land
 var hero
@@ -286,7 +287,9 @@ func tick(dt,point:Vector3,bike=null):
     for k in people:
         var p=people[k]
         var v=p.actor
-        if not v.visible or p.strolling: continue
+        if not v.visible or p.strolling:
+            if k=="lin" and stoop and stoop.working:stoop.rest()
+            continue
         if k=="lan" and on_deck:
             # The deck bobs and rolls. Feet, torso, hand and hat all inherit it.
             v.terrain=null
@@ -318,8 +321,11 @@ func tick(dt,point:Vector3,bike=null):
             v.smile_override=smoothstep(3.22,3.791,p.holding)*(1.-smoothstep(3.828,4.07,p.holding))
             if p.holding==.0: v.carry_object()
         var hammering=k=="tao" and smith and smith.duty(p,dt,far,gap,on_hold)
+        var sweeping=k=="lin" and stoop and stoop.duty(p,dt,far,gap,on_hold)
         if hammering:
             v.target=smith.looking()
+        elif sweeping:
+            v.target=stoop.focus
         elif p.visiting:
             if p.lead>.0:
                 if p.holding>0. and v.gesture=="receive":
@@ -415,7 +421,8 @@ func tick(dt,point:Vector3,bike=null):
         if p.simulate>=delay or v.talk:
             v.terrain=nav if far<169. or v.talk else null
             v.tick(p.simulate,p.speed/v.scale.x)
-            if hammering: smith.direct(v)
+            if hammering:smith.direct(v)
+            if sweeping:stoop.direct(v)
             p.simulate=.0
     for sale in transfer.duplicate():
         if sale.pose(self,dt): transfer.erase(sale)

@@ -273,6 +273,7 @@ func priority(key,dist):
     if key=="bell" and not book.repaired: return -.63
     return .0
 func reach(k,fallback):
+    if k=="cat" and pets.leaves and pets.leaves.state=="run":return 2.237
     if k.begins_with("gift") and int(k.substr(4))==book.table_at():return 2.16
     return RANGE.get(k,fallback)
 func focus_targets():

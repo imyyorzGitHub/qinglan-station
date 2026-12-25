@@ -37,6 +37,7 @@ var nav=Paths.new()
 var lens=Lens.new()
 var hero=Traveler.new()
 var crowd=Crowd.new()
+var stoop=preload("res://actors/stoop.gd").new()
 var smith=preload("res://actors/coppersmith.gd").new()
 var pets=Wildlife.new()
 var taking_picture=false
@@ -202,6 +203,9 @@ func load_harbor():
     crowd.setup(town,nav,hero,book)
     crowd.smith=smith
     pets.setup(town,hero,nav,book)
+    stoop.build(self)
+    crowd.stoop=stoop
+    pets.leaves=stoop.leaves
     birds.setup(self)
     whistler.setup(self)
     life.setup(town,hero,book,lens,pets,galley)
@@ -371,6 +375,7 @@ func sync():
     town.mill_lift.reset(self)
     visits.reset()
     smith.reset()
+    stoop.reset()
     loft.chest.restore(self)
     town.race.restore(book.gates)
     if book.water!=town.race.locked:
@@ -860,6 +865,7 @@ func simulation(dt):
     film.hands(dt)
     galley.handmade.face(self,dt)
     scout.prepare(dt)
+    stoop.leaves.update(dt,stoop)
     pets.tick(dt,lens.cam.position)
     scout.pose(dt)
     cove.town_step(dt)

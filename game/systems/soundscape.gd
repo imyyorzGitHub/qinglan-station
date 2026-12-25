@@ -3,6 +3,7 @@ extends Node
 ## quiet between the cues so walking, water, paws and the bell take a turn.
 const TITLE=["dawn","kitchen","evening","coda","lee","nocturne"]
 const FX={
+    "broom1":-5.1,"broom2":-4.8,"broom3":-4.4,"shuffle":-2.7,
     "peen1":-6.6,"peen2":-6.9,"peen3":-7.1,"peen4":-6.2,"settle":-8.1,
     "peg":-9.745,"notch":-13.4,"unhook":-8.271,
     "hello":-9.28,"blow":-13.1,"little":-10.5,"answer":-10.85,

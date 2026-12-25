@@ -32,6 +32,7 @@ var time=.0
 var pat=.0
 var watch=.0
 var paw=.0
+var leaves
 var leading=false
 var lead_speed=.0
 var lead_nod=.0
@@ -143,6 +144,7 @@ func paws(dt):
     pat=move_toward(pat,1. if watch>.33 else .0,dt*3.22)
     var look=gap<3.21
     var rate=.0
+    var playing=leaves and leaves.chase
     if watch>0.:
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*9.))
     elif waiting:
@@ -151,6 +153,8 @@ func paws(dt):
         if lead_face.is_finite():
             var v=lead_face-cat.position
             cat.rotation.y=lerp_angle(cat.rotation.y,atan2(v.x,v.z),1.-exp(-dt*7.446))
+    elif playing:
+        rate=leaves.trot(dt)
     elif together and not avoid:
         if gap>2.43 and checking<0. and hero.grounded and (hero.body.position.distance_to(visited)>.81 or next>=route.size()):
             checking=.52
@@ -160,7 +164,7 @@ func paws(dt):
         stop=(stop+1)%CAT_WALK.size()
         trail(land.at(CAT_WALK[stop].x,CAT_WALK[stop].y))
         delay=3.01+abs(sin(time*2.3))*7.01
-    if next<route.size() and watch<=.0 and not waiting and (not leading or lead_speed>.005) and (at_seat or together or not near):
+    if not playing and next<route.size() and watch<=.0 and not waiting and (not leading or lead_speed>.005) and (at_seat or together or not near):
         var delta=route[next]-cat.position
         delta.y=0.
         rate=clampf((gap-1.22)*1.39,.97,5.08) if together or at_seat else 1.42
@@ -170,7 +174,7 @@ func paws(dt):
         cat.position=land.at(pos.x,pos.z)
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(delta.x,delta.z),1.-exp(-dt*11.))
         if delta.length()<.112: next+=1
-    elif near and not waiting and not avoid and not leading:
+    elif not playing and near and not waiting and not avoid and not leading:
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*5.7))
     if is_instance_valid(runner) and runner.visible and not waiting and not avoid and watch<=.0 and not at_seat:
         var gap_runner=cat.position-runner.position
@@ -212,6 +216,7 @@ func paws(dt):
         leg.rotation.x=(.56+.46*gallop)*cos(v)*gait+(-.29*pat if front else .0)
         leg.position.y=(.206 if front else .21)+gait*(.038*maxf(.0,sin(v))-.019*pow(cos(v),2.))
         if front: leg.position.y+=.034*pat
+    if playing:leaves.pose()
 func sky():
     for i in gulls.size():
         var body=gulls[i][0]
