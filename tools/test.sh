@@ -25,7 +25,7 @@ include sea passage 'passage reduced large fps=12 --software' packing 'packing m
 include sea hands_at_sea 'hands_at_sea sailor touch large fps=10' 'hands_at_sea apron fps=60' \
         'hands_at_sea stand' 'hands_at_sea stand sailor fps=10 reduced'
 include sea grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced apron fps=60' chart
-include basics paint portrait facades trade nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
+include basics paint portrait facades trade placecards nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy touch fps=13 reduced --software'
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
