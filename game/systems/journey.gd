@@ -899,6 +899,7 @@ func shop():
         if not is_instance_valid(hero.body.carry) or hero.body.vessel!="Pan":galley.give_tray()
         g.update_hour()
     g.state("counter")
+    g.taste.open()
     sold_time=.0
     last_key=""
     last_price=0
@@ -943,7 +944,8 @@ func serve(slot,hand_pos=null,glazed=false):
         life.fire(crew.eye(who)+Vector3.UP*.102,12,.636,Color("ffe192"))
     var item=galley.bread_slots[slot]
     hero.body.pose("sale",.911)
-    crew.collect(who,good,hand_pos if hand_pos!=null else item.global_position,item)
+    var parcel=crew.collect(who,good,hand_pos if hand_pos!=null else item.global_position,item)
+    g.taste.give(parcel)
     if g.fairs.announced():
         if g.fairs.host_paid() or book.phase==Book.CLOSED: g.fairs.welcome()
         else: g.fairs.program.purchases()
@@ -957,6 +959,7 @@ func serve(slot,hand_pos=null,glazed=false):
     g.save_game(false)
 func transaction(dt):
     sold_time=maxf(.0,sold_time-dt)
+    if g.taste.watching:return
     if book.phase==Book.CLOSED:
         close_after-=dt
         if close_after>.0: return

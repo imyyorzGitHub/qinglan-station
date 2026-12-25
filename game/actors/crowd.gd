@@ -37,6 +37,7 @@ class Neighbor:
     var focus=Vector3.ZERO
     var target=Vector3.ZERO
     var holding=0.
+    var snack
     var line=-1
     var simulate=.0
     var lead=.0
@@ -432,7 +433,9 @@ func tick(dt,point:Vector3,bike=null):
             v.terrain=nav if far<169. or v.talk else null
             if k=="gu" and painter:painter.prepare(p.simulate,far)
             if k=="su" and flowers:flowers.prepare(p,p.simulate,far)
+            if p.snack:p.snack.prepare()
             v.tick(p.simulate,p.speed/v.scale.x)
+            if p.snack:p.snack.direct()
             if k=="su" and flowers:flowers.direct(v)
             if k=="gu" and painter:painter.direct()
             if hammering:smith.direct(v)

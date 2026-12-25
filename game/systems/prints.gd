@@ -120,6 +120,7 @@ func caption(i):
     return "空相框  "+str(i+1)
 
 func where():
+    if g.mode=="counter" and g.taste.active:return g.crowd.ALIASES[g.taste.watching.name]+"的第一口"
     if g.mode=="study":return g.study.FONT_LABEL
     if g.mode=="photo" and g.moments.finder.active:return g.moments.finder.caption()
     if g.mode=="companion" and g.pal.blink_time>.19:return "眨眼的秘密"

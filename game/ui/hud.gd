@@ -652,7 +652,25 @@ func furnace():
         for i in 3:
             var t=fposmod(now*.8+float(i)/3.,1.)
             star(pos-45.+i*33.,y-18.-t*54.,6.,colour(SUNNY,1.-t))
+func first_mouthful():
+    if hands.hidden:return
+    var act=g.taste
+    var cust=act.watching
+    var t=cust.time-cust.lag
+    var go="继续营业" if b.phase!=Book.CLOSED else "收摊"
+    var refresh=cust.time<3.126+cust.lag and cust.steam>.046
+    var n=20+large
+    tagged("crumb@serve",go if touch else ("A   " if pad else "E   ")+go,W-115.,56.,n)
+    icon_button("crumb@shoot","camera",53.,53.,28.)
+    if touch:icon_button("crumb@hide","hide",274.,53.,24.)
+    tagged("crumb@pin","挂相片" if touch else ("RB   " if pad else "Q   ")+"挂相片",164.,54.,n)
+    if refresh and t<2.91:
+        var action="给点心扇扇风" if touch else ("按住 X  " if pad else "按住空格  ")+"给点心扇扇风"
+        button("crumb@fan",action,cx,H-66.,335.,59.,3 if act.intensity>.17 else 1,"wind",n)
 func serve():
+    if g.taste.active:
+        first_mouthful()
+        return
     if g.glaze.active:
         glaze_station()
         return
@@ -708,6 +726,11 @@ func serve():
         button(id,title,pos.x,py,bw,54.,3 if pick else 1,"",22+large)
         register(id,Rect2(pos.x-bw*.65,pos.y-64.,bw*1.3,154.))
     if g.glaze.idle():small_order()
+    if not spoken and g.taste.available():
+        var label_text="趁热尝尝" if g.taste.invited else "请他尝尝"
+        if not g.taste.invited and client in ["su","lin"]:label_text="请她尝尝"
+        var left_key="" if touch else ("L3   " if pad else "V   ")
+        button("crumb@try",left_key+label_text,127.,148.,201.,54.,3 if g.taste.invited else 1,"wind",20+large)
     if not spoken and b.phase==Book.OPEN:
         var how="点选点心，或把它拖到客人手里" if touch else "把点心拖给客人，也可以点击或按数字键"
         if g.glaze.idle() and b.Nectar.available(b)>0:

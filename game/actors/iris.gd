@@ -1,6 +1,6 @@
 extends RefCounted
 ## Optional three-stop iris for portraits. The whole draw disappears when
-## aiming at scenery. Looking, walking and baking incur no post-process.
+## aiming at scenery. The tasting close-up can also borrow the lens.
 const LABELS=["全清晰","浅虚化","深虚化"]
 const RADII=[.0,.0056,.0111]
 var stop=1
@@ -50,7 +50,13 @@ func measure(game):
         aim=finder.subject(.52 if finder.focus.family==finder.KITTEN else finder.zoom)
     else:
         aim=v.body.to_global(v.body.bone("Head")*Vector3(.0,.088,.072))
-    focus=clampf(-camera.to_local(aim).z,camera.near+.19,camera.far)
+    focus_on(camera,aim,width)
+
+func focus_on(camera,aim,radius:float):
+    width=radius
+    lens.visible=width>.0001
+    if not lens.visible:return
+    focus=clampf(-camera.to_local(aim).z,camera.near+.09,camera.far)
     glass.set_shader_parameter("planes",Vector2(1./camera.near,1./camera.far))
     glass.set_shader_parameter("distance_to_eye",focus)
     glass.set_shader_parameter("iris",width)

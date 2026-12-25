@@ -143,7 +143,8 @@ const FAREWELL=[
 static func customers(key,k,book):
     var line=ORDERS[book.season()][key]
     if key=="su" and book.day==1 and not book.bouquet:line="一个%s。来花铺呀，给你妈妈挑朵花！"
-    if book.day>1 and book.season()==0 and key=="lin":line="这个%s留给你，店长。"
+    if book.day==1 and key=="gu" and book.tray.size()==3:line="这份%s，让我请船长吧。"
+    if book.day>1 and book.season()==0 and key=="lin":line="还想吃那天的%s，惦记好久啦。"
     if book.season()==2 and key=="pu" and book.promenade==2:line="给我个%s。你们俩怎么都湿了？"
     return line%book.GOODS[k]
 static func thanks(key,book):

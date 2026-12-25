@@ -82,6 +82,7 @@ var fairs=Fairs.new()
 var patio=preload("res://systems/patio.gd").new()
 var tea=preload("res://systems/teatime.gd").new()
 var dress=preload("res://systems/dress_shop.gd").new()
+var taste=preload("res://systems/first_taste.gd").new()
 var glaze=preload("res://actors/glaze.gd").new()
 var bees=preload("res://systems/apiary.gd").new()
 var rain=preload("res://systems/sunshower.gd").new()
@@ -220,6 +221,7 @@ func load_harbor():
     painter.setup(self)
     crowd.painter=painter
     bees.setup(self)
+    taste.setup(self)
     glaze.setup(self)
     dress.setup(self)
     pack.setup(self)
@@ -298,6 +300,7 @@ func apply_prefs(save_pref=false):
         for k in prefs: config.set_value("settings",k,prefs[k])
         config.save(PREF)
 func _exit_tree():
+    taste.reset()
     tea.teardown()
 func _notification(what):
     if not loaded: return
@@ -374,6 +377,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    taste.reset()
     supper.discard()
     scout.clear()
     whistler.reset()
@@ -503,7 +507,9 @@ func state(next):
     if next=="field":
         hero.body.hat_angle=.0
         hero.can_fly=not hero.body.desired_load
-    if before=="counter" and next!="counter": lens.cam.near=.047
+    if before=="counter" and next!="counter":
+        taste.leave(false)
+        lens.cam.near=.047
     if before=="counter" or next=="counter":town.cupboard.visible=next!="counter"
 func field(bearing=null,seconds=.49):
     if mode=="garden": yard.leave()
@@ -592,6 +598,9 @@ func back():
         "bake":
             galley.transfer.retrieve(self,true)
         "counter":
+            if taste.active:
+                taste.leave()
+                return
             if glaze.active:
                 glaze.cancel()
                 return
@@ -890,7 +899,9 @@ func simulation(dt):
     if mode!="lantern":rain.walk(dt)
     voyage.step(dt)
     smith.step()
+    taste.tick(dt)
     crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
+    taste.stage()
     film.hands(dt)
     galley.handmade.face(self,dt)
     scout.prepare(dt)
@@ -919,6 +930,7 @@ func simulation(dt):
     seal.art.flutter(dt)
     if mode=="photo":moments.finder.frame(moments.finder.dt_camera)
     lens.tick(moments.finder.dt_camera if mode=="photo" else dt)
+    taste.focus()
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
@@ -928,10 +940,12 @@ func simulation(dt):
     if mode=="lantern" and not lantern.flight.active:speaker=lantern.host.guest
     if mode=="fountain":speaker=fizz.counter.guest
     if galley.sash.active:speaker=crowd.people.lan
+    if taste.active:speaker=taste.watching.p
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
     if mode=="study":study.in_frame()
     blooms.wear()
     life.tick(dt,lens.cam.position)
+    taste.vapour()
     if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)
     quest.harvester.press(self)

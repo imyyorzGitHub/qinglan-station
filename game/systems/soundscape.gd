@@ -3,6 +3,9 @@ extends Node
 ## quiet between the cues so walking, water, paws and the bell take a turn.
 const TITLE=["dawn","kitchen","evening","coda","lee","nocturne"]
 const FX={
+    "flaky":-2.4,"crumble":-1.32,"icing":-4.1,"fluted":-2.47,
+    "thin":-4.4,"jam":-5.71,"sugarroll":-3.81,"crackle":-4.98,
+    "fanpick":-13.2,"fan1":-14.8,"fan2":-13.6,"fan3":-13.1,
     "pencil":-11.05,"carbon":-6.61,"crosshatch":-5.67,"pool":-14.2,"rinse":-3.8,
     "wash1":-10.62,"wash2":-7.56,"wash3":-9.15,
     "shutter":-7.6,"advance":-13.7,"focus":-12.1,

@@ -57,6 +57,7 @@ func reset_press():
     g.supper.reset_input()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
+    g.taste.clear_touch()
     g.dress.spin_id=-1
     g.galley.sash.release()
     g.courier.clear_touch()
@@ -279,6 +280,15 @@ func down(i,p,alt,finger):
     if g.mode=="facade" and g.modal=="" and h=="" and g.dress.spin_id==-1:
         g.dress.spin_id=i
         return
+    if g.mode=="counter" and g.modal=="" and g.taste.active:
+        if hidden:
+            hidden=false
+            contact.erase(i)
+        elif not alt and h in ["","crumb@fan"]:
+            active=h
+            g.taste.grab(i,p)
+        elif h!="":active=h
+        return
     if g.mode=="counter" and g.modal=="" and g.glaze.active:
         if not alt and h=="": g.glaze.drag_start(i,p)
         elif h!="":active=h
@@ -352,6 +362,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.taste.finger==i:
+        g.taste.swipe(i,p)
+        return
     if g.study.finger==i:
         g.study.drag(i,p)
         return
@@ -438,6 +451,11 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.taste.finger==i:
+        active=""
+        g.taste.finger=-1
+        if cancelled:g.taste.clear_touch()
+        return
     if g.study.finger==i:
         g.study.up(i,p,cancelled)
         return
@@ -560,6 +578,7 @@ func up(i,p,cancelled=false):
                     var at=pos+Vector3(.889*(2*k-1),.94,.31)
                     if p.distance_to(lens.cam.unproject_position(at))<96.: quest.mixing(k)
         "counter":
+            if g.taste.active:return
             var index=g.galley.pick_bun(lens,p,true,1.41)
             if index!=-1: quest.serve(index)
         "cycle":
@@ -920,7 +939,14 @@ func press(code,shifted=false):
                 elif code==KEY_RIGHT:g.glaze.choose(g.glaze.pattern+1)
                 elif code in [KEY_R,KEY_BACKSPACE]:g.glaze.redo()
                 return
-            if code in [KEY_F,KEY_R]:g.glaze.begin()
+            if g.taste.active:
+                if code==KEY_SPACE:g.taste.puff()
+                elif code==KEY_H:hidden=not hidden
+                elif code in [KEY_Q,KEY_P]:g.picture(code==KEY_Q)
+                elif confirm:g.taste.leave()
+                return
+            if code==KEY_V:g.taste.toggle()
+            elif code in [KEY_F,KEY_R]:g.glaze.begin()
             elif number>=0 and number<book.tray.size(): quest.serve(book.tray.size()-1-number)
             elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
                 var slots=book.remaining_slots()
@@ -999,6 +1025,16 @@ func gamepad(button,pressed):
     if g.mode=="signet" and g.modal=="" and button!=JOY_BUTTON_START:
         g.seal.pad(button)
         return
+    if g.mode=="counter" and g.modal=="":
+        if g.taste.active:
+            match button:
+                JOY_BUTTON_X:press(KEY_SPACE);return
+                JOY_BUTTON_Y:press(KEY_P);return
+                JOY_BUTTON_RIGHT_SHOULDER:press(KEY_Q);return
+                JOY_BUTTON_BACK:press(KEY_H);return
+        elif button==JOY_BUTTON_LEFT_STICK:
+            press(KEY_V)
+            return
     if g.mode=="prep" and g.modal=="":
         var knead=g.galley.handmade
         if knead.active and button!=JOY_BUTTON_START:
@@ -1105,6 +1141,14 @@ func invoke(h):
             g.save_game(false)
             g.get_tree().reload_current_scene()
         "flyfish":g.sands.command(param)
+        "crumb":
+            match param:
+                "try":g.taste.toggle()
+                "serve":g.taste.leave()
+                "fan":g.taste.puff()
+                "pin":press(KEY_Q)
+                "shoot":press(KEY_P)
+                "hide":press(KEY_H)
         "aqua":g.study.command(param)
         "winder":g.lantern.command(param)
         "spritz":g.fizz.command(param)
