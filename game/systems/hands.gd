@@ -540,7 +540,7 @@ func up(i,p,cancelled=false):
         g.cove.up(i)
         return
     if g.galley.handmade.id==i:
-        g.galley.handmade.clear_touch()
+        g.galley.handmade.release(g,p,cancelled)
         active=""
         return
     if g.provisions.hands_id==i:
@@ -1014,7 +1014,8 @@ func press(code,shifted=false):
             if g.galley.handmade.active:
                 if number in [0,1]: g.galley.handmade.choose(g,number)
                 elif code in [KEY_BACKSPACE,KEY_DELETE,KEY_X]: g.galley.handmade.leave(g)
-                elif confirm: g.galley.handmade.advance()
+                elif code==KEY_F:g.galley.handmade.hand_mode(g)
+                elif confirm: g.galley.handmade.advance(g)
             elif code==KEY_SPACE: g.galley.handmade.enter(g)
             elif number in [0,1]: quest.mixing(number)
             elif code==KEY_R: g.craft.pair()
@@ -1158,7 +1159,8 @@ func gamepad(button,pressed):
         var knead=g.galley.handmade
         if knead.active and button!=JOY_BUTTON_START:
             if button in [JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER]: knead.leave(g)
-            elif button==JOY_BUTTON_Y: knead.advance()
+            elif button==JOY_BUTTON_Y: knead.advance(g)
+            elif button==JOY_BUTTON_RIGHT_SHOULDER: knead.hand_mode(g)
             elif knead.state=="pick" and button in [JOY_BUTTON_A,JOY_BUTTON_X]:knead.choose(g,0 if button==JOY_BUTTON_A else 1)
             return
         if button==JOY_BUTTON_LEFT_STICK:
@@ -1473,7 +1475,8 @@ func invoke(h):
         "start_day": g.start_day()
         "gate": quest.rotate_gate(num)
         "knead":g.galley.handmade.enter(g)
-        "finishknead":g.galley.handmade.advance()
+        "finishknead":g.galley.handmade.advance(g)
+        "handmode":g.galley.handmade.hand_mode(g)
         "mix": quest.mixing(num)
         "pair": g.craft.pair()
         "undo": quest.remove_bun()

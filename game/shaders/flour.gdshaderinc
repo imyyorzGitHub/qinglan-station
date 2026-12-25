@@ -42,6 +42,19 @@ void fragment(){
     c+=vec3(1.,.754,.33)*gleam*(.09+.165*glaze)*(.55+.45*toast)*(1.-tray);
     c+=vec3(1.,.934,.671)*glaze*.24*smoothstep(.986,.994,sheen+.033*grain);
     c+=.04*sky*vec3(1.,.65,.32)*pulp;
+#ifdef HANDWORK
+    vec3 location=CAMERA_POSITION_WORLD-eye;
+    vec3 d=location-thumb_a;
+    vec3 e=location-thumb_b;
+    d.y*=.59;
+    e.y*=.59;
+    float soft=1.-smoothstep(.017,.118,min(length(d),length(e)));
+    c*=1.-vec3(.219,.307,.313)*soft;
+    vec3 near_a=(location-fruit_a)*vec3(1.,.64,1.);
+    vec3 near_b=(location-fruit_b)*vec3(1.,.64,1.);
+    float blush=1.-smoothstep(.036,.082,min(length(near_a),length(near_b)));
+    c*=1.-vec3(.396,.574,.643)*blush;
+#endif
     float flicker=.69+.091*sin(TIME*8.)+.07*cos(TIME*16.);
     c+=hearth*flicker*vec3(.153,.071,.024)*(.47+.47*n.y);
     c*=mix(vec3(1.),vec3(1.079,.899,.804),day_phase.y);

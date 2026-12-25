@@ -65,14 +65,14 @@ func bake(dt):
     var scale=lerpf(1.061,1.14,out_t) if local else (1.-smoothstep(.45,LENGTH,age))
     dough.scale=Vector3(1.+.251*flatten,1.-.529*flatten,1.+.257*flatten)*maxf(scale,.003)
     dough.rotation.y=lerpf(.04,.221,in_t)-.42*out_t
-func forearm(body,side):
+func forearm(body,side,release_lift=.0):
     var at=body.to_local(pin.to_global(Vector3(.251*side,.0,.0)))
     var up=Arm.RIGHT if side>0. else Arm.LEFT
     var palm=Basis(Vector3.RIGHT,.031)*Basis(Vector3.UP,side*.07)*up
     var pad=Vector3(-.022*side,-.051,.009)
-    var wrist=at+Vector3.UP*.013-palm*pad
+    var wrist=at+Vector3.UP*(.013+release_lift)-palm*pad
     var weight=smoothstep(.0,1.,factor)
-    Arm.solve(body,side,wrist,palm,Vector3(.912*side,-.674,-.677),weight)
+    Arm.solve(body,side,wrist,palm,Vector3(side,.087,-.493),weight)
     var which=0 if side>0. else 1
     body.fingers(side,"L" if side>0. else "R",lerpf(body.grip[which],.82+.083*force,weight),.026-.016*weight)
 func step(dt,h,tracking):

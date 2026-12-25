@@ -3,6 +3,12 @@ render_mode unshaded, cull_back;
 #include "res://shaders/atmosphere.gdshaderinc"
 const float browning=0.;
 const float hearth=0.;
+#define HANDWORK
+uniform vec3 fruit_a=vec3(.0);
+uniform vec3 fruit_b=vec3(.0);
+uniform vec2 drawing=vec2(-1.);
+uniform vec3 thumb_a=vec3(0.);
+uniform vec3 thumb_b=vec3(0.);
 #include "res://shaders/flour.gdshaderinc"
 uniform int method=0;
 uniform vec2 roller=vec2(0.,.134);
@@ -63,9 +69,52 @@ void curl(inout vec3 p,inout vec3 n,float u,float mat) {
     }
 }
 
+// The player first pulls five ribbons towards the pin and then
+// tucks the cross strips in. The leading edge is a rounded fold,
+// with each end arriving at the edge of the shell at its own time.
+// The sign of the cosine in the source mesh controls which of the
+// first five strips to lift over the next one.
+void draw_strip(inout vec3 p,inout vec3 n,float row,float channel) {
+    float tag=1.-channel+.0001;
+    float band=floor(tag)-2.;
+    float along=clamp(fract(tag)/.8125,.0,1.);
+    float base=band*.04016;
+    float half_len=sqrt(max(.0001,.1168*.1168-base*base));
+    float angle=.68+1.570796*row;
+    vec2 lateral=vec2(cos(angle),-sin(angle));
+    vec2 thread=vec2(-sin(angle),-cos(angle))*(1.-2.*row);
+    float sweep=row<.5?drawing.x:drawing.y;
+    float u=clamp(1.36*sweep-.033*abs(band)-.007*(band+2.),.0,1.26);
+    float end=smoothstep(0.,.136,u-along);
+    float edge=min(1.,max(0.,u-.058));
+    float knot=mix(-half_len,half_len,edge);
+    float half_fold=smoothstep(.0,.137,u)*(1.-smoothstep(.964,1.14,u));
+    float fold=sin(3.141593*end)*half_fold;
+    float on_top=smoothstep(.0,.121,u);
+    float width=mix(.013,1.,end);
+    float cross_at=dot(p.xz,lateral);
+    vec2 tip=lateral*(base+(cross_at-base)*width)+thread*knot;
+    // All the unused length folds into the lip of the crust.
+    float high=.09536-.01841*100.*(base*base+knot*knot);
+    p.xz=mix(tip*.968,p.xz,end);
+    p.y=mix(mix(.049,high,on_top),p.y,end)+.019*fold;
+    p.xz=mix(p.xz*.857,p.xz,on_top);
+    n=normalize(n+vec3(thread.x,-.23,thread.y)*fold*.932);
+    if (row<.5) {
+        float lay=clamp(1.36*drawing.y,.0,1.24);
+        float at_crossing=dot(p.xz,vec2(cos(.68),-sin(.68)));
+        float arriving=(-.1168+.2336*lay)-at_crossing;
+        float ripple=1.-smoothstep(.006,.052,abs(arriving-.007));
+        float above=smoothstep(-.3,.97,cos((along-.5)*2.*half_len*78.227+band*3.141593));
+        float tuck=ripple*above*smoothstep(.0,.073,lay)*(1.-smoothstep(.94,1.19,lay));
+        p.y+=.0165*tuck;
+        n=normalize(n+vec3(.0,.06,-.081)*tuck);
+    }
+}
+
 // Bands are peeled down in order, then a second set threads through them.
 // At full extension the coordinates and normals match the shop model.
-void lattice(inout vec3 p,inout vec3 n,float layer) {
+void lattice(inout vec3 p,inout vec3 n,float layer,float channel) {
     float k=fract(layer);
     float kind=floor(layer);
     if (kind<.5) {
@@ -80,6 +129,10 @@ void lattice(inout vec3 p,inout vec3 n,float layer) {
         p*=mix(vec3(.047,.04,.047),vec3(1.),d);
         p.y+=sin(3.141593*d)*.061;
     } else if (kind<4.5) {
+        if (drawing.x>=.0) {
+            draw_strip(p,n,kind-3.,channel);
+            return;
+        }
         float delay=.43+.193*(kind-3.)+.18*k;
         float d=smoothstep(delay,delay+.144,stage);
         float s=sin(3.141593*d);
@@ -98,7 +151,7 @@ void vertex() {
     point=VERTEX;
     mask=COLOR.a;
     if(method==0) flatten(VERTEX,NORMAL);
-    if(method==1) lattice(VERTEX,NORMAL,UV.x+.0001);
+    if(method==1) lattice(VERTEX,NORMAL,UV.x+.0001,UV.y);
     if(method==2) curl(VERTEX,NORMAL,UV.x,mask);
     if(method==3) {
         float t=clamp(stage*1.26-.261*UV.x,.0,1.);

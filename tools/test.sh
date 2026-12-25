@@ -100,6 +100,7 @@ include bakery wafer tasting 'tasting skip touch' 'tasting day=2 pad rolls --sof
         'tasting day=3 pies hot reduced' 'tasting day=4 touch low large' 'tasting day=5 away fps=60'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
+include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
 include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --software' 'handmade apron pad' 'handmade sailor touch slow large reduced'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'

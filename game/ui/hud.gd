@@ -470,9 +470,15 @@ func by_hand():
     var m=g.galley.handmade
     shade(.0,.0,W,111.,Color("25221388"),Color("192d2c00"))
     edge_buttons()
+    var loom=m.lace
     if m.state=="assemble":
-        var label="装盘" if touch else "Y   装盘" if pad else "E   装盘"
-        button("finishknead",label,W-116.,56.,156.,49.,2,"",21)
+        var drawing=loom.taking and not loom.rolled and not loom.assist
+        var label=("" if touch else "Y   " if pad else "E   ")+("小满接手" if drawing else "装盘")
+        button("finishknead",label,W-134.,56.,197.,49.,2,"",21)
+        if drawing:
+            weave_ribbon(loom)
+        elif not loom.taking and m.local_time<loom.onset(m)-.081:
+            button("handmode",("" if touch else "RB   " if pad else "F   ")+"我来试试",217.,56.,197.,49.,0,"",21)
         return
     var extra=clampi(large,0,6)
     shade(.0,H-175.,W,175.,Color("30260900"),Color("2f1b12af"))
@@ -494,14 +500,59 @@ func by_hand():
             box(x+2.,y+2.,30.*e,11.,MINT if e>.932 else SUNNY,6)
             x+=39.
         return
-    var t="还剩 %d 颗杏，想往里面放几颗？"%b.fruit() if b.fruit()>1 else "最后一颗杏，刚好卷进甜卷里"
-    middle(t,cx,55.,24+extra,IVORY,BOLD,5,UNDER)
+    var t="还有 %d 颗杏，拖到面皮上试试"%b.fruit() if b.fruit()>1 else "最后一颗杏，刚好卷进甜卷里"
+    if pad:t="还有 %d 颗杏，想放几颗？"%b.fruit()
+    if loom.chosen>=0:
+        t="再放一颗编成派，或轻点面皮卷起来" if b.fruit()>1 else "轻点面皮，把这颗杏卷进去"
+    elif loom.manual:t="亲手做一份，想放几颗杏？"
+    middle(t,cx,55.,24+extra,IVORY,BOLD,5,UNDER,W-547.)
+    var label=("" if touch else "RB   " if pad else "F   ")+("小满来做" if loom.manual else "亲手做")
+    button("handmode",label,W-147.,56.,211.,53.,3 if loom.manual else 2,"",21+extra)
+    if loom.drag>=0:
+        var drop=loom.center(g)
+        var near=loom.here.distance_to(drop)<loom.unit(g)*.19
+        var span=loom.unit(g)
+        var edge=drop+Vector2(.0,.177)*span
+        for side in [-1.,1.]:
+            var pts=[]
+            for j in 14:
+                var u=.22+j/14.
+                pts.append(edge+Vector2(.183*sin(u)*side,-.111*(1.-cos(u)))*span)
+            stem(pts,colour(UNDER,.66),6.31)
+            stem(pts,SUNNY if near else IVORY,3.81)
+            var dot_at=pts[0]
+            dot(dot_at.x,dot_at.y,4.,SUNNY if near else IVORY)
     for i in 2:
         var x=cx+(i-.5)*448.
         var ready=b.room(i)
         var key=["A","X"][i] if pad else str(i+1)
-        var s=("" if touch else key+"    ")+["两颗杏   ·   编成派","一颗杏   ·   做甜卷"][i]
+        var s=("" if touch else key+"    ")+(["再加一颗   ·   编成派","就这一颗   ·   卷起来"] if loom.chosen>=0 else ["两颗杏   ·   编成派","一颗杏   ·   做甜卷"])[i]
         button("mix@"+str(i) if ready else "",s,x,H-76.,393.,77.,1 if ready else 4,"fruit" if ready else "",23+extra)
+func weave_ribbon(loom):
+    var step=2 if loom.recipe==1 else loom.row
+    var axis=loom.prompt_axis()
+    var title=["向上拉开面带","向右编进第二层","向下卷起杏酱"][step]
+    var key=["W","D","S"][step]
+    var hint="拖动面皮，或按住不放" if touch else "推动摇杆，或按住 A" if pad else "拖动、按 "+key+" 或按住空格"
+    shade(.0,H-164.,W,164.,Color("2f140700"),Color("2c1b0bc4"))
+    var extra=clampi(large,0,5)
+    middle(title,cx,H-92.,27+extra,IVORY,BOLD,4,UNDER)
+    middle(hint,cx,H-49.,21+extra,PARCH,BOLD,4,UNDER)
+    var mark=Vector2(maxf(107.,cx-291.),H-84.)
+    dot(mark.x,mark.y,43.,UNDER)
+    dot(mark.x,mark.y,40.,LINE,2.)
+    if loom.reach>.001:draw_arc(mark,40.,-PI*.5,TAU*loom.reach-PI*.5,44,SUNNY,5.,true)
+    var shift=.0 if g.prefs.reduced else 4.21*sin(now*4.87)
+    var to=mark+axis*(17.+shift)
+    line(mark+axis*(-17.+shift),to,SUNNY,4.42)
+    arrow(to.x,to.y,14.,SUNNY,axis.angle())
+    if loom.recipe==0:
+        for i in 2:
+            var length1=66.
+            var px=cx+191.+i*77.
+            box(px,H-91.,length1+4.,14.,UNDER,7)
+            box(px+2.,H-89.,length1,10.,Color("855637"),5)
+            box(px+2.,H-89.,length1*maxf(.0,loom.cuts[i]),10.,MINT if i<step else SUNNY,5)
 func make_food():
     if g.galley.handmade.active:
         by_hand()

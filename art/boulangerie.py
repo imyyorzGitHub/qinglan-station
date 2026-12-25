@@ -342,7 +342,17 @@ def apricot_pie(braid=False):
                 u=clamp(.5+along/(2.*limit))
                 if (k+col)%2: u=1.-u
                 return 3.+col+.104*(k+2)+.375*u
+            first=start
             stamp(braid_time)
+            if braid:
+                # UV0.x is the rapid recipe. The second component is a
+                # separate coordinate for drawing strips by hand, going
+                # away from the player and then across to the right.
+                for j in range(first,len(m.uv)):
+                    layer=m.uv[j][0]
+                    u=clamp((layer-3.-col-.104*(k+2))/.375)
+                    if k%2: u=1.-u
+                    m.uv[j]=(layer,k+2+.8125*u)
     # Gold brown twists frame the lattice. Lightly dust the crust with sugar.
     m.paint(BAKE)
     for s in (-1,1):

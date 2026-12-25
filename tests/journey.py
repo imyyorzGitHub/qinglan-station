@@ -3,7 +3,7 @@ with an X11 window or a locally served Web build in an isolated browser.
 These functions read the game’s own autosaves, never edit them.
 """
 
-def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False):
+def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False, weave=None):
     shot('opening')
     press('Escape',.76)
     until('chapter start',lambda d:d.get('introduced'))
@@ -49,6 +49,10 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None, 
     shot('ledger')
     press('b',.37)
     for i,k in enumerate('1212'):
+        if weave and i<2:
+            weave(i)
+            assert state()['tray']==[0,1][:i+1] and state()['flour_dab']==1
+            continue
         if i==1:
             press('space',.81)
             shot('roller')

@@ -124,7 +124,7 @@ func swipe_sequence(p):
     press(here,false)
     spend(.612)
     confirm(m.state=="pick" and m.id==-1 and g.hands.contact.is_empty(),"strokes complete and lift")
-func run():
+func ready_board():
     flags=OS.get_cmdline_user_args()
     for arg in flags:
         if arg.begins_with("prefix="): prefix=arg.substr(7)
@@ -179,6 +179,8 @@ func run():
     if "pad" in flags:g.hands.pad=true
     q.prepare()
     spend(1.26)
+func run():
+    await ready_board()
     var hand=k.handmade
     var keys=g.hands
     await shot("start")

@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -440,9 +440,39 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 return
             page.wait_for_timeout(350)
         raise AssertionError('no matching IndexedDB chain')
-    d=play(press,capture,wait,until,press_until,state,mark,florist,skiff)
+    def handmade(i):
+        # Take two real apricots for the lattice. On the next visit take
+        # just one, then tap the pastry itself, to make a spiral instead.
+        def pull(key,duration):
+            page.keyboard.down(key)
+            try: wait(duration)
+            finally: page.keyboard.up(key)
+        press('space',.54)
+        press('e',3.41)
+        capture('apricots'+str(i))
+        weave(420,426)
+        wait(.896)
+        capture('filling'+str(i))
+        assert len(state()['tray'])==i
+        if not i: weave(1003,515)
+        else: weave(710,431)
+        until('pastry on board '+str(i),lambda d:len(d['tray'])==i+1,15)
+        wait(2.15)
+        capture('press'+str(i))
+        if i==0:
+            pull('w',1.31)
+            wait(.663)
+            capture('ribbons')
+            pull('d',1.307)
+        else:
+            pull('s',1.868)
+        wait(2.31)
+        capture('plated'+str(i))
+    d=play(press,capture,wait,until,press_until,state,mark,florist,skiff,handmade if weave else None)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])
+    if weave:
+        record('WEB PASS handmade pie and roll, ten coins and reunion')
     if florist:
         assert len(d['bouquet'][1])==4 and not d['posy']
         record('WEB PASS four stems, save and reload, journal, reunion and the following day')

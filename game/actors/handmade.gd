@@ -5,6 +5,7 @@ const FORMS=preload("res://assets/props/shortcrust.glb")
 const SKIN=preload("res://shaders/shortcrust.gdshader")
 const Pin=preload("res://systems/rolling.gd")
 const Arm=preload("res://actors/cradle.gd")
+const Baker=preload("res://actors/confectioner.gd")
 const WORK=Pin.MAT
 const RADIUS=.0349
 const STROKE=.105
@@ -14,7 +15,9 @@ const RELEASE=.281
 const LEAD=.495
 const FINISH=LEAD+BAKE_TIME+LIFT
 const BEAT=.524
-const EDGE=Vector3(.0,.927,-.554)
+const EDGE=Vector3(.0,.9261,-.562)
+var lace=preload("res://actors/lace.gd").new()
+var prior=.0
 var active=false
 var state=""
 var id=-1
@@ -111,6 +114,7 @@ func face(g,dt):
         h.smile_override=smoothstep(.421,.737,powder_age)*(1.-smoothstep(1.458,1.817,powder_age))*.923
     if h.portrait:h.portrait.set_shader_parameter("flour_dab",dab)
 func clear_touch():
+    lace.clear()
     id=-1
     touched=.0
     swept=false
@@ -125,6 +129,7 @@ func enter(g):
     start=k.table_spot.to_local(point)
     active=true
     state="press"
+    lace.clean()
     first=g.book.flour_dab==0
     skip=false
     auto=false
@@ -171,6 +176,14 @@ func leave(g,restore=true):
         target.rotation=Vector3(.0,plate_yaw,.0)
         target.show()
         target.scale=Vector3(.89,.69,.89)
+    lace.wipe(self)
+    lace.clean()
+    for s in coats:
+        s.set_shader_parameter("drawing",Vector2(-1.,-1.))
+        s.set_shader_parameter("fruit_a",Vector3.ZERO)
+        s.set_shader_parameter("fruit_b",Vector3.ZERO)
+        s.set_shader_parameter("thumb_a",Vector3.ZERO)
+        s.set_shader_parameter("thumb_b",Vector3.ZERO)
     for item in objects:
         if is_instance_valid(item): item.free()
     clear_touch()
@@ -190,8 +203,9 @@ func leave(g,restore=true):
     g.hero.body.smile_override=.0
     var j=k.rolling
     j.force=.0
-    j.pin.position=Pin.REST
-    j.pin.rotation=Vector3.ZERO
+    if not restore:
+        j.pin.position=Pin.REST
+        j.pin.rotation=Vector3.ZERO
     j.look_time=.513
     j.spirit=g.hero.body.at_pin
     if restore:
@@ -199,24 +213,48 @@ func leave(g,restore=true):
         if delivered: g.craft.label("刚擀好的"+g.book.GOODS[kind]+"   ·   进烤盘啦")
         else: g.sound.play("pat",-6.,.831)
 func press(g,i,p):
-    if id!=-1 or not active or state!="press": return
+    if id!=-1 or not active: return
     id=i
+    if state!="press":
+        lace.down(g,self,p)
+        return
     previous=p.y
     touched=.0
     swept=false
 func drag(g,i,p):
-    if not active or i!=id or state!="press": return
+    if not active or i!=id:return
+    if state!="press":
+        lace.move(g,self,p)
+        return
     var dy=p.y-previous
     if not swept and absf(dy)<6.: return
     swept=true
     previous=p.y
     var unit=maxf(243.,g.get_viewport().get_visible_rect().size.y)
     want=clampf(want+dy/(.111*unit),-1.,1.)
-func advance():
+func release(g,p,cancelled=false):
+    if active and state=="pick":
+        lace.drop(g,self,p,cancelled)
+    clear_touch()
+
+func hand_mode(g):
+    if state=="pick":
+        lace.toggle(g)
+    elif state=="assemble" and not lace.rolled and local_time<lace.onset(self) and not lace.taking:
+        lace.taking=true
+        lace.manual=true
+        g.sound.play("letter",-3.,1.167)
+
+func advance(g=null):
     if state=="press":
         auto=true
+    elif state=="pick" and g!=null and lace.chosen!=-1:
+        choose(g,1)
     elif state=="assemble":
-        skip=true
+        if lace.taking and not lace.rolled and not lace.assist:
+            lace.assist=true
+        else:
+            skip=true
 func choose(g,k):
     if not active or state=="assemble" or k not in [0,1]:return
     if not g.book.room(k):
@@ -238,6 +276,8 @@ func add(g,recipe):
     clear_touch()
     local_time=.0
     kind=recipe
+    var points=lace.take(g,self)
+    prior=.0
     k.refresh()
     move_pan(k,.0)
     stock=null
@@ -251,9 +291,14 @@ func add(g,recipe):
     pastry.hide()
     coats[kind+1].set_shader_parameter("stage",.0)
     for j in range(2-kind):
-        var point=k.ingredients[4+b.fruit()+j].position
+        var point=points[j] if j<points.size() else k.ingredients[4+b.fruit()+j].position
         var apricot=spawn(k,"Apricotgold",-1,point)
-        fruits.append([apricot,point])
+        var rot=Vector3(.213,1.28-j*2.631,-.167)
+        if j<lace.side_of.size():
+            rot.y=1.28-lace.side_of[j]*2.631
+        apricot.rotation=rot
+        apricot.scale=Vector3.ONE*.717
+        fruits.append([apricot,point,rot])
     g.sound.play("letter",-8.,1.16)
     g.save_game(false)
 func dust(k,point,sign_,amplitude=1.):
@@ -324,7 +369,9 @@ func step(g,dt):
     var j=k.rolling
     var body=g.hero.body
     elapsed+=dt
-    local_time+=dt
+    prior=local_time
+    if state=="assemble":local_time=lace.run(g,self,dt,local_time+dt)
+    else:local_time+=dt
     muted=maxf(.0,muted-dt)
     if skip:
         leave(g)
@@ -365,10 +412,11 @@ func step(g,dt):
         coats[0].set_shader_parameter("force",1.-t)
         coats[0].set_shader_parameter("slide",skin_ratio*(1.-t))
         body.at_pin=lerpf(body.at_pin,.224,1.-exp(-dt*8.))
+        lace.present(g,self,dt)
         var view=smoothstep(.038,.677,local_time)
         if not g.prefs.reduced:
-            var pos=WORK+(Vector3(.513,.529,.688) if first else Vector3(.528,.513,.742)).lerp(Vector3(.456,.704,.611),view)
-            var aim=WORK+(Vector3(-.024,.206,-.062) if first else Vector3(-.016,.128,-.044)).lerp(Vector3(.0,.106,-.04),view)
+            var pos=WORK+(Vector3(.513,.529,.688) if first else Vector3(.528,.513,.742)).lerp(lace.FACE,view)
+            var aim=WORK+(Vector3(-.024,.206,-.062) if first else Vector3(-.016,.128,-.044)).lerp(lace.GAZE,view)
             g.lens.track(k.table_spot.to_global(pos),k.table_spot.to_global(aim),38.4-3.*view+(2.7*(1.-view) if first else .0))
         if waiting!=-1 and local_time>.408: add(g,waiting)
     if first and state=="press" and not g.prefs.reduced:
@@ -383,10 +431,23 @@ func step(g,dt):
         focus=compose(g,dt)
         if not active: return
     g.hero.focus=k.table_spot.to_global(focus+Vector3(.0,.119+high,.152))
-    j.forearm(body,1.)
-    j.forearm(body,-1.)
+    # Release the handles before going over the barrel. Blend the
+    # motion at both shoulders, including the return from the tray.
+    var clear=.0
+    if state=="assemble":
+        var offered=clampf((local_time-LEAD-BAKE_TIME)/LIFT,.0,1.)
+        var change=smoothstep(.068,.579,local_time)*(1.-smoothstep(.442,1.,offered))
+        clear=.071*sin(PI*change)
+    j.forearm(body,1.,clear+.041*sin(PI*lace.lift[1]))
+    j.forearm(body,-1.,clear+.041*sin(PI*lace.lift[0]))
+    lace.carry(k,body,self,dt)
     if state=="assemble":
         for side in [-1.,1.]: fingerwork(k,body,side)
+    var a=body.to_global(body.bone("HandL").origin)
+    var b=body.to_global(body.bone("HandR").origin)
+    var group=coats[kind+1] if state=="assemble" else coats[0]
+    group.set_shader_parameter("thumb_a",a)
+    group.set_shader_parameter("thumb_b",b)
     maple.set_shader_parameter("under_roll",roller.global_position)
     maple.set_shader_parameter("beneath",k.table_spot.to_global(focus))
     maple.set_shader_parameter("fingers_a",body.to_global(body.bone("HandL").origin))
@@ -412,10 +473,10 @@ func transfer(aim,lift):
     return (base+offset).lerp(aim,v)+Vector3.UP*(4.903*air*air*v*(1.-v))
 func compose(g,dt):
     var k=g.galley
-    var prev=local_time-dt
+    var prev=prior
     var t=local_time
     var work=clampf((t-LEAD)/BAKE_TIME,.0,1.)
-    var move=smoothstep(.0,.521,t)
+    var move=smoothstep(.0,.659,t)
     var lift=clampf((t-LEAD-BAKE_TIME)/LIFT,.0,1.)
     var aim=k.table_spot.to_local(k.table_target)+plate_center
     if t>=FINISH+.163:
@@ -425,17 +486,24 @@ func compose(g,dt):
     for i in fruits.size():
         var piece=fruits[i][0]
         var u=clampf((t-.124-i*.12)/.693,.0,1.)
-        var end=WORK+Vector3((i-.5)*.082 if kind==0 else .0,.029,.0)
-        piece.position=fruits[i][1].lerp(end,smoothstep(.0,1.,u))+Vector3.UP*(sin(PI*u)*.164)
-        piece.rotation=Vector3(-1.87*u,3.16*u-.319*i,.13+i*.58)
-        piece.scale=Vector3.ONE*maxf(.002,.868*(1.-smoothstep(.56,1.,u)))
+        var end=WORK+Vector3((i-.5)*.113 if kind==0 else .0,.029,.0)
+        var distance=fruits[i][1].distance_to(end)
+        var height=lerpf(.026,.131,smoothstep(.044,.294,distance))
+        piece.position=fruits[i][1].lerp(end,smoothstep(.0,1.,u))+Vector3.UP*(sin(PI*u)*height)
+        piece.rotation=fruits[i][2]+Vector3(-1.87,2.71-.319*i,.13+i*.58)*smoothstep(.0,1.,u)
+        piece.scale=Vector3.ONE*maxf(.002,.717*(1.-smoothstep(.56,1.,u)))
         piece.visible=u<1.
+        var occluder=piece.global_position if u<.818 else Vector3.ZERO
+        var tag="fruit_a" if i==0 else "fruit_b"
+        coats[0].set_shader_parameter(tag,occluder)
+        coats[kind+1].set_shader_parameter(tag,occluder)
         if cue(prev,t,.637+i*.12):
             g.sound.play("pat",-6.,1.035+i*.187)
             dust(k,end,1.,.581)
     var n=coats[kind+1]
     pastry.visible=t>=LEAD
     n.set_shader_parameter("stage",work)
+    n.set_shader_parameter("drawing",lace.cuts)
     var merge=smoothstep(.0,.183,work)
     dough.scale=Vector3.ONE*maxf(.01,1.-merge)
     dough.visible=merge<1.
@@ -468,7 +536,7 @@ func compose(g,dt):
         target.global_position=k.table_spot.to_global(loc)
         target.rotation.y=plate_yaw+.217*(1.-thrown)
         target.scale=Vector3(.89+.034*bounce,.69-.102*bounce,.89+.034*bounce)
-    if cue(prev,t,LEAD+BAKE_TIME*.687):
+    if not lace.taking and cue(prev,t,LEAD+BAKE_TIME*.687):
         g.sound.play("knead",-4.21,.862 if kind==1 else 1.181)
     if cue(prev,t,FINISH-.013):
         dust(k,aim+Vector3.UP*.017,1.,1.198)
@@ -479,8 +547,8 @@ func compose(g,dt):
     if kind==1: energy+=.146*smoothstep(.692,.949,work)*(1.-away)
     g.hero.body.at_pin=lerpf(g.hero.body.at_pin,energy,1.-exp(-dt*11.))
     if not g.prefs.reduced:
-        var cam=WORK+Vector3(.456,.704,.611).lerp(Vector3(.258,.476,.421),move)
-        var watch=WORK+Vector3(.0,.106,-.04).lerp(Vector3(.0,.081,.0),move)
+        var cam=WORK+lace.FACE.lerp(lace.NEAR,move)
+        var watch=WORK+lace.GAZE.lerp(lace.AIM,move)
         var show=smoothstep(.614,1.,work)
         if kind==1:
             watch.z+=.076*show
@@ -508,6 +576,8 @@ func fingerwork(k,body,side):
         var lean=smoothstep(.144,.406,work)
         var nudge=Vector3(side*.046,.0209+radius*2.,travel-.016)
         finger=finger.lerp(WORK+nudge,lean)
+        var tuck=1.-clampf((finger.z-WORK.z+.124)/.12,.0,1.)
+        finger+=Vector3(.0,.016,.023)*tuck
         turn=.057
         tipped=.061
     else:
@@ -516,6 +586,12 @@ func fingerwork(k,body,side):
         var touch=Vector3(side*(.082+.024*sin(cross)),.072+.013*cos(cross),-.012+.036*cos(cross+.433))
         finger=finger.lerp(WORK+touch,weave)
         tipped=.69*weave
+        if lace.taking and work>.299:
+            var to=lace.guide(side,work)
+            var grip=smoothstep(.304,.425,work)*(1.-smoothstep(.861,1.,work))
+            finger=finger.lerp(WORK+to,grip)
+            tipped=lerpf(tipped,.25+.146*lace.sway,grip)
+            turn+=grip*.09
     var offer=smoothstep(.84,1.,work)
     var aim=k.table_spot.to_local(k.table_target)+plate_center
     var rise=transfer(aim,minf(lift,RELEASE))
@@ -528,9 +604,9 @@ func fingerwork(k,body,side):
     var palm=Basis(Vector3.RIGHT,turn)*Basis(Vector3.UP,-side*.038)*Basis(Vector3.BACK,-side*tipped)*(Arm.RIGHT if side>0. else Arm.LEFT)
     var pad=Vector3(-.018*side,-.063,.009)
     ideal[0 if side>0. else 1]=k.table_spot.to_global(finger)
-    var spot=body.to_local(k.table_spot.to_global(finger))-palm*pad
+    var spot=body.to_local(k.table_spot.to_global(finger))
     var weight=step*(1.-smoothstep(.442,1.,lift))
-    Arm.solve(body,side,spot,palm,Vector3(.873*side,-.716,-.424),weight)
+    Baker.fold(body,side,palm,pad,spot,weight)
     body.fingers(side,"L" if side>0. else "R",lerpf(.84,.203+.122*offer,weight),.027)
 
 # The one-tap recipes use the same mesh in a shorter performance.
