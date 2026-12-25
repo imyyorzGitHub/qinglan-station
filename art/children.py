@@ -523,7 +523,8 @@ class Figure:
         # through the turning wrist. Two capped meshes intersected and
         # left a dark seam when the palms were turned towards the floor.
         arm_profile=[
-            (58.54,1.54,2.36,18.99*i,-3.44),(59.314,1.837,2.92,19.182*i,-3.277),
+            (58.363,1.06,1.93,19.133*i,-3.354),(58.711,1.483,2.617,19.209*i,-3.325),
+            (59.314,1.794,2.955,19.244*i,-3.277),
             (60.2,2.037,3.21,19.22*i,-3.1),(61.431,2.32,3.294,19.24*i,-2.961),
             (62.55,2.45,3.23,19.21*i,-2.81),(63.818,2.401,2.932,19.218*i,-2.514),
             (64.961,2.309,2.63,19.22*i,-2.388),(65.66,2.284,2.511,19.218*i,-2.337),
@@ -533,7 +534,13 @@ class Figure:
             (86.12,3.28,3.52,18.16*i,.75),(89.6,3.62,3.71,17.61*i,.28),(97.76,3.91,4.04,15.72*i,.1),
             (103.7,3.65,3.71,14.23*i,.1)]
         end=getattr(self,'cuff_end',104.)
-        m.rings([r for r in arm_profile if r[0]<=end],self.skin,14,paint=lambda p,t,k:pigment(self.skin,self.shade,.19*exp(-((p.z-84)/2.4)**2)+.16*step(89,94,p.z)+.038*exp(-((p.z-65.7)/.93)**2)))
+        def rosy(p,t,k):
+            blush=.191*exp(-((p.z-84.)/2.4)**2)+.16*step(89.,94.,p.z)
+            blush+=.054*exp(-((p.z-65.71)/.89)**2)
+            blush+=.122*exp(-((p.z-60.)/1.295)**2)
+            blush+=.092*exp(-((p.z-63.)/1.9)**2)*step(18.78,17.,i*p.x)
+            return pigment(self.skin,self.shade,blush)
+        m.rings([r for r in arm_profile if r[0]<=end],self.skin,16 if self.lod else 23,paint=rosy)
         m.set(a)
         def pleat(v,t,k):
             c=(.46*sin(t*6+k*2.17)+.29*sin(t*9.1-k*.21))*(1-k)**.66
@@ -568,12 +575,13 @@ class Figure:
             mid=59.6-length*.491
             end=59.43-length
             def weights(v):
-                if v.z>59.12:
-                    return blend_weight(hand,bone,step(61.05,59.475,v.z))
-                return blend_weight(bone,tip,step(mid+.92,mid-.76,v.z))
+                if v.z>59.034:
+                    return blend_weight(hand,bone,step(61.091,59.071,v.z))
+                return blend_weight(bone,tip,step(mid+1.276,mid-1.064,v.z))
             def skin(p,t,k):
-                warm=.121+.19*step(.52,.97,k)+.134*step(19.04,17.51,p.x*side)
-                return pigment(self.skin,'f6855b',warm)
+                warm=.117+.205*step(.53,.96,k)+.139*step(19.04,17.51,p.x*side)
+                warm+=.187*exp(-((k-.49)/.096)**2)+.192*step(.196,.0,k)
+                return pigment(self.skin,'f38463',warm)
             m.set(weights)
             w=(1.014,.987,.97,.856)[j]
             q=[(19.47,-3.07,61.34),(19.344,-3.211,60.345),(19.286,-3.282,59.461),
@@ -581,23 +589,27 @@ class Figure:
                (18.343,-3.646,end+1.136),(17.979,-3.735,end+.547),
                (17.765,-3.798,end+.25),(17.635,-3.811,end)]
             m.tube([(x*side,y+dy,z) for x,y,z in q],[r*w for r in [1.08,1.034,.939,.859,.864,.817,.763,.571,.159]],
-                   self.skin,n=9,ratio=.952,paint=skin)
+                   self.skin,n=11 if self.lod else 15,ratio=.952,paint=skin,res=2)
             m.set(tip)
-            m.orb(((18.201+.675*w)*side,-3.664+dy,end+1.11),(.128,.468*w,.651*w),'ffd5b1',8,5,
-                  rot=(.04,.453*side,.043),grad=lambda v,t,a:pigment('fab08f','ffdaac',.46-.44*sin(a)))
+            p=((18.325+.675*w)*side,-3.689+dy,end+1.049)
+            m.orb(p,(.169,.514*w,.673*w),'ffd5b1',10,6,rot=(.04,.459*side,.081*side),
+                  grad=lambda v,t,a:pigment('f79679','ffe7ce',.56-.386*sin(a)))
         root='Thumb'+s
         tip='ThumbTip'+s
         def weight(p):
-            if p.z>62.312: return blend_weight(hand,root,step(64.25,62.88,p.z))
-            return blend_weight(root,tip,step(62.184,60.87,p.z))
+            if p.z>62.546: return blend_weight(hand,root,step(64.594,62.603,p.z))
+            return blend_weight(root,tip,step(62.535,60.51,p.z))
         m.set(weight)
-        m.tube([(18.73*side,-4.584,64.26),(18.579*side,-4.936,63.562),(17.969*side,-5.51,62.47),
-                (17.476*side,-6.141,61.49),(17.082*side,-6.579,60.762),(16.819*side,-6.794,59.548),
-                (16.77*side,-6.804,59.182),(16.736*side,-6.82,58.932)],
-             [.711,1.229,1.39,1.244,1.19,1.061,.797,.254],self.skin,n=10,
-             paint=lambda v,t,k:pigment(self.skin,'f48662',.32*step(.49,.91,k)))
+        m.tube([(19.02*side,-3.761,64.528),(18.773*side,-4.316,64.109),(18.411*side,-4.874,63.513),
+                (17.956*side,-5.453,62.522),(17.501*side,-6.143,61.521),
+                (17.081*side,-6.583,60.768),(16.853*side,-6.739,59.788),
+                (16.769*side,-6.806,59.327),(16.74*side,-6.834,58.989),(16.732*side,-6.851,58.813)],
+             [.586,1.083,1.307,1.282,1.167,1.161,1.047,.914,.586,.201],self.skin,
+             n=12 if self.lod else 17,res=2,paint=lambda v,t,k:pigment(self.skin,'f77c59',
+                 .081+.272*step(.583,.879,k)+.238*exp(-((k-.461)/.096)**2)))
         m.set(tip)
-        m.orb((17.36*side,-7.56,59.966),(.639,.217,.798),'ffc69b',9,4,(-.145,.224*side,.508*side))
+        m.orb((17.351*side,-7.626,59.996),(.706,.276,.787),'ffc69b',13,7,(-.227,.213*side,.452*side),
+              grad=lambda v,t,a:pigment('f6a286','ffe8d4',.553-.413*sin(a)))
         m.set(hand)
 
     def trousers(self):
