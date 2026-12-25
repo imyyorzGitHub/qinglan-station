@@ -1,6 +1,7 @@
 extends RefCounted
 ## Residents have one place in the world. Even the buyer in the serving
 ## shot walks up the lane, waits their turn and leaves with their order.
+const Sidewalk=preload("res://actors/sidewalk.gd")
 const Actor=preload("res://actors/performer.gd")
 const Book=preload("res://systems/bakery.gd")
 const FACES={
@@ -44,7 +45,9 @@ class Neighbor:
     var visiting=false
     var strolling=false
     var joining=false
+    var aside=Sidewalk.new()
     func travel(ground,routes,pos,rate=1.63,delay=0.):
+        aside.cancel()
         target=ground.at(pos.x,pos.y)
         cursor=0
         path=routes.route(actor.position,target)
@@ -282,6 +285,8 @@ func passing(v,bike,dt):
     if nav.navigable(p,.263):return gap
     if absf(across)<.238 and nav.navigable(v.position-dx*side*.571,.281):return -gap
     return Vector3.ZERO
+func may_move(p):
+    return not serving and p.line<0 and not anchored and p.holding<=0. and (not p.visiting or p.pacing()) and not p.joining and not p.strolling and p.name not in ["tao","lin"]
 func tick(dt,point:Vector3,bike=null):
     now+=dt
     checkout=maxf(.0,checkout-dt)
@@ -327,7 +332,12 @@ func tick(dt,point:Vector3,bike=null):
             if p.holding==.0: v.carry_object()
         var hammering=k=="tao" and smith and smith.duty(p,dt,far,gap,on_hold)
         var sweeping=k=="lin" and stoop and stoop.duty(p,dt,far,gap,on_hold)
-        if hammering:
+        var mobile=may_move(p)
+        var yielding=mobile and bike==null and p.lead<=.0 and p.aside.advance(self,p,dt)
+        if not yielding:p.aside.cancel()
+        if yielding:
+            moving=true
+        elif hammering:
             v.target=smith.looking()
         elif sweeping:
             v.target=stoop.focus
@@ -390,7 +400,7 @@ func tick(dt,point:Vector3,bike=null):
                         p.wait=5.7
             v.rotation.y=lerp_angle(v.rotation.y,face,tween)
         if not moving: p.speed=move_toward(p.speed,.0,dt*12.)
-        if not serving and p.line<0 and not anchored and p.holding<=0. and (not p.visiting or p.pacing()) and not p.joining and k not in ["tao","lin"]:
+        if mobile and not yielding:
             # Local yielding is limited to the walkable ground. A visitor
             # gives a passing child room without changing their destination.
             var step=passing(v,bike,dt)
@@ -434,7 +444,9 @@ func tick(dt,point:Vector3,bike=null):
             if k=="gu" and painter:painter.prepare(p.simulate,far)
             if k=="su" and flowers:flowers.prepare(p,p.simulate,far)
             if p.snack:p.snack.prepare()
-            v.tick(p.simulate,p.speed/v.scale.x)
+            if yielding:v.aside=p.aside
+            v.tick(p.simulate,.0 if yielding else p.speed/v.scale.x)
+            v.aside=null
             if p.snack:p.snack.direct()
             if k=="su" and flowers:flowers.direct(v)
             if k=="gu" and painter:painter.direct()

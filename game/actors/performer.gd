@@ -114,6 +114,7 @@ var step_side=0
 var walk_mode="free"
 var backwards=false
 var boots=[Sole.new(),Sole.new()]
+var aside=null
 var pace_in=.0
 
 func dress(resource:PackedScene, outline=true, seed_value=0.):
@@ -342,6 +343,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     if gesture=="shore":
         pace*=1.-smoothstep(.028,.202,t)*(1.-smoothstep(.671,.971,t))
     var moving=pace*(1.-airborne)
+    var stepping=aside!=null and terrain!=null and not air and not seated
+    if stepping:
+        aside.shoes(self)
+        moving=.0
     # The contact points travel ahead of and behind the pelvis. Estimate
     # the slope across one step, then solve each ankle on its own triangle.
     relying_on_floor=terrain!=null and not air and sit_blend<.021 and not seated
@@ -482,10 +487,14 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     bias-=passing*(.027+(scale.x-1.)*.19)
     var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
     var pelvis=Vector3(weight+ease.x,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)
+    if stepping:
+        pelvis.x+=aside.sway
+        pelvis.y-=aside.depth
     pelvis.y-=.148*sit_blend
     pelvis.z+=.097*stoop
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
     var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)+ease.x*1.72
+    if stepping:tilt+=aside.sway*1.63
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     crouched+=(.509-.797*stoop_grade)*stoop
@@ -608,6 +617,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             hip=lerpf(hip,fold,land_knee)
             knee=lerpf(knee,clampf(shin-fold,.931,2.946),land_knee)
         rot("Thigh"+suffix,hip,-yaw*.83,legroll)
+        if stepping:legroll+=aside.spread[0 if side>0 else 1]*1.39
         if index.has("Pleat"+suffix):
             var lap=smoothstep(.038,.949,sit_blend)
             rot("Pleat"+suffix,hip+.031*lap,-yaw*.83,legroll*(1.-.42*lap))
@@ -642,7 +652,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             dorsiflex=lerpf(dorsiflex,.957,smoothstep(.41,.96,u/contact))
         rot("Toe"+suffix,-maxf(.0,pitch-sole)*lerpf(dorsiflex,.665,stoop)*(1.-airborne))
         var shoe=boots[0 if side>0 else 1]
-        if relying_on_floor and gesture!="shore" and moving>.12 and not backwards:
+        if stepping:
+            shoe.empty()
+            aside.plant(self,0 if side>0 else 1,suffix)
+        elif relying_on_floor and gesture!="shore" and moving>.12 and not backwards:
             var lock=smoothstep(.194,.989,pace)*smoothstep(.122,1.268,gait_speed)*(1.-smoothstep(.026,.389,airborne))*(1.-.99*maxf(kneel,crouch))
             shoe.reach(self,suffix,side,u,contact,z*moving+idle_z,run,dt,lock)
         else:shoe.empty()

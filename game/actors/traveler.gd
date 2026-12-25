@@ -6,6 +6,7 @@ const GIRL=preload("res://assets/actors/man.glb")
 const WALK=2.88
 const RUN=5.71
 const UPDRAFTS=[Vector3(.53,5.4,-14.59),Vector3(22.78,4.1,18.65),Vector3(-24.36,6.14,-1.82)]
+var passing=preload("res://actors/walkaround.gd").new()
 var body
 var land
 var paths
@@ -130,7 +131,7 @@ func auto_walk(dt):
     d.y=.0
     var dist=d.length()
     var last=cursor==route.size()-1
-    if dist<(approach if last else .26):
+    if dist<(approach if last else .26) or (dist<1.39 and passing.reached(body.position,route[cursor])):
         cursor+=1
         last_distance=INF
         stuck=0.
@@ -161,7 +162,8 @@ func auto_walk(dt):
     if last: speed=minf(speed,maxf(.8,sqrt(dist*23.)))
     elif dist<.63: speed*=.83
     return d.normalized()*speed
-func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,can_move=true):
+func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,can_move=true,crowd=null):
+    passing.prepare(crowd,body.position)
     var dt=minf(delta,.11)
     var t=dt
     stepped=0
@@ -212,8 +214,9 @@ func physics(dt,stick,angle,running,held_jump,can_move):
     if velocity.dot(wish)<-.7: acceleration=41.
     if wish==Vector3.ZERO: acceleration=32. if grounded else 8.3
     velocity=velocity.move_toward(wish,acceleration*dt)
-    if velocity.length_squared()>.021:
-        var target=atan2(velocity.x,velocity.z)
+    var steering=velocity if passing.nearby.is_empty() else passing.curve(paths,p,velocity)
+    if steering.length_squared()>.021:
+        var target=atan2(steering.x,steering.z)
         var turn=minf(1.,1.-exp(-dt*(10. if do_glide else 19.)))
         body.rotation.y=lerp_angle(body.rotation.y,target,turn)
     if grounded: after_edge=.125
@@ -247,7 +250,7 @@ func physics(dt,stick,angle,running,held_jump,can_move):
         else:
             dy-=dt*(16.6 if dy>0. and held_jump else 19.3)
     else: time_off=0.
-    p=paths.move(p,velocity*dt,not grounded)
+    p=paths.move(p,steering*dt,not grounded)
     var ground=paths.support(p)
     p.y+=dy*dt
     if p.y<-.083 or (p.y<.055 and ground<-.066) or absf(p.x)>45. or (absf(p.z)>45. and (p.z<99. or p.z>134.)):
