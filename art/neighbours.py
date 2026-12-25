@@ -39,6 +39,7 @@ class Neighbour(Figure):
         super().__init__(name,1)
         (self.hair,self.hair_dark,self.hair_lit,self.skin,self.clothes,self.linen,
          self.trim,self.shoe,self.width,self.depth,self.hx,self.hy,self.hz)=PEOPLE[name]
+        self.articulated=True
         self.puffed=name not in ("Lan","Tao","Gu")
         self.cuff_end=69. if name in ("Lan","Gu") else 89.6 if name=="Tao" else 104.
         self.lashes=0 if name in ('Tao','Pu','Gu') else 3
@@ -47,16 +48,35 @@ class Neighbour(Figure):
         self.eye={'Lin':'794b39','Tao':'583228','Lan':'694744','Pu':'763928','Su':'609280','Gu':'47566a'}[name]
         self.dress=name in ['Lin','Su']
         self.cheek='e67753' if name=='Tao' else 'f8896c'
+    def arm_point(self,x,y,z):
+        # Translate the whole palm to its new wrist after the torso is
+        # widened. Tapering the palm itself dislocates the fingertips
+        # from the pads used by the tool solvers.
+        sx=1.+.98*(self.width-1.)
+        sy=1.+.98*(self.depth-1.)
+        cx=copysign(19.2,x)
+        hand=1.+.263*(sx-1.)
+        blend=step(66.7,79.,z)
+        return (mix(cx*sx+(x-cx)*hand,x*sx,blend),
+                mix(-2.3*sy+(y+2.3)*hand,y*sy,blend),z)
     def build(self):
         begin()
-        bones=skeleton()
+        bones=[]
+        for key,parent,point in skeleton(True):
+            # Xiaoman's extra hair joints belong to her own hairstyle.
+            if key.startswith(('Curl','Temple')):continue
+            if key.startswith(('Arm','Fore','Hand','Index','Middle','Ring','Little','Thumb')):
+                point=self.arm_point(*point)
+            bones.append((key,parent,point))
         if self.dress:
             # The skirts and apron follow the thigh angles. A separate
             # pair of pleats lets the cloth flatten across the lap once
             # the wearer sits without flattening either leg underneath.
             bones += [('PleatL','Pelvis',(7.1,0,72)), ('PleatR','Pelvis',(-7.1,0,72))]
         arm=rig(self.name,bones)
+        self.lod=0
         self.portrait()
+        self.lod=1
         self.coiffure()
         self.hats()
         self.coat()
@@ -89,8 +109,12 @@ class Neighbour(Figure):
                         root=(16.-(z-101.)*.146)*(1 if x>0 else -1)
                         x=mix(root,x,.91 if self.name=='Tao' else .815)
                         y*=.88 if self.name=='Tao' else .83
-                    x*=1.+(self.width-1)*k
-                    y*=1.+(self.depth-1)*k
+                    bones_here=w.keys() if isinstance(w,dict) else (w,)
+                    if z<79. and any(isinstance(b,str) and b.startswith(('Fore','Hand','Index','Middle','Ring','Little','Thumb')) for b in bones_here):
+                        x,y,z=self.arm_point(x,y,z)
+                    else:
+                        x*=1.+(self.width-1)*k
+                        y*=1.+(self.depth-1)*k
                 m.v[j]=(x*.01,y*.01,z*.01)
             objects.append(m.object(arm))
         from portrait_light import shade as paint_light

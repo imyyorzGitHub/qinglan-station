@@ -541,7 +541,7 @@ class Figure:
         m.set(h)
         m.rings([(58.54,1.54,2.36,18.99*i,-3.44),(60.2,2.03,3.21,19.22*i,-3.1),
           (62.55,2.45,3.23,19.21*i,-2.81),(65.4,2.25,2.48,19.23*i,-2.39),(66.81,1.88,2.25,19.23*i,-2.08)],self.skin,12)
-        if not self.lod:
+        if not self.lod or getattr(self,"articulated",False):
             self.fingers(i,s,h)
             return
         # Lighter one-piece fingers on the townsfolk.
