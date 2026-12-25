@@ -208,8 +208,12 @@ func run_leg():
             if not require(book.tray.is_empty(),"undo a pie"): return
             var sequence=[[0,1,0,1],[1,1,1,1],[0,0,0],[1,1,0,1]][posmod(recipe+book.day-1,4)]
             for i in sequence:
-                controls.press(KEY_1+i)
-                spend(.381)
+                if "hand" in args:
+                    await roll_by_hand(i)
+                    if failed:return
+                else:
+                    controls.press(KEY_1+i)
+                    spend(.381)
                 check_save("recipe")
             await capture("choosing")
             controls.press(KEY_ENTER)
@@ -293,3 +297,30 @@ func teatime():
     spend(1.32)
     if not require(g.mode=="field" and g.nav.navigable(g.hero.body.position,.255),"back on the sand"):return
     check_save("shore")
+
+# All the way from the orchard to the till, including each hand gesture.
+func roll_by_hand(product):
+    var m=g.galley.handmade
+    var n=book.tray.size()
+    var fruit=book.fruit()
+    controls.press(KEY_SPACE)
+    controls.keys[KEY_SPACE]=true
+    spend(2.978)
+    controls.keys.erase(KEY_SPACE)
+    if not require(m.state=="pick" and book.fruit()==fruit,"knead before committing"):return
+    controls.press(KEY_F)
+    controls.press(KEY_1+product)
+    spend(1.713)
+    if not require(m.lace.taking and m.lace.ready,"ready to shape"):return
+    if not require(book.tray.size()==n+1 and book.tray[n]==product and book.fruit()==fruit+product-2,"fruit count"):return
+    check_save("on the board")
+    for key in ([KEY_W,KEY_D] if product==0 else [KEY_S]):
+        controls.keys[key]=true
+        spend(.472 if product==0 else .913)
+        await capture("hands"+str(n)+"-"+OS.get_keycode_string(key))
+        spend(.631)
+        controls.keys.erase(key)
+        spend(.347)
+    spend(1.68)
+    require(not m.active and g.galley.slices[n].visible,"hand shaped pastry delivered")
+    print("On the tray ",book.tray," with ",book.fruit()," apricots left")
