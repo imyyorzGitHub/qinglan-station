@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${BLENDER:=blender}" "${GODOT:=godot}" "${PYTHON:=python3}" "${CXX:=c++}" "${THREADS:=2}"
 mkdir -p build/logs
-workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy)
+workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron)
 make_prop() {
     local file="$1"
     local log="build/logs/blender-$file.log"
@@ -40,6 +40,7 @@ bake_island() {
 case "${1:-help}" in
     all)
         "$PYTHON" art/landforms.py
+        "$PYTHON" art/citrus_shore.py
         for file in "${workshops[@]}"; do make_prop "$file"; done
         bake_loft
         bake_walls
@@ -52,7 +53,7 @@ case "${1:-help}" in
     attic) bake_loft ;;
     facades) bake_walls; "$GODOT" --headless --path game --import ;;
     canopy) bake_canopy ;;
-    hills) "$PYTHON" art/landforms.py ;;
+    hills) "$PYTHON" art/landforms.py; "$PYTHON" art/citrus_shore.py ;;
     models)
         shift
         if [[ $# -eq 0 ]]; then set -- "${workshops[@]}"; fi

@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+uniform sampler2D citrus : filter_linear, repeat_disable;
 uniform sampler2D terrain : filter_linear, repeat_disable;
 uniform sampler2D brush : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D tidal : filter_linear_mipmap, repeat_disable;
@@ -74,6 +75,14 @@ void fragment(){
     float edge_m=10.*mix(shoals.r,1.,smoothstep(92.,96.,max(abs(p.x),abs(p.y))));
     float height=texture(terrain,uv).r;
     height=mix(height,-6.,smoothstep(39.2,47.8,max(abs(p.x),abs(p.y))));
+    vec2 isle=p-vec2(22.,117.);
+    if(max(abs(isle.x),abs(isle.y))<16.) {
+        vec2 bank=(isle*5.+vec2(80.5))/161.;
+        float beach=texture(citrus,bank).r;
+        float k=smoothstep(13.17,15.93,max(abs(isle.x),abs(isle.y)));
+        height=mix(beach,-6.,k);
+        edge_m=mix(clamp((.06-beach)*2.81,0.,10.),10.,k);
+    }
 #ifdef SOFTWARE
     float curl=texture(brush,p*.058+vec2(.017,.031)*time).g*3.45-2.182;
     float broad=texture(brush,p*.028+vec2(-.013,.014)*time).r*3.91-2.188;
@@ -137,11 +146,27 @@ void fragment(){
             k*=1.519;
         }
     }
+    if(p.y>80. && p.y<151.){
+        vec2 across=vec2(-ray.z,ray.x);
+        float k=.729;
+        for(int i=0;i<8;i++){
+            vec2 landward=isle-(ray.xz+across*(.161*ripples+.087*noise))*k;
+            if(max(abs(landward.x),abs(landward.y))<15.96){
+                float h=texture(citrus,(landward*5.+vec2(80.5))/161.).r;
+                float grove=(1.-smoothstep(1.7,5.6,length(landward-vec2(-4.,1.6))))*3.;
+                float counter=(1.-smoothstep(1.8,3.2,length(landward-vec2(3.36,5.3))))*3.973;
+                mirror=max(mirror,smoothstep(.031,.91,h+grove+counter-ray.y*k)*exp(-k*.067));
+            }
+            k*=1.672;
+        }
+    }
     mirror*=veil*(1.-smoothstep(91.,111.,distance_m));
     vec3 shadow=mix(vec3(.056,.384,.447),vec3(.199,.311,.381),day_phase.y);
     c=mix(c,shadow,mirror*(.621-.25*drift));
 #endif
-    float light_mask=mix(shoals.b,shoals.a,day_phase.y);
+    float light_mask=mix(shoals.b,shoals.a,day_phase.y)*(1.-smoothstep(92.,96.,p.y));
+    float board=length((p-vec2(20.45,104.3))*vec2(.871,.237));
+    light_mask=max(light_mask,1.-smoothstep(.77,1.26,board));
     c+=noise*.051+(ripples*.034+glints*vec3(.393,.354,.299)+streaks*vec3(.187,.165,.123))*fade;
     c*=vec3(1.)-light_mask*vec3(.51,.342,.229);
     float reflection=smoothstep(.982,.9998,dot(normalize(ray.xz),-normalize(sun_v.xz))+.018*noise);

@@ -11,7 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
-include outside row 'row sailor fps=10' 'row reduced apron fps=60' chart
+include outside grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced apron fps=60' chart
 include basics paint portrait facades trade nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'

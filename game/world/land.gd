@@ -13,6 +13,7 @@ const OCHRE=preload("res://assets/textures/ochre.png")
 const MURAL=preload("res://assets/textures/sky.png")
 const FOLIAGE=preload("res://assets/textures/canopy.png")
 const Palette=preload("res://actors/palette.gd")
+var island=preload("res://world/islet.gd").new()
 var heights:PackedFloat32Array
 var weights:PackedByteArray
 var normal:PackedVector3Array
@@ -60,6 +61,7 @@ func lighting(soft:bool):
     sea_mat.set_shader_parameter("brush",MEADOW)
     sea_mat.set_shader_parameter("terrain",terrain_image)
     sea_mat.set_shader_parameter("tidal",tidal)
+    if island.shoals:sea_mat.set_shader_parameter("citrus",island.shoals)
     if vessels.size()==8: sea_mat.set_shader_parameter("moored",vessels)
     if soft: color_mat.set_shader_parameter("day_field",soil_light)
     for node in get_children():
@@ -71,6 +73,8 @@ func setup(graphics=true):
     var elevation=buf.slice(0,COUNT*4)
     heights=elevation.to_float32_array()
     weights=buf.slice(COUNT*4)
+    island.survey()
+    add_deck(20.45,104.28,1.002,3.973,.893)
     add_deck(3.2,29.56,1.59,7.86,1.073)
     add_deck(3.2,35.48,3.27,2.13,1.074)
     add_deck(-16.55,2.36,1.82,1.061,3.34,.78,.19)
@@ -82,6 +86,7 @@ func setup(graphics=true):
     _weather()
     _mesh()
     _water()
+    island.setup(self)
 func add_deck(x,z,half_width,half_depth,level,ramp=.0,drop=.0):
     decks.append([x,z,half_width,half_depth,level,ramp,drop])
 func deck_height(x,z):
@@ -94,6 +99,7 @@ func deck_height(x,z):
 func offset(x,z):
     return clampi(roundi((x+48.)/STEP),0,N-1)+N*clampi(roundi((z+48.)/STEP),0,N-1)
 func height(x:float,z:float)->float:
+    if z>48.: return island.height(x,z)
     var fx=clampf((x+48.)/STEP,0.,N-1.001)
     var fz=clampf((z+48.)/STEP,0.,N-1.001)
     var idx=int(fx)+int(fz)*N
@@ -107,6 +113,7 @@ func floor_y(x:float,z:float)->float:
 func at(x:float,z:float,extra:float=0.)->Vector3:
     return Vector3(x,floor_y(x,z)+extra,z)
 func road(x:float,z:float)->float:
+    if z>48.:return island.weight(x,z,0)
     return weights[4*offset(x,z)]/255.
 func good_grass(x:float,z:float,border=.25)->bool:
     var k=offset(x,z)

@@ -238,7 +238,7 @@ func physics(dt,stick,angle,running,held_jump,can_move):
     p=paths.move(p,velocity*dt,not grounded)
     var ground=paths.support(p)
     p.y+=dy*dt
-    if p.y<-.083 or (p.y<.055 and ground<-.066) or absf(p.x)>45. or absf(p.z)>45.:
+    if p.y<-.083 or (p.y<.055 and ground<-.066) or absf(p.x)>45. or (absf(p.z)>45. and (p.z<99. or p.z>134.)):
         # A wave puts her back on the last dry footing. Cargo stays with her.
         p=safe
         p.y=land.floor_y(p.x,p.z)

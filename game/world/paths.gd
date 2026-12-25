@@ -17,14 +17,19 @@ func setup(village):
         _put(bins,s)
         if s[4]>.75: _put(cam_bins,s)
     grid=AStarGrid2D.new()
-    grid.region=Rect2i(-94,-92,189,184)
+    grid.region=Rect2i(-94,-92,189,396)
     grid.cell_size=Vector2.ONE*CELL
     grid.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
     grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
     grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
     grid.update()
+    # Keep empty water solid without asking the terrain about every
+    # square metre between the two walkable parts of the world.
+    grid.fill_solid_region(Rect2i(-94,92,189,212),true)
+    grid.fill_solid_region(Rect2i(16,221,71,81),false)
     for z in range(grid.region.position.y,grid.region.end.y):
-        for x in range(grid.region.position.x,grid.region.end.x):
+        if (z>=92 and z<221) or z>=302:continue
+        for x in range(16 if z>=221 else grid.region.position.x,87 if z>=221 else grid.region.end.x):
             var wx=x*CELL
             var wz=z*CELL
             var pos=Vector2i(x,z)

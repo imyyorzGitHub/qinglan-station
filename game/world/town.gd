@@ -3,6 +3,7 @@ const Tramway=preload("res://world/tramway.gd")
 var line=Tramway.new()
 const Meadow=preload("res://world/meadow.gd")
 var meadow=Meadow.new()
+var isle=preload("res://world/lemon.gd").new()
 const Kit=preload("res://world/kit.gd")
 const Green=preload("res://world/orchard.gd")
 var green=Green.new()
@@ -94,6 +95,7 @@ func setup(ground,visible_world=true,quality=2):
     green.setup(self)
     race.setup(self)
     if graphics: meadow.setup(self,quality)
+    isle.setup(self)
     # The watercourse crossing is only open at the ends. A short
     # running jump can still clear the side rails.
     for side in [-1,1]:
@@ -244,6 +246,7 @@ func monuments():
 func tick(dt):
     elapsed+=dt
     var turned=race.tick(dt)
+    isle.tick(dt,elapsed)
     if not graphics: return turned
     var t=elapsed
     clapper.rotation.z=.127*sin(t*3.86)+.06*cos(t*2.1)
