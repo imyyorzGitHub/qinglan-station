@@ -94,6 +94,7 @@ func setup(ground,visible_world=true,quality=2):
         kit.read(preload("res://assets/nature/companions.glb"))
     houses()
     monuments()
+    preload("res://actors/proscenium.gd").register(self)
     pushcart=preload("res://actors/spritz.gd").install(self)
     line.setup(self)
     green.setup(self)

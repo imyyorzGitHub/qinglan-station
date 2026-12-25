@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var lantern=preload("res://systems/lantern.gd").new()
 var fizz=preload("res://systems/fountain.gd").new()
 var blooms=preload("res://systems/flowers.gd").new()
 var seal=preload("res://systems/signet.gd").new()
@@ -217,6 +218,7 @@ func load_harbor():
     seal.setup(self)
     blooms.setup(self)
     fizz.setup(self)
+    lantern.setup(self)
     add_child(sound)
     sound.setup(town,hero)
     tram.setup(self)
@@ -300,6 +302,9 @@ func save_game(visible=true):
     if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
     if mode=="sit": p=yard.standing
+    if mode=="lantern" and lantern.phase!="":
+        p=lantern.old_position
+        roof=false
     if mode=="fountain" and fizz.attached():
         p=fizz.old_position
         roof=false
@@ -331,6 +336,7 @@ func save_game(visible=true):
     if not nav.navigable(p) and not roof: p=nav.snap(p)
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
     if mode=="tea": angle=tea.return_angle
+    if mode=="lantern" and lantern.phase!="": angle=lantern.old_rotation
     if mode=="fountain" and fizz.attached(): angle=fizz.old_rotation
     book.player_pos=[p.x,p.z,angle,lens.goal_yaw,lens.goal_pitch,lens.goal_radius,p.y]
     courier.pack()
@@ -370,6 +376,7 @@ func sync():
     seal.restore()
     blooms.reset()
     fizz.reset()
+    lantern.reset()
     bees.restore()
     glaze.reset()
     visits.revive()
@@ -533,6 +540,7 @@ func back():
         "field": panel("pause")
         "cycle":milk.back()
         "petals":blooms.back()
+        "lantern":lantern.back()
         "fountain":fizz.back()
         "supper":supper.back()
         "tram","depot": tram.cancel()
@@ -741,7 +749,7 @@ func simulation(dt):
     if absf(hour-goal_hour)>.00036:
         hour=lerpf(hour,goal_hour,1.-exp(-dt*.88))
         land.daylight(hour)
-    rain.tick(dt)
+    if mode!="lantern":rain.tick(dt)
     if loft.active:
         loft.tick(dt)
         blooms.wear()
@@ -781,6 +789,9 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="lantern":
+        lantern.step(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="fountain":
         fizz.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
@@ -823,7 +834,7 @@ func simulation(dt):
     visits.tick(dt)
     bees.tick(dt)
     glaze.tick(dt)
-    rain.walk(dt)
+    if mode!="lantern":rain.walk(dt)
     voyage.step(dt)
     crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
     film.hands(dt)
@@ -843,7 +854,7 @@ func simulation(dt):
     whistler.tick(dt,lens.cam.position)
     air.tick(dt)
     town.mill_lift.tick(self,dt)
-    rain.cast(dt)
+    if mode!="lantern":rain.cast(dt)
     town.mill_lift.pose(self)
     pack.tick(self,dt)
     quest.dial.drive(quest,dt)
@@ -855,6 +866,7 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
+    if mode=="lantern" and not lantern.flight.active:speaker=lantern.host.guest
     if mode=="fountain":speaker=fizz.counter.guest
     if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
@@ -866,7 +878,7 @@ func simulation(dt):
     quest.shore.press(self)
     galley.draught.gloves(hero.body)
     quest.pluck.reveal(self,dt)
-    rain.draw(dt)
+    if mode!="lantern":rain.draw(dt)
     air.draw()
     visits.draw()
     bees.draw()
@@ -881,6 +893,7 @@ func simulation(dt):
     birds.draw()
     whistler.draw()
     cove.draw()
+    lantern.draw(dt)
     life.pool.visible_instance_count=life.used
     if start_mode=="companion" and mode=="companion":
         sound.step()

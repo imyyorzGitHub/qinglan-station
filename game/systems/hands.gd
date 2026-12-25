@@ -51,6 +51,7 @@ func reset_press():
     g.cove.clear_touch()
     g.seal.clear_touch()
     g.blooms.clear_touch()
+    g.lantern.reset_input()
     g.fizz.reset_input()
     g.supper.reset_input()
     g.provisions.clear_touch()
@@ -82,20 +83,23 @@ func key(code):
 func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
+    if g.mode=="lantern":return g.modal=="" and g.lantern.flight.active
     return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle","cycle"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
     var angle=Vector2(v.x*.0053,v.y*.0041*(-1. if g.prefs.invert else 1.))*g.prefs.speed
     if g.mode=="cycle":g.milk.lens_wait=2.467
-    if g.mode=="sail":g.voyage.lens.adjust(angle)
+    if g.mode=="lantern":g.lantern.flight.lens.adjust(angle)
+    elif g.mode=="sail":g.voyage.lens.adjust(angle)
     elif g.mode=="tram": g.tram.adjust(angle)
     elif g.mode=="tea": g.tea.adjust(angle)
     elif g.mode=="patio":g.patio.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
     if g.mode=="cycle":g.milk.lens_wait=2.467
-    if g.mode=="sail":g.voyage.lens.zoom(distance)
+    if g.mode=="lantern":g.lantern.flight.lens.zoom(distance)
+    elif g.mode=="sail":g.voyage.lens.zoom(distance)
     elif g.mode=="tram": g.tram.enlarge(distance)
     elif g.mode=="tea": g.tea.zoom(distance)
     elif g.mode=="patio":g.patio.magnify(distance)
@@ -213,6 +217,14 @@ func down(i,p,alt,finger):
     if g.film.keepsake.reading and g.modal=="" and not alt and h=="":
         g.film.keepsake.book.begin(i,p)
         return
+    if g.mode=="lantern" and g.modal=="":
+        if hidden and not alt:
+            hidden=false
+            contact.erase(i)
+            return
+        if not alt and g.lantern.down(i,p,h):
+            active=h
+            return
     if g.mode=="fountain" and g.modal=="" and h=="":
         if hidden:
             hidden=false
@@ -311,7 +323,7 @@ func down(i,p,alt,finger):
         if h=="fan" or h=="stroke": fan_id=i
         return
     if g.modal!="": return
-    if g.mode in ["field","garden","loft","companion","isle","sail","cycle"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+    if (g.mode in ["field","garden","loft","companion","isle","sail","cycle"] or g.lantern.flight.active) and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
         moving_id=i
         base=p
     elif g.mode=="bake" and not alt: fan_id=i
@@ -327,6 +339,9 @@ func drag(i,p,v):
         return
     if g.film.keepsake.book.pick==i:
         if record[2]:g.film.keepsake.book.pull(i,p,ui.width())
+        return
+    if g.lantern.drag==i or g.lantern.assist==i:
+        g.lantern.dragged(i,p)
         return
     if g.fizz.drag==i:
         if record[2]:g.fizz.dragged(i,p)
@@ -395,7 +410,7 @@ func drag(i,p,v):
         var move=p-base
         if move.length()>109.: base=p-move.normalized()*109.
         stick=(move/87.).limit_length()
-        sprint_touch=move.length()>92.
+        sprint_touch=move.length()>92. and g.mode!="lantern"
     if camera_id==i and record[2]:
         mouse_look(v*(.77 if record[5] else .89))
 func up(i,p,cancelled=false):
@@ -408,6 +423,10 @@ func up(i,p,cancelled=false):
         return
     if g.film.keepsake.book.pick==i:
         g.film.keepsake.book.lift(i,cancelled)
+        return
+    if g.lantern.drag==i or g.lantern.assist==i:
+        active=""
+        g.lantern.release(i,p,cancelled)
         return
     if g.fizz.drag==i:
         g.fizz.up(i,p,cancelled)
@@ -619,6 +638,9 @@ func press(code,shifted=false):
         if code in [KEY_RIGHT,KEY_D]:pair.x+=1
         ui.try_hold(pair)
         return
+    if number==8 and g.modal in ["","map"] and g.mode=="field":
+        g.lantern.guide()
+        return
     if code==KEY_Z and g.modal in ["","map"] and g.mode=="field":
         g.fizz.guide()
         return
@@ -683,6 +705,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "lantern":g.lantern.press(KEY_1+number if number>=0 else code)
         "fountain":g.fizz.press(code,number,shifted)
         "petals":g.blooms.press(code,number,shifted)
         "signet":g.seal.press(code,number,shifted)
@@ -883,6 +906,12 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_LEFT_STICK and g.modal=="map" and g.blooms.offered():
         g.blooms.guide()
         return
+    if g.mode=="lantern" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.lantern.pad(button)
+        return
+    if g.modal=="map" and g.lantern.available() and button==JOY_BUTTON_RIGHT_STICK:
+        g.lantern.guide()
+        return
     if g.modal=="map" and g.fizz.available() and button==JOY_BUTTON_RIGHT_SHOULDER:
         g.fizz.guide()
         return
@@ -1011,6 +1040,7 @@ func invoke(h):
         "title":
             g.save_game(false)
             g.get_tree().reload_current_scene()
+        "winder":g.lantern.command(param)
         "spritz":g.fizz.command(param)
         "leaf":
             if g.film.keepsake.reading:g.film.keepsake.act()
@@ -1141,7 +1171,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan","tide","petals","fountain"])
+            quest.seek(param,param in ["fair","say_lan","tide","petals","fountain","lantern"])
         "wind":
             g.panel("")
             g.air.choose(num)

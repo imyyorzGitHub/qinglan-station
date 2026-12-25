@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,58 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if lantern:
+        credit=state()['tender']
+        press('m',.49)
+        capture('stage-map')
+        press('9',.583)
+        until('to the cart',lambda d:d['player_pos'][1]>19.7 and d['player_pos'][0]>8 and 'lantern' in d,28)
+        wait(1.04)
+        capture('stage-here')
+        press('e',1.16)
+        for stage,seconds in enumerate([2.894,2.14,2.123,2.065,3.914,3.44,3.446]):
+            assert state()['lantern']==stage
+            if stage==6:press('x',.6)
+            page.keyboard.down('Space')
+            try:wait(seconds)
+            finally:page.keyboard.up('Space')
+            wait(.243)
+            capture('stage-stop-'+str(stage))
+            press('e',.611)
+            until('to next scene '+str(stage),lambda d:d['lantern']==stage+1,3)
+            assert state()['tender']==credit
+        assert state()['red_ticket']
+        wait(.971)
+        press('b',.524)
+        capture('stage-fare')
+        press('b')
+        press('e',2.541)
+        wait(1.068)
+        capture('stage-aboard')
+        for j in range(3):press('f',1.67)
+        capture('stage-wake')
+        press('c',2.69)
+        capture('stage-cat')
+        press('e',1.113)
+        until('back to the cart',lambda d:d['lantern']==8)
+        capture('stage-gift')
+        assert state()['tender']==credit and state()['red_ticket']
+        (out/'whale.json').write_text(json.dumps(state()))
+        lantern()
+        capture('stage-after')
+        assert state()['lantern']==8 and state()['tender']==credit
+        press('9',1.774)
+        press('e',3.892)
+        press('4',2.678)
+        capture('stage-encore')
+        seq=state()['sequence']
+        press('e',1.147)
+        until('another return',lambda d:d['sequence']>seq)
+        press('e',1.218)
+        assert state()['lantern']==8 and state()['red_ticket']
+        capture('stage-home')
+        record('WEB PASS hand crank, 100 seats, flight and repeat access with the same balance')
+        return
     if soda:
         credit=state()['tender']
         press('z',.61)

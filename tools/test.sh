@@ -11,6 +11,9 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include night 'lantern slow extra resume encore reload' 'lantern rain touch sponsor slow apron pin' \
+        'lantern pad morning sailor slow extra' 'lantern reduced --software touch large lights slow allfive' \
+        'lantern fast sponsor emblem reload'
 include night spool clouds 'stargazer fps=12 cat pan' 'stargazer fps=10 fast reduced apron --software' 'stargazer fps=30 sailor'
 include fountain bottler 'fountain price try pad slow series reload up pair' \
         'fountain morning touch swipe series mind pin improve' 'fountain morning rain sailor slow road pin order=6' \

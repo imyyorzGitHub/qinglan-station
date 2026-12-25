@@ -51,6 +51,9 @@ func begin(game,cinema=true):
     lights.setup(g,road)
     brake=false
     rush=false
+    faster=false
+    pause=false
+    say=""
     next_call=14.36
     chirp=.0
     melody=0

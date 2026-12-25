@@ -22,6 +22,7 @@ parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
+parser.add_argument('--lantern',type=Path,help='Resume a day-two save, perform, fly, collect a mobile and return')
 parser.add_argument('--soda',type=Path,help='Resume a day-two playthrough.json, sell at the soda counter and reload')
 parser.add_argument('--morning',type=Path,help='Resume an unmodified dining.json from a previous --dining run and deliver breakfast')
 parser.add_argument('--dining',action='store_true',help='After day two restore the tram, issue tickets and serve four passengers')
@@ -71,12 +72,14 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
-        if args.morning or args.soda:
+        if args.morning or args.soda or args.lantern:
             import json
-            prev=(args.morning or args.soda).read_text(encoding='utf8')
+            prev=(args.morning or args.soda or args.lantern).read_text(encoding='utf8')
             player=json.loads(prev)
             if args.morning:
                 assert player['breakfast']==[2,[1,0,1,2,0,1]]
+            elif args.lantern:
+                assert player['home'] and not player.get('lantern') and player['phase']==0 and not player['indoors']
             elif args.soda:
                 assert player['home'] and not player.get('cellar') and player['phase']==0 and not player['indoors']
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(prev)+");")
@@ -85,14 +88,14 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
-        if args.morning or args.florist or args.soda:
+        if args.morning or args.florist or args.soda or args.lantern:
             from visit_web import travel
             def resume():
                 page.reload(wait_until='domcontentloaded')
                 ready()
                 click(382,572)
                 next_frames(15)
-            mode='morning' if args.morning else ('soda' if args.soda else 'florist')
+            mode='lantern' if args.lantern else ('morning' if args.morning else ('soda' if args.soda else 'florist'))
             travel(page,out,capture,record,**{mode:resume})
             assert not errors,errors[:4]
             return

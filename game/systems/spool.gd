@@ -16,10 +16,12 @@ var x=.0
 var crank=.0
 var ticks=0
 var backwards=false
+var paid=false
 var high=.0
 var reached=false
 func rewind(slot):
     part=clampi(slot,SHORT,DEPART)
+    if part<=HAT:paid=false
     x=[.0,3.,.0,2.,4.,.0,.0,.0][part]
     crank=.0
     ticks=0
@@ -51,17 +53,20 @@ static func answer(act):
     if classify(act)!=BEST:return NAN
     var d=bounds(act)
     return d[0] if d[2]<=.0 else d[1]
-static func till(stage):
+static func till(stage,sponsored=false):
     # Before the cat arrives we know only the one-person fare ceiling
-    # and the number of windows. After that, the hundredth seat is
-    # reserved for the cat at zero fare. No unsold seat can be sold twice.
+    # and the number of windows. The last ticket can be sponsored
+    # by the girl, or withdrawn from sale to honour a free paw pass.
     var customers=(SEATS-2 if stage<=HAT else SEATS-1)
-    var free_seats=int(stage>=DEPART)
+    var free_seats=int(stage>=DEPART and not sponsored)
+    if sponsored and stage>=DEPART:customers+=1
     var lower=customers*PRICE
     var upper=(SEATS-free_seats)*PRICE
     return {"boarded":customers+free_seats,"lower":lower,"upper":upper,"possible":upper-lower}
+func tickets():
+    return till(part,paid)
 func seats():
-    return till(part).boarded
+    return tickets().boarded
 func suggested():
     if part==OIL or part==PEG and x>LIMIT:return -1
     return 1

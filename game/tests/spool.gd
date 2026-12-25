@@ -47,6 +47,7 @@ func _initialize():
     var was=b.tender
     var old=b.save_data()
     old.erase("lantern")
+    old.erase("red_ticket")
     check(Book.new().restore(old),"pre-theatre save")
     b.lantern=1
     var early=Book.new()
@@ -68,5 +69,13 @@ func _initialize():
     check(slip.lower==9900 and slip.upper==10000 and slip.possible==100,"one seat")
     slip=L.till(L.DEPART)
     check(slip.lower==9900 and slip.upper==9900 and slip.possible==0,"cat travels free")
+    slip=L.till(L.DEPART,true)
+    check(slip.boarded==100 and slip.lower==10000 and slip.upper==10000 and slip.possible==0,"sponsored cat")
+    var wrong=b.save_data()
+    wrong.red_ticket=true
+    wrong.lantern=L.CAT
+    check(not b.restore(wrong),"fare committed before final seat")
+    b.red_ticket=true
+    check(reload(b) and b.tender==was,"sponsor money stays in the theatre")
     print("REEL ",calls," passed ",bad," failed")
     quit(1 if bad else 0)
