@@ -60,7 +60,24 @@ float brim_shadow(vec3 L){
     float feather=.013+.077*max(.0,height);
     return k*(1.-smoothstep(-feather,feather,lengthwise));
 }
-vec2 weave_shape(vec2 p){
+// Indigo cotton. Use the unposed cloth coordinates so the slanted
+// warp and the uneven wash stay on the knee when the fabric folds.
+vec3 cotton(vec3 colour,vec2 p,float fine){
+    float blue=smoothstep(.072,.159,colour.b-colour.r)*smoothstep(.125,.278,colour.g);
+    float ecru=smoothstep(.762,.921,colour.g)*smoothstep(.632,.806,colour.b);
+    float stroke=sin(dot(p,vec2(113.,62.))+.972*sin(p.y*147.));
+    float stain=cos(61.*p.x-39.*p.y+stroke)*sin(124.*p.y+21.*p.x);
+    float width=length(fwidth(p));
+    float close=1.-smoothstep(.00087,.00245,width);
+    float far=1.-smoothstep(.0042,.0132,width);
+    vec2 lines=p*vec2(1767.,1346.);
+    float twill=sin(lines.x+lines.y+.199*stroke);
+    float pick=sin(p.x*1352.33)*cos(p.y*2138.);
+    float thread_mark=close*(.51*twill+.385*pick+.12*twill*pick);
+    float indigo=thread_mark+.233*stain*far+.142*stroke*fine;
+    return vec3(.047,.052,.045)*indigo*blue+vec3(.024,.027,.025)*ecru*thread_mark;
+}
+vec3 weave_shape(vec2 p){
     // A slightly lopsided spiral, with short interlocked straws. Fade
     // the finest strands when each would be smaller than a pixel.
     float r=length(p);
@@ -73,7 +90,16 @@ vec2 weave_shape(vec2 p){
     float plait=cos(138.*angle+2.01*sin(3.*angle)+1.68*sin(ribs));
     float plait_mask=height*(1.-smoothstep(.002,.004,step_length));
     float edge=smoothstep(.121,.20,r);
-    return vec2(stitched*height,plait*plait_mask)*edge;
+    // Each turn of the braid makes short diagonal marks, slightly
+    // offset from those on the previous turn. Fade by footprint along
+    // both axes. Evaluate on a circular path to avoid a visible join.
+    float lateral=step_length/max(.001,r);
+    float stride=60.*angle+2.4*sin(3.*angle+.63)+.816*cos(angle*7.);
+    float march=stride+2.79*radial+1.3*sin(.186*radial);
+    float dash=smoothstep(-.13,.377,cos(march));
+    float cut=smoothstep(.597,.939,cos(ribs-.36*sin(march)));
+    float blend=(1.-smoothstep(.0026,.0053,step_length))*(1.-smoothstep(.017,.033,lateral));
+    return vec3(stitched*height,plait*plait_mask,dash*cut*blend)*edge;
 }
 void fragment(){
     vec3 N=normalize(n);
@@ -107,6 +133,7 @@ void fragment(){
     }else if(fabric==2){
         lit=base;
     }else{
+        if(fabric==0) lit+=cotton(base,thread,fine);
         if(fabric==3){
             float glint=dot(normalize(L+eye_vec+vec3(0.,.2,0.)),N);
             float band=abs(thread.y-.034*cos(thread.x*8.4)-1.349-.031*sin(49.*thread.x));
@@ -135,7 +162,7 @@ void fragment(){
         if(fabric==5){
             vec3 twill=to_brim;
             vec2 local=vec2(dot(twill,brim_side),dot(twill,cross(brim_side,brim_plane.xyz)));
-            vec2 rush=weave_shape(local);
+            vec3 rush=weave_shape(local);
             // Tiny woven dashes only in very close shots.
             float straw=smoothstep(.13,.29,base.r-base.b)*smoothstep(.48,.681,base.g);
             float spot=cos(728.*thread.y+5.*sin(44.*thread.x))*cos(462.*thread.x+149.*thread.y);
@@ -143,6 +170,7 @@ void fragment(){
             float strand=.034*rush.x+.037*rush.y+.016*rush.x*rush.y;
             lit+=fine*vec3(.035,.038,.024)*spot*straw*(1.-.741*sunhat);
             lit+=straw*vec3(.928,.852,.634)*strand*sunhat;
+            lit-=straw*vec3(.181,.182,.149)*rush.z*sunhat;
             lit+=straw*vec3(.054,.037,.013)*max(-N.y,.0)*sunhat;
         }
         lit*=1.-vec3(.337,.367,.345)*cavity;
