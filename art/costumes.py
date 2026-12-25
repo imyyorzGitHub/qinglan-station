@@ -36,6 +36,7 @@ class Baker(Figure):
     shoe='8f3e2d'
     extra_bones=[('DrapeL','Pelvis',(7.08,0,72.)),('DrapeR','Pelvis',(-7.08,0,72.)),
                  ('TrailL','Pelvis',(7.08,0,72.)),('TrailR','Pelvis',(-7.08,0,72.)),
+                 ('PleatSideL','Pelvis',(14.,0,72.)),('PleatSideR','Pelvis',(-14.,0,72.)),
                  ('Strings','Pelvis',(0,11,81.))]
     def straw(self):
         # A proofed, pleated cotton toque with an embroidered apricot.
@@ -86,33 +87,47 @@ class Baker(Figure):
         self.skirt()
     def skirt(self):
         def hem(p):
-            f=step(-8.,8.,p.x)
-            d=step(79.7,62.,p.z)
-            v=step(8.,-8.,p.y)
-            w={"DrapeL":f*d*v,"DrapeR":(1.-f)*d*v,"TrailL":f*d*(1-v),"TrailR":(1.-f)*d*(1-v),"Pelvis":1.-d}
-            # glTF skinning keeps four influences.
-            if min(w.values())>.0001:
-                key=min(w,key=w.get)
-                w[max(w,key=w.get)]+=w.pop(key)
+            # Ease the front onto the knees and the back onto the seat.
+            # Each fan meets at a separate side pleat. Vary with angle
+            # instead of an x/z box so embroidery follows the cloth.
+            f=step(-.43,.43,p.x/max(.01,p.xy.length))
+            if p.z>=77.:return self.body_weight(p)
+            d=step(77.,62.741,p.z)
+            angle=-p.y/max(.01,sqrt(.732*p.x*p.x+p.y*p.y))
+            front=step(.043,.737,angle)
+            back=step(-.071,-.843,angle)
+            side=1.-front-back
+            w={"DrapeL":f*d*front,"DrapeR":(1.-f)*d*front,"TrailL":f*d*back,
+               "TrailR":(1.-f)*d*back,"Pelvis":1.-d,"PleatSideL":f*d*side,"PleatSideR":(1.-f)*d*side}
+            w={k:a for k,a in w.items() if a>.00001}
+            assert 1<=len(w)<=4
             return w
         m=self.main.set(hem)
         line=self.strands.set(hem)
-        m.rings([(80.,15.31,11.76),(80.62,15.87,12.33),(84.06,15.03,11.69),(85.19,14.39,11.07)],icing,33,power=.84)
+        m.rings([(79.35,15.68,11.986),(79.89,16.491,12.73),(80.62,16.47,12.83),
+                 (82.96,15.74,12.161),(84.06,15.03,11.69),(84.711,14.59,11.33),
+                 (84.937,14.07,10.86),(84.72,12.84,8.586)],icing,42,power=.84,cap=False)
+        for z,rx,ry in [(80.738,16.566,12.862),(84.014,15.174,11.832)]:
+            pts=[V((rx*signpow(sin(i*TAU/42),.84),-ry*signpow(cos(i*TAU/42),.84),z)) for i in range(42)]
+            line.tube(pts,.083,chalk,loop=True,n=4,axis=Z)
         rows=[(46.66,24.47,21.),(48.12,24.78,21.),(50.,24.,20.110),(57.5,22.93,18.66),(65.71,20.74,16.21),
               (73.,18.47,14.72),(77.,17.22,13.19),(81.39,15.47,11.71)]
         def fold(p,t,k=.0):
-            power=.49+.747*step(82.,46.,p.z)
+            power=.412+.621*step(82.,46.,p.z)
             return p+V((sin(t),-cos(t),.324))*power*(.731*cos(11*t+.21*k)+.302*sin(17*t+.081*k))
         def dye(p,t,k):
+            # A facing of the same cotton is sewn to the skirt behind
+            # the bib. It shows at the inside turn of a deep pleat.
+            if cos(t)>.62 and p.z>=61.57:return pigment(chalk,icing,.728)
             k1=max(.0,sin(t*11+.137*k))
             base=pigment('9f2924',red,.51+.428*k1)
             return pigment(base,'ed8060',.24*step(75.,46.,p.z))
-        m.rings(rows,red,48,warp=fold,paint=dye,cap=False)
+        m.rings(rows,red,80,smooth=2,warp=fold,paint=dye,cap=False)
         liner=self.folds.set(hem)
-        liner.rings([(z+.07,rx-.434,ry-.427) for z,rx,ry in reversed(rows)],deep,48,
+        liner.rings([(z+.07,rx-.434,ry-.427) for z,rx,ry in reversed(rows)],deep,80,smooth=2,
             warp=lambda p,t,k:fold(p,t,1-k),cap=False)
         for z,rx,ry,w in [(46.78,24.86,21.31,.76),(50.6,24.42,20.52,.36),(51.71,24.26,20.45,.24)]:
-            line.hoop((0,0,z),(rx,ry),w,icing,n=66,m=6,warp=fold)
+            line.hoop((0,0,z),(rx,ry),w,icing,n=80,m=6,warp=fold)
         # Embroidered dots around the lower hem.
         for s in range(42):
             t=(s+.5)*TAU/42
@@ -120,12 +135,16 @@ class Baker(Figure):
             p=fold(V((sin(t)*23.89,-cos(t)*19.696,55.12)),t,.35)
             m.orb(p,(.61,.39,.66),icing,7,4,(.0,.0,t))
         base=[]
-        for j,(z,rx,ry) in enumerate(rows[2:]):
+        # Match every vertex and pose of the underlying red skirt at
+        # the knee. A coarse overlay otherwise cuts through the pleats.
+        for j,(z,rx,ry) in enumerate(curve(rows,2)[4:]):
             edge=[]
-            for i in range(27):
-                t=(i-13)*1.123/13.
-                p=V((sin(t)*(rx+.89),-cos(t)*(ry+1.23),z+((i-13)**2*.047 if j==0 else .0)))
-                edge.append(fold(p,t,j*.183))
+            for i in range(-14,15):
+                t=i*TAU/80.
+                lift=(i/14.)**2*7.462*step(68.,50.,z)
+                loft=1.278-.693*step(72.,81.,z)
+                p=V((sin(t)*(rx+loft),-cos(t)*(ry+loft),z+lift))
+                edge.append(fold(p,t,(j+4.)/14.))
             base.append(edge)
         self.folds.set(hem).cloth(base,lambda p,u,v:pigment('deb17c',icing,.779+.166*sin(u*26.+.79*v)),reverse=True)
         line.tube(base[0],.53,icing,7)
@@ -138,11 +157,27 @@ class Baker(Figure):
         m.set('Strings')
         line.set('Strings')
         for side in [-1.,1.]:
-            m.orb((side*5.91,12.93,81.64),(5.87,2.9,3.73),icing,13,7,(0,-side*.18,-side*.28),power=.68)
+            def fabric(p,t,k):
+                shade=.782+.217*cos(2.*t)+.182*cos(3.*t+3.644*k)-.14*cos(7.07*k-.446*t)
+                return pigment('ca8a61',icing,shade)
+            def edge(q):
+                return [(side*(1.32+.28*q),14.617+q*.966,81.68),
+                         (side*(4.511+.14*q),13.677+q*2.067,82.264),
+                         (side*(8.443-.15*q),12.841+q*2.,83.173),
+                         (side*(9.981-.12*q),12.218+q*1.473,83.421)]
+            for u in (0.,1.):
+                m.tube(edge(u),[(1.151,.66),(2.092,.966),(3.51,1.12),(3.876,.371)],
+                       icing,12,res=3,axis=Z,paint=fabric)
+            line.tube([(side*1.86,15.927,81.741),(side*3.117,16.667,82.293),
+                       (side*5.94,16.578,83.169),(side*7.8,15.928,84.421)],
+                      [.037,.112,.071,.021],chalk,axis=Z,n=4,res=2)
             m.strap([(.0,14.7,81.1),(side*3.41,16.1,75.),
                 (side*7.31,17.9,66.72),(side*10.28,19.848,60.12)],
-                [1.43,2.6,2.6,3.31],icing,res=3,thick=.271)
-        m.orb((0.,14.782,81.68),(3.411,2.33,3.354),chalk,13,7)
+                [1.43,2.6,2.6,3.31],icing,res=3,thick=.271,paint=fabric)
+        m.orb((0.,14.782,81.68),(2.793,2.426,2.979),chalk,15,8,power=.813)
+        m.orb((.0,15.328,81.714),(1.722,2.191,2.927),icing,12,8,(.0,-.13,.0),power=.571)
+        line.tube([(-1.574,16.337,80.777),(-1.038,17.458,81.73),(-1.226,16.791,83.616)],
+                  [.031,.081,.017],chalk,axis=X,n=4,res=3)
     def shadow(self):
         self.hat=False
         Figure.shadow(self)

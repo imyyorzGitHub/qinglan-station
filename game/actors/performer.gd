@@ -616,14 +616,24 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             var follow=minf(.04,hip*.765)-.051+.039*sin(p*3.27+side)*wind
             var back=maxf(hip*.87,.026+.183*run+.23*airborne)+.015*sin(p*3.71+side)
             if sit_blend>.0:
-                follow=lerpf(follow,hip+.419,sit_blend)
-                back=lerpf(back,hip+.031,sit_blend)
+                follow=lerpf(follow,hip+.046,sit_blend)
+                back=lerpf(back,hip-.051,sit_blend)
+            # A standing skirt bells out in a circle. On a chair it
+            # flattens over the thighs, with its rear hem tucked onto
+            # the seat. Shorten the side pleats into the turn.
+            var lap=smoothstep(.021,.933,sit_blend)
+            sk.set_bone_pose_scale(index["Drape"+suffix],Vector3(1.-lap*.086,1.+lap*.112,1.-lap*.469))
+            sk.set_bone_pose_scale(index["Trail"+suffix],Vector3(1.-lap*.113,1.-lap*.318,1.-lap*.561))
             # Snap to a lifting knee. On the return stroke let the fabric
             # settle a little later than the leg underneath it.
             drape[joint]=minf(follow,lerpf(drape[joint],follow,1.-exp(-dt*14.1)))
             trail[joint]=maxf(back,lerpf(trail[joint],back,1.-exp(-dt*15.73)))
             rot("Drape"+suffix,drape[joint],-yaw*.56,legroll*.71+side*.043)
             rot("Trail"+suffix,lerpf(trail[joint],back,sit_blend),-yaw*.43,legroll*.88+side*.047)
+            if index.has("PleatSide"+suffix):
+                var border=lerpf(drape[joint],trail[joint],.47)
+                rot("PleatSide"+suffix,lerpf(border,hip+.406,lap),-yaw*.383,legroll*.647+side*.021)
+                sk.set_bone_pose_scale(index["PleatSide"+suffix],Vector3(1.-lap*.204,1.-lap*.134,1.-lap*.336))
         rot("Calf"+suffix,knee)
         rot("Foot"+suffix,pitch-hip-knee,side*.101-yaw*.15,-legroll-tilt)
         var dorsiflex=.82*smoothstep(.19,.36,u)

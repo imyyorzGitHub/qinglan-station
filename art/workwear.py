@@ -52,7 +52,7 @@ def trousers(o):
     half=24 if not underneath else 15
     bridge=8 if not underneath else 5
     count=half+bridge
-    limit=78.43 if sailor else 83.729
+    limit=78.43 if sailor else (81.18 if underneath else 83.729)
     mid=67.944
     def leg(index,z,s):
         t=TAU*index/count-pi/4
