@@ -116,6 +116,9 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         d=state()
         assert d['night_home']==day and d['lamp_message']==3 and not d['footpath'] and d['tender']==money,d
         (out/'walk.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        # On a save from before the parlour, the first invitation is
+        # still playing. Finish that conversation before walking out.
+        press('t',.69)
         press('Escape',1.21)
         until('outside',lambda d:not d.get('downstairs'),8)
         press('5',1.16)
