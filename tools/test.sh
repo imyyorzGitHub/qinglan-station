@@ -60,7 +60,7 @@ include print hallmark 'signet busy resume newday' 'signet day touch busy newday
     'signet pad reduced --software slow busy' 'signet day pad busy newday' 'signet touch large slow resume'
 include tide 'tenants all' 'sunshade map window' 'sunshade quick again fps=45' \
     'sunshade touch large' 'sunshade quick touch taps resume' 'sunshade pad reduced --software fps=10'
-include reel camellia_reel
+include reel camellia_reel midnight
 include reel 'postcards part=print' 'postcards part=chase' 'postcards part=shore' 'postcards part=supper'
 include reel 'postcards part=bike' 'postcards part=flowers' 'postcards part=soda' 'postcards part=parasol'
 include reel 'summer_reel part=car' 'summer_reel part=birds' 'summer_reel part=rain' 'summer_reel part=boat'
