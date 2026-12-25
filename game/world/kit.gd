@@ -309,6 +309,13 @@ func pool_grove(parent:Node3D,cell_size=22.):
     # interactive apricot branches separate so their fruit can drop.
     if detail<2: forest.collect(parent,parts)
     var groups={}
+    # Even at the water's edge, a rock uses very few triangles. For
+    # software rendering group its material along a longer stretch of
+    # coast. Loose gravel keeps its shorter range near the path.
+    var rocks={}
+    if software and detail==0:
+        for i in 4:
+            for pair in parts["Rock"+str(i)]:rocks[pair[1]]=true
     for prop in parent.get_children():
         if String(prop.name).begins_with("Apricot") or prop.get_child_count()<1: continue
         if prop.has_node("Fruit"): continue
@@ -316,9 +323,31 @@ func pool_grove(parent:Node3D,cell_size=22.):
         for child in prop.get_children():
             if not (child is MeshInstance3D): continue
             if child.name in ["Far","Woods"]: continue
-            var id=Vector3i(cell.x,cell.y,int(child.mesh.get_instance_id()))
+            var patch=cell
+            if child.mesh in rocks:
+                patch=quadrant(prop.position)
+            var id=Vector3i(patch.x,patch.y,int(child.mesh.get_instance_id()))
             if not groups.has(id): groups[id]=[]
             groups[id].append(child)
+    pool_fixed(parent,groups,rocks)
+func quadrant(p:Vector3):
+    return Vector2i(-1 if p.x<0. else 0,-1 if p.z<0. else 0)
+func street(parent:Node3D):
+    if not software or detail!=0:return
+    var fixed={}
+    for kind in ["Fence","Streetlight","Post"]:
+        for rec in parts[kind]:fixed[rec[1]]=true
+    var groups={}
+    for prop in parent.get_children():
+        if not prop is Node3D:continue
+        for child in prop.get_children():
+            if not child is MeshInstance3D or not (child.mesh in fixed):continue
+            var patch=quadrant(prop.position)
+            var id=Vector3i(patch.x,patch.y,int(child.mesh.get_instance_id()))
+            if not groups.has(id):groups[id]=[]
+            groups[id].append(child)
+    pool_fixed(parent,groups,{},true)
+func pool_fixed(parent,groups,shared_range,street_furniture=false):
     for key in groups:
         var pieces=groups[key]
         if pieces.size()<2: continue
@@ -334,9 +363,12 @@ func pool_grove(parent:Node3D,cell_size=22.):
         obj.cast_shadow=first.cast_shadow
         obj.extra_cull_margin=first.extra_cull_margin
         obj.visibility_range_end=first.visibility_range_end
-        obj.lod_bias=.41 if detail>0 else .22
+        obj.lod_bias=first.lod_bias if street_furniture else (.41 if detail>0 else .22)
+        var share=first.mesh in shared_range
         for i in pieces.size():
             var part=pieces[i]
             buffer.set_instance_transform(i,part.get_parent().transform*part.transform)
+            if share:
+                obj.visibility_range_end=maxf(obj.visibility_range_end,part.visibility_range_end)
             part.free()
         parent.add_child(obj)

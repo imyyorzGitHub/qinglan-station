@@ -49,7 +49,13 @@ func group():
         assert(index>=0,name)
         piece.layers=1<<index
 
+var workshops={}
 func prop_name(piece):
+    if piece is MultiMeshInstance3D:
+        if piece.multimesh.mesh in workshops:return workshops[piece.multimesh.mesh]
+        if piece.material_override is ShaderMaterial:return piece.material_override.shader.resource_path.get_file().get_basename()
+        return String(piece.multimesh.mesh.get_class())
+    if piece.mesh in workshops:return workshops[piece.mesh]
     var p=piece.get_parent()
     var key=String(p.name).rstrip("0123456789")
     if key.begins_with("@") or key=="":key=String(piece.name).rstrip("0123456789")
@@ -59,8 +65,15 @@ func sample_props(label):
     var cam=g.lens.cam
     var frustum=cam.get_frustum()
     var groups={}
-    for p in g.land.find_children("*","MeshInstance3D",true,false):
-        if p.layers!=1<<GROUPS.find("props") or not p.is_visible_in_tree() or not p.mesh:continue
+    var accepted=(1<<GROUPS.find("props"))|(1<<GROUPS.find("many"))
+    if "broad" in args:accepted=(1<<20)-1
+    for id in g.town.kit.parts:
+        for rec in g.town.kit.parts[id]:workshops[rec[1]]=id
+    for p in g.land.find_children("*","GeometryInstance3D",true,false):
+        if not (p.layers & accepted) or not p.is_visible_in_tree():continue
+        if p is MultiMeshInstance3D:
+            if not p.multimesh or not p.multimesh.mesh:continue
+        elif not p is MeshInstance3D or not p.mesh:continue
         var bounds=p.global_transform*p.get_aabb()
         var gap=bounds.get_center().distance_to(cam.global_position)
         if (p.visibility_range_end>.0 and gap>p.visibility_range_end+.01) or gap<p.visibility_range_begin:continue
@@ -116,8 +129,12 @@ func time(label):
         for j in args:
             if j.begins_with("only="):areas=Array(j.substr(5).split(","))
         if not areas:areas=GROUPS.duplicate()
+    for j in args:
+        if j.begins_with("frame=") and not label in j.substr(6).split(","):return
     if "limited" in args and label not in ["opening","street","shop","wharf"]:return
     for j in 3:g.advance(.029)
+    if label=="street" and "later" in args:
+        for k in 90:g.advance(.067)
     await process_frame
     await process_frame
     var all=(1<<20)-1
