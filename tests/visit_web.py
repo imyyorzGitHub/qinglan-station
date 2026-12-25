@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,58 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if airmail:
+        current=state()
+        day=current['day']
+        money=current['tender']
+        press('m',.81)
+        capture('stamp-road')
+        press('7',9.3)
+        capture('stamp-case')
+        press('2',.43)
+        press('e',2.84)
+        capture('stamp-on')
+        page.keyboard.down('Space')
+        wait(2.55)
+        page.keyboard.up('Space')
+        capture('stamp-practice')
+        press('e',.384)
+        press('e',5.53)
+        capture('stamp-slip')
+        press('e',7.22)
+        capture('stamp-tame')
+        press('c',1.72)
+        press('e',5.78)
+        capture('stamp-air')
+        press('r',.36)
+        press('f',1.121)
+        capture('stamp-hold')
+        press('r',.25)
+        press('v',5.281)
+        capture('stamp-ship')
+        wait(6.4)
+        capture('stamp-head')
+        until('Pu signs',lambda d:d.get('postbook')==[[day,2]],39)
+        wait(.625)
+        capture('stamp-reads')
+        wait(3.87)
+        press('v',.61)
+        capture('stamp-album')
+        press('Escape',.57)
+        press('e',1.18)
+        capture('stamp-walk')
+        d=state()
+        assert d['windmarks']==[0,day,0,0] and d['first_letter']==day and d['postmarks']==[0]*4 and d['tender']==money,d
+        (out/'invited.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        airmail()
+        press('b',.46)
+        press('v',.56)
+        capture('stamp-saved')
+        press('Escape',.42)
+        p=state()
+        assert all(d[key]==p[key] for key in ('day','phase','postbook','windmarks','postmarks','tender','first_letter'))
+        record('WEB PASS invitation, mail flight, sea wind and reservation on reload')
+        return
     if kite:
         credit=state()['tender']
         free=state()['earned']
