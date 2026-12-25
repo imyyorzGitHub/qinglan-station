@@ -1,6 +1,7 @@
 extends RefCounted
 ## Residents have one place in the world. Even the buyer in the serving
 ## shot walks up the lane, waits their turn and leaves with their order.
+const Crossroads=preload("res://actors/crossroads.gd")
 const Sidewalk=preload("res://actors/sidewalk.gd")
 const Actor=preload("res://actors/performer.gd")
 const Book=preload("res://systems/bakery.gd")
@@ -46,8 +47,10 @@ class Neighbor:
     var strolling=false
     var joining=false
     var aside=Sidewalk.new()
+    var traffic=Crossroads.new()
     func travel(ground,routes,pos,rate=1.63,delay=0.):
         aside.cancel()
+        traffic.reset()
         target=ground.at(pos.x,pos.y)
         cursor=0
         path=routes.route(actor.position,target)
@@ -187,7 +190,7 @@ func invite(instant=false):
 func move_up(p,index,instant,front):
     p.line=index
     var pt=LINE[index]
-    if index==0 and not front: pt=Vector2(-1.25,.82)
+    if index==0 and not front: pt=Vector2(-1.74,.858)
     if index!=0 and not front: pt+=Vector2(.81,1.57)
     p.face=PI if index==0 else (-2.16 if index==1 else -2.89)
     if instant:
@@ -197,7 +200,15 @@ func move_up(p,index,instant,front):
         p.speed=.0
         p.wait=1.5
     else:
-        p.travel(land,nav,pt,2.62 if not front else 2.37,.066*index+(.64 if checkout>0. else 0.))
+        var pos=p.actor.position
+        var distance=pt.distance_to(Vector2(pos.x,pos.z))
+        var speed=2.37 if front else 2.62
+        # Someone still at the other end of town can hurry through
+        # the open part of the lane, then slow down near the counter.
+        if index==0:speed=maxf(speed,2.37+.686*smoothstep(4.,12.7,distance))
+        if p.name=="lin":speed=minf(speed,1.692)
+        p.travel(land,nav,pt,speed,.086*index+(.978 if checkout>0. else 0.))
+        if front and distance>2.16:p.traffic.plan(self,p,true)
 func next_in_line(instant=false):
     serving=true
     buyer_age=.0
@@ -240,12 +251,16 @@ func hand_off(p):
         p.travel(land,nav,WALKS.lin[0],1.44,.917)
         p.face=ORIENTATION.lin
     else:
-        p.travel(land,nav,Vector2(-3.45,3.83),2.02,.935)
+        # The postman heads for the post office, the florist turns
+        # toward the garden, and the painter eats under a tree.
+        var end={"pu":Vector2(-2.23,5.72),"su":Vector2(-4.714,3.61),"gu":Vector2(-3.197,3.86)}
+        p.travel(land,nav,end[key],2.02,.935)
     if book.phase==Book.OPEN: next_in_line()
     else:
         waiting=false
         serving=false
 func walk(p,dt):
+    if not p.strolling and not p.joining:p.traffic.bypass(self,p,dt)
     var v=p.actor
     var d=p.path[p.cursor]-v.position
     d.y=0.
@@ -255,8 +270,12 @@ func walk(p,dt):
     p.speed=move_toward(p.speed,speed,dt*7.3)
     if dist>.012:
         var delta=d.normalized()*minf(dist,dt*p.speed)
+        if not p.strolling and not p.joining and dt>.0001:
+            var step=p.traffic.choose(self,p,delta/dt,dt)
+            delta=p.traffic.stride(self,p,(step*dt).limit_length(dist))
         v.position=land.at(v.position.x+delta.x,v.position.z+delta.z)
-        v.rotation.y=lerp_angle(v.rotation.y,atan2(d.x,d.z),1.-exp(-dt*10.6))
+        if delta.length_squared()>.000001:
+            v.rotation.y=lerp_angle(v.rotation.y,atan2(delta.x,delta.z),1.-exp(-dt*10.6))
     if dist<(.068 if end else .19):
         p.cursor+=1
         if not p.pacing() and p.line==0:
@@ -292,6 +311,7 @@ func tick(dt,point:Vector3,bike=null):
     checkout=maxf(.0,checkout-dt)
     var girl=hero.body.position
     if can_serve(): buyer_age+=dt
+    for n in people.values():n.traffic.track(n.actor.position,dt)
     for k in people:
         var p=people[k]
         var v=p.actor
@@ -319,6 +339,7 @@ func tick(dt,point:Vector3,bike=null):
                     p.greeting=6.23
             v.tick(dt,.0)
             continue
+        var at_start=v.position
         var far=v.position.distance_squared_to(point)
         var gap=v.position.distance_squared_to(girl)
         p.greeting-=dt
@@ -411,17 +432,13 @@ func tick(dt,point:Vector3,bike=null):
                     v.rotation.y=lerp_angle(v.rotation.y,atan2(step.x,step.z),1.-exp(-dt*12.71))
                 v.target=eye("man")
             var correction=Vector3.ZERO
-            for other in [hero.body,people.gu.actor,people.su.actor,people.pu.actor,people.lan.actor,people.lin.actor]:
-                if v==other or not other.visible: continue
-                var delta=v.position-other.position
-                if absf(delta.y)>.87: continue
+            var delta=v.position-girl
+            if hero.body.visible and absf(delta.y)<.87:
                 delta.y=.0
-                var margin=.74 if other==hero.body else .602
                 var distance=delta.length()
-                if distance>margin: continue
-                if distance<.023: delta=Vector3.RIGHT.rotated(Vector3.UP,p.face)
-                var weight=1. if other==hero.body else .54
-                correction+=delta.normalized()*(margin-distance)*weight
+                if distance<.74:
+                    if distance<.023:delta=Vector3.RIGHT.rotated(Vector3.UP,p.face)
+                    correction+=delta.normalized()*(.74-distance)
             if is_instance_valid(runner) and runner.visible and absf(runner.position.y-v.position.y)<.87:
                 var duck_gap=v.position-runner.position
                 duck_gap.y=.0
@@ -430,9 +447,10 @@ func tick(dt,point:Vector3,bike=null):
                     if distance<.014: duck_gap=Vector3.RIGHT.rotated(Vector3.UP,p.face)
                     correction+=duck_gap.normalized()*(.94-distance)*1.12
             if correction.length_squared()>.0002:
-                var give=v.position+correction*minf(1.,dt*10.41)
+                var give=v.position+(correction*minf(1.,dt*10.41)).limit_length(dt*2.02)
                 if nav.navigable(give,.21):
                     v.position=land.at(give.x,give.z)
+                    moving=true
         p.simulate+=dt
         var delay=.0
         if far>310.: delay=.084
@@ -445,7 +463,12 @@ func tick(dt,point:Vector3,bike=null):
             if k=="su" and flowers:flowers.prepare(p,p.simulate,far)
             if p.snack:p.snack.prepare()
             if yielding:v.aside=p.aside
-            v.tick(p.simulate,.0 if yielding else p.speed/v.scale.x)
+            var gait=p.speed
+            if moving and dt>.0001:
+                var footstep=v.position-at_start
+                footstep.y=.0
+                gait=footstep.length()/dt
+            v.tick(p.simulate,.0 if yielding else gait/v.scale.x)
             v.aside=null
             if p.snack:p.snack.direct()
             if k=="su" and flowers:flowers.direct(v)
