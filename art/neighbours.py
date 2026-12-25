@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from children import *
+import postboy
 
 # hair, shade, highlight, skin, pant, blouse, trim, leather, build XY, head XYZ
 PEOPLE={
@@ -14,7 +15,7 @@ PEOPLE={
   'Tao':('593322','3b2524','a2694a','e99a67','d9962e','f9ecca','1b456a','37424e',1.29,1.43,1.09,1.,.981),
   'Lan':('44282b','281823','865548','fbc194','223858','2f4564','dc3c37','573631',1.03,1.12,.916,.921,.98),
   'Su':('9f4d2b','64302c','df8948','fabe8d','c35146','fff3d0','fdc95a','9f4e28',1.,1.02,.994,.98,1.),
-  'Pu':('683723','421f1a','aa6029','eda979','5a483d','3d8d94','e95531','7b422c',1.,1.,1.109,1.08,1.072),
+  'Pu':('683723','421f1a','aa6029','eda979','5a483d','2d8592','e95531','7b422c',1.,1.,1.109,1.08,1.072),
   'Gu':('202c33','171925','3d5960','f4bc8a','364856','a8be7b','30615b','5e3a2e',.975,.99,.925,.91,.997)}
 gold='f7c15d'
 milk='fff5de'
@@ -40,8 +41,8 @@ class Neighbour(Figure):
         (self.hair,self.hair_dark,self.hair_lit,self.skin,self.clothes,self.linen,
          self.trim,self.shoe,self.width,self.depth,self.hx,self.hy,self.hz)=PEOPLE[name]
         self.articulated=True
-        self.puffed=name not in ("Lan","Tao","Gu")
-        self.cuff_end=69. if name in ("Lan","Gu") else 89.6 if name=="Tao" else 104.
+        self.puffed=name not in ("Lan","Tao","Gu","Pu")
+        self.cuff_end=69. if name in ("Lan","Gu") else 89.6 if name=="Tao" else 97.8 if name=="Pu" else 104.
         self.lashes=0 if name in ('Tao','Pu','Gu') else 3
         self.freckles=name in ['Pu','Su']
         self.hat=name in ['Tao','Lan','Pu']
@@ -94,6 +95,16 @@ class Neighbour(Figure):
                     if w=='Brow' and self.name in ['Lin','Tao','Gu']:
                         z=(z-140)*(1.8 if self.name=='Tao' else 1.)+139.5
                         y-=.12
+                    if self.name=='Pu' and m in (self.hairmesh,self.strands) and z>136.:
+                        # The cap rides low over one ear. Tuck all upper
+                        # locks inside its sweatband, including on a run.
+                        radius=sqrt(x*x+y*y)
+                        h=z+.132*x+.052*y
+                        if radius>14.962:
+                            k=step(139.371,144.027,h)
+                            f=mix(1.,14.962/radius,k)
+                            x*=f
+                            y*=f
                     x*=self.hx
                     y=y*self.hy-.89
                     z=(z-120.)*self.hz+118.5
@@ -145,7 +156,7 @@ class Neighbour(Figure):
             shine=.43*exp(-((k-.333+.07*sin(3*t))/.093)**2)+.13*(1.+cos(t))
             return pigment(pigment(h,light,shine),dark,.51*step(.4,.99,k))
         def curl(points,widths,axis=X,ratio=.66,detail=2):
-            m.tube(points,widths,h,7,detail,axis=axis,ratio=ratio,paint=flow)
+            m.tube(points,widths,h,11 if name=='Pu' else 7,detail+int(name=='Pu'),axis=axis,ratio=ratio,paint=flow)
         m.rings([(131.5,5,4,0,10.2),(135.8,14.95,11.32,0,4.81),(143.3,16.4,15.27,0,1.85),
             (149.8,16.41,16,0,.83),(154.1,12.6,13.89,0,1.92),(156.5,8.,9.,0,2.61),(157.64,.73,1.32,0,2.05)],
             h,20,paint=lambda p,t,k:pigment(dark,light,.61*k+.14*cos(9*t)))
@@ -216,6 +227,8 @@ class Neighbour(Figure):
                 for j in range(2):
                     self.folds.tube([(-4.,19.8,143.),(-11.-3.*j,21.,142.),(-12.-j*6,18.71,136.),(-15.-j*6,20.,130.+j)],
                                     [1.72,2.26,2.,2.69],self.trim,5,2,ratio=.14)
+        if name=='Pu':
+            postboy.thatch(self)
         if name in ['Lan','Su','Pu','Gu']:
             m.set('Locks')
             r=-1 if name in ['Pu','Lan'] else 1
@@ -267,14 +280,7 @@ class Neighbour(Figure):
             met.tube([(-2.48,-23.53,155.55),(-1.93,-23.59,154.33),(0,-23.59,153.72),(1.93,-23.59,154.33),(2.48,-23.53,155.55)],
                  [.11,.36,.34,.36,.11],gold,6,2)
         if self.name=='Pu':
-            m.rings([(143.84,16.81,16.86),(147.47,17.66,18.44),(149.2,19.32,19.16),
-                (153.19,20.,19.69),(156.,18.56,17.13),(159.37,11.54,12.01),(160.74,5.53,6.49),(160.94,1.,1.)],
-                self.trim,24,smooth=2,paint=lambda p,t,k:pigment(red,'ff9955',.127*cos(t*8)+.61*k),
-                warp=lambda p,t,k:V((p.x+3.4*k,p.y+2.4*k,p.z-.13*p.x)))
-            m.orb((-.73,-15.1,144.85),(13.01,10.7,1.16),russet,20,6,rot=(.114,.11,0))
-            m.orb((3.3,1.75,161.14),(2.36,2.,1.71),russet,9,5)
-            met.orb((-9.81,-17.34,152.6),(3.1,.76,3.13),milk,12,6,rot=(0,0,-.39))
-            met.orb((-10.06,-17.88,152.71),(2.06,.83,2.04),gold,10,5,rot=(0,0,-.39))
+            postboy.cap(self)
     def coat(self):
         m=self.main
         n=self.name
@@ -283,10 +289,14 @@ class Neighbour(Figure):
         met=self.metal.set('Chest')
         d=self.folds
         m.set('Neck')
-        m.rings([(107,5.26,5.),(114,4.78,4.56),(121,4.97,4.99),(124,5.18,5.57)],
-            self.skin,12,paint=lambda p,t,k:pigment(self.skin,self.shade,.1+.42*k))
+        if n=='Pu':
+            postboy.neck(self)
+        else:
+            m.rings([(107,5.26,5.),(114,4.78,4.56),(121,4.97,4.99),(124,5.18,5.57)],
+                self.skin,12,paint=lambda p,t,k:pigment(self.skin,self.shade,.1+.42*k))
         for s in [-1,1]:
             self.arm(s)
+            if n=='Pu': postboy.sleeve(self,s)
             if n in ('Tao','Lan','Gu'):
                 # Rolled cuffs for Tao, uniform cuffs and epaulettes for Lan.
                 m.set('Arm'+('R' if s<0 else 'L'))
@@ -337,15 +347,9 @@ class Neighbour(Figure):
                     d.box((.0,-10.61,90.27),(11.,.51,8.41),'b87431',edge=.25)
                     d.box((.0,-10.81,93.97),(11.,.43,.67),'fbd164')
             if n=='Pu':
-                m.set('Chest').rings([(104.,8.,8.9),(106.,9.4,9.33),(110.,8.33,8.16),(112.,7.93,8.11),(114.,5.21,6.5)],bib,17)
-                d.set('Scarf').tube([(1.,-8.51,109.),(.0,-10.17,104.68),(1.91,-10.31,98.32),(5.67,-9.71,93.02)],
-                           [2.86,2.12,3.74,2.17],bib,7,2,ratio=.29)
-                d.set(self.body_weight).strap([(11.,.11,109.71),(10.,-6.54,107.6),(5.,-9.59,99.8),(-1.31,-9.91,93.13),
-                    (-9.57,-7.84,84.62),(-14.,-4.44,78.4)],1.89,leather,res=2,thick=.41)
-                d.set('Pouch').box((-16.,.81,72.),(9.51,17.,15.4),russet,edge=1.3)
-                d.box((-18.56,.11,76.),(5.51,17.6,7.4),leather,edge=.83)
-                d.box((-19.64,.0,71.57),(3.74,3.91,4.3),gold,edge=.3)
-                m.set('Chest').rings([(89.,13.89,9.53),(91.,14.,9.58)],milk,16)
+                postboy.neckerchief(self)
+                postboy.uniform(self)
+                postboy.pouch(self)
         if n in ['Gu','Lan','Lin','Su']:
             d.set('Chest')
             lapel=milk if n!='Gu' else self.trim
@@ -419,7 +423,8 @@ class Neighbour(Figure):
                      (8.,4.53,6.84,i*7.28,-1.6),(10.3,4.46,5.26,i*7.28,-.17),(14.21,4.39,4.91,i*7.29)],
                      self.shoe,14,power=.84,paint=lambda p,t,k:pigment(self.sole,self.shoe,.47+.53*sin(k*2.6)))
             m.set(f)
-            if n not in ['Tao','Lin','Gu']:
+            if n=='Pu': postboy.laces(self,i,s)
+            elif n not in ['Tao','Lin','Gu']:
                 for j in range(2): m.line((i*7.3-2.49,-9.94+2.61*j,7.1+1.43*j),(i*7.3+2.49,-9.94+2.61*j,7.1+1.43*j),.43,milk,5)
         if not self.dress: return
         def skirt(p):
