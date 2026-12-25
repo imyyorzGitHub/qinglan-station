@@ -42,13 +42,39 @@ func house(x,y,roof):
     poly([p+Vector2(-1.25,.0)*r,p+Vector2(.0,-1.29)*r,p+Vector2(1.25,.0)*r],roof)
     stem([p+Vector2(-1.21,.0)*r,p+Vector2(.0,-1.27)*r,p+Vector2(1.21,.0)*r],Color("874b32"),2.4)
     box(p.x-3.,p.y+4.,6.,9.,MUD,1)
+# Keep tap rectangles clear even when the tide pool moves to the opposite
+# beach, a festival takes over the pier or both transport buttons are up.
+var occupied=[]
+func space_for(area:Rect2):
+    if not Rect2(topo_centre-Vector2(346.,321.),Vector2(692.,642.)).encloses(area):return false
+    var safe=area.grow(4.)
+    for earlier in occupied:
+        if safe.intersects(earlier):return false
+    return true
+func lay_out(preferred,span):
+    var half=Vector2(span*.5,21.)
+    var area=Rect2(preferred-half,half*2.)
+    var nearest=preferred
+    if not space_for(area):
+        var cost=INF
+        for j in range(-5,6):
+            for i in range(-7,8):
+                var shift=Vector2(i*29.,j*24.)
+                var score=shift.length_squared()
+                if score>=cost:continue
+                area.position=preferred-half+shift
+                if space_for(area):
+                    nearest=preferred+shift
+                    cost=score
+    occupied.append(Rect2(nearest-half,half*2.))
+    return nearest
 func pin_at(pos,title,key,dx,dy,main):
     var p=coord(pos)
     var k="station_walk@"+key[-1] if key.begins_with("platform") else "place@"+key
     var r=Vector2(dx,dy)
-    var t=p+r
     var s=20 if main else 18
     var span=measure(title,s)+27.
+    var t=lay_out(p+r,span)
     var bg=GREEN if main else CARD
     var c=PARCH if main else DARK
     if hover(k):
@@ -66,6 +92,9 @@ func atlas():
     var centre=Vector2(cx-215.,cy)
     scale_map=7.92
     topo_centre=centre
+    occupied.clear()
+    if g.voyage.useful():occupied.append(Rect2(centre+Vector2(-321.,228.),Vector2(257.,67.)))
+    if g.milk.offered():occupied.append(Rect2(centre+Vector2(91.,236.),Vector2(242.,65.)))
     var x=cx+186.
     var y=cy-264.
     var r=Rect2(centre-Vector2(350.,327.),Vector2(700.,654.))
@@ -117,7 +146,9 @@ func atlas():
             if not (j+5 in b.letters):
                 dot(a.x+16.,a.y-16.,6.7,HONEY)
                 dot(a.x+16.,a.y-16.,7.,IVORY,1.8)
-            register(wh,Rect2(a-Vector2.ONE*24.,Vector2.ONE*48.))
+            var bounds=Rect2(a-Vector2.ONE*24.,Vector2.ONE*48.)
+            register(wh,bounds)
+            occupied.append(bounds)
         else:
             art("wind",a.x,a.y,14.,IVORY)
     for j in g.yard.pieces.size():
@@ -127,7 +158,7 @@ func atlas():
         if not g.yard.shells[j].visible: continue
         var a=coord(g.yard.places[j])
         art("shell",a.x,a.y,9.)
-    var sites=[["source","水闸",-56.,-49.],["tower","风车坡",53.,-55.],["mill","磨坊",-89.,-9.],["apricot1","杏林",-86.,49.],["home","面包房",56.,-44.],["light","灯塔",62.,18.],["dock","晴岚港",88.,-46. if g.milk.offered() else -2.]]
+    var sites=[["source","水闸",-56.,-49.],["tower","风车坡",53.,-55.],["mill","磨坊",-89.,-9.],["apricot1","杏林",-86.,49.],["home","面包房",56.,-44.],["light","灯塔",62.,18.],["dock","晴岚港",2.,32.]]
     sites.append_array([["platform0","杏林口站",-54.,21.],["platform1","风车坡站",-41.,-64.],["platform2","白灯塔站",31.,-58.]])
     if g.blooms.offered():
         var florist="珊瑚花铺" if b.home or b.bouquet else "给妈妈的花"
@@ -142,7 +173,8 @@ func atlas():
     for s in sites:
         pin_at(g.town.landmarks[s[0]],s[1],s[0],s[2],s[3],s[0]==target)
     if b.delivered:
-        pin_at(g.cove.target(),"小蟹湾" if b.neighbours==3 else "会走的螺壳","tide",36.,56.,false)
+        var pool=g.cove.target()
+        pin_at(pool,"小蟹湾" if b.neighbours==3 else "会走的螺壳","tide",98.*signf(pool.x),10.,false)
     if g.rain.offer(): pin_at(q.point("say_lan"),"雏菊伞", "say_lan",49.,31.,false)
     if q.goal!="":
         var pt=coord(q.point(q.goal))

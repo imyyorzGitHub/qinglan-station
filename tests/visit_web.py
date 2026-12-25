@@ -94,7 +94,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         until('first parcel',lambda d:d.get('delivered'))
         press('m',.48)
         capture('coast')
-        tide(650,651)
+        tide(712,607)
         wait(8.1)
         capture('tenants')
         for j in (3,2,1):
