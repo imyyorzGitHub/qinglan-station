@@ -12,7 +12,7 @@ include() {
     esac
 }
 include post 'waypoints large allpins' 'waypoints pad reduced' 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
-include post posthand scribe clasp detour 'flightpost fps=11' 'flightpost fps=60' \
+include post messenger posthand scribe clasp detour 'flightpost fps=11' 'flightpost fps=60' \
     'airmail fps=30' 'airmail fps=60 tour proof=3 drop reduced' 'airmail fps=11 tour proof=2'
 include post 'homing code=1 wall' 'homing code=2 touch second' 'homing code=3 pad yard' \
     'homing code=4 reduced existing wall sell' 'homing code=3 touch yard existing' 'homing code=4 pad coast second' \
@@ -72,6 +72,8 @@ include sea hands_at_sea 'hands_at_sea sailor touch large fps=10' 'hands_at_sea 
 include sea grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced apron fps=60' chart
 include picnic fitting 'aisles all' 'aisles quick all' 'aisles fuzz all' picnic 'picnic day=2 seats=0123 pad rethink slow' 'picnic day=3 little large touch reverse resume --software'
 include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow touch resume rethink' 'picnic day=6 little reverse slow reduced'
+include basics cobbles 'cobbles fps=12' 'cobbles fps=30' 'cobbles fps=120' 'cobbles family' 'cobbles family fps=30' \
+        'cobbles brakes' 'cobbles brakes fps=30' 'cobbles brakes fps=120'
 include basics exposure footway coast_batches contours paint portrait facades 'miniatures --software' 'miniatures high' trade placecards nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy touch fps=13 reduced --software'

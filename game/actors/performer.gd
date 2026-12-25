@@ -1,6 +1,7 @@
 extends Node3D
 ## Centred at the feet, local forward = +Z. All limb transforms use the same
 ## rest basis. The stance leg moves backwards one metre per metre travelled.
+const Sole=preload("res://actors/footplant.gd")
 const Cradle=preload("res://actors/cradle.gd")
 const Palette = preload("res://actors/palette.gd")
 var sk:Skeleton3D
@@ -112,6 +113,8 @@ var vessel_size=1.
 var step_side=0
 var walk_mode="free"
 var backwards=false
+var boots=[Sole.new(),Sole.new()]
+var pace_in=.0
 
 func dress(resource:PackedScene, outline=true, seed_value=0.):
     var mesh=resource.instantiate()
@@ -326,7 +329,12 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     lean=lerpf(lean,clampf(turn_rate*.118,-1.,1.),1.-exp(-dt*6.3))
     hold=lerpf(hold,1. if desired_load else 0.,1.-exp(-dt*12.))
     var run=smoothstep(1.36,5.51,gait_speed)
-    var pace=smoothstep(.06,1.08,gait_speed)
+    # Feet finish a step after steering is released. Never extend
+    # the player's travel to match an animation.
+    var walk=clampf((velocity-.063)/1.036,.0,1.)
+    pace_in=move_toward(pace_in,walk,dt*(6.417 if walk>pace_in else 4.803))
+    if terrain==null or seated or dt==.0:pace_in=clampf((gait_speed-.06)/1.02,.0,1.)
+    var pace=smoothstep(.0,1.,pace_in)
     var moving=pace*(1.-airborne)
     # The contact points travel ahead of and behind the pelvis. Estimate
     # the slope across one step, then solve each ankle on its own triangle.
@@ -336,13 +344,22 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     grade=lerpf(grade,next_grade,1.-exp(-dt*16.))
     var pitch_of_path=atan(grade)
     var ramp=smoothstep(.033,.741,absf(grade))
-    var stride=clampf(1.18+gait_speed*.33,1.25,3.46)*(1.-.131*ramp)
-    var span=minf(stride*.57,lerpf(.655,.824,run))*(1.-.331*ramp)
+    var walk_stride=1.18+gait_speed*.33
+    walk_stride=lerpf(.913+gait_speed*.185,walk_stride,smoothstep(1.36,2.79,gait_speed))
+    var stride=clampf(walk_stride,1.07,3.46)*(1.-.131*ramp)
+    var span=minf(stride*.565,lerpf(.629,.704,run))*(1.-.424*ramp)
+    var lead=lerpf(.465,.367,smoothstep(1.52,4.12,gait_speed))
+    lead+=ramp*(.18 if grade>.0 else -.073)
     var contact=span/stride
-    planted=contact
-    footprint=span
     var prev_phase=phase
     var progress=(maxf(velocity,gait_speed*.72)*dt/stride)*(1.-.78*airborne)
+    # A shortening stride mustn't drop a foot that's already in the
+    # air back into the support phase behind the walker.
+    if planted>.0 and pace>.012 and dt>.0 and not backwards:
+        contact=minf(contact,planted+progress*.833)
+        span=contact*stride
+    planted=contact
+    footprint=span
     phase=fposmod(phase+(-progress if backwards else progress),1.)
     step_side=0
     if pace>.43 and not air:
@@ -416,14 +433,14 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             lift=act
             clap=act*.78
     # Midstance lifts the body at a walk, compresses it on a run.
-    var bob=lerpf(-.063+.036*push,-.061-.054*push,run)*moving
+    var bob=lerpf(-.061+.037*push,-.085-.034*push,smoothstep(1.67,4.29,gait_speed))*moving
     var bias=-.015-.006*quiet+.0038*breath+bob
     bias+=airborne*.016-.147*land-.201*kneel-.068*dip-.044*press-.112*crouch
     # An extended heel strike cannot reach the earth from the top of a
     # running arc. Ease the pelvis down along the reachable leg circle.
     var cycle_to_heel=fposmod(phase+.119,.5)-.119
     var heel_ratio=clampf(cycle_to_heel/contact,0.,1.)
-    var heel_z=span*(.48-heel_ratio)
+    var heel_z=span*(lead-heel_ratio)
     var heel_roll=-.235*(1.-smoothstep(0.,.21,heel_ratio))+.76*smoothstep(.61,1.,heel_ratio)
     var heel_lift=(.058 if heel_roll<0 else .138)*abs(sin(heel_roll))+.083*(cos(heel_roll)-1.)
     var heel_bias=sqrt(maxf(.07,.635*.635-heel_z*heel_z))-.638+heel_lift
@@ -433,14 +450,27 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         var pre=clampf((.5-contact)*.495,.024,.108)
         var cycle_time=fposmod(phase+pre,.5)-pre
         var heel=clampf(cycle_time/contact,.0,1.)
-        var distance=(.48-heel)*span
+        var distance=(lead-heel)*span
         var side=1. if fposmod(phase+pre,1.)<.5 else -1.
         var peak=.76*smoothstep(.61,1.,heel)-.235*(1.-smoothstep(.0,.21,heel))
         var target_y=floor_offset(side,distance)
         var up=(.056 if peak<.0 else .142)*absf(sin(peak))+.083*(cos(peak)-1.)
         var available=sqrt(maxf(.07,.635*.635-distance*distance))-.638+target_y+up
         var ease=smoothstep(-pre,.0,cycle_time)*(1.-smoothstep(contact,contact+pre,cycle_time))
-        bias-=.038*ramp*moving
+        bias-=.049*ramp*moving
+        var flat_z=distance-.075*sin(pitch_of_path)
+        var touchdown=sqrt(maxf(.069,.596*.596-flat_z*flat_z))-.638+target_y+up
+        available=lerpf(available,touchdown,ramp*.886)
+        bias-=.021*ramp*ease*moving
+        # On a descent the knee must already be flexing when the
+        # heel meets the road. Conversely, allow room for a high
+        # bent knee when leading up a steep incline.
+        var descend=smoothstep(.083,.564,-grade)
+        var rise=smoothstep(.181,.755,grade)
+        var front=1.-smoothstep(.0,.514,heel)
+        var soften=.071*descend*front+.024*ramp*(1.-front)
+        available-=soften
+        bias+=.082*rise*ease*front*moving
         bias=lerpf(bias,minf(bias,maxf(-.285,available)),moving*ease)
     bias-=(.188-.66*stoop_grade)*stoop
     bias-=passing*(.027+(scale.x-1.)*.19)
@@ -490,22 +520,31 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         if u<contact:
             var a=u/contact
             pitch=-.235*(1.-smoothstep(0.,.21,a))+.76*smoothstep(.61,1.,a)
-            z=span*(.48-a)
+            z=span*(lead-a)
             y=(.058 if pitch<0 else .138)*abs(sin(pitch))+.083*(cos(pitch)-1.)
         else:
             var b=(u-contact)/(1.-contact)
-            var from=-span*.52
-            var to=span*.48
+            var from=-span*(1.-lead)
+            var to=span*lead
             var hold_back=b*(1.-b)*(1.-2.*b)
             z=lerpf(from,to,smoothstep(.06,.95,b))-(stride-span)*hold_back*.64
-            pitch=.76+.37*sin(PI*b)-1.*smoothstep(.27,.98,b)
+            z+=.012*run*(1.-smoothstep(.0,.22,b))
+            z-=(stride-span)*.189*maxf(.0,-hold_back)
+            pitch=lerpf(.695,.797,run)+.222*sin(PI*b)
+            pitch-=lerpf(.911,.872,run)*smoothstep(.298,.956,b)
             var lift_height=lerpf(.069,.32,run)
             y=.071*(1.-smoothstep(0.,.82,b))+.011*smoothstep(.63,1.,b)
             y+=lift_height*pow(maxf(0.,sin(PI*b)),1.25)*(1.2-.82*b)
+            y+=.009*run*(1.-smoothstep(.0,.243,b))
         var slope=.0
         var sole=.0
         var idle_z=side*(.054*quiet+(.224*raised_knee-.054)*kneel)
         var az=z*moving+idle_z-pelvis.z+yaw*.071*side
+        var settling=.0
+        if relying_on_floor and pace>.0 and pace<1.:
+            var extent=smoothstep(.077,.307,absf(z-side*.054))
+            var unload=(.5-.5*cos((u/contact)*TAU)) if u<contact else .0
+            settling=.059*extent*(1.-.825*unload)*sin(PI*pace)
         if relying_on_floor:
             var toe_line=z*moving+idle_z
             var at=floor_offset(side,toe_line)
@@ -514,7 +553,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             var gradient=clampf((forefoot-heel)/.168,-.911,.911)
             slope=(at+.006*absf(gradient)-.003)*(1.-airborne)
             sole=-atan(gradient)*.95*(1.-airborne)
-        var ay=clampf(y*moving+slope,-.342,.54)
+        var ay=clampf(y*moving+slope+settling,-.342,.54)
         var jump_a=.5+.5*clampf(rising/5.,-1.,1.)
         ay+=airborne*((.13+.18*jump_a) if side>0 else (.24-.076*jump_a))
         az+=airborne*(.19*jump_a if side>0 else (-.29+.028*jump_a))
@@ -533,6 +572,11 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             pitch=lerpf(pitch,1.237+sole*.53,heel)
         var dy=.637+bias+tilt*.071*side-ay
         var dist=clampf(sqrt(dy*dy+az*az),.12,.637)
+        if u>=contact and moving>.0:
+            var timing=(u-contact)/(1.-contact)
+            var soften=smoothstep(.017,.182,timing)*(1.-smoothstep(.733,.997,timing))
+            var length1=sqrt(dy*dy+az*az)
+            dist=lerpf(dist,Sole.soft(length1,.621,.067),soften*moving)
         var a=.3151
         var b=.3221
         var spread=acos(clampf((a*a+dist*dist-b*b)/(2.*a*dist),-1.,1.))
@@ -565,7 +609,15 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             rot("Trail"+suffix,lerpf(trail[joint],back,sit_blend),-yaw*.43,legroll*.88+side*.047)
         rot("Calf"+suffix,knee)
         rot("Foot"+suffix,pitch-hip-knee,side*.101-yaw*.15,-legroll-tilt)
-        rot("Toe"+suffix,-.82*maxf(0.,pitch-sole)*lerpf(smoothstep(.19,.36,u),.811,stoop)*(1.-airborne))
+        var dorsiflex=.82*smoothstep(.19,.36,u)
+        if moving>.0:
+            dorsiflex=lerpf(dorsiflex,.957,smoothstep(.41,.96,u/contact))
+        rot("Toe"+suffix,-maxf(.0,pitch-sole)*lerpf(dorsiflex,.665,stoop)*(1.-airborne))
+        var shoe=boots[0 if side>0 else 1]
+        if relying_on_floor and gesture!="shore" and moving>.12 and not backwards:
+            var lock=smoothstep(.194,.989,pace)*smoothstep(.122,1.268,gait_speed)*(1.-smoothstep(.026,.389,airborne))*(1.-.99*maxf(kneel,crouch))
+            shoe.reach(self,suffix,side,u,contact,z*moving+idle_z,run,dt,lock)
+        else:shoe.empty()
         # Opposing arms. The elbow follows the shoulder by ~1/12 cycle.
         var arm_swing=sin(cycle+.083)*side
         var upper=(-.08-.026*breath)+moving*(.18+.34*run-arm_swing*(.57+.38*run))
