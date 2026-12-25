@@ -796,6 +796,9 @@ func viewfinder():
         var icon="cat" if not close and finder.preferred.key=="cat" else "focus"
         var key="" if touch else ("  R3" if pad else "  V")
         button("subject",title+key,169.,78.,215.,53.,2,icon,21+large)
+    if m.iris.offered:
+        var lab=m.iris.LABELS[m.iris.stop]+("" if touch else ("  L3" if pad else "  B"))
+        icon_button("iris","iris",87.,cy,30.,false,lab)
     var motion="继续" if finder.frozen else "定格"
     var hot="" if touch else ("  LB" if pad else "  C")
     button("still",motion+hot,W-157.,78.,177.,53.,3 if finder.frozen else 2,"play" if finder.frozen else "pause",21+large)

@@ -776,6 +776,7 @@ func advance(dt):
                 crowd.draw_crowd(lens)
                 blooms.wear()
             else:simulation(dt*finder.pace())
+            moments.iris.measure(self)
         else:simulation(dt*(.382 if mode=="sail" and voyage.shoal.close_up else 1.))
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze

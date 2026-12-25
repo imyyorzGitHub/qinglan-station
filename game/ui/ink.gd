@@ -315,6 +315,11 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
             box(x-.366*r,y-.817*r,.782*r,.358*r,c,3)
             dot(x,y,r*.422,second)
             dot(x,y,r*.248,c)
+        "iris":
+            for i in 6:
+                var v=Vector2.RIGHT.rotated(TAU/6.*i)
+                var t=v.orthogonal()
+                poly([p+r*(v*.402+t*.174),p+r*(v*.406+t*.783),p+r*(v*.911+t*.061),p+r*(v*.66-t*.317)],c)
         "focus":
             for i in [-1.,1.]:
                 for j in [-1.,1.]:

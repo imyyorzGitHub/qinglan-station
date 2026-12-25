@@ -38,6 +38,7 @@ var aim=null
 var error=.0
 var flight=.0
 var focus_override=false
+var iris=preload("res://actors/iris.gd").new()
 var finder=preload("res://actors/closeups.gd").new()
 
 func setup(game):
@@ -45,6 +46,7 @@ func setup(game):
     h=g.hero
     c=g.lens
     finder.setup(g)
+    iris.setup(g)
     body=h.body
     wings=Node3D.new()
     wings.name="Tangerine"
@@ -85,6 +87,7 @@ func front():
 func leave():
     var watching=finder.active
     finder.clear()
+    iris.release()
     if took_away: g.restore_cargo()
     took_away=false
     h.focus=Vector3.ZERO

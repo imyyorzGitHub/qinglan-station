@@ -818,6 +818,7 @@ func press(code,shifted=false):
             elif code==KEY_H:hidden=not hidden
             elif code==KEY_V:g.moments.finder.switch()
             elif code==KEY_C:g.moments.finder.hold()
+            elif code==KEY_B:g.moments.iris.shift(g)
             elif code==KEY_R:g.moments.front()
             elif code==KEY_P:photo()
             elif number in [0,1,2,3,4,5]:g.moments.select(number)
@@ -1007,7 +1008,8 @@ func gamepad(button,pressed):
             elif g.mode=="isle" and g.modal=="":press(KEY_X)
             elif g.mode=="field" or g.modal=="map":press(KEY_O)
         JOY_BUTTON_LEFT_STICK:
-            if g.mode=="loft" and g.modal=="":press(KEY_I)
+            if g.mode=="photo" and g.modal=="":press(KEY_B)
+            elif g.mode=="loft" and g.modal=="":press(KEY_I)
             elif g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
             elif g.mode=="field" and g.patio.offered() and g.modal=="":g.patio.guide()
             elif g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
@@ -1174,6 +1176,7 @@ func invoke(h):
         "portrait":g.moments.front()
         "pose":g.moments.shift(num if num else 1)
         "subject":g.moments.finder.switch()
+        "iris":g.moments.iris.shift(g)
         "still":g.moments.finder.hold()
         "findit":g.scout.request()
         "florist":g.blooms.act(param)
