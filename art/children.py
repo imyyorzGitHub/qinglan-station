@@ -72,6 +72,9 @@ class Figure:
             for i,s in [(-1,'R'), (1,'L')]:
                 for (tag,parent),(x,y,z) in zip([('Tail'+s,'Bows'),('Tip'+s,'Tail'+s)],self.tail_pivots):
                     joints.append((tag,parent,(x*i,y,z)))
+        if self.name=='Man':
+            from pouch import pivot
+            joints.append(('Whale','Pouch',pivot))
         arm=rig(self.name,joints)
         self.portrait()
         self.locks()
@@ -637,20 +640,8 @@ class Figure:
         path=[(-14.42,6.01,79.32),(-14.98,-.63,79.29),(-13.32,-5.96,79.97),(-10.31,-8.61,81.7),(-6.97,-10.81,85.36),(-2.16,-11.94,90.61),(2.29,-11.76,95.71),(6.31,-10.82,100.21),(9.94,-8.31,104.62),(11.73,-5.29,108.71),(12.07,-.33,110.65),(11.83,4.1,109.56),(9.35,7.41,106.02),(5.41,9.35,100.51),(.73,10.11,94.61),(-5.07,10.17,89.17),(-10.81,8.41,84.51),(-14.41,6.24,80.64)]
         from tailoring import satchel_strap
         satchel_strap(self,path)
-        m.set('Pouch')
-        # Slant the bag to rest behind the right hip.
-        def local(mesh):
-            return mesh.set('Pouch').transform((-13.12,11.14,76.56),(.02,-.21,.58))
-        local(m)
-        m.orb((0,0,0),(9.51,4.32,7.75),'8e4c2c',16,8,power=.48,tilt=.47)
-        m.orb((0,.51,-.45),(9.11,4.37,6.93),'c2763c',16,8,power=.49,tilt=.46)
-        m.orb((0,1.63,3.41),(9.41,4.37,4.32),'af6133',16,8,power=.41,tilt=.45)
-        m.orb((0,5.67,1.1),(1.71,.58,3.98),'753722',10,6,power=.51,tilt=.53)
-        local(met)
-        self.stud(met,(0,6.27,-.44),.93,'f4bb54',True)
-        local(line)
-        line.tube([(-8.04,4.99,.57),(-6.5,5.61,.28),(-3.48,5.86,.1),(3.77,5.86,.13),(6.92,5.55,.31),(8.01,4.91,.67)],.106,'efaf5a',n=5,res=2)
-        for mesh in (line,met,m): mesh.transform()
+        import pouch
+        pouch.make(self)
 
 if __name__=='__main__':
     Figure().build()

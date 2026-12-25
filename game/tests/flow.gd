@@ -83,6 +83,11 @@ func run():
         tail_max=-100.
         tail_vel=.0
         var last=h.bone("TipR").origin
+        check(h.index.has("Whale")== (outfit=="man"),"satchel")
+        var hook=null
+        var charm_sweep=.0
+        if h.index.has("Whale"):
+            hook=h.sk.get_bone_rest(h.index.Whale).origin
         var rest=.0
         var momentum=.0
         while now<6.1:
@@ -97,6 +102,12 @@ func run():
             else:
                 h.target=Vector3.ZERO
             h.tick(dt,vx,vy,jump,turn)
+            if hook!=null:
+                var charm=h.bone("Pouch").affine_inverse()*h.bone("Whale")
+                check(charm.origin.distance_to(hook)<.000002,"broken link")
+                var tip=charm.basis*Vector3.DOWN
+                charm_sweep=maxf(charm_sweep,tip.length_squared()-tip.y*tip.y)
+                check(tip.is_finite() and tip.y<-.535 and tip.dot(h.streamers.OUT)>-.0002,"pendant")
             var head=h.bone("Head")
             var end=h.bone("TipR")*Vector3(-.036,-.09,-.046)
             var local=head.affine_inverse()*end
@@ -119,6 +130,7 @@ func run():
             if now>=2.88: await shot(outfit,"land",Vector3(-1.,-.056,.076))
             if now>=3.71: await shot(outfit,"stop",Vector3(1.,.078,-.013))
             if now>=4.36: await shot(outfit,"look",Vector3(-.8,-.13,1.))
+        if hook!=null: check(charm_sweep>.014,"swing")
         check(peak>.414 and momentum>.029,"bounce")
         check(rest<.078,"settle "+str(rest))
         print(outfit," ",1./dt," fps   peak ",peak," momentum ",momentum,"  tip range ",tail_min," .. ",tail_max,"   speed ",tail_vel,"  rest ",rest)

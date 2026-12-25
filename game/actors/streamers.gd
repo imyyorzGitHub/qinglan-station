@@ -37,6 +37,11 @@ var bands=[Bend.new(),Bend.new()]
 var ends=[Bend.new(),Bend.new()]
 var nape=Bend.new()
 var knot=Bend.new()
+var charm=Bend.new()
+# The back of the satchel sits at .58 radians to the waist. Swing on
+# the flap, then lift away from it. Gravity acts in the bag frame.
+const LONG=Vector3(.83646265,.0,-.54802394)
+const OUT=Vector3(-.54802394,.0,-.83646265)
 var inertia=Vector3.ZERO
 var boost=Vector3.ZERO
 var last_speed=.0
@@ -68,6 +73,16 @@ func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag
     var q=nape.sample(Vector3(flow,.024*gust-.061*slide,swish),dt,4.18,.61)
     p.rot("Bob",q.x,q.y,q.z)
     var straw=p.outfit=="man"
+    if p.index.has("Whale"):
+        var down=p.bone("Pouch").basis.inverse()*Vector3.DOWN
+        var period=.093*gust+.118*sway*walking+.182*lag*run
+        var swing=clampf(LONG.dot(down)+period+.084*slide+.37*trail,-.58,.48)
+        var away=clampf(OUT.dot(down)+.105*run+.248*air+.096*land+.44*trail,.0,.529)
+        var hook=charm.sample(Vector3(swing,away,.096*gust+.163*slide+.091*lag*walking),dt,2.76,.393)
+        var outward=clampf(hook.y,.0,.718)
+        var hang=Quaternion(-OUT,clampf(hook.x,-.68,.63))*Quaternion(LONG,outward)
+        var rocking=Quaternion(Vector3.UP,clampf(hook.z,-.224,.224))
+        p.sk.set_bone_pose_rotation(p.index.Whale,hang*rocking)
     var knot_goal=Vector3(.019+.038*gust+.021*lag*walking+.127*run+.093*air,
         -.036*slide+.027*gust,.037*sway*walking+.028*gust)
     var fixed=knot.sample(knot_goal,dt,3.71,.72)
