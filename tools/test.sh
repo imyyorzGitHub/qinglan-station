@@ -105,6 +105,7 @@ include outside 'aquarelle guide album fps=20' 'aquarelle guide cat move pad fps
 include outside 'aquarelle cat cancel fps=60' 'aquarelle leave empty fps=30'
 include outside squint 'squint fps=10 apron reduced touch --software' 'squint fps=60 sailor pad'
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
+include outside 'stones vary n=7 gaps=3' 'stones fps=10 tray apron'
 include outside 'seashore loop load' 'seashore tray loop fps=12' 'seashore loop fps=10 --software' 'seashore loop apron fps=60' 'seashore loop sailor fps=20'
 include outside 'ramble smell' 'ramble pad letter fps=12 reduced --software' 'ramble touch flower large' 'ramble mother' 'ramble return fps=60'
 include outside 'ramble pair soon' 'ramble pair pad mother fps=12 reduced' 'ramble pair touch soon flower large fps=10 reduced --software'

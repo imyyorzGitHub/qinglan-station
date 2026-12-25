@@ -335,6 +335,11 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     pace_in=move_toward(pace_in,walk,dt*(6.417 if walk>pace_in else 4.803))
     if terrain==null or seated or dt==.0:pace_in=clampf((gait_speed-.06)/1.02,.0,1.)
     var pace=smoothstep(.0,1.,pace_in)
+    # The last shuffle up to a shell is still a step. The standard
+    # slow release of a stride would keep swinging the right heel past
+    # the point where the knee has to take the weight instead.
+    if gesture=="shore":
+        pace*=1.-smoothstep(.028,.202,t)*(1.-smoothstep(.671,.971,t))
     var moving=pace*(1.-airborne)
     # The contact points travel ahead of and behind the pelvis. Estimate
     # the slope across one step, then solve each ankle on its own triangle.
@@ -559,17 +564,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         az+=airborne*(.19*jump_a if side>0 else (-.29+.028*jump_a))
         pitch=pitch*moving+sole+airborne*(.1 if side>0 else .79)
         if side<.0 and stoop>.001:
-            # Roll onto the toe of the rear boot. The knee and boot need
-            # different samples on a beach sloping down to the sea.
-            var heel=smoothstep(.31,.987,stoop)
-            var knee_y=.061+floor_offset(side,.208)
-            var hip_y=.72+bias+tilt*.071*side
-            var ankle_y=.147+floor_offset(side,-.016)
-            var dz1=sqrt(maxf(.017,.3151*.3151-pow(hip_y-knee_y,2.)))
-            var dz2=sqrt(maxf(.018,.3221*.3221-pow(ankle_y-knee_y,2.)))
-            az=lerpf(az,dz1-dz2,heel)
-            ay=lerpf(ay,ankle_y-.083,heel)
-            pitch=lerpf(pitch,1.237+sole*.53,heel)
+            pitch=lerpf(pitch,1.237+sole*.53,smoothstep(.31,.987,stoop))
         var dy=.637+bias+tilt*.071*side-ay
         var dist=clampf(sqrt(dy*dy+az*az),.12,.637)
         if u>=contact and moving>.0:
@@ -589,6 +584,28 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             knee=lerpf(knee,1.49+.19*kick,sit_blend)
             pitch+=sit_blend*(.21+.21*kick)
             legroll+=side*.041*sit_blend
+        if side<.0 and stoop>.001 and relying_on_floor:
+            # The rear knee is the new contact point. Solve its height
+            # and then that of the raised heel, each about its own pivot.
+            # A single hip-to-ankle ray flips when they pass one another.
+            var joint=bone("ThighR").origin
+            var forward_knee=.24
+            var rise=.0
+            var ankle=.0
+            var surface=.0
+            for pass_no in 3:
+                surface=floor_offset(-1.296,joint.z+forward_knee)+.058
+                rise=clampf((joint.y-surface)/a,.113,.991)
+                forward_knee=sqrt(maxf(.0,1.-rise*rise))*a
+            var end_z=joint.z+forward_knee-.311
+            for pass_no in 2:
+                ankle=.149+floor_offset(-1.197,end_z+.093)
+                end_z=joint.z+forward_knee-sqrt(maxf(.036,b*b-pow(ankle-surface,2.)))
+            var fold=.0254-acos(rise)
+            var shin=acos(clampf((surface-ankle)/b,-.672,.751))-.0249
+            var land_knee=smoothstep(.212,.944,stoop)
+            hip=lerpf(hip,fold,land_knee)
+            knee=lerpf(knee,clampf(shin-fold,.931,2.946),land_knee)
         rot("Thigh"+suffix,hip,-yaw*.83,legroll)
         if index.has("Pleat"+suffix):
             var lap=smoothstep(.038,.949,sit_blend)

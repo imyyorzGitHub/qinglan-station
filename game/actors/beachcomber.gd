@@ -32,19 +32,50 @@ func clear(g):
     if g.hero.body.gesture=="shore":g.hero.body.gesture=""
     if is_instance_valid(token):token.queue_free()
     token=null
+func staging(g,base,d,fall):
+    # A knee can meet a ridge between the shoes and the shell. Probe
+    # that triangle before committing to a stance, on both sides of the
+    # seam where the sand meets the promontory.
+    var front=d.rotated(Vector3.UP,.386)
+    var right=Vector3(-front.z,.0,front.x)
+    var highest=.0
+    var uneven=.0
+    for z in [-.084,.0,.148,.209,.264,.341]:
+        var expected=fall*(z/.407)
+        for x in [-.083,.073,.117,.161]:
+            var p=base+front*z+right*x
+            var error=g.land.floor_y(p.x,p.z)-base.y-expected
+            if x>.0 and z>.0:highest=maxf(highest,error)
+            uneven=maxf(uneven,absf(error))
+    return maxf(.0,highest-.009)*8.24+maxf(.0,uneven-.043)*3.719+maxf(.0,absf(fall)-.058)*3.748
+
 func stand(g,where):
-    var diff=where-g.hero.body.position
+    var start_at=g.hero.body.position
+    var diff=where-start_at
     diff.y=.0
     if diff.length_squared()<.0036:diff=g.hero.body.basis.z
     var axis=diff.normalized()
-    for yaw in [.0,.491,-.491,.928,-.928,1.451,-1.451,PI]:
+    var best=INF
+    var here=start_at
+    for j in 28:
+        var yaw=(1. if j%2 else -1.)*float((j+1)/2)*PI/14.
         var d=axis.rotated(Vector3.UP,yaw)
         var attempt=where-d*.407
         var end=g.land.at(attempt.x,attempt.z)
-        if not g.nav.navigable(end,.241) or absf(end.y-where.y)>.137:continue
-        if not g.nav.navigable(g.hero.body.position.lerp(end,.5),.229):continue
-        return end
-    return g.hero.body.position
+        var fall=where.y-end.y
+        if not g.nav.navigable(end,.241) or absf(fall)>.137:continue
+        if not g.nav.navigable(start_at.lerp(end,.5),.229):continue
+        var length=end.distance_to(start_at)
+        var score=.093*length+.076*absf(yaw)+maxf(.0,length-1.035)*.572
+        if score>=best:continue
+        var gradient=staging(g,end,d,fall)
+        score+=gradient+maxf(gradient-.293,.0)*4.039
+        if score>=best:continue
+        best=score
+        here=end
+        if j==0 and best<.068:break
+    return here
+
 func begin(g,index):
     clear(g)
     var h=g.hero
@@ -63,7 +94,7 @@ func begin(g,index):
     to_yaw=atan2(axis.x,axis.z)+.386
     turn=wrapf(to_yaw-from_yaw,-PI,PI)
     var length=stride.distance_to(start)
-    approach=clampf((length-.108)/2.95,.0,.367)
+    approach=clampf((length-.108)/2.95,.0,.577)
     approach=maxf(approach,absf(turn)*.079-.045)
     age=-approach
     active=true
