@@ -267,7 +267,7 @@ func silver():
 func sparrow():
     h.warp(g.land.at(-8.31,21.08),.24)
     hands.garden()
-    var positions=[[0,-8.42,22.86,.0],[2,-6.89,22.16,.0]]
+    var positions=[[0,-8.42,22.86,.0],[2,-7.03,21.87,.0]]
     for row in positions:
         g.yard.select(row[0])
         g.yard.aim=g.land.at(row[1],row[2])

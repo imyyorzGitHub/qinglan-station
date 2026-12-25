@@ -92,7 +92,7 @@ func run():
     b.views=[1,2]
     for i in [0,2,4,8]: b.shell(i)
     b.place(0,Vector3(-8.42,0.,22.86),.0)
-    b.place(2,Vector3(-6.89,0.,22.16),.07)
+    b.place(2,Vector3(-7.03,0.,21.87),.07)
     b.add(0)
     g.hero.warp(g.town.landmarks.table,.04)
     await checkpoint("first pie shaped")

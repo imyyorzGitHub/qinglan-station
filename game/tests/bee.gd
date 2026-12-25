@@ -30,7 +30,7 @@ func outing():
     var angle=.0
     for flag in flags:
         if flag.begins_with("turn="):angle=float(flag.split("=")[1])*PI*.25
-    for row in [[7,-8.42,22.86,angle],[2,-6.89,22.16,0.],[1,-9.72,22.8,.0],[3,-10.91,22.65,.0]]:
+    for row in [[7,-8.42,22.86,angle],[2,-7.03,21.87,0.],[1,-9.72,22.8,.0],[3,-10.91,22.65,.0]]:
         keys.press(KEY_1+row[0])
         garden.aim=g.land.at(row[1],row[2])
         garden.angle=row[3]
