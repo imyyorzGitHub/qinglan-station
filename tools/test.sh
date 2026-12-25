@@ -11,7 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
-include post 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
+include post 'waypoints large allpins' 'waypoints pad reduced' 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
 include post posthand scribe clasp detour 'flightpost fps=11' 'flightpost fps=60' \
     'airmail fps=30' 'airmail fps=60 tour proof=3 drop reduced' 'airmail fps=11 tour proof=2'
 include post 'homing code=1 wall' 'homing code=2 touch second' 'homing code=3 pad yard' \

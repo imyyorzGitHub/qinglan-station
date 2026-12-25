@@ -577,6 +577,14 @@ func up(i,p,cancelled=false):
         return
     if cancelled or record[2]: return
     var h=record[3]
+    if g.modal=="map" and ui.folio.paper().has_point(p):
+        if record[4]:ui.folio.clear()
+        elif h=="" and ui.hit_at(p)=="":
+            var tag=ui.map_key(p)
+            if tag=="":ui.folio.set_flag(p)
+            else:invoke(tag)
+        elif h!="" and h==ui.hit_at(p):invoke(h)
+        return
     if record[4]:
         if g.mode=="sluice" and g.modal=="": quest.rotate_gate(quest.closest_gate(p),-1)
         return
@@ -766,6 +774,14 @@ func press(code,shifted=false):
         elif g.modal=="printing":g.prints.key(code)
         elif code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
+        elif code==KEY_H and g.modal=="map":ui.folio.toggle()
+        elif g.modal=="map" and code in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN]:
+            var k=[KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT,KEY_W,KEY_UP,KEY_S,KEY_DOWN].find(code)
+            var chosen=ui.map_step([Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN][k/2])
+            if chosen!=tab and chosen:
+                tab=chosen
+                sound.play("pat",-12.,1.36)
+        elif code in [KEY_BACKSPACE,KEY_DELETE] and g.modal=="map" and ui.folio.flag!=Vector3.INF:ui.folio.clear()
         elif code==KEY_Y and g.modal=="map" and g.milk.outside():g.milk.fetch()
         elif code==KEY_O and g.modal=="map":g.voyage.visit()
         elif code==KEY_O and g.modal=="ledger":invoke("freightbook")
@@ -789,7 +805,7 @@ func press(code,shifted=false):
         elif number>=0 and g.modal=="ledger" and number<3: g.page=number
         elif confirm or code==KEY_SPACE:
             if g.modal=="sleep": g.start_day()
-            elif g.modal=="map": invoke("itinerary")
+            elif g.modal=="map": invoke("map_flag" if ui.folio.flag!=Vector3.INF else "itinerary")
             elif g.modal not in ["reset","erase"]: g.back()
         return
     if code==KEY_Q and g.mode in ["photo","companion","sit","tea","shade","patio","tram","sail","isle","trunk","window","basket"]:
@@ -1158,7 +1174,7 @@ func gamepad(button,pressed):
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
             if g.modal=="printing" or g.mode=="album" and g.modal=="":g.prints.choose(g.prints.selection+step)
-            elif g.modal in ["banquet","breakfast"]:press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.modal in ["banquet","breakfast","map"]:press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal=="cargo" or (g.mode=="cater" and g.provisions.drawer and g.modal==""):press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
@@ -1350,6 +1366,9 @@ func invoke(h):
         "save":
             g.save_game()
             if not g.saved_error: g.tell("今天的事，都写进日记了。",1.76)
+        "map_clean":ui.folio.toggle()
+        "map_flag":ui.folio.go()
+        "map_clear":ui.folio.clear()
         "itinerary":
             g.panel("")
             guide()

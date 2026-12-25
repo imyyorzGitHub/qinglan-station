@@ -6,10 +6,6 @@ const BRASS=Color("f9cc67")
 const SEA_INK=Color("104755")
 const GLASS=Color("136075e2")
 const NAVY=Color("0b3541de")
-func shortcut(k,j=""):
-    if pad:return "  "+j if j!="" else ""
-    if touch:return ""
-    return "  "+k
 func skiff(x,y,r,c,accent):
     var a=Vector2(x,y)
     var pole=a-Vector2(.122,.849)*r

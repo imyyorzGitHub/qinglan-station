@@ -554,6 +554,9 @@ func flag(key):
 func panel(next):
     var old=modal
     if old==next: next=""
+    if old=="map":
+        hands.tab=""
+        hands.hovering=""
     if old=="printing":prints.forget_pending()
     if next!="" and old=="":
         if mode in ["field","garden"]: hero.hold_still(.11)
@@ -577,6 +580,7 @@ func panel(next):
     if next=="breakfast" and book.breakfast:supper.note.open(book)
     if next=="pause": save_game(false)
     modal=next
+    if next=="map":ui.open_map()
     ui.appear=.0
     sound.play("letter",-4.,1.03 if next!="" else .94)
 func back():

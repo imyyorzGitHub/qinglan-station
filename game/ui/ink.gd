@@ -405,6 +405,10 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
                 draw_arc(b+Vector2(0.,.18*r*sign_y),.18*r,-1.571*sign_y,1.571*sign_y,10,c,w*.76,true)
         _: star(x,y,r,c)
 
+func shortcut(k,j=""):
+    if pad:return "  "+j if j!="" else ""
+    if touch:return ""
+    return "  "+k
 func keycap(text,x,y,n=18,light=true,acc=false):
     var a=measure(text,n,BOLD)
     var w=maxf(32.,a+19.)

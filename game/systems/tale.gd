@@ -182,7 +182,7 @@ static func hint(key,book):
         return "往海边走，找蓝帽子的陶叔"
     if key=="mill": return "水轮下面，取面粉揉 4 份面团"
     if key=="counter": return "甜卷和杏派都要趁热卖"
-    if key=="source": return "过磨坊前的木桥，沿水渠上山"
+    if key=="source": return "顺着水渠上山，找石头边的泉眼"
     if key=="table": return "店前有张铺了白布的木桌"
     if key=="oven": return "趁进炉前，还能回桌边改配方"
     if key=="ferry": return "晴岚号已经靠岸了"
