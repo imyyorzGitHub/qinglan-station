@@ -5,6 +5,8 @@ const Bird=preload("res://actors/sugar.gd")
 const STREET=Vector2(1.24,1.16)
 const FLAP=Vector3(-2.53,3.172,3.269)
 const SIGN="南风邮局"
+const CORE=Vector3(.01233,.0,.0)
+const JOINT=Vector3(.01233,.0,-.00564)
 var g
 var b
 var kit
@@ -18,6 +20,8 @@ var depot=Vector3.ZERO
 var high=Vector3.ZERO
 var stay=Vector3.ZERO
 var capsule
+var lid
+var insert
 var time=.0
 var stamps=preload("res://actors/postage.gd").new()
 var slots=[]
@@ -67,9 +71,18 @@ func setup(game):
     capsule.reparent(bird.packet,false)
     capsule.position=Vector3(.0,-.01615,.00672)
     capsule.rotation.x=-.402
-    capsule.visible=false
+    lid=kit.make("ClipWing",capsule,JOINT)
+    insert=kit.make("PostCylinder",capsule,CORE)
+    closure(1.,false)
     reset()
     restore_boxes()
+
+func closure(openness,loaded=false):
+    lid.rotation.y=-1.927*openness
+    insert.visible=loaded
+
+func carrier():
+    return capsule.global_transform*Transform3D(Basis(Vector3.UP,.5*PI),CORE)
 
 func reset():
     active=false
@@ -81,6 +94,7 @@ func reset():
     angle=.54
     bird.perch_at(Transform3D(Basis(Vector3.UP,.54),atop))
     capsule.hide()
+    closure(1.,false)
     proofs()
 
 func proofs():

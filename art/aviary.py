@@ -176,27 +176,59 @@ def spinner():
                     [5.71,6.,.423],lemon,7,2,ratio=.56)
     o.done()
 def tube():
-    o=Object("Airletter")
+    # Millimetre-sized fittings, modelled in cm like the rest of the town.
+    # The cradle and the lid are separate halves of the same spring clip.
+    # A cylindrical stand-in replaces the folded paper at flying distances.
+    for moving in (False,True):
+        o=Object("ClipWing" if moving else "Airletter")
+        m=o.Held
+        cx=.0 if moving else 1.233
+        cy=-.564 if moving else .0
+        if not moving:
+            m.line((.0,0,-1.051),(.0,.0,1.087),.689,navy,18)
+            for s in [-1.,1.]:
+                m.line((.0,0,.874*s),(.0,.0,1.097*s),.718,flax,18)
+            for j in range(5):
+                m.orb((.566,-.399,-.646+.329*j),(.053,.058,.091),lemon,8,5)
+            m.line((.0,0,0),(.72,0,0),.334,umber,11)
+        sign=1. if moving else -1.
+        # Two clasping leaves, each with an inward lining, rim and enamel.
+        path=[]
+        for j in range(14):
+            t=j*pi/13.
+            path.append((sign*sin(t),cos(t)))
+        for r,c in [(1.,seal),(.882,wine)]:
+            row=[]
+            for z in [-1.152,1.154]:
+                line=[]
+                for a,b in path:
+                    pos=(cx+.567*r*a,cy+.567*r*b,z)
+                    line.append(m.pt(V(pos),c))
+                row.append(line)
+            lower,upper=row
+            for j in range(13):
+                face=(lower[j],upper[j],upper[j+1],lower[j+1])
+                m.f.append(face if (moving==(r==1.)) else face[::-1])
+        for z in [-1.157,.0,1.157]:
+            m.tube([(cx+.542*a,cy+.542*b,z) for a,b in path],.066 if z else .037,flax,8,1,axis=Z)
+        for s in [-1.,1.]:
+            m.line((cx,cy+s*.564,-1.149),(cx,cy+s*.564,1.143),.063,honey,10)
+        if moving:
+            m.orb((.559,cy,.0),(.056,.274,.324),cream,12,6)
+            m.orb((.603,cy,.0),(.042,.151,.162),post,10,6)
+            m.orb((.644,cy,.0),(.028,.056,.077),lemon,9,5)
+            m.line((.0,.0,-.627),(.0,.0,.627),.109,honey,10)
+        else:
+            for s in [-1.,1.]:
+                m.line((cx,cy+.564,.62*s),(cx,cy+.564,1.132*s),.112,lemon,12)
+                m.line((cx,cy-.564,.295*s),(cx,cy-.564,.622*s),.097,lemon,12)
+        o.done()
+    o=Object("PostCylinder")
     m=o.Held
-    # Scale one centimetre in art space. Local origin on leg ring.
-    m.line((.0,0,-1.052),(.0,.0,1.129),.692,navy,16)
-    for s in [-1.,1.]:
-        m.line((.0,0,.932*s),(.0,.0,1.13*s),.714,flax,16)
-    m.line((0,0,0),(.998,0,0),.557,umber,11)
-    m.line((1.096,0,-1.65),(1.096,0,1.17),.637,seal,18)
-    for z in [-1.66,-.67,.817]:
-        m.line((1.096,0,z),(1.096,0,z+.219),.669,lemon,14)
-    m.line((1.096,0,1.17),(1.096,0,1.854),.49,milk,13)
-    m.line((1.096,0,1.821),(1.096,0,1.936),.344,oak,13)
-    m.orb((1.096,-.61,.14),(.287,.112,.294),cream,10,6)
-    o.done()
-    o=Object("Floater")
-    m=o.Held
-    m.line((.0,0,-1.722),(0,0,1.62),.638,shell,14)
+    m.line((.0,.0,-1.47),(.0,.0,1.47),.469,shell,18)
     for j in [-1.,1.]:
-        m.line((0,0,.61*j),(0,0,1.011*j),.679,seal,14)
-    m.line((0,0,1.616),(0,0,1.722),.621,flax,13)
-    m.orb((.327,-.526,.0),(.342,.146,.371),lemon,9,6)
+        m.hoop((.0,.0,1.47*j),.336,.021,oak,16,6)
+        m.line((.0,.0,1.467*j),(.0,.0,1.473*j),.187,umber,12)
     o.done()
 
 if __name__=='__main__':

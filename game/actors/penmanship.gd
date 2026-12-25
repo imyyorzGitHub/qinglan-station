@@ -32,13 +32,9 @@ var guide=Vector3.ZERO
 var look=Vector3.ZERO
 var eye=Vector3.ZERO
 var fov=34.
-var elapsed=.0
 var tilt=.439
 var age=.0
 var part=.0
-var pause=false
-var aimed=Vector3.ZERO
-var clenched=.0
 var drift=.0
 var gap=.0
 var left=.0
@@ -62,9 +58,7 @@ func begin(game,code):
     drift=.0
     gap=.0
     left=.0
-    elapsed=.0
     relaxed=g.prefs.reduced
-    pause=false
     move(.0,.0)
 
 func finish():
@@ -73,6 +67,7 @@ func finish():
     g.lens.roll=.0
     if not is_instance_valid(a):return
     a.tea_lean=.0
+    a.reading=.0
     a.tea_reach=.0
     a.hat_angle=.0
     a.smile_override=.0
@@ -150,7 +145,6 @@ func pen(u,hold):
         var approx=hand*(write.inverse()*(-TRIPOD))
         drift=maxf(drift,approx.distance_to(seat*pos))
     guide=pos
-    clenched=hold
 
 func address():
     var i=box1.code-1
@@ -240,6 +234,7 @@ func move(dt,where):
         page.write(prog,.0)
     a.target=box1.root.to_global(guide)
     a.tea_lean=.097
+    a.reading=.721
     a.tea_reach=.008
     a.smile_override=.121+.163*smoothstep(4.962,5.991,where)
     a.hat_angle=-.171

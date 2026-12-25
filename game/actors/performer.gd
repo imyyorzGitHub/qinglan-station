@@ -56,6 +56,7 @@ var crouch=0.
 var raised_knee=1.
 var seated=false
 var tea_lean=.0
+var reading=.0
 var tea_reach=.0
 var sit_blend=.0
 var sketch=.0
@@ -464,7 +465,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         var toward=to_local(target)-Vector3(0,1.34-.195*sit_blend,tea_reach)
         if toward.length_squared()>.0001:
             look_y=clampf(atan2(toward.x,toward.z),-1.,1.)
-            look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend)
+            look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend+.195*reading)
     head_x=lerpf(head_x,look_x,1.-exp(-dt*6.5))
     head_y=lerpf(head_y,look_y,1.-exp(-dt*7.))
     # Glance first. Small refixations linger for a second or two before
@@ -475,7 +476,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         glance=Vector2(.001043*sin(clock*5.572),.000373*cos(clock*1.91))
     settle=settle.lerp(glance,1.-exp(-28.*dt))
     eyes=lerpf(eyes,clampf((look_y-head_y*.734)*.015+settle.x,-.00761,.00761),1.-exp(-dt*23.))
-    eyes_y=lerpf(eyes_y,clampf(-look_x*.0039+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
+    eyes_y=lerpf(eyes_y,clampf(-look_x*(.0039+.0016*reading)+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
     head_pose.z+=.152*cheek+ease.z

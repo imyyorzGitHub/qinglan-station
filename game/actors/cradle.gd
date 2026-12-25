@@ -70,3 +70,21 @@ static func rotate_joint(rig:Skeleton3D,i:int,where:Basis,k:float):
     var q=where.orthonormalized().get_rotation_quaternion()
     if k<.9999: q=rig.get_bone_pose_rotation(i).slerp(q,k)
     rig.set_bone_pose_rotation(i,q)
+
+static func grip_axes(n:Vector3,reach:Vector3):
+    var x=n.cross(reach).normalized()
+    var y=n.normalized()
+    return Basis(x,y,x.cross(y))
+
+static func pinch(hero,side,id,relax):
+    # Pad to pad. The proximal thumb swings out to let go of a corner,
+    # then the middle finger curls under the next one.
+    var side_r=-side
+    hero.fingers(side,id,.844-.341*relax,.057)
+    hero.rot("Index"+id,.13089-relax*.163,-.07367*side_r,(.42442-.241*relax)*side_r)
+    hero.rot("IndexTip"+id,-.06369,-.06963*side_r,(1.3884-.837*relax)*side_r)
+    hero.rot("Thumb"+id,-.20175,-.30573*side_r,(.10067-.218*relax)*side_r)
+    hero.rot("ThumbTip"+id,.32829,-.06686*side_r,.01545*side_r)
+    var index=hero.bone("IndexTip"+id)*Vector3(.00861*side_r,-.01117,.00241)
+    var thumb=hero.bone("ThumbTip"+id)*Vector3(.00714*side_r,-.01862,.00587)
+    return (thumb+index)*.5

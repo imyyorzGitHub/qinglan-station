@@ -229,24 +229,6 @@ func place_sheet(where):
     var size=lerpf(.371,.241,higher)
     pool(shadow,placement,size+.052*open,lerpf(.493,.194,higher),.304-lift*.749)
 
-static func grip_axes(n:Vector3,reach:Vector3):
-    var x=n.cross(reach).normalized()
-    var y=n.normalized()
-    return Basis(x,y,x.cross(y))
-
-func pinch(side,id,relax):
-    # Pad to pad. The proximal thumb swings out to let go of a corner,
-    # then the middle finger curls under the next one.
-    var side_r=-side
-    hero.fingers(side,id,.844-.341*relax,.057)
-    hero.rot("Index"+id,.13089-relax*.163,-.07367*side_r,(.42442-.241*relax)*side_r)
-    hero.rot("IndexTip"+id,-.06369,-.06963*side_r,(1.3884-.837*relax)*side_r)
-    hero.rot("Thumb"+id,-.20175,-.30573*side_r,(.10067-.218*relax)*side_r)
-    hero.rot("ThumbTip"+id,.32829,-.06686*side_r,.01545*side_r)
-    var index=hero.bone("IndexTip"+id)*Vector3(.00861*side_r,-.01117,.00241)
-    var thumb=hero.bone("ThumbTip"+id)*Vector3(.00714*side_r,-.01862,.00587)
-    return (thumb+index)*.5
-
 func apply_hands():
     for i in 2:
         var j=i*2.-1.
@@ -266,12 +248,12 @@ func apply_hands():
         var natural=smoothstep(.1,.471,age)
         var turnover=smoothstep(5.711,6.823,pose)
         var n=Vector3(.0907*side,.5792,.8101)
-        var base=grip_axes(n,Vector3(-side*.020205,-.0586,.046191))
+        var base=Arm.grip_axes(n,Vector3(-side*.020205,-.0586,.046191))
         var tilt=.104+.39*smoothstep(1.774,4.1,pose)+.726*turnover+.217*press
         var up=Vector3(-side*.103*press,cos(tilt),-sin(tilt))
         var reach=Vector3(-side*(1.17+.754*turnover-.216*press),.0,1.)
-        var palm=grip_axes(up,reach)*base.inverse()
-        var centre=pinch(side,id,1.-contact*natural)
+        var palm=Arm.grip_axes(up,reach)*base.inverse()
+        var centre=Arm.pinch(hero,side,id,1.-contact*natural)
         var grab=hero.bone("Hand"+id).affine_inverse()*centre
         var end=local-palm*grab
         var handle=Vector3(.182*side,.861,.208)
