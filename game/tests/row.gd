@@ -82,6 +82,10 @@ func run():
     check(not x.seated and not cat_attached(),"dismount")
     print("Row complete ",calls," assertions ",bad," issues")
     boat.g=null
+    g.sound.stop_all()
+    await process_frame
+    await process_frame
+    await create_timer(.213).timeout
     quit(1 if bad else 0)
 func cat_attached():
     return g.pets.hugged

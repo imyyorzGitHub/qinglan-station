@@ -70,8 +70,8 @@ func run():
             await see("closed",Vector3(5.326,5.61,-1.313),Vector3(3.46,5.704,4.566),39.)
             shore.lid=1.
             shore.tick(1.,clock)
-            shore.glasses[0].show()
-            shore.glasses[1].show()
+            check(shore.taps.size()==2 and shore.shutter.rotation.x<-1.44,"soda window open")
+            check(shore.taps[0].global_position.distance_to(shore.taps[1].global_position)>.52,"two spouts")
             await see("open",Vector3(.547,5.624,-.167),Vector3(3.046,5.241,4.241),37.)
             await see("window",Vector3(3.94,5.234,1.636),Vector3(3.186,5.181,4.17),32.)
         if key=="brine":
