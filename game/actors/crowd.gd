@@ -55,6 +55,7 @@ class Neighbor:
     func pacing():
         return cursor<path.size()
 var people={}
+var printing
 var town
 var land
 var hero

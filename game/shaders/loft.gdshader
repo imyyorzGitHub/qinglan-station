@@ -124,6 +124,23 @@ void fragment(){
     vec3 colour=c*baked;
     colour+=vec3(1.,.615,.297)*(.089+.058*day_phase.y)*clear;
     colour+=vec3(1.,.74,.31)*pow(light,.0+2.)*.033;
+    if(type_of==10){
+        float ray=dot(n,normalize(vec3(-.58,1.,-.714)));
+        float flesh=.654+.187*smoothstep(-.32,.671,ray)+.121*smoothstep(.124,.247,ray);
+        colour=c*flesh*vec3(.995,.946,.918)+vec3(.043,.028,.016);
+        colour=mix(colour,vec3(.878,.461,.308)*c,.236*(1.-up));
+        float rim=pow(1.-clamp(dot(n,v),.0,1.),3.);
+        colour*=1.-.286*rim;
+        colour+=.074*vec3(1.,.786,.416)*smoothstep(.78,.92,ray);
+        colour*=.89+.11*smoothstep(.778,.919,world.y);
+    }
+    if(type_of==9){
+        // Copper edges reflect the window. Keep felt and wood grain
+        // readable in direct afternoon light and under the night lamp.
+        vec3 soft=c*vec3(.908,.879,.864)*(.754+.159*lambert+.09*up);
+        colour=mix(soft,colour,.242);
+        colour-=.671*max(vec3(.0),colour-.861);
+    }
     // The cupboard sits in a recess. Light the whole desk from the
     // little souvenir when it is brought close and the wick is lit.
     if (world.x>2.1 && world.z<-.91) {

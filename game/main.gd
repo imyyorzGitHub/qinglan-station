@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var seal=preload("res://systems/signet.gd").new()
 var cove=preload("res://systems/cove.gd").new()
 var scout=preload("res://actors/outrider.gd").new()
 var pal=preload("res://actors/companion.gd").new()
@@ -209,6 +210,7 @@ func load_harbor():
     scout.setup(self)
     cove.setup(self)
     loft.setup(self)
+    seal.setup(self)
     add_child(sound)
     sound.setup(town,hero)
     tram.setup(self)
@@ -348,6 +350,7 @@ func sync():
     pets.waiting=false
     yard.restore()
     cove.reset()
+    seal.restore()
     bees.restore()
     glaze.reset()
     visits.revive()
@@ -503,7 +506,7 @@ func back():
         return
     match mode:
         "title": pass
-        "loft","station","train","window","basket","trunk","shelf","album": loft.back()
+        "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
         "tram","depot": tram.cancel()
         "sail","isle": voyage.back()
@@ -792,6 +795,7 @@ func simulation(dt):
     pack.tick(self,dt)
     quest.dial.drive(quest,dt)
     dress.tick(dt)
+    seal.art.flutter(dt)
     lens.tick(dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)

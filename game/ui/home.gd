@@ -54,7 +54,7 @@ func home():
     icon_button("capture","camera",W-187.,51.)
     var walk=a.stroll
     var view=g.lens.cam
-    for place in ["bed","station","shelf","window","mother","basket","trunk","album"]:
+    for place in ["bed","station","shelf","window","mother","basket","trunk","album","signet"]:
         if a.close>.13: break
         if place=="bed" and b.phase!=b.CLOSED: continue
         var via=walk.action==place
@@ -76,7 +76,7 @@ func home():
             star(p.x,p.y,8.5+1.6*sin(now*3.4),IVORY)
             register(chip,Rect2(p.x-29.,p.y-29.,58.,58.))
             continue
-        var label={"album":"相框","bed":"休息","station":"小火车","shelf":"纪念架","window":"看海","mother":"妈妈","basket":"麦粒","trunk":"海员箱"}[place]
+        var label={"signet":"印章匣","album":"相框","bed":"休息","station":"小火车","shelf":"纪念架","window":"看海","mother":"妈妈","basket":"麦粒","trunk":"海员箱"}[place]
         p.y+=.0 if g.prefs.reduced else sin(now*2.43)*2.4
         var w=measure(label,19)+52.
         p.x=clampf(p.x,16.+w*.5,W-16.-w*.5)
@@ -100,7 +100,7 @@ func home():
     if a.still>.0:
         dialogue_line(a,H-147. if not touch else H-221.)
     if not touch and g.prefs.hints:
-        var hint="点家具走过去    ·    R   小火车    V   纪念架    T   床边    C   麦粒" if not pad else "A  互动    ·    Y  床边    ·    LB  小火车    ·    RB  纪念架"
+        var hint="点家具走过去    ·    I  印章匣    R  小火车    V  纪念架    T  床边    C  麦粒" if not pad else "A  互动    ·    Y  床边    ·    LB  小火车    ·    RB  纪念架    ·    L3  印章匣"
         word(hint,36.,H-41.,19,IVORY,BOLD,LEFT,5,UNDER)
 func railway(rail):
     var offer=rail.q

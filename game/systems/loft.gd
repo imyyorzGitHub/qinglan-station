@@ -5,7 +5,7 @@ const Kit=preload("res://world/kit.gd")
 const ROOM=preload("res://assets/town/attic.glb")
 const INTERIOR=preload("res://shaders/loft.gdshader")
 const ORIGIN=Vector3(-3.576,6.57,-5.31)
-const STYLE={"Glow":4,"Brass":6,"Leaves":3,"Cloth":2,"Toy":8}
+const STYLE={"Handcraft":10,"PrintTools":9,"Glow":4,"Brass":6,"Leaves":3,"Cloth":2,"Toy":8}
 var g
 var chest=preload("res://systems/seachest.gd").new()
 var gifts=preload("res://systems/curios.gd").new()
@@ -88,6 +88,7 @@ func attach():
     chest.setup(self)
     gifts.setup(self)
     g.prints.attach()
+    g.seal.attach()
     place.hide()
 func inside(loading=false):
     if active: return
@@ -213,18 +214,19 @@ func tick(dt):
             act(done)
             if not active: return
         elif stroll.speed>.27: h.target=Vector3.ZERO
-    elif g.mode in ["basket","station","shelf"]:
+    elif g.mode in ["basket","station","shelf","signet"]:
         h.rotation.y=lerp_angle(h.rotation.y,stroll.facing,1.-exp(-dt*14.24))
         if g.mode=="basket" and g.elapsed>4.8: resume()
     chest.tick(dt)
     rail.tick(dt)
     gifts.tick(dt)
+    g.seal.step(dt)
     actor(dt)
     lens.tick(dt)
     var cam_local=place.to_local(lens.cam.position)
     var through=cam_local.distance_to(h.position+Vector3.UP*1.491)<1.82
     h.visible=not (g.mode=="shelf" or g.mode in ["station","window","train"] and (g.elapsed>.286 or through) or around and through)
-    if g.mode=="album":h.visible=false
+    if g.mode=="album" or g.mode=="signet" and (through or g.elapsed>.279):h.visible=false
     if g.mode=="loft" and h.visible: around=false
     g.town.kit.distance_models(lens.cam.position,g.prefs.quality)
 
@@ -266,11 +268,13 @@ func label(key):
         "shelf": return "看看纪念架"
         "trunk": return "看看海员箱"
         "window": return "趴在窗边看海"
+        "signet": return "做一枚店印"
     return "走近看看"
 func back():
     if not active: return
     match g.mode:
         "station","train": rail.return_to_room()
+        "signet":g.seal.back()
         "shelf": gifts.back()
         "album":
             if g.prints.close:g.prints.magnify()
@@ -279,6 +283,7 @@ func back():
         _: resume()
 func leave(dawn=false):
     if not active: return
+    if g.seal.active:g.seal.finish()
     active=false
     gifts.leave()
     chest.finish()
@@ -322,7 +327,7 @@ func leave(dawn=false):
         g.save_game(false)
 func resume(duration=.444):
     if g.mode=="trunk": chest.finish()
-    around=g.mode in ["station","train","window","shelf","album"]
+    around=g.mode in ["station","train","window","shelf","album","signet"]
     g.state("loft")
     h.target=Vector3.ZERO
     h.gesture=""
@@ -354,7 +359,7 @@ func touch(p):
     for key in stroll.LOOK:
         var v=place.to_global(stroll.LOOK[key])
         if view.is_position_behind(v): continue
-        var rad={"album":.113,"bed":.163,"basket":.109,"window":.134,"mother":.089,"trunk":.088,"station":.113,"shelf":.121,"door":.116}[key]
+        var rad={"signet":.108,"album":.113,"bed":.163,"basket":.109,"window":.134,"mother":.089,"trunk":.088,"station":.113,"shelf":.121,"door":.116}[key]
         var delta=(view.unproject_position(v)-p)/Vector2(1.69 if key in ["station","album"] else 1.,1.54 if key in ["door","mother"] else 1.)
         var c=delta.length()/maxf(41.,size.y*rad)
         if c<cost:
@@ -380,6 +385,7 @@ func act(key):
     stroll.facing=atan2(at.x-h.position.x,at.z-h.position.z)
     match key:
         "album":g.prints.begin()
+        "signet":g.seal.start()
         "shelf":
             h.pose("hand",.667)
             gifts.begin()

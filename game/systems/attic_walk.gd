@@ -15,7 +15,8 @@ const HERE={
     "album":Vector2(-1.688,-.312),
     "trunk":Vector2(-2.314,1.16),
     "mother":Vector2(-.531,-.816),
-    "window":Vector2(-.096,-1.149),
+    "window":Vector2(-.201,-1.051),
+    "signet":Vector2(.318,-.929),
     "station":Vector2(2.31,-.541),
     "shelf":Vector2(3.481,-.526),
     "basket":Vector2(1.466,1.008),
@@ -26,11 +27,12 @@ const LOOK={
     "trunk":Vector3(-3.32,.514,1.22),
     "mother":Vector3(-1.41,1.411,-1.193),
     "window":Vector3(-.189,1.993,-2.413),
+    "signet":Vector3(-.188,.906,-1.613),
     "station":Vector3(2.291,1.296,-1.582),
     "shelf":Vector3(3.414,1.453,-2.409),
     "basket":Vector3(2.12,.654,1.06),
     "door":Vector3(4.241,1.331,.78)}
-const RANGE={"album":.603,"bed":.888,"mother":1.046,"window":.913,"station":1.36,"basket":1.03,"door":1.21,"trunk":1.,"shelf":1.12}
+const RANGE={"signet":.77,"album":.603,"bed":.888,"mother":1.046,"window":.913,"station":1.36,"basket":1.03,"door":1.21,"trunk":1.,"shelf":1.12}
 const START=Vector2(.66,1.137)
 const D=Vector2(.071,.071)
 var corners=[]

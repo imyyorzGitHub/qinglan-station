@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="1024" viewBox="0 0 300 400">
+<!-- The same little reliefs label the printing blocks and make every
+     impression on the rice paper. Transparent cuts let previous marks show. -->
+<g fill="white" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+
+<!-- Wheat, the ginger cat -->
+<g transform="translate(50 50)">
+ <path d="M-35-7Q-38-23-32-37Q-21-34-14-23Q0-27 15-23Q23-32 33-37Q39-21 34-7C48 19 26 36 0 36C-30 36-47 16-35-7Z
+ M-30-29L-31-14L-20-20ZM29-29L31-14L20-20Z
+ M-7-21L-5-10Q-1-8-2-21ZM2-21L3-12Q7-10 8-21Z
+ M-20 5C-21-6-12-7-12 4C-12 14-20 15-20 5Z M12 5C12-6 20-7 20 4C20 14 12 15 12 5Z
+ M-5 10Q0 7 5 10Q6 12 2 15Q6 21 12 15Q13 22 6 22Q1 22 0 19Q-4 24-10 22Q-14 20-13 15Q-5 21-2 15Q-6 11-5 10Z
+ M-42 4L-26 8L-27 10L-42 8Z M-40 18L-26 14L-25 17L-40 22Z
+ M42 4L26 8L27 10L42 8Z M40 18L26 14L25 17L40 22Z"/>
+</g>
+<!-- The homecoming bell -->
+<g transform="translate(150 50) rotate(14)">
+ <path d="M-8-29C-14-49 13-50 9-29Q24-25 25-6Q26 7 35 13L-35 13Q-25 4-25-8Q-24-24-8-29Z
+ M-4-30L5-30C7-42-7-41-4-30Z
+ M-18 0C-22-16-10-26-7-19Q-13-15-13 0Z
+ M6-4Q7-11 14-10Q13-4 6-4Q13-3 13 3Q6 3 6-4Q5 3-1 4Q-1-3 6-4Q-1-5-1-11Q6-11 6-4Z"/>
+ <rect x="-38" y="16" width="76" height="8" rx="4"/>
+ <path d="M-11 27A11 11 0 0 0 11 27Z"/>
+ <path d="M-29-20L-37-24M30-19L38-23" fill="none" stroke="white" stroke-width="4"/>
+</g>
+<!-- Windward yawl -->
+<g transform="translate(250 50)">
+ <path d="M-3-39Q-14-7-34 5L-3 2ZM4-33Q26-17 34 8L4 2Z M-43 9Q-2 15 42 8L29 25Q9 33-14 27L-31 24Z
+ M-16 17a3 3 0 1 1-.1 0M0 18a3 3 0 1 1-.1 0M16 17a3 3 0 1 1-.1 0"/>
+ <path d="M4-42L23-38L4-34Z"/>
+ <path d="M-32 35Q-24 32-15 35T2 35T19 35T31 35" fill="none" stroke="white" stroke-width="4"/>
+</g>
+<!-- Apricot blossom -->
+<g transform="translate(50 150)">
+ <path d="M0-36C20-57 29-23 14-18Q37-31 40-10Q55 6 22 8C47 21 22 42 18 34Q6 44 0 22Q-8 45-20 34Q-40 36-30 18Q-28 12-21 8Q-49 8-40-10Q-41-31-16-19Q-24-52 0-36Z
+ M-9 0A9 9 0 1 0 9 0A9 9 0 1 0-9 0Z
+ M0-11L-3-21L3-21ZM10-3L19-10L22-4ZM6 8L15 15L10 19Z M-6 9L-11 20L-15 16Z M-10-3L-21-3L-19-10Z"/>
+ <circle r="4.5"/>
+</g>
+<!-- Sun -->
+<g transform="translate(150 150)">
+ <path d="M0-23a23 23 0 1 1-.01 0Z
+ M-13-1Q-13-11-4-14Q-6-7-13-1Z"/>
+ <path d="M0-42V-31M21-36L16-27M36-21L27-16M42 0H31M36 21L27 16M21 36L16 27M0 42V31M-21 36L-16 27M-36 21L-27 16M-42 0H-31M-36-21L-27-16M-21-36L-16-27" stroke="white" stroke-width="6"/>
+</g>
+<!-- The turning sea -->
+<g transform="translate(250 150)">
+ <path d="M-42 12C-18 16-24-17-5-31Q13-44 31-25Q36-17 32-8C25-23 9-17 16-5Q20 2 32-2Q27 16 9 14Q-2 9-10 14Q-27 23-42 12Z
+ M-23 12Q-12 12-8 3Q-1-15-2-20Q-7-17-12-6Q-17 8-23 12Z"/>
+ <path d="M-38 23Q-29 29-17 24Q-6 19 3 24Q21 31 38 14M-16 34Q-9 31-2 34T16 36" stroke="white" fill="none" stroke-width="5"/>
+ <circle cx="-29" cy="-15" r="4"/><circle cx="-23" cy="-26" r="3"/>
+</g>
+<!-- Hilltop mill -->
+<g transform="translate(50 250)">
+ <path d="M-14-12L-20 33H21L14-12Q0-35-14-12Z M-4 13V5H4V13ZM-6 34V23Q0 16 6 23V34Z M-22 40H23V36H-22Z"/>
+ <g transform="translate(0 -10) rotate(35)">
+  <circle r="8"/>
+  <path d="M-3-3V-31H9V-17H2V-3ZM3 3V31H-9V17H-2V3ZM-3 3H-36V-9H-17V-2H-3ZM3-3H36V9H17V2H3Z"/>
+ </g>
+</g>
+<!-- Wheat stalk -->
+<g transform="translate(150 250) rotate(28)">
+ <path d="M-2-27Q-9-38 0-45Q10-36 2-27ZM-3-10Q-19-12-18-32Q-2-26-3-10ZM-3 9Q-22 6-21-15Q-4-11-3 9ZM-3 27Q-24 24-22 4Q-5 8-3 27ZM3-10Q19-12 18-32Q2-26 3-10ZM3 9Q22 6 21-15Q4-11 3 9ZM3 27Q24 24 22 4Q5 8 3 27Z"/>
+ <path d="M0 16L-1 43" fill="none" stroke="white" stroke-width="5"/>
+</g>
+<!-- Whistling gull -->
+<g transform="translate(250 250)">
+ <path d="M-44-13Q-16-31 3-4Q21-30 43-17Q24-16 14-2Q27-4 32 5Q37 5 40 9L32 11Q26 20-3 18Q-15 17-22 23L-20 16L-35 13Q-24 9-11 8Q-16-9-44-13Z M23 3a2.5 2.5 0 1 0 .01 0Z M-4 3Q8 9 18 6Q5 15-4 3Z"/>
+ <path d="M-14 31L0 27M10 30L22 27" fill="none" stroke="white" stroke-width="4"/>
+</g>
+<!-- Shell -->
+<g transform="translate(50 350)">
+ <path d="M28 22C12 37-17 36-29 23C-49 1-31-35 1-35C31-35 42-6 23 10C2 29-25 9-12-10C-4-22 10-19 10-7C10-2 5 1 1-2M-19 33Q-8 44 12 38M-35-21L-40-18M-21-34L-25-30" stroke="white" fill="none" stroke-width="7.7"/>
+</g>
+<!-- Blushing apricot -->
+<g transform="translate(150 350)">
+ <path d="M0-19Q21-31 32-10C45 18 18 43 0 38Q-20 46-33 15C-47-14-19-31 0-19Z M-25 5Q-28-9-15-12Q-21 3-25 5ZM4-14Q13 1 6 25Q23 4 4-14Z"/>
+ <path d="M-2-20Q-25-19-30-34Q-9-42-2-20ZM5-25Q12-43 26-41Q25-27 5-25Z"/>
+ <path d="M-2-16Q-1-36 6-41" fill="none" stroke="white" stroke-width="4.4"/>
+</g>
+<!-- Star and two sparks -->
+<g transform="translate(250 350)">
+ <path d="M-4-38Q-2-7 30 3Q-3 10-11 42Q-12 10-42-1Q-10-4-4-38ZM27-30Q28-18 38-17Q29-15 26-4Q24-14 14-17Q24-18 27-30ZM23 16L26 24L35 26L26 28L24 37L21 29L13 26L20 24Z"/>
+</g>
+</g>
+</svg>

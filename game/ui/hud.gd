@@ -1,4 +1,4 @@
-extends "res://ui/lunchtime.gd"
+extends "res://ui/mark.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -46,6 +46,7 @@ func _draw():
             "garden": decorate()
             "facade": fittings()
             "loft","station","train","window","basket","trunk","shelf","album": home()
+            "signet":printing_bench()
     elif g.modal=="banquet":
         box(.0,.0,W,H,Color("092c2aab"))
         seating_chart()

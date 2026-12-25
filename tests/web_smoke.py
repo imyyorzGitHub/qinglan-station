@@ -21,6 +21,7 @@ parser.add_argument('--touch',action='store_true')
 parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
+parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
@@ -70,15 +71,22 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
-        if args.tide or args.journey or args.voyage or args.picnic:
+        if args.tide or args.mark or args.journey or args.voyage or args.picnic:
             from visit_web import travel
-            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None)
+            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None)
             assert not errors,errors[:4]
             page.reload(wait_until='domcontentloaded')
             ready()
             click(382,572)
             next_frames(14)
             capture("tide-reload" if args.tide else "day-two-reload")
+            if args.mark:
+                d=page.evaluate("()=>JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
+                assert d['day']==2 and d['phase']==4 and len(d['emblem'])==2
+                key('m')
+                next_frames(6)
+                capture("mark-reload")
+                record('WEB PASS second batch and shop mark recovered')
             if args.tide:
                 key('m')
                 next_frames(5)

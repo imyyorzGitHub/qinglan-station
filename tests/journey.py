@@ -3,7 +3,7 @@ with an X11 window or a locally served Web build in an isolated browser.
 These functions read the game’s own autosaves, never edit them.
 """
 
-def play(press, shot, wait, until, press_until, state):
+def play(press, shot, wait, until, press_until, state, mark=None):
     shot('opening')
     press('Escape',.76)
     until('chapter start',lambda d:d.get('introduced'))
@@ -122,6 +122,30 @@ def play(press, shot, wait, until, press_until, state):
     press('Escape',.82)
     press('t',12.9)
     shot('loft')
+    if mark:
+        press('i',2.43)
+        shot('inkbox')
+        press('1')
+        press('e',1.07)
+        shot('printing')
+        wait(1.84)
+        shot('cat')
+        press('4')
+        press('c')
+        press('-')
+        press('-')
+        mark(876,302)
+        wait(2.58)
+        shot('apricot_blossom')
+        press('f',1.84)
+        shot('draped')
+        press('r',1.54)
+        shot('noren')
+        press('e',1.17)
+        until('seal attached',lambda d:len(d.get('emblem',[]))==2)
+        pieces=state()['emblem']
+        assert pieces[0]==[0,0,4,0,256,256]
+        assert pieces[1][:4]==[3,1,2,0] and pieces[1][4]>300 and pieces[1][5]<220
     press('t',3.46)
     shot('sleep')
     press('Return',2.)
@@ -312,3 +336,30 @@ def luncheon(press,shot,wait,until,press_until,state):
     assert d['dining']==state()['dining']
     shot('pack_up')
     return state()
+
+def parcels(press,shot,wait,until,press_until,state):
+    """Re-open on day two with yesterday’s hand-printed shop mark."""
+    assert state()['tray']==[0] and state()['day']==2
+    design=state()['emblem']
+    assert len(design)==2 and design[0][0]==0 and design[1][0]==3
+    for n,key in enumerate('212',2):
+        press_until(key,'brioche'+str(n),lambda d:len(d['tray'])==n)
+    press('Return',.89)
+    until('proofed',lambda d:d['phase']==1)
+    press('t',1.91)
+    shot('second_oven')
+    until('second batch',lambda d:d['phase']==2,43)
+    wait(1.37)
+    shot('new_sign')
+    press('t',1.41)
+    until('second opening',lambda d:d['phase']==3,15)
+    wait(1.73)
+    for n in range(4):
+        item=next(i for i in range(4) if i not in state()['sold'])
+        press_until(str(4-item),'gift'+str(n),lambda d:len(d['sold'])==n+1,18)
+        shot('gift'+str(n))
+        wait(2.01)
+    d=state()
+    assert d['emblem']==design and d['phase']==4 and d['tender']==8
+    shot('takeaway')
+    return d

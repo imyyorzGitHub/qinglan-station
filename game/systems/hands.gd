@@ -48,6 +48,7 @@ func reset_press():
     g.fairs.reset_touch()
     g.tea.clear_touch()
     g.cove.clear_touch()
+    g.seal.clear_touch()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
     g.dress.spin_id=-1
@@ -160,6 +161,8 @@ func read(e):
         pad=false
         var b=e.button_index
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if g.mode=="signet" and g.modal=="" and e.pressed:
+                g.seal.adjust(1 if b==MOUSE_BUTTON_WHEEL_UP else -1)
             if mode_follows() and e.pressed:
                 resize_view((-.39 if b==MOUSE_BUTTON_WHEEL_UP else .39)*e.factor)
             return
@@ -172,6 +175,7 @@ func read(e):
             pad=false
             tab=""
         hovering=ui.hit_at(pointer)
+        if g.mode=="signet" and g.modal=="":g.seal.hover(pointer)
         if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="" and (yard.aim==Vector3.INF or yard.selected!=book.TABLE):
             yard.pointer=pointer
             yard.aim=Vector3.INF
@@ -186,6 +190,13 @@ func down(i,p,alt,finger):
         hidden=false
         contact.erase(i)
         return
+    if g.mode=="signet" and g.modal=="" and h=="":
+        if hidden:
+            hidden=false
+            contact.erase(i)
+            return
+        if alt:g.seal.turn()
+        elif g.seal.down(i,p):return
     if g.mode=="shade" and g.modal=="" and not alt and h=="":
         if hidden:
             hidden=false
@@ -272,6 +283,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.seal.pointer==i:
+        if record[2]:g.seal.drag(i,p)
+        return
     if g.cove.pointer==i:
         if record[2]:g.cove.drag(i,p)
         return
@@ -337,6 +351,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.seal.pointer==i:
+        g.seal.up(i,p,cancelled)
+        return
     if g.cove.pointer==i:
         g.cove.up(i)
         return
@@ -584,6 +601,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "signet":g.seal.press(code,number,shifted)
         "patio":g.patio.key(KEY_1+number if number>=0 else code)
         "cater":g.provisions.key(code)
         "album":g.prints.key(code)
@@ -593,6 +611,7 @@ func press(code,shifted=false):
         "loft":
             if confirm or code in [KEY_SPACE,KEY_F]: g.loft.near()
             elif code==KEY_T: g.loft.go("bed")
+            elif code==KEY_I:g.loft.go("signet")
             elif code==KEY_R: g.loft.go("station")
             elif code==KEY_Q: g.loft.go("album")
             elif code==KEY_V: g.loft.go("shelf")
@@ -761,6 +780,9 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.mode=="signet" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.seal.pad(button)
+        return
     if g.mode=="prep" and g.modal=="":
         var knead=g.galley.handmade
         if knead.active and button!=JOY_BUTTON_START:
@@ -795,7 +817,8 @@ func gamepad(button,pressed):
             elif g.mode=="isle" and g.modal=="":press(KEY_X)
             elif g.mode=="field" or g.modal=="map":press(KEY_O)
         JOY_BUTTON_LEFT_STICK:
-            if g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
+            if g.mode=="loft" and g.modal=="":press(KEY_I)
+            elif g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
             elif g.mode=="field" and g.patio.offered() and g.modal=="":g.patio.guide()
             elif g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
@@ -946,6 +969,7 @@ func invoke(h):
         "portrait":g.moments.front()
         "pose":g.moments.select(g.moments.chosen+(num if num else 1))
         "findit":g.scout.request()
+        "chop":g.seal.button(param)
         "shelter":g.cove.choose(num)
         "movein":g.cove.press(KEY_E,-1)
         "unshade":g.cove.press(KEY_R,-1)

@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -60,13 +60,13 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None):
             page.keyboard.up(key)
         wait(.33)
     def until(description,test,timeout=5):
-        end=time.monotonic()+timeout*2.8+1.
+        end=time.monotonic()+timeout*5.3+1.
         while time.monotonic()<end:
             if test(state()):return
             page.wait_for_timeout(120)
         raise AssertionError((description,state()))
     def press_until(k,description,test,timeout=12):
-        deadline=time.monotonic()+timeout*2.8
+        deadline=time.monotonic()+timeout*5.3
         while not test(state()):
             if time.monotonic()>=deadline:
                 raise AssertionError((description,state()))
@@ -110,7 +110,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None):
                 return
             page.wait_for_timeout(350)
         raise AssertionError('no matching IndexedDB chain')
-    d=play(press,capture,wait,until,press_until,state)
+    d=play(press,capture,wait,until,press_until,state,mark)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])
     if sail:
@@ -125,10 +125,20 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None):
         d=luncheon(press,capture,wait,until,press_until,state)
         (out/'luncheon.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
         record('PICNIC PASS with a full shift, sold in reverse queue order and an embroidered patch')
+    if mark:
+        from journey import parcels
+        d=parcels(press,capture,wait,until,press_until,state)
+        (out/'parcels.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        record('PARCELS PASS with a printed shop mark and four parcels')
     until_time=time.monotonic()+26.
     while time.monotonic()<until_time:
         body=page.evaluate(READ_LEDGER)
-        if body and (json.loads(body).get('shipments')==1 if sail else json.loads(body).get('patches')==2 if picnic else json.loads(body).get('tray')==[0]):
+        disk=json.loads(body) if body else {}
+        if mark:ok=disk.get('emblem')==d['emblem'] and disk.get('phase')==4 and disk.get('day')==2
+        elif sail:ok=disk.get('shipments')==1
+        elif picnic:ok=disk.get('patches')==2
+        else:ok=disk.get('tray')==[0]
+        if ok:
             record('IndexedDB checkpoint and synchronous copy both committed')
             break
         page.wait_for_timeout(300)

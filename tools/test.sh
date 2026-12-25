@@ -11,6 +11,8 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include print hallmark 'signet busy resume newday' 'signet day touch busy newday' \
+    'signet pad reduced --software slow busy' 'signet day pad busy newday' 'signet touch large slow resume'
 include tide 'tenants all' 'sunshade map window' 'sunshade quick again fps=45' \
     'sunshade touch large' 'sunshade quick touch taps resume' 'sunshade pad reduced --software fps=10'
 include reel 'summer_reel part=car' 'summer_reel part=birds' 'summer_reel part=rain' 'summer_reel part=boat'
@@ -77,7 +79,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"
