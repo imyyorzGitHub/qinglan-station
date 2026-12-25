@@ -5,7 +5,7 @@ const LEFT=Basis(Vector3.DOWN,Vector3.FORWARD,Vector3.RIGHT)
 const RIGHT=Basis(Vector3.UP,Vector3.FORWARD,Vector3.LEFT)
 const SHEET="Pan"
 const LOAF="Saltbread"
-const TYPES=[SHEET,LOAF,"Pie","Roll"]
+const TYPES=[SHEET,LOAF,"Pie","Roll","Copper","Blossom","Moneypurse"]
 static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,offset=.0):
     if strength<.001 or not kind in TYPES: return
     var width=.094
@@ -15,12 +15,26 @@ static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,off
         width=.267
         near=-.018
         bottom=-.0035
+    elif kind=="Moneypurse":
+        width=.068
+        bottom=-.039
+        near=-.016
+    elif kind in ["Copper","Blossom"]:
+        # The chased metal is standing on its edge. Both palms cup the
+        # lower arc, clear of the petals, hanging paper and two loops.
+        width=.057
+        bottom=-.0413
+        near=-.0116
+        offset*=.46
     elif kind!=LOAF:
         width=.041
         near=-.012
         bottom=-.007 if kind=="Roll" else .002
     for side in [-1.,1.]:
         var palm=board.basis*Basis(Vector3.UP,-.193*side)*(LEFT if side>0. else RIGHT)
+        if kind in ["Copper","Blossom","Moneypurse"]:
+            palm=board.basis*Basis(Vector3.UP,-.364*side)*Basis(Vector3.BACK,(.383 if kind=="Moneypurse" else .614)*side)*(LEFT if side>0. else RIGHT)
+            who.fingers(side,"L" if side>0. else "R",.421*strength,.056)
         var pad=Vector3(-.022*side,-.046,.009)
         var spot=board*Vector3(side*width*ratio,bottom*ratio,(near+offset)*ratio)
         var pole=board.basis*Vector3(side*.63,-.973,-.687)

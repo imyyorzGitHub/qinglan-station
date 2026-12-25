@@ -119,7 +119,7 @@ func paint(surface:String):
 func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0.):
     var prop=Node3D.new()
     prop.name=key
-    if key in ["Pan","Saltbread","Pie","Roll"]: prop.set_meta("model",key)
+    if key in ["Pan","Saltbread","Pie","Roll","Copper","Blossom","Moneypurse"]: prop.set_meta("model",key)
     prop.position=pos
     prop.rotation.y=yaw
     prop.scale=Vector3.ONE*size

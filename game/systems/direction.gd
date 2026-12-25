@@ -83,6 +83,7 @@ func title(reset=true):
         hero.focus=x.position+Vector3(.31+1.28*absf(sin(t*.387+1.84)),1.37+.24*sin(t*.64),2.64)
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
 func clear():
+    g.smith.finish()
     porch.away()
     if reunion.ready: reunion.finish()
     if keepsake.ready:keepsake.finish()
@@ -148,6 +149,7 @@ func exchange(giver,taker):
     taker.desired_load=true
     crew.people[partner].focus=crew.eye("man")+facing*.109
 func hands(dt):
+    if g.smith.close:g.smith.waiting_palms()
     if hero.body.hand_in_hand>.0001:
         var mom=crew.where("lan")
         var root=hero.body
@@ -171,7 +173,7 @@ func hands(dt):
     var size=lerpf((.873 if id=="repair" else 1.07)*sender.scale.x,.873 if id=="repair" else 1.077,t)
     tray.basis=tray.basis.orthonormalized().scaled(Vector3.ONE*size)
     obj.global_transform=tray
-    if sender.vessel=="Saltbread":
+    if sender.vessel in ["Saltbread","Copper"]:
         sender.support_load(obj,false,smoothstep(.0,.6,t),1.-smoothstep(.54,.958,t))
         recipient.support_load(obj,true,1.-smoothstep(.4,1.,t),smoothstep(.047,.412,t))
     if t>=.999: finish_exchange()
@@ -247,6 +249,7 @@ func advance(force=false):
 func visible_chars():
     return clampi(floori((timer-.061)/.035),0,line.length())
 func next():
+    g.smith.finish()
     finish_exchange()
     if number>=strip.size()-1:
         var tag=id
@@ -280,20 +283,43 @@ func next():
         exchange(actor,hero.body)
     if id=="dock" and number==0:
         exchange(hero.body,actor)
+    if id=="repair" and number==0:
+        actor.carry_object(town.kit.make("Moneypurse",null,Vector3.ZERO,.0,1.016))
+        actor.hold=.994
+        actor.mood="hope" if g.book.can_pay() else "concern"
+        frame="purse"
     if id=="repair" and number==1:
+        hero.body.carry_object()
         var copper=town.kit.make("Copper",null,Vector3.ZERO,.0,.873)
         actor.carry_object(copper)
+        g.smith.begin()
+        frame="planish"
     if id=="repair" and number==2:
         exchange(actor,hero.body)
     if id=="dock" and number==1:
         actor.carry_object()
         actor.carry_object(town.kit.make("Blossom",null,Vector3.ZERO,.0,.936))
+        frame="blossom"
     if id=="intro" and number==1: hero.turn_to(crew.where(partner).position+facing*.86,.0,false)
     if frame!="bell" and (old=="bell" or number==0):
         hero.focus=crew.eye(partner)+facing*.5
     var focal=(crew.eye("man")+crew.eye(partner))*.5-Vector3.UP*.145
     var gap=hero.body.position.distance_to(crew.where(partner).position)
     match frame:
+        "purse":
+            var eye=crew.eye(speaker)
+            var p=eye+tangent*1.146+facing*1.192+Vector3.UP*.047
+            var h=eye+tangent*.184+facing*.089-Vector3.UP*.162
+            stage_shot(p,h,40.33)
+            g.sound.play("coin",-7.,.914)
+        "blossom":
+            var eye=crew.eye(speaker)
+            var p=eye-tangent*1.292+facing*1.16+Vector3.UP*.121
+            var h=eye-tangent*.17+facing*.11-Vector3.UP*.169
+            stage_shot(p,h,40.3)
+        "planish":
+            var shot=g.smith.lens_line()
+            stage_shot(shot[0],shot[1],shot[2])
         "bell":
             var bell=town.bell.global_position
             stage_shot(bell+Vector3(.676,-.483,1.61),bell-Vector3.UP*.183,38.3,.0)
@@ -412,11 +438,16 @@ func chat(dt):
     if id=="intro" and number==4 and once("finder",1.943):
         var gull=g.whistler.call_back()
         stage_shot(gull+Vector3(-.841,.378,-.619),gull+Vector3(-.047,.182,.049),37.3)
-    if frame!="bell":
+    if frame=="planish":
+        g.smith.watch(dt)
+    elif frame!="bell":
         var turn=smoothstep(.0,.31,t)*(1.-smoothstep(.83,1.54,t)) if is_instance_valid(sender) else .0
         hero.turn_to(active.position+facing*lerpf(.86,.028,turn),dt)
     var ease=sin(age*.53)
-    if frame=="daisy":
+    if frame=="planish":
+        var shot=g.smith.lens_line()
+        lens.track(shot[0],shot[1],shot[2])
+    elif frame=="daisy":
         var shots=g.rain.daisy()
         var across=1.-smoothstep(.0,1.97,t)
         lens.track(shots[0]+Vector3.UP*.106*across,shots[1],zoom-.66*ease)

@@ -56,6 +56,7 @@ class Neighbor:
         return cursor<path.size()
 var people={}
 var printing
+var smith
 var town
 var land
 var hero
@@ -316,7 +317,10 @@ func tick(dt,point:Vector3,bike=null):
             p.holding=maxf(.0,p.holding-dt)
             v.smile_override=smoothstep(3.22,3.791,p.holding)*(1.-smoothstep(3.828,4.07,p.holding))
             if p.holding==.0: v.carry_object()
-        if p.visiting:
+        var hammering=k=="tao" and smith and smith.duty(p,dt,far,gap,on_hold)
+        if hammering:
+            v.target=smith.looking()
+        elif p.visiting:
             if p.lead>.0:
                 if p.holding>0. and v.gesture=="receive":
                     v.rotation.y=lerp_angle(v.rotation.y,-1.867,1.-exp(-dt*10.1))
@@ -411,6 +415,7 @@ func tick(dt,point:Vector3,bike=null):
         if p.simulate>=delay or v.talk:
             v.terrain=nav if far<169. or v.talk else null
             v.tick(p.simulate,p.speed/v.scale.x)
+            if hammering: smith.direct(v)
             p.simulate=.0
     for sale in transfer.duplicate():
         if sale.pose(self,dt): transfer.erase(sale)

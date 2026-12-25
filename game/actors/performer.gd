@@ -216,6 +216,15 @@ func _move_carry(set_arms=true):
         item_spot.rotation.x=lerpf(-.065+.031*sin(clock*2.19)+lean*.18,-.008,offer)
         item_spot.rotation.z*=.61
         item_spot.position.y+=(.043 if vessel=="Saltbread" else .021)*(1.-offer)
+        if vessel=="Blossom":
+            var display=smoothstep(.0,.44,gest_time)*(1.-smoothstep(.81,1.37,gest_time)) if gesture=="hand" else .0
+            item_spot.position+=Vector3(.0,.018+.046*display,-.013)
+            item_spot.rotation.y+=.246*display
+        elif vessel=="Moneypurse":
+            item_spot.position+=Vector3(.0,.008+.013*sin(clock*5.18),.024)
+            item_spot.rotation.y-=.294
+        elif vessel=="Copper":
+            item_spot.position.y+=.023*(1.-offer)
         if sniff>.0 and vessel=="Saltbread":
             var fragrant=Vector3(.021*sin(clock*1.64),1.073+.012*sin(clock*5.),.273)
             item_spot.position=item_spot.position.lerp(fragrant,sniff)

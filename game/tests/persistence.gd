@@ -47,6 +47,7 @@ func checkpoint(label):
         if i in ["player_pos","purchases","seconds","best_flight"]: continue
         verify(b.get(i)==expected[i],"loaded "+label+" field "+i)
     verify(g.town.clapper.visible==b.rang and g.town.ferry.visible==b.rang,"mooring "+label)
+    for i in 2:verify(g.smith.hook[i].visible==(i<b.trades),"ceramic chimes "+label)
     verify(b.water==g.town.race.locked,"stream "+label)
     verify(g.hero.body.desired_load==(not b.delivered or b.phase in [b.PACKED,b.BAKED] or (b.repaired and not b.rang)),"hands "+label)
     for i in 6: verify(g.fruit.world[i].visible==b.drop_at(i),"fruit on ground "+label)

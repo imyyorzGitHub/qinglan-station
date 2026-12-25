@@ -11,6 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include quay 'peen debt=2 fps=60' 'peen debt=0 fps=10' 'peen debt=1 fps=21 reduced --software' 'peen debt=2 fps=17 cut'
 include shore bridle 'kite cancel reload emblem' 'kite pad fine fast queue sailor' \
     'kite touch slow abandon morning' 'kite touch large slow reduced --software' \
     'kite fast slow apron abandon' 'kite morning pad reload slow queue cancel'
@@ -103,7 +104,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

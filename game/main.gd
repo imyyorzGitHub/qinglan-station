@@ -37,6 +37,7 @@ var nav=Paths.new()
 var lens=Lens.new()
 var hero=Traveler.new()
 var crowd=Crowd.new()
+var smith=preload("res://actors/coppersmith.gd").new()
 var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
@@ -192,12 +193,14 @@ func load_harbor():
     town.kit.software=software_device
     town.setup(land,true,prefs.quality)
     sands.reserve(town)
+    smith.build(self)
     nav.setup(town)
     hero.setup(town,land,nav)
     lens.setup(land,hero,nav)
     galley.setup(town,hero,book)
     craft.setup(self)
     crowd.setup(town,nav,hero,book)
+    crowd.smith=smith
     pets.setup(town,hero,nav,book)
     birds.setup(self)
     whistler.setup(self)
@@ -367,6 +370,7 @@ func sync():
     pack.restore()
     town.mill_lift.reset(self)
     visits.reset()
+    smith.reset()
     loft.chest.restore(self)
     town.race.restore(book.gates)
     if book.water!=town.race.locked:
@@ -418,6 +422,7 @@ func restore_cargo():
     elif book.repaired and not book.rang:
         var reel=town.kit.make("Copper",null,Vector3.ZERO,0.,.926)
         hero.body.carry_object(reel)
+        reel.rotation.y=PI
     hero.can_fly=not hero.body.desired_load
 func play(resume=false):
     if mode!="title": return
@@ -623,6 +628,7 @@ func after_chat(tag):
             sound.play("knead",-4.,.86)
         "dock":
             book.delivered=true
+            smith.return_to_work()
             crowd.where("tao").carry_object()
             restore_cargo()
             hero.turn_to(town.landmarks.quay,.0,true)
@@ -634,6 +640,7 @@ func after_chat(tag):
             var debt=book.short_by()
             if debt>0: book.trade(debt)
             book.mend()
+            smith.return_to_work()
             crowd.where("tao").carry_object()
             restore_cargo()
             hero.turn_to(town.landmarks.quay,.0,true)
@@ -697,6 +704,7 @@ func after_film(tag):
             crowd.people.lan.step=0
             crowd.people.lan.wait=4.16
             crowd.people.lan.face=-2.16
+            smith.return_to_work()
             field(3.07,.0)
             fade=.7
             panel("finish")
@@ -847,6 +855,7 @@ func simulation(dt):
     glaze.tick(dt)
     if mode!="lantern":rain.walk(dt)
     voyage.step(dt)
+    smith.step()
     crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
     film.hands(dt)
     galley.handmade.face(self,dt)
