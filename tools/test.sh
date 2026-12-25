@@ -77,6 +77,7 @@ include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --so
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
 include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --software' 'closeups others orbit' 'closeups pad fps=46'
+include outside 'footfall fps=10 --software' 'footfall fps=30' 'footfall fps=60'
 include outside squint 'squint fps=10 apron reduced touch --software' 'squint fps=60 sailor pad'
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
 include outside 'seashore loop load' 'seashore tray loop fps=12' 'seashore loop fps=10 --software' 'seashore loop apron fps=60' 'seashore loop sailor fps=20'
@@ -111,7 +112,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

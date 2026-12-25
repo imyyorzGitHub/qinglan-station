@@ -10,6 +10,16 @@ varying vec2 disc;
 varying float side;
 varying float distance_from_lens;
 varying float lid;
+// Quartic fit to the actual cheek surface, in the same centimetres
+// as the Blender sweep. Re-evaluate under the lid at every pose so the
+// far eye follows the silhouette, even in a grazing view.
+float cheek(float x,float h){
+    float top=11.0135+h*(-.7359+h*(.3426+h*(-.0877-.2581*h)));
+    float first=-1.0361+h*(.1523+h*(-.1532-.0056*h));
+    float second=-.252+h*(-.087+.0233*h);
+    float third=-.0057-.0692*h;
+    return top+x*(first+x*(second+x*(third-.0243*x)));
+}
 void vertex() {
     side=sign(VERTEX.x);
     vec2 q=(VERTEX.xy*100.-vec2(5.74*side,2.863))/vec2(2.482,2.876);
@@ -23,8 +33,8 @@ void vertex() {
     float y=2.863+(.096+.14*smile)*outside+arch*smile-.477*sin(lid*3.14159);
     y+=mix(.312,2.877,closure)*q.y;
     float relief=1.-dot(q,q);
-    float z=11.936-1.243*outside-.327*q.x*q.x+relief*(.173+.842*closure);
-    z-=q.y*.165*closure;
+    float z=cheek(outside,(y-2.863)/2.876)+.114+relief*(.108+.682*closure);
+    z-=.261*(1.-smoothstep(.0,.065,relief));
     VERTEX.y=y*.01;
     VERTEX.z=z*.01;
     distance_from_lens=distance(CAMERA_POSITION_WORLD,(MODEL_MATRIX*vec4(VERTEX,1.)).xyz);

@@ -10,6 +10,16 @@ uniform bool tabby=false;
 uniform bool plume=false;
 uniform vec2 whisk;
 uniform vec2 sweep;
+uniform bool spine=false;
+uniform vec2 arch;
+// Four independent paw poses. The channels are constant over a ring of
+// vertices, including the underside of a folded hock. This avoids sliding
+// a skin weight up the leg when the haunch changes direction.
+uniform int limb = 0;
+uniform mat4 upper_leg;
+uniform mat4 lower_leg;
+uniform mat4 stocking;
+uniform mat4 slippers;
 varying vec3 p;
 varying vec3 face;
 varying vec3 ray;
@@ -28,10 +38,29 @@ float fuzz(vec2 at){
 }
 void vertex(){
     vec3 normal=NORMAL;
+    if(limb!=0){
+        float k=1.-UV.y;
+        float elbow=limb==1?smoothstep(.5556,.7556,k):smoothstep(.558,.692,k);
+        float hock=limb==1?smoothstep(.765,.922,k):smoothstep(.689,.813,k);
+        float foot=smoothstep(.891,1.,k);
+        mat4 bend=upper_leg*(1.-elbow)+lower_leg*(elbow-hock)+stocking*(hock-foot)+slippers*foot;
+        VERTEX=(bend*vec4(VERTEX,1.)).xyz;
+        normal=normalize(mat3(bend)*normal);
+    }
     if(tabby && abs(COLOR.a-.242)<.009){
         float width=smoothstep(.049,.179,abs(VERTEX.x));
         VERTEX.y+=width*(.0092*whisk.x+.0061*whisk.y);
         VERTEX.z+=width*(.0274*whisk.x-.0041*whisk.y);
+    }
+    if(spine){
+        // Hindquarters follow the push-off. Leave the chest and collar
+        // unchanged so the bell and the kitten's nose stay attached.
+        float u=clamp((.111-VERTEX.z)/.291,0.,1.);
+        float t=u*u*(3.-2.*u);
+        float mid=sin(3.141593*u);
+        VERTEX.y+=arch.x*mid;
+        VERTEX.z+=arch.y*t;
+        normal.z+=arch.x*10.796*cos(3.141593*u)*normal.y*step(VERTEX.z,.113);
     }
     if(plume){
         float h=1.-UV.y;

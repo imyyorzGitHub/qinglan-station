@@ -400,7 +400,13 @@ func tick(dt,where):
         mote(p,e[5]*shape,e[2],(1.-age)*(.38 if e[6]<.5 else 1.29),e[6],e[5]*12.+t*2.87)
     beneath(hero.body)
     var cat=animals.cat
-    contact(cat.position,.596,.826,cat.rotation.y,.436)
+    if cat.visible:
+        var feet=animals.soles
+        var hop=maxf(.0,animals.back.position.y-.215)
+        contact(cat.position,.596,.826,cat.rotation.y,.436*(1.-.733*smoothstep(.074,.339,hop)))
+        if feet.active and cat.position.distance_squared_to(point)<21.:
+            for f in feet.limbs:
+                if f.lift<.069:contact(f.floor_at,.134,.181,cat.rotation.y,.558*(1.-smoothstep(.0,.069,f.lift)))
     guide(dt)
     wind()
     living()

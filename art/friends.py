@@ -19,9 +19,14 @@ def gem():
     # curved line. The lashes stay attached to its perimeter as it folds.
     o=Object("Stare")
     m=o.Marmalade.paint(.324)
+    def skin(x,h):
+        top=11.0135+h*(-.7359+h*(.3426+h*(-.0877-.2581*h)))
+        first=-1.0361+h*(.1523+h*(-.1532-.0056*h))
+        second=-.252+h*(-.087+.0233*h)
+        third=-.0057-.0692*h
+        return top+x*(first+x*(second+x*(third-.0243*x)))
     for s in (-1,1):
-        for j in range(8):
-            r=(j+.067)/7.067
+        for j,r in enumerate((.0095,.151,.304,.451,.594,.713,.823,.901,.948,.971,.985,1.)):
             row=[]
             for i in range(48):
                 a=TAU*i/48.
@@ -29,8 +34,7 @@ def gem():
                 v=r*sin(a)
                 x=s*5.74+2.482*q
                 z=2.863+v*2.876
-                y=11.864-.503*(abs(x)-5.74)-.052*(abs(x)-5.74)**2
-                y+=.977*(1.-r*r)-.072*v
+                y=skin(s*q,v)+.114+.79*(1.-r*r)-.261*(1.-step(.0,.065,1.-r*r))
                 amber=pigment('ffcb58','155544',step(-1.,.4,v))
                 pigment_here=ink if r>.871 or (q/.566)**2+((v-.108)/.767)**2<1. else amber
                 if (q+.236)**2+(v-.43)**2<.044:pigment_here=snow
@@ -44,9 +48,21 @@ def kitten():
     o=Object('Wheat')
     m=o.Marmalade
     # Spindle-shaped tabby body around the spine. Muzzle points down -Y.
-    m.tube([(0,-17,-1.3),(0,-15,-.91),(0,-11,-.26),(0,-6,.0),(0,1.,-.87),(0,9.,-.32),(0,13.,-.6),(0,16.,-.91),(0,18.4,-1.27)],
-          [(3.84,5.17),(7.14,8.71),(8.83,10.7),(9.53,10.9),(10.11,11.11),(10.31,11.71),(9.39,10.89),(7.91,9.53),(4.22,4.16)],
-          fur,26,10,paint=lambda p,t,k:pigment(pigment(fur,brown,step(.66,.99,sin(p.y*1.063+.45*sin(t*3.)))*step(-3.,2.,p.z)),white,step(-3.,-6.,p.z-.91*sin(4.*t))))
+    def saddle(p,t,k):
+        # Fur changes direction where the legs join the back. Five russet
+        # stripes with pointed pen tips wrap down from the spine.
+        x,y,z=p
+        belly=step(-2.1,-6.9,z-.971*sin(4*t)-.36*sin(y*3.6+z))
+        honey=pigment('f2a249','ea812f',step(-2.,9.,z))
+        tone=pigment(honey,'fff0cc',belly)
+        rib=sin(y*1.047+.437*sin(t*3.)+.055*x+.033*max(0.,10.-z))
+        strength=step(-3.+2.*sin(.676*y),3.8,z)
+        return pigment(tone,'ad451f',strength*step(.82-.49*strength,.997,rib))
+    m.tube([(0,-17,-1.3),(0,-15,-.91),(0,-11,.21),(0,-6,.48),(0,1.,-.78),(0,7.,-.42),
+            (0,11.,.42),(0,15.,.32),(0,17.6,-.11),(0,19.,-.72),(0,20.08,-1.24)],
+          [(3.84,5.17),(7.83,9.31),(9.03,11.32),(9.19,10.71),(10.07,10.59),(10.646,11.34),
+           (10.723,11.94),(9.,10.67),(6.87,8.56),(4.733,6.48),(.221,.408)],
+          fur,38,8,paint=saddle)
     m.orb((0,-13.68,2.91),(9.17,8.26,11.05),white,30,15)
     for side in [-1,1]:
         for i in range(3):
@@ -149,24 +165,34 @@ def kitten():
     # Limbs are built at centre of rotation. Paws roll independently.
     o=Object("Paw")
     m=o.Marmalade
-    m.tube([(0,.11,2.97),(0,.12,1.72),(0,.16,.4),(0,1.,-4.12),(0,1.88,-9.81),(0,.3,-14.17),(0,-.43,-17.38)],
-             [.231,2.712,3.53,3.59,3.01,2.31,2.47],fur,13,2,paint=lambda p,t,k:pigment(fur,white,step(.59,.743,k)))
+    m.tube([(0,.11,4.662),(0,.12,2.641),(0,.16,.4),(0,1.,-4.12),(0,1.88,-9.81),(0,.3,-14.17),(0,-.43,-17.38)],
+             [.312,3.246,4.162,3.89,3.051,2.326,2.47],fur,19,5,
+             paint=lambda p,t,k:pigment(pigment(fur,'d46634',step(.461,.997,cos(-p.z*1.142-.573*sin(t*2)))*.58),
+                          white,max(step(.633,.776,k+.021*sin(t*3.)),step(-2.,3.3,p.z-1.691*sin(1.*t)))))
+    wrist=len(m.v)
     m.orb((0,-1.33,-18.11),(3.09,4.16,2.61),white,12,6)
     for i in [-1,0,1]:
         m.orb((i*1.866,-4.13+.26*abs(i),-18.67),(1.22,1.72,1.77),white,9,6)
         m.orb((i*1.66,-3.88+.18*abs(i),-20.114),(.488,.683,.331),pink,7,5)
     m.orb((0,-1.477,-20.53),(1.438,1.29,.494),pink,10,5)
+    # A longitudinal coordinate follows the sweep through each joint.
+    # Give toes, pads and claws the last station together. They should
+    # stay solid while the wrist bends, even on the lowest mesh LOD.
+    for i in range(wrist,len(m.v)):m.uv[i]=(m.uv[i][0],1.)
     o.done()
     o=Object("Hind")
     m=o.Marmalade
-    m.tube([(0,.41,5.26),(0,.398,4.36),(0,.181,3.19),(0,0,1.),(0,-1.61,-5.),(0,-2.63,-8.64),(0,2.76,-13.41),(0,1.21,-16.7),(0,-.33,-18.71)],
-             [.27,2.98,4.04,5.11,5.56,4.41,3.26,2.61,2.76],fur,15,3,
-             paint=lambda p,t,k:pigment(pigment(fur,'d87a31',step(.47,.91,sin(-.837*p.z+.73*sin(2.*t)+.167*p.y))*.697),white,step(.721,.853,k)))
+    m.tube([(0,.41,6.46),(0,.398,5.36),(0,.181,3.19),(0,0,1.),(0,-1.61,-5.),(0,-2.63,-8.64),(0,2.76,-13.41),(0,1.21,-16.7),(0,-.33,-18.71)],
+             [.491,3.28,4.793,5.653,5.671,4.48,3.13,2.633,2.76],fur,20,5,
+             paint=lambda p,t,k:pigment(pigment(fur,'b84d28',step(.514,.931,sin(-.997*p.z+.476*sin(2.*t)+.179*p.y))*.778),
+                                        white,step(.719,.836,k+.012*sin(t*3.))))
+    wrist=len(m.v)
     m.orb((0,-1.74,-18.4),(3.37,4.56,2.66),white,16,8)
     for i in [-1,0,1]:
         m.orb((i*1.78,-4.947+.31*abs(i),-18.84),(1.386,1.74,1.916),white,9,6)
         m.orb((i*1.66,-4.91+.26*abs(i),-20.39),(.546,.652,.398),pink,8,5)
     m.orb((0,-2.079,-20.85),(1.47,1.37,.44),pink,10,5)
+    for i in range(wrist,len(m.v)):m.uv[i]=(m.uv[i][0],1.)
     o.done()
     o=Object('Plume')
     pts=[(0.,.0,.0),(.0,5.,1.),(.0,10.,3.),(-1.,15.,7.),(-1.5,17.,13.),

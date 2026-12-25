@@ -31,7 +31,7 @@ var moths=[]
 var time=.0
 var pat=.0
 var watch=.0
-var paw=.0
+var soles=preload("res://actors/softfeet.gd").new()
 var leaves
 var leading=false
 var lead_speed=.0
@@ -88,6 +88,7 @@ func setup(village,player,nav,ledger):
         ears.append(ear)
         feet.append(kit.make("Paw",cat,Vector3(.056*s,.206,.114)))
         feet.append(kit.make("Hind",cat,Vector3(.062*s,.21,-.119)))
+    soles.setup(cat,land,feet)
     pond.setup(town,hero)
     lakes=pond.family
     for j in 12:
@@ -189,13 +190,16 @@ func paws(dt):
                 rate=maxf(rate,shift.length()/maxf(dt,.002))
                 cat.rotation.y=lerp_angle(cat.rotation.y,atan2(shift.x,shift.z),1.-exp(-dt*11.))
     speed=move_toward(speed,rate,dt*13.)
-    paw+=dt*TAU*speed/(.59+.114*speed)
-    var gait=smoothstep(.0,.71,speed)
     var p=time
-    var gallop=smoothstep(1.43,3.54,speed)
-    var bob=(.021-.016*cos(paw*2.))*(1.-gallop)+gallop*(.048-.044*cos(paw))
-    back.position.y=.207+.0033*sin(p*2.97)+gait*bob+.043*pat
-    back.rotation=Vector3(-.11*gallop*sin(paw)-.23*pat,.039*gait*sin(paw),.037*sin(p*3.11)*pat)
+    var free=watch<=.0 and pat<.001 and not waiting and (not playing or leaves.state in ["run","stalk"])
+    var lift=Vector3.ZERO
+    if free:lift=soles.follow(speed,dt)
+    else:soles.rest()
+    var gait=soles.gait if free else .0
+    var gallop=soles.bound if free else .0
+    var stride=soles.phase*TAU
+    back.position.y=.207+.0033*sin(p*2.97)+lift.x+.043*pat
+    back.rotation=Vector3(lift.y-.23*pat,.039*gait*sin(stride),lift.z+.037*sin(p*3.11)*pat)
     var wanted=-.438 if look else -.054
     if speed>.28: wanted=.03
     face.rotation.x=lerp_angle(face.rotation.x,wanted+lead_nod+pat*.24+.087*sin(p*2.7),1.-exp(-dt*6.))
@@ -209,14 +213,11 @@ func paws(dt):
     mien.love=maxf(pat,.481 if together else .0)
     mien.fleck=maxf(gallop*.44,.671 if leading else .0)
     for j in feet.size():
-        var s=1. if j<2 else -1.
         var front=j%2==0
-        var v=paw+(.0 if front else .74*PI)+(.0 if s>0 else PI)
-        v=lerpf(v,paw+(.18 if s>0 else .0)+(0. if front else PI),gallop)
         var leg=feet[j]
-        leg.rotation.x=(.56+.46*gallop)*cos(v)*gait+(-.29*pat if front else .0)
-        leg.position.y=(.206 if front else .21)+gait*(.038*maxf(.0,sin(v))-.019*pow(cos(v),2.))
-        if front: leg.position.y+=.034*pat
+        leg.rotation=Vector3.RIGHT*(-.29*pat if front else .0)
+        leg.position.y=.206+.034*pat if front else .21
+    if free:soles.pose(lift.x)
     if playing:leaves.pose()
 func sky():
     for i in gulls.size():
@@ -292,6 +293,7 @@ func tick(dt,point):
     time+=dt
     perched=move_toward(perched,perch,dt*.977)
     if not hugged:paws(dt)
+    else:soles.rest()
     lag+=dt
     if lag<.037 and low: return
     pond.tick(lag,point)
