@@ -19,7 +19,7 @@ for i,(x,z) in enumerate(places):
 for o in bpy.context.scene.objects:
     if o.type!='MESH':continue
     item,kind=o.name.split('_',1)
-    if item not in ('Bayroom','Entryway','Harvest','Canteen','Remnants','Beams','Willow'):continue
+    if item not in ('Bayroom','Entryway','Vestibule','Harvest','Canteen','Remnants','Beams','Willow'):continue
     if kind in ('Glow','Glass','Cloth'):continue
     o.data.calc_loop_triangles()
     for shift in seats if item=='Willow' else [identity]:

@@ -203,7 +203,7 @@ func motion(f:Limb,body_height:float):
     var cross=s*gait*(lane+out)*(1.-.586*bound)
     var aim=f.node.to_global(f.center+Vector3(cross,.0,reach))
     var floor_y=earth.floor_y(aim.x,aim.z)
-    var flat=kitten.position.y
+    var flat=kitten.global_position.y
     var contact=clampf(floor_y-flat,-.052,.056)
     aim.y=flat+contact
     var lock=q<duty and gait>.184

@@ -15,6 +15,8 @@ uniform float awake=0.;
 uniform float tick=0.;
 uniform float breeze_amount=.9;
 uniform vec3 dye=vec3(1.);
+uniform int motif=0;
+uniform vec3 swatch=vec3(1.);
 varying vec3 point;
 varying vec3 pigment;
 varying vec3 no;
@@ -87,6 +89,26 @@ void fragment(){
     float brush=texture(washes,pattern*.52).b-.726;
     float flecks=texture(paper,pattern*1.52).r-.796;
     vec3 c=pigment*(1.+brush*.231+flecks*.173);
+    if(motif!=0){
+        if(kind==3&&pigment.g>.69&&pigment.b>.524){
+            float wash=smoothstep(.61,.992,pigment.r);
+            c=mix(c,swatch*(.803+.18*wash+brush*.49),.942);
+        }
+        if(kind==8&&pigment.g>pigment.r+.068)c=swatch*(.431+1.26*pigment.g+.21*brush);
+        if((kind==7||kind==16)&&pigment.r>pigment.g+.147&&pigment.g<.467){
+            c=swatch*(.211+1.17*pigment.r+.44*brush);
+        }
+        if(kind==8||kind==3||kind==16){
+            vec2 sq=vec2(grain.x,kind==3?grain.y:grain.z);
+            vec2 at=sq*51.;
+            vec2 check1=smoothstep(vec2(.134),vec2(.211),sin(at));
+            if(motif==1){
+                float petals=smoothstep(.667,.813,cos(at.x)*cos(at.y));
+                c+=vec3(.137,.138,.102)*petals;
+            }else if(motif==2)c*=.821+.129*(check1.x+check1.y);
+            else c*=.93+.093*smoothstep(.347,.459,cos((at.x+at.y)*1.18));
+        }
+    }
     if(kind==1||kind==5){
         float lines=grain.x+grain.y+.479*grain.z;
         float board=abs(n.y)>.79?grain.z:grain.y;

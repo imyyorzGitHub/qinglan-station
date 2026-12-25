@@ -22,7 +22,7 @@ var trolley
 var last_boat
 var seal
 var cart_shadow
-const BELL=Vector3(-2.424,.901,1.67)
+const BELL=Vector3(.527,.821,.125)
 var wicks=[.0,.0,.0]
 var awake=[.0,.0,.0]
 var marks=[.0,.0,.0,.0,.0,.0,.0,.0]
@@ -74,7 +74,7 @@ func reset_tea(i):
 func attach(r):
     trolley=r.make("Porter",STAND)
     cart_shadow=imprint(trolley,Vector3.UP*.011,1.806,.92,2)
-    last_boat=r.make("LastBoat",BELL)
+    last_boat=r.make("LastBoat",BELL,.0,1.,trolley)
     for i in 3:
         var v=r.make("Harbour"+str(i),shelf(i),.0,1.,null,["Lens","Enamel"])
         lamps.append(v)

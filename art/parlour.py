@@ -971,6 +971,110 @@ def traces():
     mini_boat(o,(.0,.0,.0),.257)
     o.done()
 
+def raincoat(o,x,z,c,s=1.):
+    # Cotton oilskin. The shoulders droop between a hanger and the cuffs.
+    m=o.Cushion
+    with o.at((x,-18.,z),(.0,.083*sin(x),.0),s):
+        w=choice([.93,1.,1.04])
+        o.Brass.tube([(-4.,1.,2.),(-2.,1.,7.),(2.,1.,7.),(4.,1.,3.),(0.,1.,.0),(0.,1.,-7.)],1.27,brass,6)
+        for side in [-1.,1.]:
+            o.Frame.line((0.,1.,-6.),(side*16.,1.,-16.),1.73,wood,6)
+        with o.at((.0,.0,-74.)):
+            m.rings([(0.,22.*w,8.6),(4.,21.*w,8.7),(39.,16.*w,8.),(54.,19.,7.),(65.,5.,5.)],c,14)
+            m.line((-.7,-8.4,3.),(-.7,-7.49,59.),1.09,cream,6)
+            for h in [12.,24.,36.,48.]:
+                o.Brass.orb((.0,-9.4,h),1.56,brass,7,4)
+        for s1 in (-1.,1.):
+            m.tube([(9.*s1,.0,-13.),(18.*s1,.0,-16.),(22.*s1,-2.,-27.),(24.*s1,-5.,-46.),(22.*s1,-4.5,-57.)],6.81,c,8,2,axis=Y)
+            m.line((22.2*s1,-4.41,-52.),(21.9*s1,-4.54,-57.3),6.94,honey,9)
+            m.orb((7.*s1,-7.6,-14.),(7.4,3.7,5.7),ivory,9,4)
+
+def sunhat(o,x,z,ribbon,band):
+    with o.at((x,-17.,z),(.89,.21,.06)):
+        m=o.Frame
+        m.rings([(-1.47,21.3,22.),(.3,22.6,21.7),(1.24,20.,20.),(2.,13.,13.),(11.,11.,12.),(13.,7.6,8.)],straw,18)
+        m.hoop((.0,.0,1.07),21.67,1.13,band,24,6)
+        m.rings([(2.07,13.43,13.42),(5.12,13.,13.)],ribbon,16)
+        for side in [-1.,1.]:
+            m.orb((-7.+side*2.,-10.5+side*1.4,5.),(2.93,2.,3.6),ribbon,7,4)
+            m.tube([(-7.,-10.57,4.86),(-8.+side*3.,-14.,3.),(-11.+side*6.,-19.,3.)],1.71,ribbon,5,1,axis=Y)
+
+def vestibule():
+    # A fourth wall swings out of sight for the overhead and group views.
+    # The two sliding doors open independently into shallow side aisles.
+    o=Object("Vestibule")
+    with o.at((0.,-349.,0.),pi):
+        m=o.Frame
+        m.box((.0,3.,179.),(597.,13.,392.),plaster)
+        for s in [-1.,1.]:
+            m.box((427.*s,3.,173.),(37.,16.,394.),plaster)
+            m.box((352.*s,3.,296.),(118.,17.,162.),plaster)
+            m.box((352.*s,96.,137.),(192.,13.,292.),earth)
+            for dx in [-1.,1.]:
+                m.box((352.*s+60.*dx,34.,107.),(8.,101.,229.),earth)
+                m.box((352.*s+59.*dx,-4.,112.),(13.,24.,237.),chestnut,edge=1.7)
+                m.box((352.*s+57.*dx,-14.,112.),(5.4,5.,218.),soft,edge=1.17)
+            m.box((352.*s,1.,224.),(152.,31.,16.),earth,edge=1.23)
+            m.box((352.*s,-15.,218.),(149.,3.,5.7),oak,edge=.7)
+            mat=o.Parquet
+            mat.box((352.*s,17.,.39),(112.,93.,.56),pine)
+            for i in range(7):
+                mat.box((352.*s-42.+14.*i,-7.,.739),(1.1,28.,.43),brass)
+            with o.at((352.*s,-14.,247.),.0,.59):
+                fan(o,0,0.,.0,68.)
+        cladding(o,586.)
+        for z,w in [(278.,18.),(312.,12.),(341.,24.)]:
+            m.box((0.,-1.,z),(884.,23.,w),chestnut,edge=1.91)
+            m.box((0.,-12.,z+3.),(884.,2.7,4.),honey)
+        # A line of visitor hooks, low enough for Zhu's rain cape.
+        for side in (-1.,1.):
+            m.box((side*191.,-7.,184.),(184.,13.,14.),earth,edge=2.147)
+            m.box((side*191.,-19.,233.),(194.,39.,6.),oak,edge=1.83)
+            for i in range(5):
+                x=side*(118.+37.*i)
+                o.Brass.line((x,-7.,183.),(x,-22.,193.),2.16,brass,7)
+                o.Brass.orb((x,-22.,193.),3.96,honey,8,5)
+            for j in [0,2,3]:
+                x=(119.+42.*j)*side
+                pot(o,(x,-22.,236.),13.,17.,choice(glaze),True,['ffcd61','ff7143','ffedbc'])
+            m.box((side*199.,-21.,48.),(162.,43.,9.),chestnut,edge=1.6)
+            for x in [128.,261.]:m.box((side*x,-19.,22.),(12.,33.,47.),oak,edge=1.4)
+            vine(o,(side*109.,-29.,246.),(side*92.,-36.,178.),17)
+        raincoat(o,-150.,186.,kid)
+        raincoat(o,-242.,186.,lagoon,.81)
+        raincoat(o,170.,186.,cerulean)
+        sunhat(o,117.,177.,pine,cream)
+        sunhat(o,234.,181.,cherry,oak)
+        sunhat(o,-197.,176.,cerulean,soft)
+        # A brass wheel with a little mirror and a tied rope.
+        m.box((.0,-7.,174.),(149.,8.,167.),night,edge=6.)
+        for r,col,w in [(55.,chestnut,5.76),(47.,honey,1.94),(44.,brass,1.73)]:
+            with o.at((0,-16.,174.),(pi*.5,.0,.0)):
+                m.hoop((.0,.0,.0),r,w,col,34,6)
+        circle(m,.0,-14.,174.,42.,lagoon,32)
+        for j in range(8):
+            a=j*pi*.25
+            m.line((6.*cos(a),-17.,174.+6.*sin(a)),(69.*cos(a),-17.,174.+69.*sin(a)),2.92,oak,8)
+            m.orb((69.*cos(a),-17.,174.+69.*sin(a)),5.56,soft,8,4)
+        circle(m,0,-23.,174.,14.,brass,16)
+        circle(m,0,-24.,174.,9.,chestnut,14)
+        hanging(o,0,-42.,291.)
+        rope(o,(-297.,-21.,268.),(297.,-21.,268.),31.,1.29,earth,16)
+    o.done()
+    o=Object("Raildoor")
+    m=o.Frame
+    m.box((.0,.0,106.),(116.,7.,211.),pine,edge=1.682)
+    m.box((.0,3.,44.),(95.,5.,69.),malachite,edge=1.17)
+    m.box((.0,5.,146.),(96.,4.,97.),oak,edge=1.31)
+    for x in (-1.,1.):
+        m.box((x*46.,3.8,49.),(4.,6.,61.),brass)
+        for j in range(3):
+            o.Glass.box((x*22.,7.193,118.+j*27.),(39.,.96,22.72),glass[1+(j+int(x+1))%4])
+        o.Brass.line((37.*x,11.,78.),(37.*x,11.,99.),1.96,brass,7)
+        for h in (79.,98.):o.Brass.line((37.*x,.0,h),(37.*x,11.,h),2.124,brass)
+    for k in range(5):m.box((.0,6.,21.+11.31*k),(75.,1.7,7.),pine,edge=.64)
+    o.done()
+
 def parlour():
     frame(Object('Bayroom'))
     remnants(Object("Remnants"))
@@ -984,6 +1088,7 @@ def parlour():
     fluted()
     always_warm()
     lamplighters()
+    vestibule()
 
 if __name__=='__main__':
     begin()

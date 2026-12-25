@@ -160,7 +160,21 @@ func reset_body():
     v.slow_blink=.0
     for sole in v.boots:sole.empty()
 
+func welcome():
+    reset_body()
+    state="host"
+    t=.0
+    v.position=gate()
+    v.rotation=Y*(-.342)
+    v.show()
+    v.pose("listen",1.86)
+    face=-.342
+
 func come(after=.0,immediate=false):
+    if state=="host":
+        state="chair"
+        t=.0
+        return
     if state!="":return
     reset_body()
     distance=.0
