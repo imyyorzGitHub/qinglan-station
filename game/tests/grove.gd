@@ -86,6 +86,12 @@ func run():
         for j in 21:g.lens.tick(step)
         await capture(key)
     print("Grove walk: ",calls," checks, errors ",bad)
+    # Let the mixer retire the last fruit and footstep streams before
+    # SceneTree exits, including when no rendering frames were requested.
+    g.sound.stop_all()
+    g.queue_free()
+    await process_frame
+    await process_frame
     quit(1 if bad else 0)
 func tick(dt):
     clock+=dt
