@@ -33,4 +33,4 @@ func run():
     check(loft.mother.position.distance_to(down)<.061,"return to street")
     check(loft.mother.terrain==g.nav,"street")
     print("threshold ",checks," checks ",failures," failures")
-    quit(1 if failures else 0)
+    await end_trip()

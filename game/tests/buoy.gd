@@ -114,4 +114,4 @@ func run():
     check(opening>.711,"through arch")
     check(boundary>.731,"past lanterns")
     print(checks," buoy checks ",failures," failures")
-    quit(1 if failures else 0)
+    await end_trip()

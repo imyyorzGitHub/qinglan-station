@@ -63,4 +63,4 @@ func run():
         await photo(tag+"path")
         check(boat.captain.position.distance_to(previous[1])>.66,"walking inland")
     print("gangway ",checks," checks ",failures," failures")
-    quit(1 if failures else 0)
+    await end_trip()

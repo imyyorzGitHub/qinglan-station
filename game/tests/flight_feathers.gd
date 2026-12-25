@@ -54,4 +54,4 @@ func run():
     bird.wave=-1.31
     await take("down",Vector3(.594,.016,1.313))
     print(checks," checks ",failures," failures")
-    quit(1 if failures else 0)
+    await end_trip()
