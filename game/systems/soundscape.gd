@@ -1,10 +1,12 @@
 extends Node
 ## Mix the original recordings in layers. There are short stretches of
 ## quiet between the cues so walking, water, paws and the bell take a turn.
-const TITLE=["dawn","kitchen","evening","coda"]
+const TITLE=["dawn","kitchen","evening","coda","lee"]
 const FX={
     "walk1":-13.,"walk2":-12.,"walk3":-15.,"walk4":-14.,"pat":-12.,"knead":-9.5,
     "thud":-10.,"slide":-9.,"coin":-8.4,"paid":-8.7,"stamp":-12.,"letter":-14.,
+    "oar1":-5.3,"oar2":-4.6,"oar3":-7.3,"oar4":-8.1,"oar5":-4.5,
+    "hoist":-7.3,"reef":-6.3,"lanyard":-7.2,
     "bee":-7.2,"buzz":-13.4,"sprinkle":-6.3,"glug":-8.7,"drop":-6.5,"pop":-8.,
     "pulley":-5.74,"roller":-6.74,"catch":-9.,
     "oolong":-2.6,"ceramic":-8.3,"toast":-7.2,"china":-8.7,
@@ -19,6 +21,8 @@ var mill:AudioStreamPlayer
 var oven:AudioStreamPlayer
 var embers=.0
 var heat=.0
+var bow:AudioStreamPlayer
+var under_way=.0
 var trolley:AudioStreamPlayer
 var shower:AudioStreamPlayer
 var showers=.0
@@ -61,6 +65,7 @@ func setup(village,person):
     mill=attach("mill",true)
     oven=attach("hearth",true)
     trolley=attach("trolley",true)
+    bow=attach("bow",true)
     shower=attach("shower",true)
     for k in TITLE: score[k]=attach(k)
     for k in FX: asset(k)
@@ -135,6 +140,12 @@ func tick(dt,place:Vector3,dim=false):
     near_pond=lerpf(near_pond,water*maxf(town.race.water,.18*(1.-smoothstep(1.,4.,absf(place.z+18.)))),speed)
     duck=lerpf(duck,.54 if dim else 1.,1.-exp(-dt*4.))
     sea.volume_linear=near_sea*fx_volume*duck*gain()
+    if under_way>.026 and not bow.playing:bow.play()
+    if bow.playing:
+        var surf=under_way*fx_volume*duck*gain()*.662
+        bow.volume_linear=lerpf(bow.volume_linear,surf,1.-exp(-dt*5.74))
+        bow.pitch_scale=.831+.361*under_way
+        if under_way<.011 and bow.volume_linear<.003: bow.stop()
     if rolling>.033 and not trolley.playing: trolley.play()
     if trolley.playing:
         var rail_db=.658*fx_volume*gain()*duck*rolling
@@ -166,6 +177,8 @@ func tick(dt,place:Vector3,dim=false):
         if now=="evening":
             cue="coda"
             quiet=3.6
+        elif now=="lee":
+            quiet=26.
         elif now=="coda":
             cue="evening"
             quiet=26.

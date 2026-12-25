@@ -6,6 +6,8 @@ global uniform float lamp_count;
 uniform vec4 moored[8]; // harbour x, z, yaw, signed scale (+ for a sail)
 varying vec3 world;
 // Centre, heading, wash. Negative w until the packet rounds the point.
+uniform vec4 lark = vec4(0.,0.,0.,-1.);
+uniform vec2 mainsail;
 uniform vec4 packet = vec4(0.,0.,0.,-1.);
 void vertex(){
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -177,6 +179,63 @@ void fragment(){
         }
     }
     if(distance_m<98.) c=boats(c,p,ray,ripples,strokes,soft,noise,white);
+    if(lark.w>=0. && distance(p,lark.xy)<23.){
+        // A second, much smaller vessel with a turning boom and a
+        // dry well. Express both the hull and the sail in boat space.
+        vec2 f=vec2(sin(lark.z),cos(lark.z));
+        vec2 starboard=vec2(f.y,-f.x);
+        vec2 shift=p-lark.xy;
+        vec2 body=vec2(dot(shift,starboard),dot(shift,f));
+        float progress=sat((2.08-body.y)/4.03);
+        float stem=sin(1.57*sat(progress/.567));
+        float tail=max(0.,(progress-.568)*2.);
+        float beam=.478+.229*stem;
+        beam*=pow(stem,.726)*(1.-(.719*progress+.143)*tail*tail*tail);
+        float margin=abs(body.x)-beam;
+        float plank=max(margin,max(body.y-2.036,-body.y-1.913));
+        if(plank<-.044) { discard; }
+        vec2 shim=vec2(ripples*.17+.13*noise,wave+soft*.183);
+        vec2 puddle=shift+shim;
+        float backlit=smoothstep(.116,.681,ray.y);
+        vec2 reflected=vec2(dot(puddle,starboard),dot(puddle,f));
+        reflected-=vec2(dot(ray.xz,starboard),dot(ray.xz,f))*.555;
+        float belly=length((reflected+vec2(.0,.176))*vec2(1.31,.46));
+        float mirror=1.-smoothstep(.859,1.232,belly);
+        vec3 bowpaint=mix(vec3(.129,.458,.523),white,.47+.37*strokes);
+        c=mix(c,bowpaint,mirror*.649);
+#ifndef SOFTWARE
+        vec2 aft=-vec2(sin(mainsail.x),cos(mainsail.x));
+        vec2 abeam=vec2(aft.y,-aft.x);
+        vec2 mast=puddle-f*.96;
+        float side=dot(ray.xz,abeam);
+        float t=dot(mast,abeam)/(side+.0001);
+        float r=dot(mast-ray.xz*t,aft);
+        float height_m=ray.y*t+noise*.157;
+        float spar=length(mast-ray.xz*dot(mast,ray.xz)/max(.01,dot(ray.xz,ray.xz)));
+        float stick=(1.-smoothstep(.021,.132,spar))*smoothstep(.0,.181,dot(mast,ray.xz));
+        c=mix(c,vec3(.29,.348,.369),stick*.73*(1.-smoothstep(4.,5.,length(mast)*ray.y)));
+        if(r>0. && r<2.27 && height_m>1.88 && height_m<1.918+(1.94+.478*r)*mainsail.y){
+            float sail=1.-smoothstep(2.14,2.46,r+(height_m-1.91)*.411);
+            vec3 cloth=mix(white,vec3(.984,.397,.196),1.-smoothstep(.26,.527,length(vec2(r-.91,height_m-3.03))));
+            c=mix(c,cloth,sail*(.187+.541*strokes)*smoothstep(.028,.149,abs(side)));
+        }
+#endif
+        float dark=1.-smoothstep(-.09,.68,plank-.122*noise-.17*ripples);
+        c=mix(c,c*vec3(.267,.53,.61),dark*(.91-.16*backlit));
+        float foam_line=abs(plank+.067*noise+.043*ripples);
+        float halo=1.-smoothstep(.0,.188,foam_line);
+        float move=smoothstep(.23,5.7,lark.w);
+        float run=2.061-body.y;
+        float border=abs(body.x)-.631*sqrt(max(.0,run))-.096*run;
+        float upset=border+.194*noise+.137*ripples+.073*sin(body.y*3.11+time*7.92);
+        float inside=1.-smoothstep(-.161,.471,upset);
+        float rip=1.-smoothstep(.043,.284,abs(upset));
+        float curl_edge=1.-smoothstep(.016,.119,abs(upset-.428-.13*noise));
+        float speed=move*smoothstep(.0,.61,run)*(1.-smoothstep(2.9,7.9,run));
+        c=mix(c,vec3(.316,.807,.888),.42*speed*inside);
+        float wake=max(rip,curl_edge*.66)*speed*(.272+.691*strokes);
+        c=mix(c,white,max(wake,halo*(.14+.437*strokes+.29*move)));
+    }
     if(packet.w>=0. && distance(p,packet.xy)<35.){
         vec2 f=vec2(cos(packet.z),-sin(packet.z));
         vec2 r=vec2(-f.y,f.x);
