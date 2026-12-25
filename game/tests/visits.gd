@@ -48,7 +48,14 @@ func run():
     g.sync()
     g.hero.warp(g.land.at(-8.31,21.08),.24)
     g.hands.garden()
-    for row in [[0,-8.42,22.86,.0],[2,-6.89,22.16,0.],[1,-9.72,22.8,0.],[4,-5.25,23.28,.26],[3,-10.91,22.65,.0]]:
+    # The kite is moored at this end of the beach now. A flower or a box
+    # too close to the stake would block the children's way to the reel.
+    for old in [[2,-6.875,22.125],[4,-5.25,23.25]]:
+        yard.select(old[0])
+        yard.aim=g.land.at(old[1],old[2])
+        yard.point_to()
+        expect(not yard.valid and yard.message=="这里常有人经过","keep the kite within reach")
+    for row in [[0,-8.42,22.86,.0],[2,-7.03,21.87,0.],[1,-9.72,22.8,0.],[4,-3.36,22.38,.26],[3,-10.91,22.65,.0]]:
         yard.select(row[0])
         yard.aim=g.land.at(row[1],row[2])
         yard.angle=row[3]
