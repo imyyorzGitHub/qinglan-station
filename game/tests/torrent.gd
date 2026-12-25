@@ -12,6 +12,7 @@ var prefix="spring"
 var dt=1./30.
 var checks=0
 var failed=0
+var wrists=preload("res://tests/wrist.gd").new()
 var paths=0
 var leaks=0
 var err=.0
@@ -30,6 +31,7 @@ func step(t):
     var n=ceili(t/dt)
     for i in n:
         g.advance(t/n)
+        if g.mode=="sluice":wrists.watch(g.hero.body,q.dial.offset,q.dial.contact)
 func snap(name,delta=null,look=null,fov=35.):
     if DisplayServer.get_name()=="headless" or not (name in args or "all" in args):return
     var cam=g.lens.cam
@@ -225,6 +227,8 @@ func run():
             check(wheel.to_global(Vector3(.0,-2.,.0)).z>base.z,"wheel follows flow")
     step(1.27)
     check(g.mode=="field" and b.water and r.stream.visible and r.pond.visible and r.drive==1.,"back")
+    wrists.summary()
+    check(wrists.count>=6 and wrists.bend<53.,"comfortable turn")
     check(q.dial.grip_error<.0055 and q.dial.longest<.413,"spindle")
     check(q.dial.angles>.49 and q.dial.turned>=4,"tilt")
     if "loaf" in args:check(g.hero.body.desired_load and g.hero.body.vessel=="Saltbread","kept bun")

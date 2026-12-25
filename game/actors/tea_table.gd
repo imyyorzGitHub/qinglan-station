@@ -317,9 +317,8 @@ func hand(i,side,spot,palm,amount,grip,fold=.0):
     if amount<=.001:return
     var v=a.family[i]
     var pad=Vector3(-.021*side,-.053,.011)
-    var wrist=v.to_local(spot)-palm*pad
     var hinge=Vector3(side*(.74+fold),-.873,-.433)
-    Arm.solve(v,side,wrist,palm,hinge,amount)
+    Arm.grasp(v,side,v.to_local(spot),pad,palm,hinge,amount,.704)
     var suffix="L" if side>0. else "R"
     v.fingers(side,suffix,.211+amount*grip,.042)
     var err=v.to_global(v.bone("Hand"+suffix)*pad).distance_to(spot)

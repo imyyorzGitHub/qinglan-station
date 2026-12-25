@@ -169,10 +169,9 @@ func drive(q,dt):
         var knob=helm.to_global(Vector3(.051,.0,.182*signum))
         var pad=Vector3(-signum*.021,-.049,.013)
         var aim=girl.to_local(knob)
-        var palm=basis*Basis(Vector3.UP,.831*signum)*Basis(Vector3.RIGHT,-.063)
-        var wrist=aim-palm*pad
+        var palm=basis*Basis(Vector3.RIGHT,-1.781)*Basis(Vector3.UP,.307*signum)
         var pole=Vector3(.896*signum,-.594,-.743)
-        Arms.solve(girl,signum,wrist,palm,pole,force)
+        Arms.grasp(girl,signum,aim,pad,palm,pole,force,.634)
         girl.fingers(signum,key,lerpf(girl.grip[0 if signum>0 else 1],.837,force),.031)
         if force>.999:
             var hand=girl.bone("Hand"+key)

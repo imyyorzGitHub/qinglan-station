@@ -244,12 +244,13 @@ func _move_carry(set_arms=true):
 
 # The four knuckles close in sequence. A carrying palm uncurls, while
 # the upper hand on a parasol wraps around its narrow wooden stem.
-func fingers(side,suffix,amount,spread,pointing=.0):
+func fingers(side,suffix,amount,spread,pointing=.0,bank=.0):
     for j in 4:
         var name=DIGITS[j]
         var pinch=amount*(.925+.059*j)
         if j==0: pinch=lerpf(pinch,-.184,pointing)
         var arc=(float(j)-1.32)*spread
+        if j>0:arc+=bank
         rot(name+suffix,arc,.0,-side*(pinch*.662-.015))
         rot(name+"Tip"+suffix,-.08*arc,.0,-side*(pinch*1.114-.08))
     var thumb=clampf(amount,.0,1.)

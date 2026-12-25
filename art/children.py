@@ -523,35 +523,9 @@ class Figure:
     def arm(self,i):
         m=self.main
         s='R' if i<0 else 'L'
-        a,b,h='Arm'+s,'Fore'+s,'Hand'+s
-        def weights(p):
-            if p.z<72: return blend_weight(h,b,step(62.896,68.482,p.z))
-            return blend_weight(b,a,step(81.7,88.7,p.z))
-        m.set(weights)
-        # Stop under the cuff on clothed arms. Hidden skin can otherwise
-        # cut through the fabric when an elbow is folded against the chest.
-        # Run one continuous section from the heel of the fingers up
-        # through the turning wrist. Two capped meshes intersected and
-        # left a dark seam when the palms were turned towards the floor.
-        arm_profile=[
-            (58.363,1.06,1.93,19.133*i,-3.354),(58.711,1.483,2.617,19.209*i,-3.325),
-            (59.314,1.794,2.955,19.244*i,-3.277),
-            (60.2,2.037,3.21,19.22*i,-3.1),(61.431,2.32,3.294,19.24*i,-2.961),
-            (62.55,2.45,3.23,19.21*i,-2.81),(63.818,2.401,2.932,19.218*i,-2.514),
-            (64.961,2.309,2.63,19.22*i,-2.388),(65.66,2.284,2.511,19.218*i,-2.337),
-            (66.598,2.331,2.505,19.205*i,-2.226),(67.734,2.366,2.516,19.2*i,-2.098),
-            (69,2.44,2.56,19.18*i,-1.91),
-            (76.18,3.26,3.46,18.96*i,-.21),(81.31,3.56,3.61,18.74*i,.39),(84.3,3.23,3.48,18.48*i,.86),
-            (86.12,3.28,3.52,18.16*i,.75),(89.6,3.62,3.71,17.61*i,.28),(97.76,3.91,4.04,15.72*i,.1),
-            (103.7,3.65,3.71,14.23*i,.1)]
-        end=getattr(self,'cuff_end',104.)
-        def rosy(p,t,k):
-            blush=.191*exp(-((p.z-84.)/2.4)**2)+.16*step(89.,94.,p.z)
-            blush+=.054*exp(-((p.z-65.71)/.89)**2)
-            blush+=.122*exp(-((p.z-60.)/1.295)**2)
-            blush+=.092*exp(-((p.z-63.)/1.9)**2)*step(18.78,17.,i*p.x)
-            return pigment(self.skin,self.shade,blush)
-        m.rings([r for r in arm_profile if r[0]<=end],self.skin,16 if self.lod else 23,paint=rosy)
+        from palms import build
+        a,h='Arm'+s,'Hand'+s
+        build(self,i,s,DIGITS,getattr(self,'cuff_end',104.))
         m.set(a)
         def pleat(v,t,k):
             c=(.46*sin(t*6+k*2.17)+.29*sin(t*9.1-k*.21))*(1-k)**.66
@@ -566,62 +540,6 @@ class Figure:
                 self.linen,16,paint=lambda p,t,k:pigment('d2a07c',self.linen,step(0,.51,k)))
             m.hoop((17.5*i,0,94.11),(5.27,5.42),.122,'e6c4a1',16,5)
         m.set(h)
-        if not self.lod or getattr(self,"articulated",False):
-            self.fingers(i,s,h)
-            return
-        # Lighter one-piece fingers on the townsfolk.
-        for j,(dy,l) in enumerate([(-2.34,3.82),(-.86,4.43),(.64,4.27),(2.06,3.22)]):
-            m.tube([(19.46*i,-3.08+dy,61.39),(19.21*i,-3.36+dy,59.71),(18.72*i,-3.58+dy,59.51-l*.63),(17.77*i,-3.73+dy,59.51-l),(17.46*i,-3.79+dy,59.34-l)],
-                  [1.12,1.03,.95,.72,.18],self.skin,n=7,paint=lambda p,t,k:pigment(self.skin,'f08c66',.41*step(.56,.96,k)))
-        m.tube([(18.61*i,-4.88,63.62),(17.85*i,-5.48,62.45),(17.17*i,-6.46,60.85),(16.93*i,-6.46,59.31),(16.99*i,-6.46,58.94)],
-             [1.06,1.38,1.26,.85,.12],self.skin,n=8,res=2)
-
-    def fingers(self,side,s,hand):
-        m=self.main
-        # The underside is rosy, the back of the distal joint catches a
-        # thin oval highlight. Keep the heel flush with the palm when bent.
-        for j,(finger,dy,length) in enumerate(DIGITS):
-            bone=finger+s
-            tip=finger+'Tip'+s
-            mid=59.6-length*.491
-            end=59.43-length
-            def weights(v):
-                if v.z>59.034:
-                    return blend_weight(hand,bone,step(61.091,59.071,v.z))
-                return blend_weight(bone,tip,step(mid+1.276,mid-1.064,v.z))
-            def skin(p,t,k):
-                warm=.117+.205*step(.53,.96,k)+.139*step(19.04,17.51,p.x*side)
-                warm+=.187*exp(-((k-.49)/.096)**2)+.192*step(.196,.0,k)
-                return pigment(self.skin,'f38463',warm)
-            m.set(weights)
-            w=(1.014,.987,.97,.856)[j]
-            q=[(19.47,-3.07,61.34),(19.344,-3.211,60.345),(19.286,-3.282,59.461),
-               (18.989,-3.415,mid+.45),(18.829,-3.489,mid-.053),
-               (18.343,-3.646,end+1.136),(17.979,-3.735,end+.547),
-               (17.765,-3.798,end+.25),(17.635,-3.811,end)]
-            m.tube([(x*side,y+dy,z) for x,y,z in q],[r*w for r in [1.08,1.034,.939,.859,.864,.817,.763,.571,.159]],
-                   self.skin,n=11 if self.lod else 15,ratio=.952,paint=skin,res=2)
-            m.set(tip)
-            p=((18.325+.675*w)*side,-3.689+dy,end+1.049)
-            m.orb(p,(.169,.514*w,.673*w),'ffd5b1',10,6,rot=(.04,.459*side,.081*side),
-                  grad=lambda v,t,a:pigment('f79679','ffe7ce',.56-.386*sin(a)))
-        root='Thumb'+s
-        tip='ThumbTip'+s
-        def weight(p):
-            if p.z>62.546: return blend_weight(hand,root,step(64.594,62.603,p.z))
-            return blend_weight(root,tip,step(62.535,60.51,p.z))
-        m.set(weight)
-        m.tube([(19.02*side,-3.761,64.528),(18.773*side,-4.316,64.109),(18.411*side,-4.874,63.513),
-                (17.956*side,-5.453,62.522),(17.501*side,-6.143,61.521),
-                (17.081*side,-6.583,60.768),(16.853*side,-6.739,59.788),
-                (16.769*side,-6.806,59.327),(16.74*side,-6.834,58.989),(16.732*side,-6.851,58.813)],
-             [.586,1.083,1.307,1.282,1.167,1.161,1.047,.914,.586,.201],self.skin,
-             n=12 if self.lod else 17,res=2,paint=lambda v,t,k:pigment(self.skin,'f77c59',
-                 .081+.272*step(.583,.879,k)+.238*exp(-((k-.461)/.096)**2)))
-        m.set(tip)
-        m.orb((17.351*side,-7.626,59.996),(.706,.276,.787),'ffc69b',13,7,(-.227,.213*side,.452*side),
-              grad=lambda v,t,a:pigment('f6a286','ffe8d4',.553-.413*sin(a)))
-        m.set(hand)
 
     def trousers(self):
         from workwear import trousers, school_boot

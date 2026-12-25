@@ -4,7 +4,7 @@ extends RefCounted
 const Arm=preload("res://actors/cradle.gd")
 const Case=preload("res://actors/writing_case.gd")
 const SHAFT=Vector3(.41201166,.24133104,.87863856)
-const TRIPOD=Vector3(.08271915,-.02625834,.0418346)+SHAFT*.0117
+const TRIPOD=Vector3(.08684722,-.02317424,.0523678)
 const PIANO=Vector3(.05913,-.03902,.052796)
 const REST=Vector3(.145,-.072,.004)
 const PRESS=[
@@ -12,9 +12,9 @@ const PRESS=[
     Vector3(-.01757,.03329,.59529),Vector3(.01022,.0432,1.44463),
     Vector3(-.24678,-.13301,.17607),Vector3(.24787,.00839,.03425)]
 const HOLD=[
-    Vector3(-.09738,.06172,.48109),Vector3(-.07257,.06107,.84986),
-    Vector3(-.0593,-.14703,.86052),Vector3(-.01902,-.09371,1.13544),
-    Vector3(-.05772,-.05816,.35296),Vector3(.17499,-.03706,.19531)]
+    Vector3(-.1299,.00565,.47404),Vector3(-.07557,.03933,.84982),
+    Vector3(-.04007,-.12764,.88003),Vector3(-.01618,-.10287,1.13185),
+    Vector3(-.05436,-.05696,.34986),Vector3(.1761,-.03674,.19395)]
 const NAMES=["IndexR","IndexTipR","MiddleR","MiddleTipR","ThumbR","ThumbTipR"]
 const UPSTROKE=Vector3(.0,.00018,.00003)
 const GRAB=Vector3(.0355,.0,.00391)
@@ -55,8 +55,8 @@ func begin(game,code):
     box1.rise(.428)
     page=box1.page
     press=axis(Vector3(2.18073,.39767,-1.76131))
-    write=axis(Vector3(1.21625,-.04593,-2.44819))
-    support=axis(Vector3(-.82419,1.32078,1.66905))
+    write=axis(Vector3(1.18115,-.06838,-2.46138))
+    support=axis(Vector3(-.84828,1.4783,1.62241))
     age=.0
     finger_at=Vector2.INF
     reach=.0
@@ -91,10 +91,12 @@ func tray(low=.0):
     box1.root.global_transform=a.global_transform*seat
 
 func brace(amount=1.):
-    a.fingers(1.,"L",.49962,.057)
-    a.rot("ThumbL",-1.03542,-1.03483,-.00237)
-    a.rot("ThumbTipL",-.03757,-1.08219,-.35215)
-    var wrist=seat*Vector3(-.185964,-.002634,-.02437)
+    # Settle the thumb on the wooden rim. The index and middle
+    # fingertips brace it from below without pinching the web.
+    a.fingers(1.,"L",.53358,.057)
+    a.rot("ThumbL",-.441,-.487,-.35)
+    a.rot("ThumbTipL",.14096,-.68788,-.45442)
+    var wrist=seat*Vector3(-.19390851,-.00740323,-.0168352)
     Arm.solve(a,1.,wrist,seat.basis*support,Vector3(1.,-.771,-.44),amount)
     if amount>.999:left=maxf(left,a.bone("HandL").origin.distance_to(wrist))
 

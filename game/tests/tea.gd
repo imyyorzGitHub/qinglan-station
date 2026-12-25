@@ -1,6 +1,7 @@
 extends "res://tests/after.gd"
 ## Optional seaside tea after the first crossing. Survey also shows the
 ## candidate pitches with a clear path from the pier.
+var wrists=preload("res://tests/wrist.gd").new()
 func survey():
     var y=g.yard
     y.selected=b.TABLE
@@ -202,6 +203,7 @@ func outing():
             if "trace" in flags:
                 print(tag," ",service.by_hand)
             for j in 2:
+                if q.running:wrists.watch(q.family[j],i,q.t)
                 if service.distance_to_grip[j]>over[j]:
                     over[j]=service.distance_to_grip[j]
                     owing[j]=q.t
@@ -216,6 +218,8 @@ func outing():
         if i==3:
             check(10 in b.letters,"letter")
             await photo("note")
+    wrists.summary()
+    check(wrists.count>30 and wrists.bend<65.,"teacup and saucer")
     resume("later")
     step(5.22)
     await photo("evening")

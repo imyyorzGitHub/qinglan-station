@@ -7,7 +7,7 @@ const Desk=preload("res://actors/penmanship.gd")
 const Falconer=preload("res://actors/falconer.gd")
 const PINCH=[
     Vector3(.11428,-.11406,.66809),Vector3(-.05006,-.07706,1.04058),
-    Vector3(-.05868,-.13858,.85641),Vector3(-.0185,-.09108,1.13519),
+    Vector3(.12132,-.13858,.85641),Vector3(-.0185,-.09108,1.13519),
     Vector3(-.24564,-.42103,.18983),Vector3(.34643,-.09043,.16181)]
 const DIRECTION=Vector3(1.15313,2.26477,.65233)
 const PLACE=Vector3(.01382858,.0,.08285307)
@@ -66,7 +66,9 @@ func receive(pu):
     page.node.hide()
 
 func grip_hand(side,firm=1.,opening=.0):
-    a.fingers(side,"L" if side>0. else "R",.915-.353*opening,.052)
+    # A narrow gap between the index and the other fingers allows
+    # the coiled letter to turn in the pinch as we close the clip.
+    a.fingers(side,"L" if side>0. else "R",.915-.353*opening,.052,.0,.18*firm)
     for j in 6:
         var v=Desk.PRESS[j].lerp(PINCH[j],firm)
         v.z*=1.-.492*opening

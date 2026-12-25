@@ -40,7 +40,6 @@ class Neighbour(Figure):
         super().__init__(name,1)
         (self.hair,self.hair_dark,self.hair_lit,self.skin,self.clothes,self.linen,
          self.trim,self.shoe,self.width,self.depth,self.hx,self.hy,self.hz)=PEOPLE[name]
-        self.articulated=True
         self.puffed=name not in ("Lan","Tao","Gu","Pu")
         self.cuff_end=69. if name in ("Lan","Gu") else 89.6 if name=="Tao" else 97.8 if name=="Pu" else 104.
         self.lashes=0 if name in ('Tao','Pu','Gu') else 3

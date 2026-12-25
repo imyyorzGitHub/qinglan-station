@@ -39,6 +39,46 @@ static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,off
         var spot=board*Vector3(side*width*ratio,bottom*ratio,(near+offset)*ratio)
         var pole=board.basis*Vector3(side*.63,-.973,-.687)
         solve(who,side,spot-palm*pad,palm,pole,strength)
+# When a new grip faces exactly backwards there is no preferred spin
+# axis. Take a perpendicular one rather than normalising a zero cross.
+static func swivel(start:Vector3,finish:Vector3,angle:float)->Basis:
+    var axis=start.cross(finish)
+    if axis.length_squared()<1.e-16:
+        axis=start.cross(Vector3.UP if absf(start.normalized().y)<.8 else Vector3.RIGHT)
+    return Basis(axis.normalized(),angle)
+# A pad target is different from a wrist target. Work backwards from
+# the knob or cup, retaining the intended palm roll where possible.
+# Project the pad into the shoulder's reach cone, find the elbow, and
+# feed excessive wrist bend back into the palm before the next solve.
+static func grasp(who,side:float,spot:Vector3,pad:Vector3,palm:Basis,pole:Vector3,k:float,limit=.791):
+    var key="L" if side>0. else "R"
+    var rig:Skeleton3D=who.sk
+    var ray=spot-who.bone("Arm"+key).origin
+    var first=rig.get_bone_rest(who.index["Fore"+key]).origin
+    var second=rig.get_bone_rest(who.index["Hand"+key]).origin
+    var a=first.length()
+    var b=second.length()
+    var c=pad.length()
+    var radius=a+b-.0004
+    var turn=acos(clampf((ray.length_squared()+c*c-radius*radius)/maxf(.00001,2.*c*ray.length()),-1.,1.))
+    for j in 7:
+        var contact=palm*pad
+        var correction=contact.angle_to(ray)-turn
+        if correction>.00002:
+            palm=swivel(contact,ray,correction)*palm
+            contact=palm*pad
+        if j==6:break
+        var line=ray-contact
+        var dir=line.normalized()
+        var d=clampf(line.length(),absf(a-b)+.0003,a+b-.0002)
+        var along=(a*a-b*b+d*d)/(2.*d)
+        var elbow=dir*along+pole.slide(dir).normalized()*sqrt(maxf(.0,a*a-along*along))
+        var lower=d*dir-elbow
+        var facing=palm*second
+        var angle=facing.angle_to(lower)
+        if angle<limit+.0005:break
+        palm=swivel(facing,lower,.937*(angle-limit))*palm
+    solve(who,side,spot-palm*pad,palm,pole,k)
 static func solve(who,side:float,wrist:Vector3,palm:Basis,pole:Vector3,k:float):
     var s="L" if side>0. else "R"
     var rig:Skeleton3D=who.sk
@@ -80,7 +120,9 @@ static func pinch(hero,side,id,relax):
     # Pad to pad. The proximal thumb swings out to let go of a corner,
     # then the middle finger curls under the next one.
     var side_r=-side
-    hero.fingers(side,id,.844-.341*relax,.057)
+    # Open a space beneath the curled index, then settle the other
+    # fingers alongside it as the thumb lets go of the paper.
+    hero.fingers(side,id,.844-.341*relax,.057,.0,.167-.141*relax)
     hero.rot("Index"+id,.13089-relax*.163,-.07367*side_r,(.42442-.241*relax)*side_r)
     hero.rot("IndexTip"+id,-.06369,-.06963*side_r,(1.3884-.837*relax)*side_r)
     hero.rot("Thumb"+id,-.20175,-.30573*side_r,(.10067-.218*relax)*side_r)
