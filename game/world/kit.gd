@@ -54,7 +54,7 @@ func lighting(soft):
     if using_soft==soft: return
     using_soft=soft
     for key in materials:
-        if key in ["Canopy","Woods","Pastry","Marmalade","Velvet","Far","Mountain"]: continue
+        if key in ["Picnic","Canopy","Woods","Pastry","Marmalade","Velvet","Far","Mountain"]: continue
         var mat=materials[key]
         mat.shader=SOFT_SURFACE if soft else SURFACE
         mat.set_shader_parameter("horizon",horizon)
@@ -77,6 +77,10 @@ func read(scene:PackedScene):
 func paint(surface:String):
     if not materials.has(surface):
         var mat=ShaderMaterial.new()
+        if surface=="Picnic":
+            mat.shader=preload("res://shaders/picnic.gdshader")
+            materials[surface]=mat
+            return mat
         if surface=="Velvet":
             mat.shader=preload("res://shaders/peel.gdshader")
             materials[surface]=mat
