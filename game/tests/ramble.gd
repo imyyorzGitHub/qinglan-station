@@ -63,7 +63,10 @@ func run():
     span(.826)
     check(g.mode=="act" and g.pal.phase=="pat","pat")
     await photo("offer")
+    if trace:
+        print("REQUEST from ",motion()," grounded ",hero.grounded," permitted ",nose.permitted()," ready ",not k.waiting," legal ",g.nav.navigable(k.cat.position)," snap ",g.nav.snap(k.cat.position)," scent ",nose.guide.choose(k.cat.position))
     steer()
+    if trace:print("ACTION ",motion()," grounded ",hero.grounded," message ",g.toast)
     var closest=INF
     for _i in ceili(.251/dt):
         g.advance(dt)

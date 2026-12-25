@@ -245,8 +245,10 @@ def docks():
         m.line((s*148,748,91),(s*139,648,390),4.,honey,6)
     barrel(o,(-101,113,6),.96)
     barrel(o,(-99,43,6),.7)
-    crate(o,(241,-457,6),.94,.18)
-    crate(o,(261,-498,6),.78,-.07)
+    # Stack by the outer post. The clear strip between the boxes and
+    # the coppersmith's table belongs to the walk back from the ferry.
+    crate(o,(282,-443,6),.94,.064)
+    crate(o,(282,-443,39.84),.78,-.075)
     barrel(o,(-208,-392,6),.95)
     # Rope coil and bright life ring.
     for j in range(4): o.Furnish.hoop((-210,-584,8+j*2.76),(41-j*4,33-j*2),2.67,cream,16,5)

@@ -27,6 +27,7 @@ func setup(village):
     # square metre between the two walkable parts of the world.
     grid.fill_solid_region(Rect2i(-94,92,189,212),true)
     grid.fill_solid_region(Rect2i(16,221,71,81),false)
+    var clear: Array[Vector2i]=[]
     for z in range(grid.region.position.y,grid.region.end.y):
         if (z>=92 and z<221) or z>=302:continue
         for x in range(16 if z>=221 else grid.region.position.x,87 if z>=221 else grid.region.end.x):
@@ -47,7 +48,43 @@ func setup(village):
                 else:
                     var cost=1.49-.47*land.road(wx,wz)+sqrt(dx*dx+dz*dz)*.87
                     grid.set_point_weight_scale(pos,cost)
+                    clear.append(pos)
+    connected_shores(clear)
     ready=true
+
+# Small ledges can be dry at low tide but separated from the rest of a
+# shore by water or a sheer drop. They remain walkable and landable in
+# direct control. Never snap a cat, errand or map pin to a dead end.
+var ledges:Array[Vector2i]=[]
+func connected_shores(clear:Array[Vector2i]):
+    ledges.clear()
+    # One empty guard row on each side lets the walk visit four neighbours
+    # without ever crossing the grid's borders. Diagonal routes also require
+    # both adjacent sides to be open.
+    var stride=grid.region.size.x+2
+    var offset=stride*(1-grid.region.position.y)+1-grid.region.position.x
+    var state=PackedByteArray()
+    state.resize(stride*(grid.region.size.y+2))
+    for p in clear:state[offset+stride*p.y+p.x]=1
+    var stack:Array[int]=[]
+    for port in [town.landmarks.quay,town.isle.locations.lark]:
+        var seed=nearest(port)
+        var index=offset+stride*seed.y+seed.x
+        if state[index]!=1:continue
+        stack.append(index)
+        state[index]=2
+    var directions:Array[int]=[-1,1,-stride,stride]
+    while stack:
+        var index:int=stack.pop_back()
+        for step in directions:
+            var target=index+step
+            if state[target]==1:
+                state[target]=2
+                stack.append(target)
+    for p in clear:
+        if state[offset+stride*p.y+p.x]==1:
+            grid.set_point_solid(p,true)
+            ledges.append(p)
 func _put(dict,shape):
     var r=maxf(shape[2],shape[3])*1.43+.75
     for z in range(floori((shape[1]-r)/BINS),floori((shape[1]+r)/BINS)+1):
