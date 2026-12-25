@@ -90,10 +90,13 @@ func run():
     step(3.367)
     await snap_pin()
     h.press(KEY_2)
+    var expected=prints.pending.place
+    var other=prints.records[2].image
+    check(expected=="风铃面包房","off-camera flowers do not rename a bakery portrait")
     await snap("replace")
     h.press(KEY_ENTER)
     step(.6)
-    check(prints.records[1].place=="风铃面包房","replace one")
+    check(prints.records[1].place==expected and prints.records[2].image==other and prints.selection==1,"replace one")
     g.back()
     step(.52)
     var book=JSON.parse_string(JSON.stringify(g.saved))
