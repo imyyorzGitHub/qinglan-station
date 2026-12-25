@@ -92,6 +92,7 @@ func mouse_look(v):
     if g.mode=="cycle":g.milk.lens_wait=2.467
     if g.mode=="lantern":g.lantern.flight.lens.adjust(angle)
     elif g.mode=="sail":g.voyage.lens.adjust(angle)
+    elif g.mode=="photo" and g.moments.finder.active:g.moments.finder.adjust(angle)
     elif g.mode=="tram": g.tram.adjust(angle)
     elif g.mode=="tea": g.tea.adjust(angle)
     elif g.mode=="patio":g.patio.adjust(angle)
@@ -100,6 +101,7 @@ func resize_view(distance):
     if g.mode=="cycle":g.milk.lens_wait=2.467
     if g.mode=="lantern":g.lantern.flight.lens.zoom(distance)
     elif g.mode=="sail":g.voyage.lens.zoom(distance)
+    elif g.mode=="photo" and g.moments.finder.active:g.moments.finder.magnify(distance)
     elif g.mode=="tram": g.tram.enlarge(distance)
     elif g.mode=="tea": g.tea.zoom(distance)
     elif g.mode=="patio":g.patio.magnify(distance)
@@ -111,6 +113,9 @@ func camera_controls(dt):
     if joy>=0: r+=axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
     if r.length_squared()>.001:
         mouse_look(Vector2(r.x*489,r.y*417)*dt)
+    if g.mode=="photo" and joy>=0:
+        var lever=axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y).y
+        if absf(lever)>.025:resize_view(lever*dt*3.4)
     if key(KEY_MINUS): resize_view(3.8*dt)
     if key(KEY_EQUAL): resize_view(-3.8*dt)
 func axis(x,y):
@@ -123,7 +128,7 @@ func movement():
     if joy>=0: v+=axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
     return (v+stick).limit_length()
 func motion(dt):
-    camera_controls(dt)
+    camera_controls(g.moments.finder.dt_camera if g.mode=="photo" else dt)
     var v=movement()
     var real_run=key(KEY_SHIFT) or pad_sprint or sprint_touch
     var run=not real_run if g.prefs.running else real_run
@@ -540,7 +545,10 @@ func up(i,p,cancelled=false):
             if index!=-1: quest.serve(index)
         "cycle":
             if not g.milk.answer and g.milk.reachable()>=0:g.milk.ring()
-        "photo","tram","sail": hidden=not hidden
+        "photo":
+            if hidden:hidden=false
+            elif not g.moments.finder.pick(p):hidden=true
+        "tram","sail": hidden=not hidden
         "isle":
             if hidden:hidden=false
             else:g.voyage.walk.touch(p)
@@ -808,11 +816,13 @@ func press(code,shifted=false):
         "photo":
             if code==KEY_SPACE or confirm:g.picture()
             elif code==KEY_H:hidden=not hidden
+            elif code==KEY_V:g.moments.finder.switch()
+            elif code==KEY_C:g.moments.finder.hold()
             elif code==KEY_R:g.moments.front()
             elif code==KEY_P:photo()
             elif number in [0,1,2,3,4,5]:g.moments.select(number)
-            elif code in [KEY_F,KEY_D,KEY_RIGHT]:g.moments.select(g.moments.chosen+1)
-            elif code in [KEY_A,KEY_LEFT]:g.moments.select(g.moments.chosen-1)
+            elif code in [KEY_F,KEY_D,KEY_RIGHT]:g.moments.shift(1)
+            elif code in [KEY_A,KEY_LEFT]:g.moments.shift(-1)
         "tea":
             if code==KEY_P: g.picture()
             elif code==KEY_H: hidden=not hidden
@@ -992,7 +1002,8 @@ func gamepad(button,pressed):
             elif g.mode in ["loft","sail","isle"] and g.modal=="": press(KEY_T)
             else: press(KEY_R)
         JOY_BUTTON_RIGHT_STICK:
-            if g.mode=="sail" and g.modal=="":press(KEY_F)
+            if g.mode=="photo" and g.modal=="":press(KEY_V)
+            elif g.mode=="sail" and g.modal=="":press(KEY_F)
             elif g.mode=="isle" and g.modal=="":press(KEY_X)
             elif g.mode=="field" or g.modal=="map":press(KEY_O)
         JOY_BUTTON_LEFT_STICK:
@@ -1007,10 +1018,11 @@ func gamepad(button,pressed):
             elif g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
-            if g.mode=="patio" and g.modal=="":g.patio.undo()
+            if g.mode=="photo" and g.modal=="":press(KEY_C)
+            elif g.mode=="patio" and g.modal=="":g.patio.undo()
             elif g.mode=="prep" and g.modal=="": quest.remove_bun()
             else: press(KEY_R)
-        JOY_BUTTON_BACK: press(KEY_M)
+        JOY_BUTTON_BACK: press(KEY_H if g.mode=="photo" and g.modal=="" else KEY_M)
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
             if g.modal=="printing" or g.mode=="album" and g.modal=="":g.prints.choose(g.prints.selection+step)
@@ -1018,7 +1030,7 @@ func gamepad(button,pressed):
             elif g.modal=="cargo" or (g.mode=="cater" and g.provisions.drawer and g.modal==""):press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
-            elif g.mode=="photo":g.moments.select(g.moments.chosen+step)
+            elif g.mode=="photo":g.moments.shift(step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["station","trunk","shelf","facade"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode=="cater": press(KEY_1 if step<0 else KEY_2)
@@ -1160,7 +1172,9 @@ func invoke(h):
         "attach":g.prints.mount()
         "copy":g.prints.copy_photo()
         "portrait":g.moments.front()
-        "pose":g.moments.select(g.moments.chosen+(num if num else 1))
+        "pose":g.moments.shift(num if num else 1)
+        "subject":g.moments.finder.switch()
+        "still":g.moments.finder.hold()
         "findit":g.scout.request()
         "florist":g.blooms.act(param)
         "chop":g.seal.button(param)

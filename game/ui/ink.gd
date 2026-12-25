@@ -315,6 +315,12 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
             box(x-.366*r,y-.817*r,.782*r,.358*r,c,3)
             dot(x,y,r*.422,second)
             dot(x,y,r*.248,c)
+        "focus":
+            for i in [-1.,1.]:
+                for j in [-1.,1.]:
+                    var corner=p+Vector2(i,j)*r*.793
+                    stem([corner-Vector2(.0,.423*j*r),corner,corner-Vector2(.423*i*r,.0)],c,w)
+            dot(x,y,.361*r,c,w)
         "pause":
             for sign_x in [-1.,1.]: box(x+(.32*sign_x-.119)*r,y-.704*r,.238*r,r*1.408,c,4)
         "play": arrow(x,y,r,c,.0,true)

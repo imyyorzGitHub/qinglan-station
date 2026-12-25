@@ -786,18 +786,37 @@ func viewfinder():
         for qy in [-1,1]:
             var p=Vector2(cx+qx*(cx-d),cy+qy*(cy-d))
             stem([p-Vector2(0.,41.*qy),p,p-Vector2(41.*qx,0.)],IVORY,3.)
-    var label="轻点空处隐藏按钮" if touch else ("右摇杆转动   ·   A 拍照" if pad else "拖动环视    ·    滚轮变焦    ·    H 隐藏    ·    空格拍照")
-    middle(label,cx,63.,21+large,IVORY,BOLD,5,UNDER)
-    var pose=("X    " if pad else ("F    " if not touch else ""))+m.NAMES[m.chosen]
-    var shot=("Y    " if pad else ("R    " if not touch else ""))+("看风景" if m.close else "拍正面")
+    var finder=m.finder
+    var close=finder.active
+    var label="点人或小动物对焦   ·   轻点空处隐藏按钮" if touch else ("右摇杆环视    ·    左摇杆变焦    ·    A 拍照" if pad else "点人或小动物对焦    ·    滚轮变焦    ·    H 隐藏    ·    空格拍照")
+    if close:label=finder.caption()
+    middle(label,cx,76.,23+large,IVORY,BOLD,5,UNDER)
+    if close or finder.preferred:
+        var title="拍小满" if close else "拍"+finder.preferred.label
+        var icon="cat" if not close and finder.preferred.key=="cat" else "focus"
+        var key="" if touch else ("  R3" if pad else "  V")
+        button("subject",title+key,169.,78.,215.,53.,2,icon,21+large)
+    var motion="继续" if finder.frozen else "定格"
+    var hot="" if touch else ("  LB" if pad else "  C")
+    button("still",motion+hot,W-157.,78.,177.,53.,3 if finder.frozen else 2,"play" if finder.frozen else "pause",21+large)
+    if finder.blink>.0 and not g.prefs.reduced:
+        var a=smoothstep(.0,.33,finder.blink)
+        var dy=73.+43.*a
+        for i in [-1.,1.]:
+            for j in [-1.,1.]:
+                var p=Vector2(cx+dy*i,cy+dy*j)
+                stem([p-Vector2(.0,20.*j),p,p-Vector2(20.*i,.0)],colour(SUNNY,a),3.)
+    var pose=("X    " if pad else ("F    " if not touch else ""))+(("换一位" if finder.options.size()>1 else "变焦") if close else m.NAMES[m.chosen])
+    var shot=("Y    " if pad else ("R    " if not touch else ""))+("找正面" if close else ("看风景" if m.close else "拍正面"))
     hang_button(166.,H-85.)
     icon_button("capture","camera",cx,H-86.,44.,true)
     button("portrait",shot,cx-196.,H-85.,203.,56.,1,"turn",20+large)
     button("pose",pose,cx+196.,H-85.,211.,56.,2,"",21+large)
     button("back","返回",W-139.,H-85.,127.,54.,2,"",21+large)
-    var n=6 if m.sweet else 5
-    for i in n:
-        dot(cx+196.+(i-float(n-1)*.5)*14.,H-45.,4.3 if i==m.chosen else 3.,SUNNY if i==m.chosen else IVORY)
+    if not close:
+        var n=6 if m.sweet else 5
+        for i in n:
+            dot(cx+196.+(i-float(n-1)*.5)*14.,H-45.,4.3 if i==m.chosen else 3.,SUNNY if i==m.chosen else IVORY)
     if touch:
         icon_button("zoom-in","star",W-79.,cy-54.,29.,false,"拉近")
         icon_button("zoom-out","wind",W-79.,cy+54.,29.,false,"拉远")

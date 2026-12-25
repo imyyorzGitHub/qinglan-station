@@ -38,11 +38,13 @@ var aim=null
 var error=.0
 var flight=.0
 var focus_override=false
+var finder=preload("res://actors/closeups.gd").new()
 
 func setup(game):
     g=game
     h=g.hero
     c=g.lens
+    finder.setup(g)
     body=h.body
     wings=Node3D.new()
     wings.name="Tangerine"
@@ -54,6 +56,7 @@ func setup(game):
 func enter():
     clear()
     g.state("photo")
+    finder.enter()
     camera=Vector3(c.goal_yaw,c.goal_pitch,c.goal_radius)
     familiar=c.can_drift
     c.can_drift=false
@@ -63,6 +66,9 @@ func enter():
 
 func front():
     if g.mode!="photo":return
+    if finder.active:
+        finder.portrait()
+        return
     close=not close
     if close:
         c.goal_yaw=body.rotation.y+.197
@@ -77,6 +83,8 @@ func front():
     if g.prefs.reduced:c.snap_angle(c.goal_yaw,c.goal_pitch,c.goal_radius)
 
 func leave():
+    var watching=finder.active
+    finder.clear()
     if took_away: g.restore_cargo()
     took_away=false
     h.focus=Vector3.ZERO
@@ -86,10 +94,16 @@ func leave():
     c.snap_angle(camera.x,camera.y,camera.z)
     clear()
     g.state("field")
-    c.pursuit(.39 if not g.prefs.reduced else 0.)
+    c.pursuit(.39 if not g.prefs.reduced and not watching else 0.)
+
+func shift(step):
+    if finder.active:finder.advance(step)
+    else:select(chosen+step)
 
 func select(index):
     if g.mode!="photo":return
+    finder.frozen=false
+    if finder.active:finder.back()
     chosen=posmod(index,6 if sweet else 5)
     if not close and chosen!=FREE:front()
     if pose==chosen: return
@@ -178,6 +192,10 @@ func idle(dt):
             turn+=1
     if pose!=FREE:move_body(dt,false)
 
+func pose_camera(dt):
+    c.portrait_at=Vector3(-.04,1.218,.076)
+    c.portrait=move_toward(c.portrait,1. if close else .0,dt*(1.61 if close else 2.17))
+
 func update(dt):
     clock+=dt
     if g.mode=="field":
@@ -186,8 +204,7 @@ func update(dt):
     if g.mode!="photo":
         if pose!=FREE:clear()
         return
-    c.portrait_at=Vector3(-.04,1.218,.076)
-    c.portrait=move_toward(c.portrait,1. if close else .0,dt*(1.61 if close else 2.17))
+    pose_camera(dt)
     if chosen!=pose:
         amount=move_toward(amount,.0,dt*4.11)
         if amount<=.001:
@@ -206,7 +223,7 @@ func move_body(dt,sitting):
     var lift=.0
     body.wink=.0
     body.sniff=.0
-    if sitting and c.cam.global_position.distance_to(body.global_position)>.681:
+    if sitting and not finder.active and c.cam.global_position.distance_to(body.global_position)>.681:
         var forward=c.cam.global_position-body.global_position
         forward.y=.0
         if body.basis.z.dot(forward.normalized())>.035:

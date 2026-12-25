@@ -120,6 +120,7 @@ func caption(i):
     return "空相框  "+str(i+1)
 
 func where():
+    if g.mode=="photo" and g.moments.finder.active:return g.moments.finder.caption()
     if g.mode=="companion" or g.mode=="act":return "两只小花猫" if g.book.flour_dab==2 else "我和麦粒"
     if g.mode=="fountain":return "海风汽水"
     if g.mode=="petals":return "帽檐上的花" if g.blooms.self_pin else "给妈妈的花"

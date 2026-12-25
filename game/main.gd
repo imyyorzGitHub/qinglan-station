@@ -763,7 +763,20 @@ func advance(dt):
             book.seconds+=dt
             auto_save+=dt
             if auto_save>17. and ((mode in ["field","companion","cycle"] and hero.grounded) or loft.active or voyage.logged() or provisions.active()): save_game(false)
-        simulation(dt*(.382 if mode=="sail" and voyage.shoal.close_up else 1.))
+        if mode=="photo":
+            var finder=moments.finder
+            finder.update(dt)
+            if finder.frozen:
+                hands.camera_controls(dt)
+                if not finder.active:moments.pose_camera(dt)
+                else:finder.frame(dt)
+                lens.tick(dt)
+                town.kit.distance_models(lens.cam.position,prefs.quality)
+                town.read_signs(lens.cam.position,hero.body.position+Vector3.UP,.0)
+                crowd.draw_crowd(lens)
+                blooms.wear()
+            else:simulation(dt*finder.pace())
+        else:simulation(dt*(.382 if mode=="sail" and voyage.shoal.close_up else 1.))
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
     sound.tick(dt,hero.body.global_position,modal!="" or mode=="chat")
@@ -889,7 +902,8 @@ func simulation(dt):
     quest.dial.drive(quest,dt)
     dress.tick(dt)
     seal.art.flutter(dt)
-    lens.tick(dt)
+    if mode=="photo":moments.finder.frame(moments.finder.dt_camera)
+    lens.tick(moments.finder.dt_camera if mode=="photo" else dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
