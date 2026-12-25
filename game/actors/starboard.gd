@@ -35,7 +35,7 @@ func mount(g,q):
         girl.paused,girl.smile_override,girl.road_wind,girl.mood,girl.wind,girl.seated,
         girl.sit_blend,girl.tea_lean,girl.tea_reach,girl.wink]
     old=[cat.hugged,cat.waiting,cat.cat.visible]
-    for o in [cat.cat,cat.back,cat.face,cat.tail,cat.stare,cat.sleepy]+cat.feet+cat.ears:
+    for o in [cat.cat,cat.back,cat.face,cat.tail,cat.stare]+cat.feet+cat.ears:
         before.append([o,o.transform,o.visible])
     cat.hugged=true
     cat.waiting=true
@@ -154,8 +154,10 @@ func kitten(deck,heel,pace):
         swivel=lerpf(swivel,clampf(atan2(toward.x,toward.z),-1.,1.),smoothstep(.0,.52,glance))
     cat.face.rotation=Vector3(-.065+.114*bob-.184*near-.231*greeting,swivel,tilt-.227*heel)
     cat.tail.rotation=Vector3(.241+.131*cos(t*2.387)-.05*pace,-1.37-.31*sin(t*2.17),.476*cos(t*1.69))
-    cat.sleepy.visible=pet>.575 or fposmod(t,4.281)<.152
-    cat.stare.visible=not cat.sleepy.visible
+    cat.mien.desire=smoothstep(.319,.651,pet)
+    cat.mien.love=pet
+    cat.mien.fleck=near*.68
+    cat.mien.attention=lens if near>.317 else Vector3.INF
     for j in cat.ears.size():cat.ears[j].rotation.z=(1. if j==0 else -1.)*(.053+.227*pow(maxf(.0,sin(t*4.11+j*1.46)),9.)+.22*pet)
     for j in cat.feet.size():
         var left=1. if j<2 else -1.

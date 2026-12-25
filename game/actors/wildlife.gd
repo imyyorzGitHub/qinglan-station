@@ -22,7 +22,7 @@ var old_collar=Vector3.INF
 var last_velocity=Vector3.ZERO
 var ears=[]
 var stare:Node3D
-var sleepy:Node3D
+var mien=preload("res://actors/kitten.gd").new()
 var feet=[]
 var pond=preload("res://actors/pond.gd").new()
 var lakes=[]
@@ -81,7 +81,7 @@ func setup(village,player,nav,ledger):
         if piece is MeshInstance3D:piece.material_override=forehead
     tail=kit.make("Plume",back,Vector3(.0,.033,-.152))
     stare=kit.make("Stare",face)
-    sleepy=kit.make("Doze",face)
+    mien.setup(cat)
     for s in [-1,1]:
         var key="L" if s==1 else "R"
         var ear=kit.make("Ear"+key,face,Vector3(.083*s,.091,-.006))
@@ -204,9 +204,10 @@ func paws(dt):
     tail.rotation=Vector3(.194+.153*cos(p*3.31)-.86*gait,.62*sin(p*2.6),.369*cos(p*2.83))
     for j in ears.size():
         ears[j].rotation.z=(1 if j==0 else -1)*(.03+.29*pat+.14*pow(maxf(0.,sin(p*4.63+j*2.)),9.))
-    var blink=fmod(p,4.14)>.0 and fmod(p,4.14)<.112
-    sleepy.visible=blink or pat>.29
-    stare.visible=not sleepy.visible
+    mien.desire=smoothstep(.067,.489,pat)
+    mien.attention=hero.body.to_global(Vector3(.0,1.219,.096)) if look else Vector3.INF
+    mien.love=maxf(pat,.481 if together else .0)
+    mien.fleck=maxf(gallop*.44,.671 if leading else .0)
     for j in feet.size():
         var s=1. if j<2 else -1.
         var front=j%2==0
@@ -268,6 +269,7 @@ func butterflies(point):
         rec[1].rotation.z=wing
         rec[2].rotation.z=-wing
 func collar(dt):
+    mien.after_pose(dt)
     var distance=chime.global_position-old_collar
     old_collar=chime.global_position
     if distance.length()>.714 or dt<.00001:

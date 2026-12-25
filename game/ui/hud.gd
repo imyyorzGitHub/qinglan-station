@@ -1258,7 +1258,11 @@ func companion():
         var knob=base+hands.stick*55.
         dot(knob.x,knob.y,31.,Color("fff7d9bb"))
     var key="  Y" if pad else ("  R" if menu else "")
-    if c.front:hang_button(163.,69.)
+    if c.front:
+        hang_button(163.,69.)
+        var prompt="眨眨眼"+shortcut("F","LB")
+        if c.blink_time<.0:
+            button("blink",prompt,164.,H-65.,199.,57.,2,"heart",21+large)
     icon_button("capture","camera",W-85.,79.,34.)
     button("back","放下"+ok,W-128.,H-65.,177.,57.,2,"",22+large)
     button("caress","蹭蹭"+pet,W-326.,H-65.,195.,57.,1,"",22+large)

@@ -6,6 +6,10 @@ render_mode unshaded, cull_back;
 // much narrower highlight, the spec in the eye stays nearly white.
 #include "res://shaders/lamplight.gdshaderinc"
 uniform float flour_dab=0.;
+uniform bool tabby=false;
+uniform bool plume=false;
+uniform vec2 whisk;
+uniform vec2 sweep;
 varying vec3 p;
 varying vec3 face;
 varying vec3 ray;
@@ -23,8 +27,23 @@ float fuzz(vec2 at){
                mix(dot_seed(c+vec2(0,1)),dot_seed(c+1.),f.x),f.y);
 }
 void vertex(){
+    vec3 normal=NORMAL;
+    if(tabby && abs(COLOR.a-.242)<.009){
+        float width=smoothstep(.049,.179,abs(VERTEX.x));
+        VERTEX.y+=width*(.0092*whisk.x+.0061*whisk.y);
+        VERTEX.z+=width*(.0274*whisk.x-.0041*whisk.y);
+    }
+    if(plume){
+        float h=1.-UV.y;
+        float u=smoothstep(.111,.932,h);
+        float phase=sin(h*3.141593);
+        VERTEX.x+=.0574*u*(sweep.x+.741*phase*sweep.y);
+        VERTEX.y+=.0261*u*sweep.y;
+        VERTEX.z+=.0232*u*phase*sweep.x;
+        normal.y-=.251*u*sweep.x*normal.x;
+    }
     p=VERTEX;
-    face=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+    face=normalize(MODEL_NORMAL_MATRIX*normal);
     ray=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(p,1.)).xyz;
     colour=to_srgb(COLOR.rgb);
     mask=COLOR.a;
@@ -41,13 +60,32 @@ void fragment(){
     float bell=1.-smoothstep(.164,.211,mask);
     vec2 grain=vec2(p.x-.41*p.y+.76*p.z,p.z*.212+.96*p.y);
     float crisp=1.-smoothstep(.0019,.0057,length(fwidth(grain)));
-    float brush=fuzz(67.*grain+.7);
-    float curl=fuzz(grain*vec2(184.,422.)+1.33*brush);
-    float wool=mix(brush-.49,.3*brush+.7*curl-.51,crisp);
+    float brush=fuzz(53.*grain+.7);
+    float curl=fuzz(grain*vec2(186.,551.)+1.37*brush);
+    vec2 lock=vec2(abs(p.x)+.16*p.z,p.y+.471*abs(p.x));
+    float twist=fuzz(vec2(61.,497.)*lock+vec2(1.47,1.767)*brush);
+    float wool=mix(.697*(brush-.49),.191*brush+.486*curl+.571*twist-.631,crisp);
     float softness=.61*smoothstep(-.13,.13,light+.226*wool*strands)+.39*smoothstep(-.69,.87,n.y);
     vec3 glow=mix(vec3(.773,.676,.73),vec3(1.085,1.023,.938),softness);
-    vec3 fur=colour*glow+vec3(.032,.019,.034);
-    fur+=strands*vec3(.101,.087,.054)*(wool+.42*flash);
+    vec3 coat=colour;
+    if(tabby && strands>.85){
+        float h=p.y;
+        float h2=h+.0028*twist;
+        float x=abs(p.x);
+        float w=.0111*smoothstep(.059,.092,h2)*(1.-smoothstep(.108,.141,h2));
+        float a=.0019*(wool+.14)+.00112*sin(h*231.);
+        float centre=smoothstep(.00046,.0026,w)*(1.-smoothstep(w*.64-.0002,w+.00067,abs(p.x+.002*sin(64.*h)+a)));
+        float band=.0097*smoothstep(.072,.098,h2)*(1.-smoothstep(.101,.139,h2));
+        float outer=smoothstep(.00056,.0028,band)*(1.-smoothstep(band*.68-.0002,band+.001,abs(x-(.0413+.304*(h-.096)+a))));
+        float spot=max(centre,outer)*smoothstep(.058,.069,h)*smoothstep(.036,.071,p.z);
+        coat=mix(coat,vec3(.651,.271,.114),spot*.881);
+        float bloom=length((vec2(x,h)-vec2(.073,-.001))*vec2(.727,1.));
+        float blush=(1.-smoothstep(.004,.022,bloom+.004*wool))*smoothstep(.058,.094,p.z);
+        coat=mix(coat,vec3(1.,.53,.401),.361*blush);
+        coat*=1.-.143*(1.-smoothstep(.013,.036,length(vec2(x-.0561,(h-.022)*.821))))*smoothstep(.07,.09,p.z);
+    }
+    vec3 fur=coat*glow+vec3(.032,.019,.034);
+    fur+=strands*vec3(.081,.076,.042)*(wool+.39*flash);
     fur+=edge*vec3(1.,.74,.47)*smoothstep(.11,.78,n.y+.34*light)*.159;
     fur-=vec3(.084,.061,.051)*edge*(1.-softness)*.82;
     if(flour_dab>.001 && p.z>.042 && p.y>.036) {

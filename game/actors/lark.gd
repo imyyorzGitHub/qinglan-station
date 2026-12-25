@@ -226,8 +226,10 @@ func kitten(dt,pace,turn):
     var track_turn=lerp_angle(.31*cos(t*.91)+turn*.47,clampf(wrapf(swivel,-PI,PI),-1.03,1.03),following)
     cat.face.rotation=Vector3(-.053+.141*cos(t*1.85),track_turn,-.097*a+.157*following)
     cat.tail.rotation=Vector3(.224+.169*cos(t*2.37)-.04*pace,.682*sin(t*2.17),.39*cos(t*1.77))
-    cat.sleepy.visible=fmod(t,3.71)<.103
-    cat.stare.visible=not cat.sleepy.visible
+    cat.mien.desire=.0
+    cat.mien.love=.0
+    cat.mien.fleck=.73*following
+    cat.mien.attention=Vector3.INF
     for j in cat.ears.size():cat.ears[j].rotation.z=(1. if j==0 else -1.)*(.034+.203*pow(maxf(.0,sin(t*4.17+j*1.3)),9.))
     for j in cat.feet.size():
         cat.feet[j].rotation.x=.0

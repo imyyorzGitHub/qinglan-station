@@ -34,6 +34,49 @@ var can_lift=false
 var grip_error=.0
 var brush_error=.0
 var nuzzles=0
+var blink_time=-1.
+var regard=.0
+var answers=0
+var pleased=.0
+
+func blink():
+    if phase!="walk" or not front or blink_time>=.0 or lower:return
+    nestle=.0
+    blink_time=.0
+    cat.mien.quiet=4.15
+    child.eye_delay=4.61
+
+func finish_blink():
+    blink_time=-1.
+    child.slow_blink=.0
+    cat.mien.response=.0
+    cat.mien.quiet=.21
+    pleased=.0
+
+func whisper(dt):
+    var open=front and phase=="walk" and nestle<=.0 and not lower
+    if blink_time>=.0 and (not open or blink_time>=4.269):finish_blink()
+    if blink_time<.0:
+        regard=move_toward(regard,.0,dt*3.727)
+        return
+    # Slow eye narrowing is reciprocal. Give the kitten time to look
+    # up first, then two half-blinks before it dozes off for a moment.
+    var was=blink_time
+    blink_time+=dt
+    var t=blink_time
+    var eye=cat.mien
+    regard=eye.pulse(t,.0,.557,3.298,4.181)
+    var first=eye.pulse(t,.47,.741,.822,1.074)
+    var again=eye.pulse(t,1.114,1.428,1.669,1.968)
+    child.slow_blink=maxf(.551*first,again)
+    var blink1=.522*eye.pulse(t,1.614,1.861,1.931,2.098)
+    var blink2=.651*eye.pulse(t,2.064,2.239,2.307,2.458)
+    eye.response=maxf(maxf(blink1,blink2),eye.pulse(t,2.459,2.82,3.163,3.721))
+    pleased=eye.pulse(t,2.316,2.842,3.236,3.921)
+    if was<2.714 and t>=2.714:
+        answers+=1
+        g.sound.play("purr",-5.313,1.067+.042*sin(float(answers)))
+        signal_heart()
 
 func begin(game,free):
     g=game
@@ -51,6 +94,9 @@ func begin(game,free):
     nestle=.0
     nestling=.0
     nuzzles=0
+    answers=0
+    regard=.0
+    finish_blink()
     lift=false
     lower=false
     front=false
@@ -114,6 +160,8 @@ func stop():
     elif phase in ["lift","walk"]: lower=true
 
 func resting():
+    finish_blink()
+    regard=.0
     phase=""
     pointer=-1
     cat.hugged=false
@@ -164,11 +212,15 @@ func prepare(dt):
         if steering.length_squared()>.018: g.life.stop_trail()
         if front and (steering.length_squared()>.018 or g.hero.moving_to):
             portrait()
+        whisper(dt)
         var hug=nestle>.31 or age<1.44
         g.hero.focus=child.to_global(Vector3(-.249,1.173,1.21)) if hug else Vector3.ZERO
         if front and not hug:g.hero.focus=g.lens.cam.position
-        child.cheek=nestling
-        child.hat_angle=-.126*nestling
+        if regard>.001:
+            var over=child.to_global(Vector3(-.236,1.118,.451))
+            g.hero.focus=g.lens.cam.global_position.lerp(over,regard)
+        child.cheek=nestling+.47*regard
+        child.hat_angle=-.126*nestling-.151*regard
         g.hero.tick(dt,steering,g.lens.yaw,false,false,true)
     else:
         child.cheek=move_toward(child.cheek,.0,dt*2.39)
@@ -287,6 +339,8 @@ func place_down():
                 best=score
                 landing=p
     phase="drop"
+    finish_blink()
+    regard=.0
     age=.0
     save_pose()
     g.life.stop_trail()
@@ -310,8 +364,13 @@ func paws(hang,y):
     for j in 2:
         var listen=.27*pow(maxf(.0,cos(cat.time*5.+j)),12.)
         cat.ears[j].rotation=Vector3(-.07*hang,.0,(1. if j==0 else -1.)*(.034+listen+.243*nestling))
-    cat.sleepy.visible=nestling>.334 or fmod(cat.time,3.86)<.169
-    cat.stare.visible=not cat.sleepy.visible
+    cat.mien.desire=smoothstep(.043,.475,nestling)
+    cat.mien.love=maxf(nestling,.48)
+    cat.mien.fleck=.22
+    cat.mien.attention=g.lens.cam.global_position if front else Vector3.INF
+    if regard>.1:
+        cat.mien.attention=child.to_global(Vector3(.0,1.318,.104))
+        cat.ears[1].rotation.z-=.166*regard*sin(7.12*blink_time)
 
 func leap_down(dt):
     var u=clampf(age/ARC,.0,1.)
@@ -342,13 +401,14 @@ func curl(dt):
             g.sound.play("mew",-3.,1.07,.292)
             g.save_game(false)
     nestling=k
-    child.smile_override=.119+k*.827
+    child.smile_override=maxf(.119+k*.827,.843*pleased)
     var t=cat.time
     var chest=child.bone("Chest").origin
     var breath=.0036*sin(t*2.23)
     var low=1.-smoothstep(.0,.241,age) if phase=="lift" else .0
     var center=Vector3(chest.x*.617-.023-.092*k,chest.y-.036+breath+k*.089,.246+chest.z*.47-k*.018)
-    var axis=Basis(Vector3.UP,-1.341-.406*nestling)
+    center+=regard*Vector3(-.038,.046,.015)
+    var axis=Basis(Vector3.UP,-1.341-.406*nestling+.336*regard)
     var base=child.to_global(center-axis*Vector3.UP*.207)
     var u=1.
     var squat=.0
@@ -371,7 +431,10 @@ func curl(dt):
     cat.back.rotation=last_back.lerp(Vector3(-.072-.164*k+rock,.0,-.059+.015*flick),u)
     var alert=sin(t*.94)*.18
     var neck=lerpf(.834,1.418,g.lens.portrait)+.523*k
-    cat.face.rotation=last_face.lerp(Vector3(-.124-.188*k+rock,neck+alert,.053*flick-.076*k),u)
+    var turn=smoothstep(.043,.836,regard)
+    var gaze=Vector3(-.124-.188*k+rock,neck+alert,.053*flick-.076*k)
+    gaze=gaze.lerp(Vector3(-.564+.111*cat.mien.response,1.879+alert*.311,.179-.068*pleased),turn)
+    cat.face.rotation=last_face.lerp(gaze,u)
     cat.tail.rotation=last_tail.lerp(Vector3(-1.044+.16*cos(t*2.37),-.125+.284*sin(t*2.72),.19*flick),u)
     paws(u,.027*low)
     support(strength)

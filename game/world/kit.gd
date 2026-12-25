@@ -191,7 +191,7 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         if surface=="Far": piece.lod_bias=2.2 if detail>0 else .78
         if surface=="Feather": piece.lod_bias=1.29 if detail>0 else .61
         if surface=="Lotus": piece.lod_bias=1.76 if detail>0 else .76
-        if key in ["Wheat","Kitten","Plume","Stare","Doze","EarL","EarR","Paw","Hind","Gull","SailL","SailR"]:
+        if key in ["Wheat","Kitten","Plume","Stare","EarL","EarR","Paw","Hind","Gull","SailL","SailR"]:
             piece.lod_bias=2.21
         if key in ["Pie","Roll","Saltbread","Copper","Blossom","Clapper","Bell","Fruit","Marker","Daisies","Poppies","Lavender","Seat","Postbox","Camp","Parasol","Seabloom","Scarletmail","Indigomail","Dandelionmail","MailL","MailR","Breeze"]:
             piece.lod_bias=1.42

@@ -84,6 +84,7 @@ func attach():
     cat.rotation.y=-1.013
     cat.scale=Vector3.ONE*1.041
     dress(cat)
+    sleepy.setup(cat,true)
     rail.setup(self)
     chest.setup(self)
     gifts.setup(self)
@@ -230,6 +231,7 @@ func tick(dt):
     if g.mode=="loft" and h.visible: around=false
     g.town.kit.distance_models(lens.cam.position,g.prefs.quality)
 
+var sleepy=preload("res://actors/kitten.gd").new()
 func kitten(dt):
     var back=cat.get_node("Wheat")
     var face=back.get_node("Kitten")
@@ -243,8 +245,11 @@ func kitten(dt):
     face.position.y=.053+.113*lift
     face.rotation=Vector3(.038-.371*lift+.051*sin(age*2.14),.463-.211*lift,-.21+.23*lift)
     tail.rotation=Vector3(-.332,.402+.066*cos(age*1.56),.497+.243*sin(age*1.641)+.34*lift)
-    face.get_node("Stare").visible=awake and (t>.48 and t<.928 or t>2.461 and t<3.61)
-    face.get_node("Doze").visible=not face.get_node("Stare").visible
+    sleepy.desire=1.-.79*sleepy.pulse(t,.329,.482,.844,1.267)-.951*sleepy.pulse(t,2.322,2.55,3.427,3.923) if awake else 1.
+    sleepy.love=.7*lift
+    sleepy.quiet=.42
+    sleepy.attention=lens.cam.global_position
+    sleepy.after_pose(dt)
     for part in face.get_children():
         if String(part.name).begins_with("Ear"):
             part.rotation.z=(.093+.221*pow(maxf(.0,sin(age*3.02+part.position.x)),11.))*(1. if part.position.x>.0 else -1.)

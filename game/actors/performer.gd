@@ -14,6 +14,7 @@ var airborne=0.
 var spring=0.
 var eye_delay=2.4
 var eye_lid=1.
+var slow_blink=.0
 var eyes=0.
 var eyes_y=0.
 var jaw=0.
@@ -253,7 +254,7 @@ func _expression(delta, head_pose, wave, act):
     if eye_delay<-.188:
         eye_delay=2.05+abs(sin(5.1*clock+diversity*8.6))*3.76
         if fmod(clock,8.9)<.91:eye_delay=.28
-    var blink=smoothstep(.0,.068,-eye_delay)*(1.-smoothstep(.094,.184,-eye_delay))
+    var blink=maxf(slow_blink,smoothstep(.0,.068,-eye_delay)*(1.-smoothstep(.094,.184,-eye_delay)))
     var mood_wish=1. if mood=="laugh" else (.238 if mood=="happy" else .0)
     var wish=maxf(maxf(smile_override,delight),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
     joy=lerpf(joy,wish,1.-exp(-17.*delta))

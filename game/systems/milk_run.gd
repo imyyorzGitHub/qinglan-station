@@ -305,8 +305,10 @@ func kitten_pose():
     var tilt=-rolling.bank*.83
     pet.face.rotation=Vector3(-.034+.11*cos(tick*2.49)-flinch*.52,.54*sin(tick*1.559)+turn+rolling.turn,tilt+.066*cos(tick*3.71))
     pet.tail.rotation=Vector3(.423+.117*sin(tick*3.612),1.14+.231*sin(tick*2.3),.146*sin(tick*1.23))
-    pet.sleepy.visible=fmod(tick,4.42)<.148 or flinch>.126
-    pet.stare.visible=not pet.sleepy.visible
+    pet.mien.desire=smoothstep(.081,.192,flinch)
+    pet.mien.love=.22
+    pet.mien.fleck=.32+flinch
+    pet.mien.attention=Vector3.INF
     for j in pet.ears.size():pet.ears[j].rotation.z=(1. if j==0 else -1.)*(.037+.186*pow(maxf(.0,sin(tick*4.17+j*1.3)),9.))
     for j in pet.feet.size():
         pet.feet[j].rotation.x=.0

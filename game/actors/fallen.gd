@@ -408,7 +408,11 @@ func trot(dt):
 
 func pose():
     if not chase or state=="stalk":return
+    thing.mien.attention=thing.cat.to_global(Vector3(.0,.171,1.14))
+    thing.mien.fleck=1.
+    thing.mien.quiet=.541
     if state=="run":
+        if breeze.turning>.32:thing.mien.attention=g.hero.body.to_global(Vector3(.0,1.232,.141))
         breeze.pose(self)
         return
     var p=clampf(streak/.446,.0,1.) if state=="spring" else .0
@@ -431,9 +435,8 @@ func pose():
         t.face.rotation.z+=.188*tickle+.322*shake*sin(26.771*streak)
         t.face.rotation.y+=shake*.451*sin(streak*21.2)
         t.face.rotation.x+=-.427*tickle+.224*shake*sin(streak*19.322)
-        if streak>.943 and streak<1.376:
-            t.stare.hide()
-            t.sleepy.show()
+        if flower:t.mien.attention=t.face.to_global(Vector3(-.011,.028,.291))
+        t.mien.desire=smoothstep(.886,.961,streak)*(1.-smoothstep(1.279,1.393,streak))
         if flower:tickle_nose()
     t.tail.rotation.y+=.712*crouch*sin(clock*14.347)
     t.tail.rotation.x-=.565*leap

@@ -41,6 +41,7 @@ include print hallmark 'signet busy resume newday' 'signet day touch busy newday
     'signet pad reduced --software slow busy' 'signet day pad busy newday' 'signet touch large slow resume'
 include tide 'tenants all' 'sunshade map window' 'sunshade quick again fps=45' \
     'sunshade touch large' 'sunshade quick touch taps resume' 'sunshade pad reduced --software fps=10'
+include reel camellia_reel
 include reel 'postcards part=print' 'postcards part=chase' 'postcards part=shore' 'postcards part=supper'
 include reel 'postcards part=bike' 'postcards part=flowers' 'postcards part=soda' 'postcards part=parasol'
 include reel 'summer_reel part=car' 'summer_reel part=birds' 'summer_reel part=rain' 'summer_reel part=boat'
@@ -76,6 +77,7 @@ include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --so
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
 include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --software' 'closeups others orbit' 'closeups pad fps=46'
+include outside squint 'squint fps=10 apron reduced touch --software' 'squint fps=60 sailor pad'
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
 include outside 'seashore loop load' 'seashore tray loop fps=12' 'seashore loop fps=10 --software' 'seashore loop apron fps=60' 'seashore loop sailor fps=20'
 include outside 'ramble smell' 'ramble pad letter fps=12 reduced --software' 'ramble touch flower large' 'ramble mother' 'ramble return fps=60'

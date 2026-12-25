@@ -762,6 +762,7 @@ func press(code,shifted=false):
             elif code==KEY_P:g.picture()
         "companion":
             if confirm or code==KEY_C:g.pal.stop()
+            elif code==KEY_F and g.pal.front:g.pal.blink()
             elif code==KEY_SPACE or code==KEY_F:g.pal.stroke_more()
             elif code==KEY_R:g.pal.portrait()
             elif code==KEY_H:hidden=not hidden
@@ -1020,7 +1021,8 @@ func gamepad(button,pressed):
             elif g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
-            if g.mode=="photo" and g.modal=="":press(KEY_C)
+            if g.mode=="companion" and g.pal.front and g.modal=="":press(KEY_F)
+            elif g.mode=="photo" and g.modal=="":press(KEY_C)
             elif g.mode=="patio" and g.modal=="":g.patio.undo()
             elif g.mode=="prep" and g.modal=="": quest.remove_bun()
             else: press(KEY_R)
@@ -1190,6 +1192,7 @@ func invoke(h):
         "caress": g.pal.stroke_more()
         "liftcat": g.pal.invite()
         "catcam": g.pal.portrait()
+        "blink":g.pal.blink()
         "zoom-in": resize_view(-.76)
         "zoom-out": resize_view(.76)
         "hide": hidden=not hidden
