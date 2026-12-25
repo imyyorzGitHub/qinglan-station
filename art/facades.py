@@ -309,15 +309,17 @@ def export(f,meshes,panels):
     faces.tofile(f)
     for x,y,w,h,c,u,v,near,back in panels:
         f.write(pack('<4i11f',x,y,w,h,*c,*u,*v,near,back))
-begin()
-data=gather()
-neighbourhood()
-for key in ALL: detailing(objects[key])
-columns={k:[] for k in ALL}
-atlas.collect(columns)
-with (OUTPUT/'walls.bin').open('wb') as f:
-    f.write(pack('<iii',SIZE,PAD,len(ALL)))
-    for name in ALL:
-        export(f,data[name],columns[name])
-        objects[name].done()
-finish('town/facades',save=False)
+
+if __name__=="__main__":
+    begin()
+    data=gather()
+    neighbourhood()
+    for key in ALL: detailing(objects[key])
+    columns={k:[] for k in ALL}
+    atlas.collect(columns)
+    with (OUTPUT/'walls.bin').open('wb') as f:
+        f.write(pack('<iii',SIZE,PAD,len(ALL)))
+        for name in ALL:
+            export(f,data[name],columns[name])
+            objects[name].done()
+    finish('town/facades',save=False)

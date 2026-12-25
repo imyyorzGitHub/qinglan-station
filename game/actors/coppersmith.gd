@@ -82,6 +82,7 @@ func build(scene):
         var clay=kit.make("Shell",root,Vector3.ZERO,.0,.228)
         clay.hide()
         shells.append(clay)
+    kit.miniature("SmallBench",root,9.721,32.)
     set_job(false)
     pose(.0)
 

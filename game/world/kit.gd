@@ -13,6 +13,8 @@ const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,
 var parts={}
 var scenery={}
 var large_models=[]
+var miniatures=[]
+var enamel:ShaderMaterial
 var roofs=preload("res://world/architecture.gd").new()
 var distant_land=[]
 var jetty_skin:MeshInstance3D
@@ -38,6 +40,7 @@ func distance_models(camera:Vector3,level:int):
         var skin=scenery["Breakwater"] if distant else scenery["Jetty"]
         if jetty_skin.mesh!=skin: jetty_skin.mesh=skin
     if forest.records: forest.update(camera,0 if using_soft else level+1)
+    for display in miniatures:display.update(camera,using_soft,level)
     for rec in large_models:
         var dist=camera.distance_squared_to(rec[0])
         var edge=rec[4] if using_soft else rec[3][level]
@@ -251,6 +254,55 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         large_models.append([midpoint,far,others,edge,closeup])
         roofs.attach(key,midpoint,far)
     return prop
+
+# The screen projection of a complex joint can be much smaller than a
+# pixel. Collapse the whole distant vehicle or stall into a single model.
+# No individual parts or animation states are lost during a tier change.
+class Miniature:
+    var pivot:Node3D
+    var detailed=[]
+    var model:MeshInstance3D
+    var radius=.0
+    var center=Vector3.ZERO
+    var live=true
+    func update(eye:Vector3,soft:bool,level:int):
+        if not is_instance_valid(pivot) or not pivot.is_visible_in_tree():return
+        var d2=eye.distance_squared_to(pivot.to_global(center))
+        var edge=radius*(1. if soft else [1.368,2.07,3.16][level])
+        edge+=-.615 if model.visible else .614
+        var far=live and d2>edge*edge
+        if model.visible==far:return
+        model.visible=far
+        for piece in detailed:
+            if is_instance_valid(piece):piece.visible=not far
+func miniature(name,pivot,radius,limit=.0,shader=null,other=[]):
+    if not parts.has(name):return
+    var rec=parts[name][0]
+    var display=Miniature.new()
+    display.radius=radius
+    display.pivot=pivot
+    # Capture only the permanent geometry. Later additions (actors,
+    # painted scenery and the moving hands) keep their own visibility.
+    for family in [pivot]+other:
+        for mesh in family.find_children("*","MeshInstance3D",true,false):
+            if mesh.visible:display.detailed.append(mesh)
+    var model=MeshInstance3D.new()
+    model.name=name
+    model.mesh=rec[1]
+    model.transform=rec[2]
+    model.lod_bias=1.51
+    if not shader and not enamel:
+        enamel=roofs.pigment("res://assets/town/shopfronts.field",1024)
+    model.material_override=shader if shader else enamel
+    model.visibility_range_end=limit
+    if shader:
+        model.extra_cull_margin=1.44
+        model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    display.center=model.transform*model.mesh.get_aabb().get_center()
+    model.visible=false
+    pivot.add_child(model)
+    display.model=model
+    miniatures.append(display)
 
 func pool_grove(parent:Node3D,cell_size=22.):
     # Multimeshes get a shared LOD and frustum per neighbourhood. Keep

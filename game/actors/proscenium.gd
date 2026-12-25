@@ -89,6 +89,7 @@ func setup(game,position=POS,yaw=YAW):
     rod=make("Turnkey",KEY+Vector3.BACK*.027)
     curtain=.0
     drive(.0,.0,3.,.74)
+    kit.miniature("SmallTheatre",root,11.46,36.)
 func open():
     if q.whale:return
     scenery.build(self)

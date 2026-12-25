@@ -33,6 +33,7 @@ func build(g,tiny=false,scale=1.,parent=null):
         geom.lod_bias=1.231
         geom.extra_cull_margin=1.44
         geom.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    kit.miniature("SmallCarp",fish,12.67 if parent==null else 7.159,0.,cloth)
     if parent!=null:return
     string=MeshInstance3D.new()
     g.town.add_child(string)

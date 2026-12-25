@@ -120,6 +120,7 @@ func setup(game,base):
     hanging=piece("FizzSign",root,Vector3(.0,1.916,.804))
     line(hanging,"海 风 汽 水",Vector3(0.,-.003,.038),.193,"fff6d2",true)
     face=piece("SpritzWorks",root)
+    kit.miniature("SmallSoda",root,12.76,47.)
     small=Node3D.new()
     face.add_child(small)
     piece("DraftCap",small)

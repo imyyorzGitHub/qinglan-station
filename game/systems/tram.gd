@@ -74,6 +74,7 @@ func setup(game):
             wheels.append(wheel)
         axles.append([bogie,wheels,a])
         g.town.sign_text(car,"纸鸢号",Vector3(2.451*a,2.417,.0),.183,PI*.5*a)
+    kit.miniature("SmallTram",car,15.986,.0,null,[axles[0][0],axles[1][0]])
     rotor=kit.make("Windshaft",g.town)
     reset()
 func face_out(sea=true):

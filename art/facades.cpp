@@ -51,8 +51,9 @@ float sheltered(RTCScene scene,Vec p,Vec axis,Vec h){
     }
     return occ/9.f;
 }
-int main(){
-    std::ifstream f("build/walls.bin",std::ios::binary);
+int main(int argc,char** argv){
+    if(argc!=1 && argc!=3) throw std::runtime_error("Expected input and output paths");
+    std::ifstream f(argc==1?"build/walls.bin":argv[1],std::ios::binary);
     int w,pad,count;
     read(f,&w);read(f,&pad);read(f,&count);
     int h=w/2;
@@ -118,7 +119,8 @@ int main(){
     vector<char> z(ZSTD_compressBound(out.size()));
     auto size=ZSTD_compress(z.data(),z.size(),out.data(),out.size(),17);
     if(ZSTD_isError(size))throw std::runtime_error("Atlas compression");
-    std::ofstream binary("game/assets/town/facades.field",std::ios::binary);
+    std::ofstream binary(argc==1?"game/assets/town/facades.field":argv[2],std::ios::binary);
     binary.write(z.data(),size);
+    if(!binary)throw std::runtime_error("Failed to write wall pigment");
     std::cout<<"Facade pigment. "<<w<<" x "<<h<<" -> "<<size<<" bytes\n";
 }

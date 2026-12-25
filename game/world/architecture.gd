@@ -11,15 +11,19 @@ var entries=[]
 var prior=-1
 var last=Vector3.INF
 var enabled=true
-func ready():
-    var size=2048*1024*4
-    var bytes=FileAccess.get_file_as_bytes(SOURCE).decompress(size,FileAccess.COMPRESSION_ZSTD)
-    if bytes.size()!=size: return
-    var img=Image.create_from_data(2048,1024,false,Image.FORMAT_RGBA8,bytes)
+static func pigment(path,width):
+    var size=width*(width/2)*4
+    var bytes=FileAccess.get_file_as_bytes(path).decompress(size,FileAccess.COMPRESSION_ZSTD)
+    if bytes.size()!=size:return null
+    var img=Image.create_from_data(width,width/2,false,Image.FORMAT_RGBA8,bytes)
     img.generate_mipmaps()
-    mat=ShaderMaterial.new()
-    mat.shader=SHADER
-    mat.set_shader_parameter("masonry",ImageTexture.create_from_image(img))
+    var look=ShaderMaterial.new()
+    look.shader=SHADER
+    look.set_shader_parameter("masonry",ImageTexture.create_from_image(img))
+    return look
+func ready():
+    mat=pigment(SOURCE,2048)
+    if not mat:return
     var root=FORMS.instantiate()
     for child in root.find_children("*","MeshInstance3D",true,false):
         var target=trim if child.name.ends_with("_Trim") else parts

@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${BLENDER:=blender}" "${GODOT:=godot}" "${PYTHON:=python3}" "${CXX:=c++}" "${THREADS:=2}"
 mkdir -p build/logs
-workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron catering silverwing umineko shortcrust terrace rockpool printing presshands dining milkround petals lastsummer seltzer pressure sunveil skywhale magiclantern windtheatre shingle skyfish planish broom)
+workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron catering silverwing umineko shortcrust terrace rockpool printing presshands dining milkround petals lastsummer seltzer pressure sunveil skywhale magiclantern windtheatre shingle skyfish planish broom miniatures)
 make_prop() {
     local file="$1"
     local log="build/logs/blender-$file.log"
@@ -15,6 +15,10 @@ make_prop() {
         return 1
     fi
     grep 'Built ' "$log" || true
+    if [[ "$file" == miniatures ]]; then
+        "$CXX" -O3 -std=c++17 -fopenmp art/facades.cpp -o build/panels -lembree4 -lzstd
+        OMP_NUM_THREADS="$THREADS" build/panels build/counters.bin game/assets/town/shopfronts.field
+    fi
     if [[ "$file" == treasures ]]; then
         "$BLENDER" -b art/props/things.blend -t "$THREADS" --python-exit-code 1 -P art/glaze.py
     fi

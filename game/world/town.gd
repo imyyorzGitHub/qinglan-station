@@ -85,6 +85,7 @@ func setup(ground,visible_world=true,quality=2):
     if graphics:
         kit.horizon=ground.horizon
         kit.landscape(preload("res://assets/town/distance.glb"))
+        kit.read(preload("res://assets/town/miniatures.glb"))
         kit.read(Village)
         kit.read(Landmarks)
         kit.read(preload("res://assets/props/hamper.glb"))
@@ -157,6 +158,7 @@ func flower_window():
     if not graphics:return
     kit.read(preload("res://assets/props/petals.glb"))
     florist=kit.make("CoralShop",self,base,a,1.,43.)
+    kit.miniature("SmallFlorist",florist,11.86,43.)
     sign_text(florist,"珊瑚花铺",Vector3(.0,2.361,1.823),.222)
     petal_bench=kit.make("PetalBench",florist,Vector3(.0,.831,1.083),.0,1.,11.)
 func read_signs(camera,aim,r):
