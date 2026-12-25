@@ -613,65 +613,21 @@ class Figure:
         m.set(hand)
 
     def trousers(self):
+        from workwear import trousers, school_boot
+        trousers(self)
         m=self.main
-        lines=self.strands
-        met=self.metal
-        m.set('Pelvis')
-        m.rings([(66,11.85,7.63),(68,14.21,9.16),(71.97,15.36,10.32),(76.,14.99,9.97),(80.13,13.87,9.44),(82.21,13.32,9.27)],
-            self.clothes,22,power=.79)
         for i in (-1,1):
             s='R' if i<0 else 'L'
-            a,b,f,t='Thigh'+s,'Calf'+s,'Foot'+s,'Toe'+s
+            a,b='Thigh'+s,'Calf'+s
             def leg(p):
-                if p.z>62: return blend_weight(a,'Pelvis',step(65,75,p.z))
-                if p.z<17: return blend_weight(f,b,step(5,12,p.z))
                 return blend_weight(b,a,step(36,44.5,p.z))
             m.set(leg)
-            m.rings([(10.,2.69,2.83,7.3*i),(17.26,2.96,3.31,7.3*i,.13),(24.5,3.78,4.47,7.26*i,.49),(30.3,4.17,4.91,7.22*i,.36),
+            m.rings([(20.04,3.19,3.61,7.3*i,.11),(22.42,3.483,3.925,7.3*i,.35),(24.5,3.78,4.47,7.26*i,.49),(30.3,4.17,4.91,7.22*i,.36),
                 (36.21,3.93,4.35,7.21*i,-.43),(39.81,4.57,4.83,7.21*i,-.73),(41.67,4.63,4.96,7.2*i,-.81),(44.36,4.77,5.1,7.2*i,-.44),
-                (51.27,5.38,5.76,7.16*i,-.08),(59.7,6.33,6.62,7.13*i,.03),(67.6,6.76,7.49,7.1*i,.16)],
+                (51.27,5.38,5.76,7.16*i,-.08),(54.71,5.83,6.17,7.13*i,.03),(58.13,6.064,6.483,7.23*i,.16)],
                 self.skin,13,smooth=2,paint=lambda p,t,k:pigment(self.skin,self.shade,.32*exp(-((p.z-40.35)/2.89)**2)+.3*step(50,55,p.z)+.14*step(24,17,p.z)))
-            m.rings([(52.85,6.61,7.64,7.21*i,.01),(56.3,7.43,8.61,7.14*i,.08),(61.14,7.69,8.91,7.22*i,.03),(66.86,8.18,9.79,7.22*i,.06),(71.22,8.26,9.73,7.12*i,.02),(76.2,7.5,9.08,7.08*i,.02),(78.46,6.56,8.33,7.11*i,.03)],
-                self.clothes,18,power=.83,paint=lambda p,t,k:pigment(self.clothes,'192e40',.12+.1*cos(6*t+k*2.7)+.1*step(.28,.09,k)))
-            m.set(a)
-            m.rings([(52.44,6.41,7.66,7.24*i,.08),(52.61,7.49,8.36,7.29*i,.17),(54.12,7.58,8.64,7.31*i,.14),(56.32,7.65,8.76,7.32*i,.02),(56.85,7.38,8.55,7.24*i,.06)],
-                self.cuff,18,power=.82,paint=lambda p,t,k:pigment(self.clothes,self.cuff,.25+.72*step(.06,.6,k)))
-            lines.set(a)
-            lines.hoop((7.27*i,.08,55.71),(7.64,8.74),.13,self.seam,20,4)
-            lines.set(leg)
-            lines.tube([(14.81*i,0,56.71),(15.15*i,0,63),(15.49*i,0,69),(15.35*i,0,74),(14.04*i,0,79)],.127,self.cuff,5,2)
-            m.set('Pelvis')
-            pocket=[[(i*5.92,10.43,67.96),(i*8.73,9.68,68.72),(i*12.46,7.81,70.27)],
-              [(i*4.76,10.76,73.2),(i*8.21,10.36,73.63),(i*12.9,7.93,74.6)],
-              [(i*4.79,10.33,76.26),(i*8.67,9.62,76.52),(i*12.78,7.86,77.44)]]
-            self.folds.set('Pelvis').cloth(pocket,pigment(self.clothes,self.cuff,.26),reverse=True)
-            lines.set('Pelvis').tube(pocket[-1],.15,self.seam,n=5,res=2)
-            m.set(b)
-            m.rings([(10.7,3.1,3.2,7.3*i,.16),(13.72,3.54,3.73,7.3*i,.11),(14.26,3.67,3.93,7.32*i,.22),(17.46,3.61,4.,7.31*i,.16),(20.86,3.96,4.4,7.28*i,.31),(21.4,4.26,4.69,7.28*i,.32),(22.71,4.16,4.76,7.31*i,.33),(23.27,3.73,4.37,7.32*i,.37)],self.linen,14)
-            for z,w in [(20.34,.35),(19.14,.21)]: m.hoop((7.28*i,.25,z),(3.97,4.39),w,self.coat,14,5)
-            def sole(p): return blend_weight(f,t,step(-6.,-12.4,p.y))
-            m.set(sole)
-            # Curved shoe lasts, broad toe, dark layered leather outsoles.
-            def last(p,t,k):
-                p.x+=i*.48*max(cos(t),0)
-                p.x=mix(7.3*i,p.x,1+.19*cos(t))
-                p.z+=.94*step(-10.2,-15.1,p.y)
-                return p
-            m.rings([(.09,4.67,9.74,7.3*i,-4.4),(.49,5.19,10.26,7.3*i,-4.4),(1.73,5.25,10.36,7.3*i,-4.4),(2.33,5.26,10.37,7.3*i,-4.4),(2.74,5.11,10.26,7.3*i,-4.4)],
-                self.sole,18,power=.79,warp=last,paint=lambda p,t,k:pigment(self.sole,'e99c54',.78*step(.49,.78,k)))
-            m.rings([(2.53,5.07,10.21,7.3*i,-4.4),(3.41,5.14,10.32,7.3*i,-4.37),(5.46,4.97,10.07,7.3*i,-4.07),
-                    (6.54,4.86,8.78,7.3*i,-3.14),(7.66,4.73,6.71,7.3*i,-1.59),(10.2,4.45,5.14,7.3*i,-.36),(13.8,4.26,4.54,7.3*i,.04)],
-                 self.shoe,18,smooth=2,power=.88,warp=last,paint=lambda p,t,k:pigment(self.sole,self.shoe,.41+.58*sin(k*2.49)))
-            m.set(f)
-            m.rings([(11.79,4.42,4.71,7.3*i),(12.12,4.81,5.16,7.3*i),(14.41,4.76,5.08,7.3*i),(14.72,4.49,4.87,7.3*i)],self.belt,14)
-            m.hoop((7.3*i,0,14.27),(4.68,5.07),.16,'df8c49',14,5)
-            met.set(f)
-            lines.set(f)
-            for j,(z,y) in enumerate([(8.,-8.29),(9.32,-6.59),(10.74,-5.66)]):
-                for d in (-1,1):
-                    met.orb((7.3*i+2.22*d,y+1.09,z),.43,'dc9446',7,4)
-                m.tube([(7.3*i-2.28,y+1.01,z),(7.3*i,y-.16,z+.45),(7.3*i+2.28,y+1.04,z+.23)],.214,'f5c586',n=5,res=2)
-            m.box((7.27*i,4.73,14.76),(1.97,1.21,3.89),self.shoe,edge=.32)
+            school_boot(self,i)
+
     def accessory(self):
         m=self.main
         line=self.strands
