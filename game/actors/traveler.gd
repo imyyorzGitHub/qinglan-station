@@ -28,6 +28,7 @@ var last_distance=INF
 var stuck=0.
 var retries=0
 var halt=.0
+var plant_step=Vector3.INF
 var stepped=0
 var dipped=false
 var spawned=false
@@ -165,6 +166,9 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
     splash=false
     if stick.length_squared()>.01 and can_move: cancel()
     var prev=body.position
+    if plant_step.is_finite():
+        body.position=plant_step
+        plant_step=Vector3.INF
     var last_yaw=body.rotation.y
     while t>.00001:
         var step_dt=minf(.01667,t)

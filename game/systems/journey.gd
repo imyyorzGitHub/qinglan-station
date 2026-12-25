@@ -19,6 +19,7 @@ var lens
 var fruit
 var pluck=preload("res://actors/scrump.gd").new()
 var dial=preload("res://systems/turntable.gd").new()
+var shore=preload("res://actors/beachcomber.gd").new()
 var harvester=preload("res://actors/harvester.gd").new()
 var galley
 var yard
@@ -172,7 +173,7 @@ func verb(key):
     if key=="courier": return g.courier.hint()
     if key=="fair": return g.fairs.label() if g.fairs.after_close() else "看看"+g.fairs.label()+"的请柬"
     if key.begins_with("platform"): return ("乘纸鸢号" if book.wind_car else "看站牌")+"  ·  "+town.line.STOPS[int(key[-1])]
-    if key.begins_with("shell"): return "拾海贝"
+    if key.begins_with("shell"): return "拾陶贝"
     if key.begins_with("apricot"):
         var j=int(key[-1])
         if not book.water: return "看看卷起的叶子"
@@ -190,7 +191,7 @@ func verb(key):
         "dock":
             if not book.delivered: return "递上海盐包"
             if book.can_pay(): return "付十枚贝币，修风铃"
-            if book.short_by()>0 and book.earned>=book.short_by(): return "用海贝补齐铜料"
+            if book.short_by()>0 and book.earned>=book.short_by(): return "用陶贝补齐铜料"
         "bell":
             if book.rang: return "轻轻摇铃"
             if not book.repaired: return "看看风铃"
@@ -449,7 +450,7 @@ func interact(key=""):
     life.stop_trail()
     cool=.21
     var dest=station(key)
-    if not key.begins_with("apricot") and key not in ["mill","oven","source"]: hero.turn_to(dest,.0,true)
+    if not key.begins_with("apricot") and not key.begins_with("shell") and key not in ["mill","oven","source"]: hero.turn_to(dest,.0,true)
     if key=="lunch":
         g.patio.start()
         return
@@ -469,11 +470,9 @@ func interact(key=""):
         var j=yard.find_shell() if key=="shell" else int(key.substr(5))
         if j<0: return
         if yard.pick_up(j):
-            g.reward("海贝  +1")
-            sound.play("coin",-5.,1.28,.386)
-            if g.flag("shell"): g.tell("海贝可以换花盆和长椅。",3.34,"打开布置，在你喜欢的地方试试")
+            shore.begin(g,j)
+            if g.flag("shell"): g.tell("小满认得这朵花。是镇里烧的陶贝！",3.46,"凭它能换花盆、长椅，也能补铜料")
             g.save_game()
-            hero.hold_still(.41)
         return
     if key.begins_with("apricot"):
         var j=int(key[-1])
@@ -524,7 +523,7 @@ func interact(key=""):
             g.panel("card")
         "recover":
             if yard.remove_piece(yard.pieces.size()-1):
-                g.reward("收回摆件  ·  海贝已退回")
+                g.reward("收回摆件  ·  陶贝已退回")
                 g.save_game()
         "bell":
             if not book.repaired:
@@ -917,7 +916,7 @@ func transaction(dt):
         if book.day==1:
             msg="去码头找陶叔吧！"
             if book.short_by()>0:
-                msg="还差 %d 枚。陶叔说，沙滩的海贝也能换铜料。"%book.short_by()
+                msg="还差 %d 枚。陶叔说，沙滩的陶贝也能换铜料。"%book.short_by()
             elif book.warmth==3: msg="刚好十枚！陶叔还在码头，去找他修铃吧。"
         else:
             sound.music("evening")

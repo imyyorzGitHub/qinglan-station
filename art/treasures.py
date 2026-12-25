@@ -306,15 +306,57 @@ def pastries():
     o.Frame.hoop((0,0,19),(27.,23.),1.62,soft,20,5)
     o.done()
 def shells():
+    # Fired clay traded at the harbour. The brass eye and blue enamel
+    # distinguish it from living shells which never leave the foreshore.
     o=Object("Shell")
-    m=o.Furnish
-    for j in range(13):
-        a=(j-6)*.207
-        v=V((sin(a),cos(a),0))
-        c=['fee7cd','ffb298','fdc898','fff1df'][j%4]
-        m.tube([V((0,-8,0)),v*5-Y*8+Z*4.,v*11-Y*8+Z*4.7,v*17.-Y*8+Z*1.39,v*18.-Y*8+Z*.21],
-          [.86,1.39,1.84,1.97,.66],c,n=6,res=2,axis=v.cross(Z),ratio=.64)
-    m.orb((0,-8,1),(5.46,3.41,2.21),'fc9b81',11,5)
+    m=o.Frame
+    ribs=11
+    across=ribs*4
+    def fan(a,t,top=True):
+        flute=.5+.5*cos(2*pi*(a*ribs-.5))
+        yaw=(a-.5)*2.49
+        r=(2.94+10.12*t)+(.72*flute-.48)*t*t
+        x=r*sin(yaw)
+        y=r*cos(yaw)*1.14-6.12
+        bowl=sin((t*.84+.081)*pi)**.81
+        z=.18+2.96*bowl*(.44+.56*cos(yaw))+.091*t
+        if top:z+=.87+flute*(.16+.608*bowl)
+        return V((x,y,z))
+    rows=[]
+    for r in (0.,.13,.31,.49,.58,.619,.652,.724,.84,.891,.954,.993,1.):
+        line=[]
+        for i in range(across+1):
+            a=i/across
+            highlight=.5+.5*cos(2.*pi*(a*ribs-.5))
+            white=pigment('e89970','ffe6b2',highlight)
+            coral=pigment('d43021','ff8157',highlight)
+            blue=pigment('09757c','30c4b2',highlight)
+            c=pigment(coral,white,step(.13,.62,r+.014*highlight))
+            c=pigment(c,blue,step(.59,.65,r))
+            c=pigment(c,white,step(.86,.885,r))
+            c=pigment(c,coral,step(.933,.974,r))
+            line.append(m.pt(fan(a,r),c))
+        if rows:m.bridge(rows[-1],line,False)
+        rows.append(line)
+    outline=rows[0]+[row[-1] for row in rows[1:-1]]+rows[-1][::-1]+[row[0] for row in rows[-2:0:-1]]
+    lip=[m.pt(V(m.v[i])*100-Z*.69,'dd6841') for i in outline]
+    m.bridge(lip,outline)
+    # Hand-trimmed foot. Leave a small patch of bare terracotta under the glaze.
+    inside=[m.pt((V(m.v[i])*100).lerp(Y*1.27,.48)*V((1.,1.,0.))-Z*1.47,'ffd999') for i in outline]
+    m.bridge(inside,lip)
+    center=m.pt((0.,2.1,-1.24),'ba5731')
+    for a,b in zip(inside,inside[1:]+inside[:1]):m.face(center,b,a)
+    for j in range(ribs):
+        p=fan((j+.5)/ribs,.754)
+        m.orb(p+Z*.016,(.361,.48,.216),'fff2b4',7,4)
+    m.orb((0,-4.72,1.03),(3.16,2.32,1.11),'cc4529',14,6)
+    m.hoop((0,-6.86,1.42),1.833,.539,'f69c37',16,5)
+    # The printed motif of the shop is an apricot blossom.
+    p=V((0.,-5.16,2.036))
+    for i in range(5):
+        a=TAU*i/5
+        m.orb(p+V((sin(a),cos(a),0))*.811,(.53,.574,.31),'fff1c3',7,4)
+    m.orb(p+Z*.16,.481,'ef9a22',7,4)
     o.done()
     o=Object("Coin")
     m=o.Brass

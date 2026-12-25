@@ -428,7 +428,7 @@ func family():
                     return "外婆睡前又下楼看了一回。星灯还亮着，她就放心了。"
         if rail.car_count()==5: return "小时候我总算不对最后一笔。原来还可以给杏子标半枚。"
         if g.book.day==1:
-            if g.book.trades>0: return "陶叔把你换给他的海贝寄上了船。他说，留着听家里的海。"
+            if g.book.trades>0: return "陶叔的孙女送来一串新的陶铃。听，今天风从家里吹来。"
             return "进港时风是逆的。先听见你的铃，然后，我才看见灯塔。"
         return "我今天也想当一次司机。你来当收原料的站长，好吗？"
     if talk_index%3==1: return "想试试桌上的火车吗？给面团和杏子标个价，看看能不能抵得上面包。"

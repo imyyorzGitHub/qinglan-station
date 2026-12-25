@@ -753,7 +753,7 @@ func decorate():
     var cost=Book.COSTS[n]
     edge_buttons()
     var budget=b.yard_funds()
-    var label="可用海贝  %d"%budget if not b.home else "海贝与贝币  %d"%budget
+    var label="可用陶贝  %d"%budget if not b.home else "陶贝与贝币  %d"%budget
     var price="外婆的礼物" if n==Book.TABLE else ("阿穗的礼物" if n==Book.HIVE else "用去 %d 枚"%cost)
     button("remove","收回附近",W-157.,53.,204.,55.,2,"turn",22)
     if b.home:

@@ -74,7 +74,7 @@ func setup(village,mover,paths,ledger,camera,pollen,animals,crowd):
         var p=SHORES[j]
         var center=land.at(p.x,p.y)
         if not nav.navigable(center,.42): center=nav.snap(center)
-        var obj=kit.make("Shell",town,center+Vector3.UP*.033,j*3.1,1.51,35.)
+        var obj=kit.make("Shell",town,center+Vector3.UP*.022,j*3.1,1.173,35.)
         obj.rotation.x=-.076
         shells.append(obj)
         places.append(center)
@@ -118,10 +118,7 @@ func find_shell():
     return found
 func pick_up(j):
     if not book.shell(j): return false
-    var p=shells[j].position
     shells[j].visible=false
-    hero.body.pose("pick",.841)
-    life.item("Shell",p,hero.body.position+Vector3.UP*.89,.44,.217,.41,1.11)
     return true
 func enter():
     if layout: return
@@ -204,7 +201,7 @@ func reason(p,stand=Vector3.INF):
     for v in hero.UPDRAFTS:
         if Vector2(v.x-p.x,v.z-p.z).length()<1.87: return "别挡住上升气流啦"
     for a in places:
-        if p.distance_squared_to(a)<pow(.69+r,2.): return "这儿有海贝"
+        if p.distance_squared_to(a)<pow(.69+r,2.): return "这儿有陶贝"
     for who in guests.people.values():
         if who.actor.visible and who.actor.position.distance_to(p)<.41+r: return "等街坊走过去吧"
     if pets.cat.position.distance_to(p)<.33+r: return "麦粒还在这里"
@@ -220,7 +217,7 @@ func reason(p,stand=Vector3.INF):
         if land.road(q.x,q.z)>.81: return "往小路旁边挪一挪"
         if absf(land.floor_y(q.x,q.z)-p.y)>.119: return "这块地太斜了"
     if book.purchases.size()>=Book.LIMIT: return "小院满了，可以收回几件"
-    if book.yard_funds()<Book.COSTS[selected]: return "海边还有漂亮的贝壳" if not book.home else "去捡海贝或再开一天店吧"
+    if book.yard_funds()<Book.COSTS[selected]: return "海滩上还藏着陶贝" if not book.home else "去捡陶贝或再开一天店吧"
     return ""
 func build():
     point_to()
@@ -320,7 +317,8 @@ func lights(fx):
         var p=shell.position
         if p.distance_squared_to(fx.point)>334.: continue
         var f=sin(3.57*time+j*1.461)
-        fx.mote(p+Vector3.UP*.09,.399,Color(1.,.92,.55),.71+.28*f,.0)
+        fx.contact(p-Vector3.UP*.023,.341,.246,shell.rotation.y,.514)
+        fx.mote(p+Vector3.UP*.09,.321,Color(1.,.92,.55),.71+.28*f,.0)
         fx.mote(p+Vector3(.0,.242+.072*f,.0),.144+.073*f,Color(1.,1.,.97),.8+.197*f,1.,f*.49)
     if layout:
         var col=Color("abffd3") if valid else Color("f65436")

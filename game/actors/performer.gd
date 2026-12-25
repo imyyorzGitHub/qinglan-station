@@ -79,6 +79,7 @@ var drape=Vector2.ZERO
 var trail=Vector2.ZERO
 var paused=false
 var terrain
+var stoop_grade=.0
 var grade=.0
 var planted=.0
 var footprint=.0
@@ -352,8 +353,16 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var hunch=0.
     var kneel=0.
     var passing=.0
+    var stoop=.0
     match gesture:
         "wave": waving=act
+        "shore":
+            # Sink through the knees before taking weight on the front foot.
+            # Keep the right knee back so the reaching hand has a clear path.
+            stoop=smoothstep(.0,.322,t)*(1.-smoothstep(.508,.963,t))
+            dip=stoop
+            kneel=smoothstep(.0,.321,t)*(1.-smoothstep(.496,.917,t))
+            reach=stoop
         "pick","pat","pull","plant":
             dip=act*(.74 if gesture=="pull" else 1.)
             kneel=act
@@ -416,14 +425,17 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         var ease=smoothstep(-pre,.0,cycle_time)*(1.-smoothstep(contact,contact+pre,cycle_time))
         bias-=.038*ramp*moving
         bias=lerpf(bias,minf(bias,maxf(-.285,available)),moving*ease)
+    bias-=(.154-.68*stoop_grade)*stoop
     bias-=passing*(.027+(scale.x-1.)*.19)
     var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
     var pelvis=Vector3(weight+ease.x,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)
     pelvis.y-=.148*sit_blend
+    pelvis.z+=.097*stoop
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
     var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)+ease.x*1.72
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
+    crouched+=(.509-.797*stoop_grade)*stoop
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
     var counter=-yaw*1.93+ease.y
@@ -490,6 +502,18 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         ay+=airborne*((.13+.18*jump_a) if side>0 else (.24-.076*jump_a))
         az+=airborne*(.19*jump_a if side>0 else (-.29+.028*jump_a))
         pitch=pitch*moving+sole+airborne*(.1 if side>0 else .79)
+        if side<.0 and stoop>.001:
+            # Roll onto the toe of the rear boot. The knee and boot need
+            # different samples on a beach sloping down to the sea.
+            var heel=smoothstep(.31,.987,stoop)
+            var knee_y=.061+floor_offset(side,.208)
+            var hip_y=.72+bias+tilt*.071*side
+            var ankle_y=.147+floor_offset(side,-.016)
+            var dz1=sqrt(maxf(.017,.3151*.3151-pow(hip_y-knee_y,2.)))
+            var dz2=sqrt(maxf(.018,.3221*.3221-pow(ankle_y-knee_y,2.)))
+            az=lerpf(az,dz1-dz2,heel)
+            ay=lerpf(ay,ankle_y-.083,heel)
+            pitch=lerpf(pitch,1.237+sole*.53,heel)
         var dy=.637+bias+tilt*.071*side-ay
         var dist=clampf(sqrt(dy*dy+az*az),.12,.637)
         var a=.3151
@@ -524,7 +548,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             rot("Trail"+suffix,lerpf(trail[joint],back,sit_blend),-yaw*.43,legroll*.88+side*.047)
         rot("Calf"+suffix,knee)
         rot("Foot"+suffix,pitch-hip-knee,side*.101-yaw*.15,-legroll-tilt)
-        rot("Toe"+suffix,-.82*maxf(0.,pitch-sole)*smoothstep(.19,.36,u)*(1.-airborne))
+        rot("Toe"+suffix,-.82*maxf(0.,pitch-sole)*lerpf(smoothstep(.19,.36,u),.811,stoop)*(1.-airborne))
         # Opposing arms. The elbow follows the shoulder by ~1/12 cycle.
         var arm_swing=sin(cycle+.083)*side
         var upper=(-.08-.026*breath)+moving*(.18+.34*run-arm_swing*(.57+.38*run))

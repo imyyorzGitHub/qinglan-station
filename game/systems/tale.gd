@@ -55,7 +55,7 @@ static func hello(key,book):
         elif not book.ready(): line="面粉一袋，杏子六颗。老面已经发好，就等你来揉了。"
         elif book.phase==book.WAIT: line="先在盘里摆摆看。没进炉子，随时都能拆开重做。"
         elif book.phase==book.CLOSED and not book.home:
-            if book.short_by()>0: line="陶叔给孙女攒海贝做风铃。去海滩找两枚，换点铜料吧。"
+            if book.short_by()>0: line="小时候玩过寻宝吧？海滩上藏着杏花陶贝。拿去换点铜料吧。"
             elif book.repaired: line="把它挂上吧。说不定妈妈的船已经过了灯塔。"
             else: line="十枚贝币都凑齐了，趁着太阳还没下山，去找陶叔吧。"
         elif book.home: line="喂，店长，一起看晚霞吧。明早换我揉面。"
@@ -90,8 +90,8 @@ static func dock(book):
                 ["man","十枚……我来开一天面包房！","cheer","face"],
                 ["tao",last,"wave","pair"]]
     if book.can_pay() or (book.short_by() and book.short_by()<=book.earned):
-        var ask="陶叔，十枚贝币，刚刚好。" if book.can_pay() else "陶叔，我还差%d枚贝币。这些海贝，可以换铜料吗？"%book.short_by()
-        var reply="正好，我孙女想做一串贝壳铃。我和她一起磨的，你看看。" if not book.can_pay() else "我就知道你会来。你听，磨圆的铜片，也有自己的声音。"
+        var ask="陶叔，十枚贝币，刚刚好。" if book.can_pay() else "陶叔，我还差%d枚贝币。这些陶贝，可以换铜料吗？"%book.short_by()
+        var reply="好眼力！我孙女每天藏九枚，回来一枚，就给她的铃串上一枚。" if not book.can_pay() else "我就知道你会来。你听，磨圆的铜片，也有自己的声音。"
         return [["man",ask,"hand","pair"],["tao",reply,"work","face"],["tao","拿稳喽。刻着杏花的那一面，朝着海。","hand","pair"]]
     return hello("tao",book)
 static func finish_bell(book):
@@ -130,13 +130,13 @@ static func guide(key,book):
         "table":"回面包房配一炉点心",
         "oven":"把烤盘送进石炉",
         "counter":"把面包摆到窗口" if book.phase==book.BAKED else "招呼等在窗口的街坊",
-        "shell":"在海滩再找 %d 枚海贝"%maxi(0,book.short_by()-book.earned),
-        "recover":"收回摆件，取回海贝",
+        "shell":"在海滩再找 %d 枚陶贝"%maxi(0,book.short_by()-book.earned),
+        "recover":"收回摆件，取回陶贝",
         "bell":"把铃舌挂回屋檐下",
         "ferry":"去码头接妈妈回家",
         "home":"到面包房楼上看看"}
     if key=="dock" and book.delivered:
-        return "拿海贝找陶叔换铜料" if book.short_by()>0 else "带十枚贝币去找陶叔"
+        return "拿陶贝找陶叔换铜料" if book.short_by()>0 else "带十枚贝币去找陶叔"
     if key.begins_with("apricot"):
         return "拾起掉落的杏子" if book.fell(int(key[-1])) else "到杏树下摇一摇"
     return label.get(key,"去港湾逛逛")

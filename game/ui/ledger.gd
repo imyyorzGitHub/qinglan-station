@@ -58,7 +58,7 @@ func day_book():
     word(note,x+144.,y+193.,19,MUD,REG)
     word("%d  枚"%b.projected(),x+423.,y+191.,31,RUST,SONG,RIGHT)
     field_label(x,y+277.,432.,"手边的东西")
-    var bag=[["dough","面团",b.dough()],["fruit","杏子",b.fruit()],["coin","贝币",b.tender],["shell","海贝",b.earned]]
+    var bag=[["dough","面团",b.dough()],["fruit","杏子",b.fruit()],["coin","贝币",b.tender],["shell","陶贝",b.earned]]
     for j in 4:
         var xx=x+26.+j*115.
         art(bag[j][0],xx,y+360.,21.)

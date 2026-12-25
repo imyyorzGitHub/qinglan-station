@@ -130,7 +130,7 @@ func chapter_end():
     var amount=3*pie+2*roll
     middle("杏派 %d 个    甜卷 %d 个      ·      卖出 %d 枚贝币"%[pie,roll,amount],cx,y+239.,23+large/2,INK,BOLD)
     var ans="这一炉刚好够修铃。刻着杏花的铜片又有了声音。"
-    if b.trades>0: ans="还有 %d 枚海贝，换来了风铃的最后一点铜料。"%b.trades
+    if b.trades>0: ans="还有 %d 枚陶贝，换来了风铃的最后一点铜料。"%b.trades
     middle(ans,cx,y+288.,21+large/2,MUD,REG)
     button("back","再去逛逛",cx-158.,y+383.,262.,68.,1,"sprout",25+large/2)
     button("teagarden","和妈妈去喝茶",cx+151.,y+383.,301.,68.,0,"heart",25+large/2)

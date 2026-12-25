@@ -328,6 +328,7 @@ func sync():
     scout.clear()
     whistler.reset()
     quest.harvester.active=false
+    quest.shore.clear(self)
     quest.pluck.cancel()
     pack.restore()
     town.mill_lift.reset(self)
@@ -419,6 +420,7 @@ func state(next):
     if before=="field" and before!=next:
         moments.clear()
         scout.quit_walk()
+        quest.shore.clear(self)
         scout.tracks.clear()
     if before=="sluice" and next!="sluice":quest.dial.leave(quest)
     if before=="prep" and next!="prep":
@@ -709,6 +711,7 @@ func simulation(dt):
     if mode=="chime": chime.tick(dt)
     moments.update(dt)
     if mode in ["field","photo","garden"]:
+        quest.shore.prepare(self,dt)
         hands.motion(dt)
         moments.palms()
         yard.tick(dt)
@@ -781,7 +784,6 @@ func simulation(dt):
     town.mill_lift.pose(self)
     pack.tick(self,dt)
     quest.dial.drive(quest,dt)
-    galley.draught.gloves(hero.body)
     dress.tick(dt)
     lens.tick(dt)
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
@@ -795,6 +797,8 @@ func simulation(dt):
     if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)
     quest.harvester.press(self)
+    quest.shore.press(self)
+    galley.draught.gloves(hero.body)
     quest.pluck.reveal(self,dt)
     rain.draw(dt)
     air.draw()

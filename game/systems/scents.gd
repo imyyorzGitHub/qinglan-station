@@ -26,7 +26,7 @@ func gather():
         var key="shell"+str(i)
         var rank=6.36 if wanted else 3.361 if not b.delivered else 1.911 if not b.shell_bits else .703
         if "shell" in visited and not wanted:rank-=1.571
-        offer(key,q.point(key),"海贝","麦粒听见海浪下的小铃声了。",rank,"shell")
+        offer(key,q.point(key),"陶贝","麦粒听见海浪下的小铃声了。",rank,"shell")
     if not b.delivered:return
     if g.hero.can_fly and not g.rain.together():
         for i in 3:

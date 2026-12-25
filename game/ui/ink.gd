@@ -244,7 +244,13 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
                 var t=1.-.22*pow(a,2.)
                 var q=d+Vector2(0.,-r*.719*t).rotated(a)
                 oval(q.x,q.y,r*.24,r*.82*t,Color("fa997d") if i%2 else Color("ffdfbd"),a,13)
-            oval(x,y+.671*r,.45*r,.23*r,Color("ffe5b8"))
+            for i in 9:
+                var a=(i-4)*.246
+                var q=d+Vector2(.0,-r*1.176*(1.-.22*pow(a,2.))).rotated(a)
+                oval(q.x,q.y,r*.16,r*.174,Color("199a98") if i%2 else Color("58ccbd"),a,10)
+            oval(x,y+.671*r,.45*r,.23*r,Color("f3794a"))
+            dot(x,y+.667*r,r*.158,Color("fff6c7"))
+            dot(x,y+.895*r,r*.174,Color("ffd676"),maxf(1.,.114*r))
         "fruit":
             dot(x-.11*r,y+.09*r,.72*r,Color("ce682e"))
             dot(x+.14*r,y+.13*r,.709*r,Color("fda23d"))
