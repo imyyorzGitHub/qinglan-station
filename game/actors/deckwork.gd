@@ -39,13 +39,18 @@ func setup(g,side):
     var margin=1.902 if side==0 else 1.696
     anchor=original*Vector3(-margin,.0,-.451 if side==0 else -.619)
     anchor.y=landing.y
-    # Turn in the narrow aisle between the barrel and the rail. Leave
-    # the broad open part of the quay free for the second jump.
+    # At home turn inland around the coppersmith's post and the barrel.
+    # Stay north of the kitten's landing until the second jump is over.
     mother_from=original*Vector3(.0,-.044,.477)
     mother_jump=on_pier(g,-1.998 if side==0 else -1.854,.428)
-    mother_turn=on_pier(g,-3.181 if side==0 else -2.448,.209)
-    mother_rest=on_pier(g,-3.094 if side==0 else -2.513,-1.223)
-    exit_mother=on_pier(g,-3.237 if side==0 else -2.279,-.801 if side==0 else -1.662)
+    if side==0:
+        mother_turn=on_pier(g,-2.917,.226)
+        mother_rest=on_pier(g,-3.369,-.157)
+        exit_mother=on_pier(g,-4.017,-.076)
+    else:
+        mother_turn=on_pier(g,-2.448,.209)
+        mother_rest=on_pier(g,-2.513,-1.223)
+        exit_mother=on_pier(g,-2.279,-1.662)
     exit_cat=on_pier(g,-2.899 if side==0 else -2.043,1.236)
     cat_facing=yaw+PI
     exit_face=-PI*.5 if side==0 else .0
