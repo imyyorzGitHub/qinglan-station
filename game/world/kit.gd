@@ -1,5 +1,7 @@
 extends RefCounted
 ## Shared mesh and material library assembled from the Blender workshops.
+const HEADLAND=preload("res://assets/textures/headland.png")
+const AZURITE=preload("res://assets/textures/azurite.png")
 const COPSE=preload("res://assets/textures/copse.png")
 const WOODS=preload("res://shaders/grove.gdshader")
 const CANOPY=preload("res://shaders/canopy.gdshader")
@@ -105,6 +107,7 @@ func paint(surface:String):
             return mat
         if surface in ["Far","Mountain"]:
             mat.shader=preload("res://shaders/archipelago.gdshader")
+            mat.set_shader_parameter("folds",AZURITE if surface=="Mountain" else HEADLAND)
         else:
             mat.shader=SOFT_SURFACE if using_soft else SURFACE
             mat.set_shader_parameter("horizon",horizon)

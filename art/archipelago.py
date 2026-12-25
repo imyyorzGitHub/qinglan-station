@@ -49,11 +49,13 @@ def hillside(o,spot,r,h,index=-1):
     # The patch wraps the shaded, solid mound. Its top edge follows the
     # silhouette of the individual tree crowns, even in a grazing view.
     x,y,z=spot
-    a=.59*atan2(x,9200.+y)+rnd(-.316,.316)
+    a=-.86*atan2(x,9200.+y)+rnd(-.241,.241)
     tile=index if index>=0 else choice([0,0,2,2,2,3,1] if x*.37+scallop(x,y)>0 else [0,2,1,1,3,3])
-    if tile==1: r*=.799;h*=1.247
+    if tile==1:r*=.938;h*=1.094
     elif tile==3: r*=1.126;h*=.951
     elif tile==2: r*=1.017;h*=.931
+    h=min(h,r*1.44)
+    r*=1.076
     tint=choice(['f9fbdf','e5f6fc','fdebc4','fcffdb','deeddf','e2fef1'])
     m=o.Woods
     base=V((x,y,z))
@@ -99,79 +101,22 @@ def hillside(o,spot,r,h,index=-1):
         if row: m.bridge(row,now,False)
         row=now
 
-def steeple(m,x,y,z):
-    m.box((x,y,z+438),(196,192,967),'ffedc1')
-    for i in (-1,1):
-        m.box((x+41*i,y-98,z+749),(39,9,141),'153643')
-    m.box((x,y,z+916),(222,222,27),'e4a771')
-    m.rings([(z+918,184,184,x,y),(z+1132,101,101,x,y),(z+1436,4,4,x,y)],'286068',6)
-    m.orb((x,y,z+1447),22,'ffb938',6,3)
+from coves import Harbour,coves
 
 def village(o,name):
-    m=o.Far
-    roofs=['a33524','c24a28','dd532d','913f3b','337078','93352c']
-    walls=['ffebaf','f9d89a','f6eed8','f3b998','f6e2ce','ffd9a1','c8daba']
-    # Buildings with flat fronts, individual windows, tiled gables and a quay.
-    def house(x,y,z,w,t,h,yaw):
-        with o.at((x,y,z),yaw):
-            wall=choice(walls)
-            roof=choice(roofs)
-            if o.name.endswith("Mini"):
-                # Joined roof and walls with sun-facing window accents.
-                a=[];b=[]
-                for k,line in [(-.5,a),(.5,b)]:
-                    for dx,dz in [(-.5,-62),(.5,-62),(.5,h),(0,h+.232*w),(-.5,h)]:
-                        line.append(m.pt((dx*w,k*t,dz),wall))
-                m.close(a);m.close(b,True)
-                for i in [1,4]: m.face(a[i],b[i],b[(i+1)%5],a[(i+1)%5])
-                for i in [2,3]:
-                    side=1 if i==2 else -1
-                    quad=[(w*.59*side,-t*.59,h-11),(w*.59*side,t*.59,h-11),(0,t*.59,h+.241*w),(0,-t*.59,h+.241*w)]
-                    m.close([m.pt(q,roof) for q in quad],side<0)
-                for ix in [-.24,.24]:
-                    m.close([m.pt(((ix+a)*w,-t*.54,h+b),pine) for a,b in [(-.08,-137),(.08,-137),(.08,-63),(-.08,-63)]])
-                return
-            m.box((0,0,h*.5-20),(w,t,h+48),wall)
-            for side in (-1,1):
-                m.box((side*w*.251,0,h+w*.117),(w*.631,t+36,24),roof,(0,.435*side,0))
-                for r in range(1 if h<327 else 2):
-                    m.box((side*w*.244,-t*.51,h-96.-146.*r),(w*.143,16,74),pine)
-            m.box((0,-t*.51,67),(w*.165,21,131),steel)
-            if coin()<.3: m.box((w*.32,t*.26,h+81),(37,46,168),cream)
-            if coin()<.44:
-                m.box((0,-t*.591,163),(w*.71,t*.28,14),choice([coral,cream,jade]),(.19,0.,0.))
-    if name=='Cape':
-        for i in range(9):
-            x=i*354-1290+rnd(-34.,31.)
-            z=143+91*sin(i*1.6)+19*i
-            y=-478+67*sin(i*2.)
-            m.box((x,y+131,z*.5-52),(366,931,z+98),choice(['877367','b79c78','af8b65']))
-            m.box((x,y+128,z-1),(371,977,22),'e7c98c')
-            h=rnd(197,439)
-            house(x,y-12.,z,rnd(240,326),rnd(182,269),h,rnd(-.17,.16))
-            if i%3!=2:
-                cluster(m,(x+142,y-178,z-11),rnd(39,65),rnd(253,467),['315841','23764d','507348'])
-            if i==4: steeple(m,x-142,y+318,z+153)
-            elif i>0 and i!=5: house(x-97,y+381,z+rnd(116,359),rnd(281,337),246,rnd(277,511),rnd(-.22,.23))
-            if i in [1,2,5,7,8]: hillside(o,(x-124,y-213,z-41),rnd(114,157),rnd(233,349),choice([0,2]))
-        # Lower apron and narrow wooden fishing piers
-        m.box((87,-949,18),(3390,374,86),'aa8261')
-        m.box((87,-945,69),(3394,403,26),'eac891')
-        for i in range(4):
-            x=-1276+908*i
-            m.box((x,-1404,61),(148,693,36),wood)
-            for j in range(3):
-                m.box((x-74,-1273-187*j,41),(21,23,169),umber)
-            with o.at((x+173,-1421,-8),rnd(-.39,.24)):
-                m.rings([(0,23,99),(48,56,137),(56,54,135),(64,36,124)],milk,8,paint=lambda p,t,k:jade if k<.41 else milk)
-                m.line((0,-14,43),(0,-14,402),5,wood,4)
-                m.close([m.pt(p,milk) for p in [(1,-15,391),(11,-16,127),(127,-7,142)]])
-    if name=='Cliff':
-        for j in range(4):
-            house(-2611+219*j,-795,227.+27*j,203,189,rnd(160,277),rnd(-.24,.31))
-        for j in range(7):
-            x=1343+204*j
-            hillside(o,(x,-1289,191),rnd(56,94),rnd(306,463),1)
+    if name!='Cliff':return
+    boat=Harbour('Pigeon',o.name.endswith('Mini'),hillside,cluster)
+    boat.o=o
+    boat.m=o.Far
+    previous=boat.m.flag
+    boat.m.flag=.467
+    # Two small dwellings partly screened by the cliff.
+    for j in range(3):
+        boat.cottage(-2673+302*j,-759,241.+38*j,274,259,246+(j%2)*111,.18-.223*j,eves=j==1)
+    boat.m.flag=previous
+    for j in range(7):
+        x=1343+204*j
+        hillside(o,(x,-1134,221),rnd(124,191),rnd(165,329),1)
 
 def island(name,lite=False):
     o=Object(name+("Mini" if lite else ""))
@@ -202,7 +147,13 @@ def island(name,lite=False):
         top=best*(.914+.118*jag)+.53*scallop(x*.97,y)+.563*sin(x*.4-y*.31)
         if name=='Reef':top*=.715
         lift=2.13 if name=='Cape' else 2.54 if name=='Cliff' else 1.67
-        return -1.31+step(-.201,-.032,score)*1.87+step(-.021,.193,score)*lift+top*step(.0,.6,score),score
+        terrain=-1.31+step(-.201,-.032,score)*1.87+step(-.021,.193,score)*lift+top*step(.0,.6,score)
+        if name=='Cape':
+            # Cut a sheltered basin. The streets that follow the old sea
+            # wall are fitted separately so each headland has a skyline.
+            aperture=step(20.11,15.47,abs(x-.34))*step(6.7,.5,y)
+            terrain=mix(terrain,min(terrain,max(-1.67,3.36+y*.556)),aperture)
+        return terrain,score
     green=['458455','5e994f','3e7449','298057','779849','639449','296850']
     coast=['b5a28f','aa7c69','ae915e','c9ba8e','655751','8b805e']
     previous=None
@@ -233,7 +184,7 @@ def island(name,lite=False):
         x=rnd(-side,side);y=rnd(-depth*.73,depth*.84)
         z,s=sample(x,y)
         if s<-.132:continue
-        if name=='Cape' and -16.8<x<18.3 and -13.<y<.64: continue
+        if name=='Cape' and -17.1<x<18.3 and -17.<y<1.67: continue
         if s<.073:
             if lite and coin()<.42: continue
             r=rnd(76.,260.)
@@ -241,7 +192,7 @@ def island(name,lite=False):
         elif s>.154:
             r=rnd(112,233)*(1.16 if lite else 1.)
             if name=='Reef':r*=.653
-            hillside(o,(x*100,y*100,z*100-17),r,r*rnd(.91,1.57))
+            hillside(o,(x*100,y*100,z*100-28),r,r*rnd(.764,1.357))
             if coin()<.097: hillside(o,(x*100+57,y*100+74,z*100-3),r*.591,r*rnd(1.36,1.95),1)
             if not lite and coin()<.514: hillside(o,(x*100+127,y*100-49,z*100-62),r*.631,r*.84)
         elif s>.03 and coin()<.74:
@@ -259,8 +210,8 @@ def ridge(lite=False):
     row=None
     for j in range(0,17,2 if lite else 1):
         line=[]
-        for i in range(0,85,2 if lite else 1):
-            x=(i-42.)*2.+rnd(-.51,.51)
+        for i in range(0,169,4 if lite else 1):
+            x=i-84.+rnd(-.36,.36)
             y=(j-8.)*3.2+rnd(-.82,.82)
             dy=y+sin(.22*x)*3.41+cos(.16*x)*1.72
             base=sum(h*exp(-((x-u)/w)**2-((dy-k)/14.71)**2) for u,w,k,h in tops)
@@ -268,6 +219,7 @@ def ridge(lite=False):
             side=x+y*.251+sin(y*.27)
             rough=1.77*scallop(side,.13*y)+1.91*scallop(.46*side,.17*y)
             z=-5.7+edge*(6.+base+rough)*step(-22.,-6.,y)*step(25.,13.,y)
+            z+=step(3.,11.,z)*(.417*sin(1.63*x+.2*y)+rnd(-.391,.412))
             c=pigment('316b62','414c82',clamp(z/42.)*.89+.084)
             c=shade(c,.87+.17*sin(.54*side+.237)+.21*scallop(.51*side,-.174*y))
             if z>18. and rough>1.91:c=pigment(c,'7590af',.29)
@@ -278,7 +230,9 @@ def ridge(lite=False):
 def offshore():
     for name in ['Cliff','Reef','Cape']:island(name)
     ridge()
+    coves(False,hillside,cluster)
 
 def light_offshore():
     for name in ['Cliff','Reef','Cape']:island(name,True)
     ridge(True)
+    coves(True,hillside,cluster)

@@ -127,6 +127,7 @@ func offshore():
         var range_node=kit.make("Ridge",root,p,a+PI+.19*sin(a*5.52),s)
         range_node.scale.x*=1.22+.41*sin(2.81*j)
         range_node.scale.y*=.699+.122*sin(a*3.17)
+    var hamlets=["Pigeon","Dockyard","Lido"]
     for row in [
         ["Cape",.861,108.,.88,.813],["Cape",-1.25,94.,.78,.81],["Cape",-2.92,91.,1.03,1.03],
         ["Cliff",1.53,95.,.93,1.35],["Cliff",2.55,91.,1.09,1.29],["Cliff",-1.976,113.,.93,1.55],
@@ -138,6 +139,7 @@ func offshore():
         var p=Vector3(sin(a)*r,-.11 if row[0]=="Cape" else (-.37 if row[0]=="Reef" else -1.03),cos(a)*r)
         var node=kit.make(row[0],root,p,a+PI,row[3])
         node.scale.y*=row[4]
+        if row[0]=="Cape":kit.make(hamlets.pop_front(),node)
 func shrubs():
     rng.seed=55218
     for i in trunks.size():

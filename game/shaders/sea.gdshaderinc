@@ -107,6 +107,12 @@ void fragment(){
     c=mix(c,sea,smoothstep(.31,2.65,depth));
     c=mix(c,blue,smoothstep(1.7,5.6,depth));
     c=mix(c,vec3(.24,.711,.804),smoothstep(16.,94.,distance_m)*.76);
+    // Broad shadows adrift on the channel. Farther out, a splash of
+    // sun on the right shows where the cloud has just passed.
+    float drift_light=sin(.103*p.x+.078*p.y-time*.054)+.431*cos(.149*p.y+.146*p.x+.16*curl-time*.217);
+    float sun_patch=smoothstep(-.519,.482,drift_light+.413*broad);
+    c=mix(c,vec3(.044,.293,.609)+.31*c,(1.-sun_patch)*.33);
+    c+=vec3(.029,.075,.066)*sun_patch*smoothstep(.0,41.,distance_m);
     c+=vec3(.076,.142,.104)*(broad-.5);
     c+=vec3(.031,.039,.047)*smoothstep(.561,.785,curl);
     float warm=pow(sat(dot(normalize(ray.xz),-normalize(sun_v.xz))),10.);
@@ -294,5 +300,7 @@ void fragment(){
         vec3 wash=mix(white,vec3(.871,1.,.991),.785);
         c=mix(c,wash,min(1.,max(ring*.69,motion*max(churn,bow*.69))));
     }
-    ALBEDO=mix(c,mist_color(),smoothstep(56.,215.,distance_m));
+    float line=smoothstep(68.,176.,distance_m);
+    c=mix(c,white,.13*sun_patch*smoothstep(.632,.828,strokes)*line);
+    ALBEDO=mix(c,mist_color(),line);
 }

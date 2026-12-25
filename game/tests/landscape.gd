@@ -51,6 +51,14 @@ func shoot():
         var eye=Vector3(.0,9.63,.0)-v*2.83
         var to=v*35.+Vector3(.0,6.61,.0)
         views.append(["ocean"+str(views.size()-15),p.x,p.z,a,eye,to,j[1]])
+    for j in [["pigeon",.861,37.,.298,7.63],["lido",-2.92,26.,.176,11.411],["dockyard",-1.25,41.,.431,10.8],["clock",-2.92,36.,1.,4.721],["boats",.861,48.,.86,3.656]]:
+        var a=j[1]
+        var v=Vector3(sin(a),.0,cos(a))
+        var p=v*j[2]
+        var eye=Vector3(.0,j[4],.0)
+        var to=v*36.+Vector3(.0,4.16,.0)
+        views.append([j[0],p.x,p.z,a,eye,to,j[3]])
+    if "lite" in args:town.kit.level_for_islands(0)
     root.msaa_3d=Viewport.MSAA_2X
     for view in views:
         if args.size()>0 and not args.has(view[0]): continue

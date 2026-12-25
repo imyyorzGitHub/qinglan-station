@@ -12,19 +12,19 @@ void vertex(){
     object_position=p;
 }
 void fragment(){
-    vec4 stain=texture(trees,UV);
+    vec4 stain=texture(trees,UV,-.582);
     vec2 q=abs(fract(UV*2.)-.5);
     // feather the quadrants at the mip boundary
     float edge=smoothstep(.431,.496,max(q.x,q.y));
     ALPHA=stain.a*(1.-edge);
-    ALPHA_SCISSOR_THRESHOLD=.488;
+    ALPHA_SCISSOR_THRESHOLD= .439;
     vec3 hills=vec3(.151,.379,.297)+vec3(.071,.054,.029)*sin(object_position.y*.63+.21*object_position.z);
     float lit=smoothstep(.08,.92,dye.g*.88+stain.g*.46-.343);
     vec3 base=stain.rgb*dye*mix(vec3(1.21,1.18,1.15),vec3(1.234,1.06,.978),day_phase.y);
-    base=mix(base,hills,.158);
+    base=mix(base,hills,.117);
     base+=sun_color()*.131*lit;
     base=mix(base,base*vec3(.441,.592,.8),day_phase.z);
-    float haze=clamp(veil*.729+.04,.24,.806);
+    float haze=clamp(veil*.677+.034,.199,.806);
     ALBEDO=mix(base,mist_color(),haze);
 }
 

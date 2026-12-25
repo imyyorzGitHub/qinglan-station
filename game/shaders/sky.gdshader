@@ -35,7 +35,7 @@ void sky(){
     float x=fract(az*2.+.148+TIME*.00053)*.889;
     // Ease into the zenith before the top row of the painting.
     float arc=min(up,.525)+.207*(1.-exp(-max(.0,up-.525)/.207));
-    float y=clamp(.994-1.36*arc,.001,.998);
+    float y=clamp(.977-1.32*arc,.001,.998);
     vec3 c=textureLod(mural,vec2(x,y),.26).rgb;
     if(x<.111){
         vec3 other=textureLod(mural,vec2(x+.889,y),.26).rgb;
@@ -68,7 +68,7 @@ void sky(){
     }
     c+=vec3(.35,.278,.131)*pow(facing,27.)*(1.-day_phase.z);
     c=mix(c,vec3(1.,.993,.863),smoothstep(.99916,.99934,facing)*(1.-smoothstep(.0,.47,day_phase.z)));
-    float horizon=smoothstep(-.016,.031,d.y);
+    float horizon=smoothstep(.0008,.105,d.y);
     vec3 haze=mix(mix(vec3(.687,.852,.912),vec3(1.,.759,.624),day_phase.y),vec3(.29,.38,.554),day_phase.z);
     if(sunshower.x>.001){
         float pale=smoothstep(.41,.94,cloud);
@@ -92,5 +92,8 @@ void sky(){
         float b=smoothstep(-.1,.24,other)*(1.-smoothstep(.841,1.23,other));
         c=mix(c,.39*bow(other)+c*.73,b*fade*.348);
     }
+    float thin_air=(1.-smoothstep(.018,.109,d.y))*(1.-day_phase.z);
+    vec3 silver=mix(vec3(.91,.955,.912),vec3(1.,.835,.643),day_phase.y);
+    c=mix(c,silver,.28*thin_air);
     COLOR=mix(haze,c,horizon);
 }
