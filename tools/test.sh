@@ -110,7 +110,7 @@ include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picki
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
 include outside 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
-include story 'tea boat hold again' 'tea boat ink=3 touch large slow pie' 'tea boat reduced pad' 'tea boat day=2'
+include story 'tea boat hold again shore' 'tea reduced slow place at=-6,20,4 shore' 'tea place at=-14,24,4 shore' 'tea boat ink=3 touch large slow pie' 'tea boat reduced pad' 'tea boat day=2'
 include festival 'after boat touch ink=1' 'after boat day=7 pad slow' 'after boat ink=3 few --software'
 include story 'tea hold' 'tea touch large slow roll' 'tea day=5 sailor pad fine' 'tea day=3 morning rain' \
         'tea --software reduced slow day=2 apron morning' 'tea day=4 hold pie' 'tea day=3 touch slow'

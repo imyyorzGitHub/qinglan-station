@@ -542,11 +542,29 @@ func town_step(dt):
         g.sound.play("tinkle",-3.218,1.773)
         if g.toast_time<=.0 and not h.moving_to:
             g.tell("阿珠说，红尾巴那条，留给你放。",3.44,"线轮就挂在小鱼木牌上。")
+# During the cut into a movable table close-up either kite can
+# already be in the near field. Cull line and keeper together. The
+# actual kite continues to fly and the reel keeps turning off camera.
+func near_table(point):
+    if not g.tea.seated:return false
+    var off=point-g.tea.service.root.global_position
+    return off.x*off.x+off.z*off.z<13.691
+
 func draw(dt):
-    if not awake:return
+    if not awake:
+        rack.show()
+        return
+    var rim=near_table(kid.position)
+    var pole=near_table(rack.position)
+    kid.visible=not rim
+    rack.visible=not pole
+    friend.kite.fish.visible=not rim
+    paper.fish.visible=not pole
+    if rim:friend.kite.string.hide()
+    if pole:paper.string.hide()
     if phase=="" and dust>.0:return
-    friend.draw(dt)
-    paper.trail(dt,g.lens.cam,g.hour,phase=="")
+    if not rim:friend.draw(dt)
+    if not pole:paper.trail(dt,g.lens.cam,g.hour,phase=="")
     if phase!="":shoal.show_swirl(dt,g.life)
 func command(key):
     match key:

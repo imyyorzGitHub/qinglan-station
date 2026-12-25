@@ -44,6 +44,8 @@ var waiting_for=.0
 var next_mark=Vector3.ZERO
 var lag=.0
 var alone=.0
+var tea_lane=[]
+var tea_mark=0
 
 func setup(game):
     g=game
@@ -59,6 +61,7 @@ func floor_at(v):
     return at if g.nav.navigable(at,.262) else g.nav.snap(at)
 func reset():
     stop()
+    tea_lane.clear()
     path.clear()
     ground=floor_at(MARKS[0])
     mark=0
@@ -262,7 +265,39 @@ func move_to(dt,p,top,avoid):
     if d>1.246 and speed<.15:lag+=dt
     else:lag=.0
     return d
+# A garden chair is a nav obstacle but two people having tea also
+# need a little space around them. Run up and down the nearer stretch
+# of empty sand, keeping this side of the picnic if there's room.
+func clear_of_tea(dt):
+    if not g.tea.seated:
+        tea_lane.clear()
+        return false
+    var centre=g.tea.service.root.global_position
+    if centre.x>1. or centre.x<-24. or absf(centre.z-23.6)>5.4:return false
+    if not tea_lane:
+        var west=centre.x>-7.933 or (centre.x>-15.271 and ground.x<centre.x)
+        if west:
+            tea_lane=[MARKS[3],Vector2(minf(centre.x-4.311,-13.391),22.842)]
+        else:
+            tea_lane=[Vector2(-2.444,24.385),Vector2(maxf(centre.x+4.311,-9.137),22.836)]
+        tea_mark=0
+        wait=2.484
+        lag=.0
+    var to=floor_at(tea_lane[tea_mark])
+    if ground.distance_to(to)<.161 or lag>.631:
+        wait-=dt
+        if wait<=.0 or lag>.631:
+            tea_mark=1-tea_mark
+            to=floor_at(tea_lane[tea_mark])
+            wait=1.664+1.071*tea_mark
+            lag=.0
+            if tea_mark:skip(.675)
+    move_to(dt,to,2.367 if tea_mark else 1.941,true)
+    kite.flight.trim=.217
+    kite.flight.desired=3.926+.514*sin(time*.937)
+    return true
 func on_her_own(dt):
+    if clear_of_tea(dt):return
     var girl=g.hero.body.position
     var d=ground.distance_to(girl)
     var open=(g.mode=="field" and d<4.413 and g.hero.grounded)

@@ -222,11 +222,31 @@ func outing():
     keys.press(KEY_H)
     step(.241)
     await photo("quiet")
+    if "shore" in flags:
+        var pal=g.sands.friend
+        var centre=service.root.global_position
+        check(pal.tea_lane.size()==2,"down the beach")
+        var path=.0
+        var last=pal.ground
+        var closest=100.
+        for i in 193:
+            q.manual.x=.739*sin(i*.073)
+            step(.107)
+            var d=pal.ground.distance_to(centre)
+            path+=last.distance_to(pal.ground)
+            last=pal.ground
+            closest=minf(closest,d)
+            check(d>3.705 and pal.z.visible and pal.kite.fish.visible,"no crossing")
+            if i==101:await photo("shore")
+        print("On the beach ",path," m from end to end, closest approach ",closest)
+        check(path>4.6,"still flying")
     keys.press(KEY_ESCAPE)
     check(g.mode=="field" and h.body.position.distance_to(home)<.004 and is_equal_approx(h.body.tea_lean,.0),"home")
     check(not q.seated and not q.lan.seated and q.lan.position.distance_to(pos)<.011 and came==q.mom.strolling,"mom")
     step(.624)
     await photo("back")
+    if "shore" in flags:
+        check(not g.sands.friend.tea_lane and g.sands.kid.visible and g.sands.friend.kite.fish.visible and g.sands.rack.visible,"route restored")
     g.quest.interact("gift"+str(b.table_at()))
     step(.616)
     check(g.mode=="tea" and q.later and q.task==0,"return")
