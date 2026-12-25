@@ -65,6 +65,10 @@ func _draw():
     else:
         menu_screen()
     flashes()
+    if shot_delay>.0 and not g.prefs.reduced and g.modal=="":
+        var depth=24.*smoothstep(.0,.196,shot_delay)
+        box(.0,.0,W,depth,UNDER)
+        box(.0,H-depth,W,depth,UNDER)
     if g.fade>.001: box(.0,.0,W,H,colour(DARK,g.fade))
     if last_mode!=g.mode: last_mode=g.mode
 func loading():

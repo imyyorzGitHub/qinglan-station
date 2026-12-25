@@ -149,6 +149,21 @@ def run(browser,url):
             key('3')
             next_frames(22)
             capture('pose')
+            with page.expect_download(timeout=60000) as photo:
+                if args.touch: click(720,724)
+                else: key('Space')
+            download=photo.value
+            assert download.suggested_filename.startswith('Windbell-')
+            file=out/'keepsake.png'
+            download.save_as(str(file))
+            import struct
+            with file.open('rb') as f:
+                assert f.read(8)==bytes.fromhex('89504e470d0a1a0a')
+                f.seek(16)
+                pw,ph=struct.unpack('>II',f.read(8))
+            record('saved image size',pw,ph)
+            assert max(pw,ph)>=1920 and abs(pw/ph-w/h)<.004
+            next_frames(4)
             if args.touch: click(166,725)
             else: key('q')
             next_frames(7)

@@ -40,6 +40,7 @@ var crowd=Crowd.new()
 var stoop=preload("res://actors/stoop.gd").new()
 var smith=preload("res://actors/coppersmith.gd").new()
 var pets=Wildlife.new()
+const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
@@ -742,7 +743,7 @@ func _process(delta):
         clock+=delta
         ui.queue_redraw()
         return
-    if benchmark: return
+    if benchmark or taking_picture: return
     advance(minf(.115,delta))
     if OS.has_feature("web") and not ready_sent and fade<.045:
         ready_sent=true
@@ -751,6 +752,7 @@ func advance(dt):
     clock+=dt
     fade=move_toward(fade,.0,dt*1.91)
     ui.appear=minf(1.,ui.appear+5.34*dt)
+    ui.shot_delay=maxf(.0,ui.shot_delay-dt)
     saved_now=maxf(.0,saved_now-dt)
     toast_time=maxf(.0,toast_time-dt)
     if modal=="":
@@ -947,13 +949,21 @@ func simulation(dt):
 func picture(pin=false):
     if taking_picture or modal!="":return
     var where=mode
+    if DisplayServer.get_name()=="headless":return
     taking_picture=true
     ui.visible=false
+    var sheet=Exposure.plate(self,pin)
+    sound.play("shutter")
     await RenderingServer.frame_post_draw
+    var image=Exposure.develop(self,sheet)
     taking_picture=false
     ui.visible=true
     if mode!=where or modal!="":return
-    var image=get_viewport().get_texture().get_image()
+    if not image or image.is_empty():
+        tell("这次没有存下照片。")
+        return
+    ui.shot_delay=.214
+    sound.play("advance",-1.,1.079,.17)
     if pin:prints.offer(image)
     else:save_image(image)
 func save_image(image,base="Windbell"):
