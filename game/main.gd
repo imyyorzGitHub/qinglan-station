@@ -690,7 +690,11 @@ func simulation(dt):
         hands.motion(dt)
         moments.palms()
         yard.tick(dt)
-        if mode=="field": quest.survey(dt)
+        if mode=="field":
+            quest.survey(dt)
+            # Arriving on foot can reparent both characters halfway
+            # through a town tick. The street must release them at once.
+            if loft.active:return
     elif pal.phase!="":
         pal.prepare(dt)
     elif mode=="party" and fairs.season==2 and fairs.stage=="play":
