@@ -40,6 +40,7 @@ class Neighbour(Figure):
         (self.hair,self.hair_dark,self.hair_lit,self.skin,self.clothes,self.linen,
          self.trim,self.shoe,self.width,self.depth,self.hx,self.hy,self.hz)=PEOPLE[name]
         self.puffed=name not in ("Lan","Tao","Gu")
+        self.cuff_end=69. if name in ("Lan","Gu") else 89.6 if name=="Tao" else 104.
         self.lashes=0 if name in ('Tao','Pu','Gu') else 3
         self.freckles=name in ['Pu','Su']
         self.hat=name in ['Tao','Lan','Pu']
@@ -268,7 +269,13 @@ class Neighbour(Figure):
                     m.hoop((s*16.58,.1,98.8),(6.86,7.211),.86,self.trim,14,5)
                 if n in ['Lan','Gu']:
                     m.set(lambda p:blend_weight('Fore'+('R' if s<0 else 'L'),'Arm'+('R' if s<0 else 'L'),step(81.,89.,p.z)))
-                    m.rings([(66.,3.51,4.,s*19.2,-2.31),(68,4.11,4.26,s*19.,-1.84),(78.,4.85,5.16,s*18.87,.32),(84.,5.08,5.81,s*18.33,.85),(89.,4.91,5.3,s*18.,.57)],c,13)
+                    # A few extra rows carry the bend through the sleeve.
+                    m.rings([(66.,3.51,4.,s*19.2,-2.31),(68,4.11,4.26,s*19.,-1.84),
+                        (74.3,4.62,4.83,s*18.98,-.66),(79.,4.87,5.18,s*18.85,.31),
+                        (82.03,4.84,5.33,s*18.53,.61),(83.31,5.18,5.87,s*18.41,.71),
+                        (84.94,5.27,5.93,s*18.32,.85),(86.7,5.11,5.46,s*18.26,.67),
+                        (89.,4.72,5.07,s*18.,.57)],c,17,
+                        paint=lambda p,t,k:pigment(c,self.clothes,.17+.27*exp(-((p.z-82.15)/.96)**2)))
                     for i in range(2):
                         m.hoop((s*19.15,-1.68+i*.58,69.12+i*2.5),(4.23+i*.18,4.57+.19*i),.694,gold if n=='Lan' else self.trim,12,5)
                     if n=='Lan':

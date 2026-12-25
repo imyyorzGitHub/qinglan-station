@@ -517,11 +517,14 @@ class Figure:
             if p.z<72: return blend_weight(h,b,step(63.91,67.16,p.z))
             return blend_weight(b,a,step(81.7,88.7,p.z))
         m.set(weights)
-        # Forearm and upper arm form a single deforming surface.
-        m.rings([(63,2.36,2.51,19.2*i,-2.5),(65.3,2.36,2.53,19.2*i,-2.36),(69,2.44,2.56,19.18*i,-1.91),
+        # Stop under the cuff on clothed arms. Hidden skin can otherwise
+        # cut through the fabric when an elbow is folded against the chest.
+        arm_profile=[(63,2.36,2.51,19.2*i,-2.5),(65.3,2.36,2.53,19.2*i,-2.36),(69,2.44,2.56,19.18*i,-1.91),
             (76.18,3.26,3.46,18.96*i,-.21),(81.31,3.56,3.61,18.74*i,.39),(84.3,3.23,3.48,18.48*i,.86),
             (86.12,3.28,3.52,18.16*i,.75),(89.6,3.62,3.71,17.61*i,.28),(97.76,3.91,4.04,15.72*i,.1),
-            (103.7,3.65,3.71,14.23*i,.1)],self.skin,14,paint=lambda p,t,k:pigment(self.skin,self.shade,.19*exp(-((p.z-84)/2.4)**2)+.16*step(89,94,p.z)+.17*step(66,63,p.z)))
+            (103.7,3.65,3.71,14.23*i,.1)]
+        end=getattr(self,'cuff_end',104.)
+        m.rings([r for r in arm_profile if r[0]<=end],self.skin,14,paint=lambda p,t,k:pigment(self.skin,self.shade,.19*exp(-((p.z-84)/2.4)**2)+.16*step(89,94,p.z)+.17*step(66,63,p.z)))
         m.set(a)
         def pleat(v,t,k):
             c=(.46*sin(t*6+k*2.17)+.29*sin(t*9.1-k*.21))*(1-k)**.66
