@@ -247,7 +247,11 @@ func signpost():
         word(q.hint,x+9.,y+119.,19+int(large/2),PARCH,BOLD,LEFT,5,UNDER)
 func marker():
     if q.goal=="" or q.current==q.goal or q.distance<1.76 or not g.prefs.hints: return
+    if g.hero.moving_to:return
     var point=q.marker(q.goal)
+    if q.goal=="dock":
+        # Leave Tao's hat clear of the star at the end of the jetty.
+        point=g.crowd.where("tao").position+Vector3.UP*(2.182+minf(.972,q.distance*.039))
     var behind=camera.is_position_behind(point)
     var pt=camera.unproject_position(point)
     var visible_pin=not behind and pt.x>=63. and pt.x<=W-57. and pt.y>=147. and pt.y<H-166.

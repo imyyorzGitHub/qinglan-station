@@ -8,7 +8,7 @@ const OPENING=[
     ["lin","听见啦。叮当一声，还有一声喵。","laugh","pair"],
     ["man","那是麦粒的铃铛！咱家的不响了，妈妈在船上怎么听得见？","surprise","face"],
     ["lin","去年那场风，把铃舌卷走啦。陶叔说，今早在船底捞着一片铜。","listen","pair"],
-    ["lin","跑一趟码头吧。顺便把这个海盐包给他，趁热。","hand","pair"]]
+    ["lin","给码头的陶叔送个海盐包吧。跟着那只会学猫叫的海鸥走。","hand","pair"]]
 const RETURN=[
     ["man","妈妈，你在船上听见了吗？","listen","pair"],
     ["lan","第一声很轻。第二声，船上的人都把头探出了窗。","laugh","face"],
@@ -84,7 +84,7 @@ static func dock(book):
         var last="借你个背篓。山上的木槽歪了，去把水引回磨坊和果园吧。"
         if book.water: last="这背篓给你！装一袋面粉、六颗杏，正好一炉。"
         if book.milled and book.got_fruit()==6: last="好家伙，材料都备齐了。那我等着你的好消息！"
-        return [["tao","还是热的！我正想念这一口海盐呢。","taste","pair"],
+        return [["tao","你们俩都来啦！嘿，海盐包还是热的。","taste","pair"],
                 ["tao","你瞧，铜片上这朵杏花，是你妈妈小时候刻的。","hand","face"],
                 ["tao","磨成一枚新铃舌，还得添十枚贝币的铜料。","listen","pair"],
                 ["man","十枚……我来开一天面包房！","cheer","face"],

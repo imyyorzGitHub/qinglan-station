@@ -406,6 +406,9 @@ func chat(dt):
         else:
             speaker_body.tick_speech=phrase.sample(t)
     reaction(a,active,t,speaker_body)
+    if id=="intro" and number==4 and once("finder",1.943):
+        var gull=g.whistler.call_back()
+        stage_shot(gull+Vector3(-.841,.378,-.619),gull+Vector3(-.047,.182,.049),37.3)
     if frame!="bell":
         var turn=smoothstep(.0,.31,t)*(1.-smoothstep(.83,1.54,t)) if is_instance_valid(sender) else .0
         hero.turn_to(active.position+facing*lerpf(.86,.028,turn),dt)

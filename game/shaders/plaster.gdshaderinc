@@ -168,6 +168,15 @@ void fragment(){
     }
     vec3 direct=sun_color();
     additive=max(vec3(0.),direct-ambient)*dapple_light(nd);
+    if(kind==25){
+        // Salt-white down has a warm glazed edge and a cool reflected
+        // underside. Keep detail in the brightest part of the crown.
+        float rim=1.-smoothstep(.042,.271,dot(n,normalize(CAMERA_POSITION_WORLD-point)));
+        c=base*(.941+.031*n.y+.261*grain);
+        c*=mix(vec3(1.),vec3(.621,.592,.638),rim*.568);
+        ambient=mix(ambient,vec3(.751,.814,.899),.37);
+        additive=max(vec3(0.),min(direct,vec3(1.049,1.038,1.019))-ambient)*(.21+.661*dapple_light(nd)+.118*n.y);
+    }
     vec3 atten=vec3(.95,1.,.94)*min(.626,occlusion);
     ambient*=1.-atten*.749;
     additive*=1.-atten*.286;

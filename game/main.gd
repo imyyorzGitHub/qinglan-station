@@ -43,6 +43,7 @@ var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
+var whistler=preload("res://actors/whistler.gd").new()
 var book=Book.new()
 var film=Direction.new()
 var chime=Windbell.new()
@@ -188,6 +189,7 @@ func load_harbor():
     crowd.setup(town,nav,hero,book)
     pets.setup(town,hero,nav,book)
     birds.setup(self)
+    whistler.setup(self)
     life.setup(town,hero,book,lens,pets,galley)
     yard.setup(town,hero,nav,book,lens,life,pets,crowd)
     visits.setup(self)
@@ -316,6 +318,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    whistler.reset()
     quest.harvester.active=false
     quest.pluck.cancel()
     pack.restore()
@@ -746,6 +749,7 @@ func simulation(dt):
     pets.collar(dt)
     moments.flutter(dt)
     birds.tick(dt,lens.cam.position)
+    whistler.tick(dt,lens.cam.position)
     air.tick(dt)
     town.mill_lift.tick(self,dt)
     rain.cast(dt)
@@ -777,6 +781,7 @@ func simulation(dt):
     if mode=="cater":provisions.aroma()
     courier.draw()
     birds.draw()
+    whistler.draw()
     life.pool.visible_instance_count=life.used
     if start_mode=="companion" and mode=="companion":
         sound.step()
