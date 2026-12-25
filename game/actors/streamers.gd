@@ -33,6 +33,7 @@ var prev=Vector3.ZERO
 var first=true
 var sides=[Bend.new(),Bend.new()]
 var wisps=[Bend.new(),Bend.new()]
+var tips=[Bend.new(),Bend.new()]
 var bands=[Bend.new(),Bend.new()]
 var ends=[Bend.new(),Bend.new()]
 var nape=Bend.new()
@@ -98,6 +99,15 @@ func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag
         var a=sides[i].sample(Vector3(.27*flow+sign*.042*swish-.038*lag*walking,
             -.074*slide+.033*flip,.047*swish+sign*fan),dt,3.334+sign*.29,.47)
         p.rot("Curl"+tag,a.x,a.y,a.z)
+        # The last few centimetres of hair catch air separately. Turn
+        # speed moves the tips toward one shoulder or the other, while
+        # the locks in front of the ears remain close to the face.
+        var split=.063+.087*pace+.192*run+.071*air+.097*land+.321*trail
+        var drag=.081*flip+.088*gust+.076*lag*walking-.147*lift
+        var flutter_goal=Vector3(split+drag+.061*pitch,
+            -.127*slide+.091*flip+.02*sway*walking,sign*(.082*run+.113*flip+.052*air)+.083*slide)
+        var plume=tips[i].sample(flutter_goal-.021*sides[i].rate,dt,3.37+.228*sign,.486)
+        p.rot("Wisp"+tag,clampf(plume.x,-.224,.653),plume.y,plume.z)
         var b=wisps[i].sample(Vector3(-.033-.083*fan-.071*trail-.034*pitch+.028*flip,
             -.026*slide,.079*swish+sign*(.63*fan+.021*flip)),dt,4.88+sign*.26,.57)
         p.rot("Temple"+tag,b.x,b.y,b.z)

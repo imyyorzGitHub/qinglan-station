@@ -5,9 +5,12 @@ def guides(o,m):
     """Fine ends are full skinned volumes, with their own drag on turns."""
     m.set('Locks')
     def w(pts,widths,tone,r=.61,axis=X):
+        start=len(m.v)
         n=6 if max(widths)>.325 else 4
         m.tube(pts,widths,tone,n=n,res=4,axis=axis,ratio=r,
                paint=lambda p,t,k:pigment(tone,o.hair_dark,.54*step(.59,1.,k)))
+        if n>4:
+            for idx in range(start,len(m.v)):o.brush[idx]=m.uv[idx]
     near=pigment(o.hair,o.hair_lit,.31)
     dark=pigment(o.hair_dark,'2d1b20',.6)
     # A deliberate parting on one side with one stray arc over the brow.

@@ -70,6 +70,7 @@ class Figure:
                               'Apron':((1.84,18.9,140.24),(5.41,20.61,132.96)),
                               'Sailor':((1.47,17.25,141.86),(4.66,17.84,130.3))}[self.name]
             for i,s in [(-1,'R'), (1,'L')]:
+                joints.append(('Wisp'+s,'Curl'+s,(i*11.42,12.46,130.62)))
                 for (tag,parent),(x,y,z) in zip([('Tail'+s,'Bows'),('Tip'+s,'Tail'+s)],self.tail_pivots):
                     joints.append((tag,parent,(x*i,y,z)))
         if self.name=='Man':
@@ -121,7 +122,9 @@ class Figure:
             # Weight continuously around the nape; the ink strokes follow
             # the same field as the hair instead of detaching on turns.
             weight=step(136.9,119.3,z)*step(2.16,15.91,abs(x))
-            m.w[j]=blend_weight(joint,'Curl'+side,weight)
+            distal=step(132.3,121.3,z)*step(13.86,21.4,sqrt(x*x+y*y))*step(1.04,6.32,abs(x))
+            w=max(weight,distal)
+            m.w[j]={joint:1.-w,'Curl'+side:w*(1.-distal),'Wisp'+side:w*distal}
         elif joint=='Locks':
             weight=step(141.2,130.67,z)*step(8.2,12.41,abs(x))
             m.w[j]=blend_weight(joint,'Temple'+side,weight)
@@ -310,9 +313,9 @@ class Figure:
             c=pigment(self.hair_dark,self.hair,.81*step(.19,.7,k))
             return pigment(c,self.hair_lit,.28*step(135.,151.,v.z))
         m.set('Head')
-        m.rings([(134,2,3,0,9),(139,14.89,14.9,0,1.82),(144,16.32,15.71,0,1.29),(148,17.13,16.27,0,.03),(153,15.27,15.88,0,.07),(156,6.52,6.5,0,.67),(157,1.2,1.5,0,.37)],self.hair,26,paint=paint)
+        m.rings([(134,2,3,0,9),(139,14.47,14.79,0,1.72),(144,15.946,15.32,0,1.14),(148,16.773,16.144,0,.03),(153,15.27,15.88,0,.07),(156,6.52,6.5,0,.67),(157,1.2,1.5,0,.37)],self.hair,26,paint=paint)
         m.set('Bob')
-        m.rings([(117.8,6.4,2.2,0,9.1),(119,13,6.3,0,8.25),(123.6,17.73,9.85,0,7.53),(128.6,17.24,11,0,6.97),(135.2,16.2,13.07,0,5.14),(140.1,15.32,14.85,0,2.37),(145.6,14.46,13.6,0,2.92)],
+        m.rings([(118.97,5.88,2.1,0,8.83),(120,11.62,5.9,0,8.25),(123.6,15.55,8.941,0,7.33),(128.6,15.64,9.92,0,6.413),(135.2,15.04,12.04,0,5.04),(140.1,15.32,14.85,0,2.37),(145.6,14.46,13.6,0,2.92)],
                 self.hair,20,paint=paint)
         self.brush={}
         def lock(pts,widths,col,axis,ratio=.52,silk=False,back=False):
@@ -339,9 +342,12 @@ class Figure:
             r=1.12*sin(index*2.08)
             d=sin(1.83*index)
             b=cos(.981*index)
-            pts=[p(150,13.9,.8),p(141,14.31,1.52),p(131.37,15.04,-.82+.326*b),
-                 p(124.,16.21+.91*r,.4+.669*d),p(119.71+r,14.6+.772*b,1.63+1.071*d),
-                 p(118.6+1.41*r,11.6+.772*b,2.26+1.971*d),p(120.2+r,10.27+1.169*b,.66+2.138*d)]
+            flip=step(.1,1.,cos(index*2.74+1.493))
+            pts=[p(150,13.9,.8),p(141,14.76,1.52),p(131.37,15.04,-.893+.632*b),
+                 p(125.21+.63*b,16.79+.68*r,.42+1.379*d),
+                 p(121.04+r+flip*1.9,15.427+.816*b+2.673*flip,1.83+1.491*d),
+                 p(118.912+1.47*r+flip*3.91,12.44+.814*b+6.412*flip,2.114+2.319*d),
+                 p(120.27+r+flip*4.68,10.671+1.29*b+9.28*flip,.67+2.373*d)]
             lock(pts,[2.12,3.53,3.38,3.24,2.13,1.11,.016],pigment(self.hair,self.hair_dark,random.random()*.48),tangent,.61,index%3==1,True)
         for s in (-1,1):
             m.set('Bob')
@@ -377,6 +383,8 @@ class Figure:
         if not self.lod:
             from strand import guides
             guides(self,m)
+            from headwind import taper
+            for s in (-1,1):taper(self,m,s)
 
     def straw(self):
         m=self.weave
