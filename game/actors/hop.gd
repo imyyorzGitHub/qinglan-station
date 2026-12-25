@@ -64,6 +64,9 @@ func at(u):
     var k=eased(t)
     var v=start.origin.lerp(end_at.origin,k)+arc*(swing*sin(PI*k))
     var z=sin(PI*t)
+    var push=.086/span
+    if not from_air:z*=1.-exp(-t/push)
+    if not to_air:z*=1.-exp(-(1.-t)/push)
     # Little hop to a finger, high catenary reversed over the roofs.
     var p=t*(1.-t)
     # A push by the legs then a pair of powerful downstrokes.

@@ -94,3 +94,16 @@ func separate(bird,other,safe):
 
 func end():
     for bird in flock:bird.close()
+
+func scatter(dt,since,eye):
+    # Rise and fan out as soon as Sugar starts to descend. Their flight
+    # then continues over the roof instead of following the camera inside.
+    for j in flock.size():
+        var bird=flock[j]
+        var direction=Vector3([-.821,.934,.213][j],.381,.62).normalized()
+        var target=(Basis(UP,turn)*direction)*(7.994+j)
+        bird.speed=bird.speed.lerp(target,1.-exp(-dt*(1.869+.62*j)))
+        bird.position+=bird.speed*dt
+        separate(bird,eye,.544)
+        bird.position.y=maxf(bird.position.y,r.air.sample(bird.position)-.06)
+        bird.follow(dt)

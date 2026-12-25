@@ -289,6 +289,5 @@ func run(dt,stick=Vector2.ZERO,flapping=false,brake=false):
     var began=stamp
     for j in n:
         plane(dt/n,stick,flapping,brake)
-        if landing:break
     if stamp and not began:return true
     return false
