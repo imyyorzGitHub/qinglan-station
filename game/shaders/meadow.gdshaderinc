@@ -6,6 +6,7 @@ varying vec3 tip_position;
 varying vec3 base;
 varying vec3 direct;
 varying float haze;
+uniform bool parlour=false;
 void vertex(){
     vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     vec3 q=MODEL_MATRIX[3].xyz;
@@ -24,6 +25,7 @@ void vertex(){
     disp.y-=smoothstep(19.,29.,d)*.51;
     vec3 add=disp*tip;
     VERTEX+=vec3(dot(MODEL_MATRIX[0].xyz,add),dot(MODEL_MATRIX[1].xyz,add),dot(MODEL_MATRIX[2].xyz,add));
+    if(parlour&&abs(q.x+4.292)<4.97&&abs(q.z+5.54)<5.23)VERTEX.y-=4.;
     base=COLOR.rgb*(.976+.071*cos(q.x*5.17+q.z*1.29)+.044*w+.064*tip);
 }
 void fragment(){

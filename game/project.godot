@@ -50,6 +50,23 @@ movie_writer/movie_file="res://capture.avi"
 
 [shader_globals]
 
+window_light={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+berry_lamp={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+honey_lamp={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+mint_lamp={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 paper_port={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

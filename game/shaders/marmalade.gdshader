@@ -140,5 +140,6 @@ void fragment(){
     vec3 c=mix(fur,bead,enamel)*dawn;
     c=mix(c,vec3(1.,.989,.942),enamel*smoothstep(.89,.92,colour.b));
     if(paper_port.w>.001)c=deck_light(CAMERA_POSITION_WORLD-ray,n,v,c,colour);
+    if(window_light.w>.001)c=parlour_light(CAMERA_POSITION_WORLD-ray,n,v,c,colour,day_phase.y);
     ALBEDO=mix(c,mist_color(),mist(length(ray)));
 }

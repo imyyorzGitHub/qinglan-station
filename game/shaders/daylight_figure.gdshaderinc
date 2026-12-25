@@ -187,6 +187,13 @@ void fragment(){
 #endif
         ALBEDO=deck_light(CAMERA_POSITION_WORLD-sight,N,eye_vec,ALBEDO,pigment);
     }
+    if(window_light.w>.001){
+        vec3 pigment=base;
+#ifdef PORTRAIT
+        pigment=mix(base,stroke.rgb,stroke.a);
+#endif
+        ALBEDO=parlour_light(CAMERA_POSITION_WORLD-sight,N,eye_vec,ALBEDO,pigment,day_phase.y);
+    }
     if(oven_glow.w>.001){
         vec3 rd=oven_glow.xyz-CAMERA_POSITION_WORLD+sight;
         float power=1.-smoothstep(.16,2.31,dot(rd,rd));

@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${BLENDER:=blender}" "${GODOT:=godot}" "${PYTHON:=python3}" "${CXX:=c++}" "${THREADS:=2}"
 mkdir -p build/logs
-workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron catering silverwing umineko shortcrust terrace rockpool printing presshands dining milkround petals lastsummer seltzer pressure sunveil skywhale magiclantern windtheatre shingle skyfish planish broom florist pochade wafer marquetry homer aviary airletter swallow miniatures)
+workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron catering silverwing umineko shortcrust terrace rockpool printing presshands dining milkround petals lastsummer seltzer pressure sunveil skywhale magiclantern windtheatre shingle skyfish planish broom florist pochade wafer marquetry homer aviary airletter swallow parlour miniatures)
 make_prop() {
     local file="$1"
     local log="build/logs/blender-$file.log"
@@ -25,6 +25,11 @@ make_prop() {
 }
 bake_loft() {
     "$BLENDER" -b art/town/attic.blend -t "$THREADS" --python-exit-code 1 -P art/loft_bake.py
+}
+bake_parlour() {
+    "$BLENDER" -b art/town/parlour.blend -t "$THREADS" --python-exit-code 1 -P art/parlour_bake.py
+    "$CXX" -O3 -std=c++17 -fopenmp art/porcelain.cpp -o build/porcelain -lembree4 -lzstd
+    OMP_NUM_THREADS="$THREADS" build/porcelain
 }
 bake_canopy() {
     "$GODOT" --path game --audio-driver Dummy --disable-vsync --resolution 320x180 --script res://tests/bake_canopy.gd
@@ -49,6 +54,7 @@ case "${1:-help}" in
         "$PYTHON" art/citrus_shore.py
         for file in "${workshops[@]}"; do make_prop "$file"; done
         bake_loft
+        bake_parlour
         bake_walls
         "$GODOT" --headless --path game --import
         bake_canopy
@@ -57,6 +63,7 @@ case "${1:-help}" in
         "$GODOT" --headless --path game --import
         bake_island ;;
     attic) bake_loft ;;
+    parlour) bake_parlour ;;
     facades) bake_walls; "$GODOT" --headless --path game --import ;;
     canopy) bake_canopy ;;
     hills)
@@ -71,5 +78,5 @@ case "${1:-help}" in
             make_prop "$file"
         done
         "$GODOT" --headless --path game --import ;;
-    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | canopy | attic | facades" ;;
+    *) echo "Usage: tools/scenery.sh all | models [${workshops[*]}] | hills | outdoors | canopy | attic | parlour | facades" ;;
 esac
