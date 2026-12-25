@@ -9,6 +9,7 @@ const FX={
     "pencil":-11.05,"carbon":-6.61,"crosshatch":-5.67,"pool":-14.2,"rinse":-3.8,
     "wash1":-10.62,"wash2":-7.56,"wash3":-9.15,
     "shutter":-7.6,"advance":-13.7,"focus":-12.1,
+    "coo":-17.6,"coo2":-15.7,"coo3":-14.6,"fluff":-7.1,"wingclap":-5.11,"downstroke":-7.1,"land":-8.1,
     "broom1":-5.1,"broom2":-4.8,"broom3":-4.4,"shuffle":-2.7,
     "peen1":-6.6,"peen2":-6.9,"peen3":-7.1,"peen4":-6.2,"settle":-8.1,
     "peg":-9.745,"notch":-13.4,"unhook":-8.271,

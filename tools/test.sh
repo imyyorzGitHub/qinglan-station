@@ -11,6 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include post roost
 include story 'last_order part=kitchen' 'last_order part=pond'
 include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo'
 include voices 'voices repeat reveal fps=14' 'voices debt=1 pad repeat cut fps=12' \
@@ -124,7 +125,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices|post]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

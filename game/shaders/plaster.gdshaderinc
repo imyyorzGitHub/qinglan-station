@@ -173,6 +173,14 @@ void fragment(){
         // underside. Keep detail in the brightest part of the crown.
         float rim=1.-smoothstep(.042,.271,dot(n,normalize(CAMERA_POSITION_WORLD-point)));
         c=base*(.941+.031*n.y+.261*grain);
+        // The barbules in Sugar's collar reflect teal at grazing
+        // angles and plum at normal incidence. The alula stays matte.
+        if(COLOR.a<.91){
+            float ray=dot(n,normalize(CAMERA_POSITION_WORLD-point));
+            float violet=smoothstep(.51,.916,ray+.041*n.y+.12*grain);
+            c=mix(c,mix(vec3(.154,.552,.526),vec3(.557,.306,.557),violet),
+                (.502+.126*n.y)*smoothstep(.12,.691,1.-COLOR.a));
+        }
         c*=mix(vec3(1.),vec3(.621,.592,.638),rim*.568);
         ambient=mix(ambient,vec3(.751,.814,.899),.37);
         additive=max(vec3(0.),min(direct,vec3(1.049,1.038,1.019))-ambient)*(.21+.661*dapple_light(nd)+.118*n.y);
