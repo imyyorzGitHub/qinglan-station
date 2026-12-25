@@ -3,7 +3,7 @@ with an X11 window or a locally served Web build in an isolated browser.
 These functions read the game’s own autosaves, never edit them.
 """
 
-def play(press, shot, wait, until, press_until, state, mark=None):
+def play(press, shot, wait, until, press_until, state, mark=None, florist=None):
     shot('opening')
     press('Escape',.76)
     until('chapter start',lambda d:d.get('introduced'))
@@ -81,7 +81,28 @@ def play(press, shot, wait, until, press_until, state, mark=None):
     until('sold out',lambda d:d['phase']==4 and d['tender']==10)
     wait(2.26)
     shot('till')
-    press('t',12.95)
+    if florist:
+        press('m',.74)
+        shot('invitation')
+        press('u',14.41)
+        shot('waxpaper')
+        for kind in ['1','2','3','4','c','r']:
+            press(kind,.48)
+        shot('posy')
+        press('space',1.54)
+        shot('bow')
+        wait(2.571)
+        shot('tied')
+        press('e',1.354)
+        until('flowers in pocket',lambda d:d.get('bouquet'))
+        wax=state()['bouquet']
+        assert wax[0]==1 and [r[0] for r in wax[1]]==[0,1,2,3]
+        assert state()['tender']==10
+        florist()
+        wait(1.042)
+        assert state()['bouquet']==wax
+        shot('pocket-reload')
+    press('t',14.7 if florist else 12.95)
     shot('repair')
     press('Escape',.51)
     until('paid',lambda d:d.get('repaired') and d.get('tender')==0)
@@ -101,6 +122,17 @@ def play(press, shot, wait, until, press_until, state, mark=None):
     wait(6.58)
     shot('mother')
     press('Escape',1.55)
+    if florist:
+        wait(.66)
+        shot('lapel')
+        wait(4.53)
+        shot('diary')
+        press('e',1.233)
+        shot('pressed')
+        press('e',2.17)
+        shot('recognize')
+        press('Escape',1.689)
+        assert state()['bouquet']==wax
     until('home',lambda d:d.get('home'))
     shot('home')
     wait(5.68)

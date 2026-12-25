@@ -93,6 +93,9 @@ func setup_day():
                 break
     check(b.mend(),"paid")
     b.rang=true
+    if "gift" in flags:
+        b.bouquet=[1,[[0,0,144,1],[1,-65,92,2],[2,68,95,5],[3,16,55,8]]]
+        if "daisy" in flags:b.bouquet=[0,[[0,0,111,14]]]
     g.sync()
     g.hero.warp(g.quest.goal_spot("ferry"),.06)
     g.lens.snap_angle(PI,.21,4.5)
@@ -166,6 +169,7 @@ func run():
     await shot("first")
     check(not r.ready and not g.crowd.people.lan.strolling,"restored")
     f.skip()
+    if "gift" in flags:await flower()
     step(1.307)
     await shot("apart")
     check(b.home and g.mode=="film" and f.animation=="end","home")
@@ -181,3 +185,77 @@ func run():
     await process_frame
     print("Reunion ",calls," checks ",errors," failures")
     quit(int(errors>0))
+func flower():
+    var kiss=f.keepsake
+    var book=kiss.book
+    if not checkit(kiss.ready and f.animation=="pocket","gift"):return
+    check(not b.home and not g.blooms.delivered,"still at the dock")
+    if "skip" in flags:f.skip()
+    else:
+        var times=[["take",.417],["hand",.84],["show",1.189],["lift",1.521],["press",1.949],["pin",2.286],["release",2.603],
+            ["gift",3.114],["step",3.341],["admire",3.872],["undo",4.384],["reach",4.951],["takeout",5.201],["diary",5.619],["cover",6.314]]
+        if "hurry" in flags:
+            g.hands.press(KEY_E)
+            step(.327)
+        else:
+            for item in times:
+                var next=item[1]-f.timer
+                if next>.0:step(next)
+                if "probe" in flags:print("HANDS ",item[0]," pin ",kiss.gap,"  pose ",kiss.palms,"  book ",kiss.cover_gap)
+                await shot(item[0])
+                if item[0] in ["show","pin","release","admire"]:
+                    var aim=kiss.at(.0,1.349,-.362)
+                    if "brims" in flags:
+                        await shot("hats"+item[0],r.basis.inverse()*kiss.rot*Vector3(-1.481,.076,-.18),r.basis.inverse()*(aim-r.base),30.)
+                        await shot("bird"+item[0],r.basis.inverse()*kiss.rot*Vector3(.0,1.364,.01),r.basis.inverse()*(aim-r.base),34.)
+        if not checkit(kiss.reading and book.root.visible,"read"):return
+        var viewport=g.ui.get_viewport().get_visible_rect().size
+        if "touch" in flags:
+            var p=viewport*Vector2(.669,.528)
+            g.hands.down(42,p,false,true)
+            step(.213)
+            for n in 8:
+                var change=-viewport*Vector2(.042,.0)
+                p+=change
+                g.hands.drag(42,p,change)
+                step(.112)
+                if n==3:await shot("turn")
+            g.hands.up(42,p)
+            step(.634)
+        else:
+            g.hands.press(KEY_SPACE)
+            step(.337)
+            await shot("turn")
+            step(.661)
+        print("PIN ",kiss.gap," held ",kiss.palms," head ",kiss.head," book ",kiss.cover_gap," open ",book.opened)
+        check(book.opened>.973 and kiss.reading,"opens")
+        check(kiss.head>.375,"hat clearance")
+        check(kiss.gap<.002,"pin in her hand")
+        check(kiss.cover_gap<.002,"fore edge within reach")
+        await shot("page")
+        if "idle" in flags:
+            for j in 6:
+                step(.642)
+                await shot("pause"+str(j))
+        if "twice" in flags:
+            var p=viewport*Vector2(.44,.437)
+            for j in 2:
+                g.hands.down(77,p,false,true)
+                g.hands.up(77,p)
+                step(.946)
+                check(absf(book.opened-j)<.001,"reopen")
+        g.hands.press(KEY_E)
+        step(.821)
+        await shot("read")
+        step(1.431)
+    if not checkit(g.mode=="chat" and f.id=="return" and g.blooms.delivered,"kept"):return
+    step(.631)
+    await shot("kiss")
+    f.next()
+    step(1.21)
+    await shot("lapel")
+    f.skip()
+    check(b.home and g.blooms.studs[0].root.visible and not book.root.visible and not kiss.ready,"wearing")
+func checkit(value,title):
+    check(value,title)
+    return value

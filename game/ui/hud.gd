@@ -1,4 +1,4 @@
-extends "res://ui/rider.gd"
+extends "res://ui/flowers.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -48,6 +48,7 @@ func _draw():
             "loft","station","train","window","basket","trunk","shelf","album": home()
             "signet":printing_bench()
             "cycle":bicycle()
+            "petals":arrange_flowers()
             "supper":dining_car()
     elif g.modal=="breakfast":
         box(.0,.0,W,H,Color("092c2aab"))
@@ -171,6 +172,20 @@ func film():
     if f.animation=="reunion" and f.timer>.043 and f.timer<1.68:
         var yell="小满！" if f.timer<.851 else "妈妈！"
         middle(yell,cx,H-105.,36+large,IVORY,SONG,7,SHADOW)
+    if f.animation=="pocket":
+        var pages=f.keepsake.book
+        if f.keepsake.reading:
+            var open=pages.unfolded and pages.opened>.963
+            var text="看好了" if open else "翻开"
+            if pages.pick<0:
+                button("leaf",text+shortcut("E","A"),W-147.,H-89.,190.,58.,3,"",22+large/2)
+                if not open and pages.clock<6.71:
+                    toast_label("向左翻开妈妈的航海日记",cx,H-88.,21+large/2)
+                elif open:
+                    icon_button("capture","camera",65.,H-86.,28.)
+                    button("hang","挂在阁楼"+shortcut("Q","RB"),194.,H-86.,175.,52.,2,"",21+large/2)
+        elif f.timer>3.63 and f.timer<5.763:
+            middle("去年那朵，我也带着呢。",cx,H-97.,31+large,IVORY,SONG,7,SHADOW)
     if f.animation=="end" and f.timer>.8:
         shade(.0,H-204.,W,201.,CLEAR,Color("0a242093"))
         middle("她终于把风铃声带回了家。",cx,H-100.,29+large,IVORY,SONG,6,SHADOW)

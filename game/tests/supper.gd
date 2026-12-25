@@ -309,6 +309,8 @@ func run():
     advance(.29)
     check(g.modal=="breakfast" and trip.note.base==arrangement and trip.note.credit==income,"paid yesterday")
     await snap("paid")
+    g.sound.stop_all()
+    await create_timer(.121).timeout
     print("SUPPER ",count," passed ",errors," failed")
     quit(1 if errors else 0)
 

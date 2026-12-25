@@ -121,6 +121,8 @@ func caption(i):
 
 func where():
     if g.mode=="companion" or g.mode=="act":return "两只小花猫" if g.book.flour_dab==2 else "我和麦粒"
+    if g.mode=="petals":return "帽檐上的花" if g.blooms.self_pin else "给妈妈的花"
+    if g.mode=="film" and g.film.animation=="pocket":return "去年那朵"
     if g.mode=="isle":return "柠檬屿"
     if g.mode=="sail":return "海里的燕子" if g.voyage.shoal.framing() else "和妈妈出海"
     if g.mode=="tram":return "乘风车"

@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var blooms=preload("res://systems/flowers.gd").new()
 var seal=preload("res://systems/signet.gd").new()
 var cove=preload("res://systems/cove.gd").new()
 var scout=preload("res://actors/outrider.gd").new()
@@ -213,6 +214,7 @@ func load_harbor():
     cove.setup(self)
     loft.setup(self)
     seal.setup(self)
+    blooms.setup(self)
     add_child(sound)
     sound.setup(town,hero)
     tram.setup(self)
@@ -360,6 +362,7 @@ func sync():
     yard.restore()
     cove.reset()
     seal.restore()
+    blooms.reset()
     bees.restore()
     glaze.reset()
     visits.revive()
@@ -522,6 +525,7 @@ func back():
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
         "cycle":milk.back()
+        "petals":blooms.back()
         "supper":supper.back()
         "tram","depot": tram.cancel()
         "sail","isle": voyage.back()
@@ -622,6 +626,9 @@ func after_chat(tag):
             field(null,.45)
             rain.join()
         "return":
+            if book.bouquet and not blooms.delivered:
+                film.begin("pocket",film.keepsake.END)
+                return
             book.home=true
             book.letters.push_front(4)
             film.begin("end",5.29)
@@ -632,7 +639,12 @@ func after_chat(tag):
 func after_film(tag):
     match tag:
         "reunion":
-            film.start_chat("return",Tale.RETURN,"lan")
+            var tale=Tale.RETURN
+            if book.bouquet:
+                tale=tale.slice(0,4)+[["man","船长，低一点儿。先别动……","listen","face"]]
+            film.start_chat("return",tale,"lan")
+        "pocket":
+            film.start_chat("return",Tale.LAST_SUMMER,"lan")
         "swallows":
             field(null,.37)
             rain.show_wish()
@@ -724,6 +736,7 @@ func simulation(dt):
     rain.tick(dt)
     if loft.active:
         loft.tick(dt)
+        blooms.wear()
         return
     var turn_done=town.tick(dt)
     if turn_done: quest.flow()
@@ -752,12 +765,16 @@ func simulation(dt):
         film.porch.step(dt)
     elif mode=="bake" and galley.transfer.active:
         galley.transfer.step(self,dt)
+    elif mode=="film" and film.animation=="pocket":
+        film.keepsake.step(dt)
     elif mode=="film" and film.animation=="reunion":
         film.reunion.step(dt,film.timer)
     elif mode=="cater":
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="petals":
+        blooms.tick(dt)
     elif mode=="cycle":
         milk.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
@@ -828,6 +845,7 @@ func simulation(dt):
     if mode=="tea":speaker=tea.mom
     if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
+    blooms.wear()
     life.tick(dt,lens.cam.position)
     if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)

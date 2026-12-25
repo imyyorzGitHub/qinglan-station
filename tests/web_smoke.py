@@ -24,6 +24,7 @@ parser.add_argument('--prints',action='store_true',help='Mount a portrait and ch
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
 parser.add_argument('--morning',type=Path,help='Resume an unmodified dining.json from a previous --dining run and deliver breakfast')
 parser.add_argument('--dining',action='store_true',help='After day two restore the tram, issue tickets and serve four passengers')
+parser.add_argument('--florist',action='store_true',help='Make a corsage, reload, pin it and turn the logbook cover at the dock')
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
@@ -79,14 +80,14 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
-        if args.morning:
+        if args.morning or args.florist:
             from visit_web import travel
             def resume():
                 page.reload(wait_until='domcontentloaded')
                 ready()
                 click(382,572)
                 next_frames(15)
-            travel(page,out,capture,record,morning=resume)
+            travel(page,out,capture,record,**{"morning" if args.morning else "florist":resume})
             assert not errors,errors[:4]
             return
         if args.tide or args.mark or args.journey or args.voyage or args.picnic:

@@ -45,10 +45,12 @@ func reset_press():
     g.chime.cancel_motion()
     quest.dial.clear(quest)
     g.film.porch.drop()
+    g.film.keepsake.book.cancel()
     g.fairs.reset_touch()
     g.tea.clear_touch()
     g.cove.clear_touch()
     g.seal.clear_touch()
+    g.blooms.clear_touch()
     g.supper.reset_input()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
@@ -164,6 +166,8 @@ func read(e):
         pad=false
         var b=e.button_index
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if g.mode=="petals" and g.modal=="" and e.pressed:
+                g.blooms.rotate(1 if b==MOUSE_BUTTON_WHEEL_UP else -1)
             if g.mode=="signet" and g.modal=="" and e.pressed:
                 g.seal.adjust(1 if b==MOUSE_BUTTON_WHEEL_UP else -1)
             if mode_follows() and e.pressed:
@@ -179,6 +183,7 @@ func read(e):
             tab=""
         hovering=ui.hit_at(pointer)
         if g.mode=="signet" and g.modal=="":g.seal.hover(pointer)
+        if g.mode=="petals" and g.modal=="":g.blooms.hover(pointer)
         if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="" and (yard.aim==Vector3.INF or yard.selected!=book.TABLE):
             yard.pointer=pointer
             yard.aim=Vector3.INF
@@ -201,6 +206,17 @@ func down(i,p,alt,finger):
         if not alt and g.supper.down(i,p,h):
             active=h
             return
+    if g.film.keepsake.reading and g.modal=="" and not alt and h=="":
+        g.film.keepsake.book.begin(i,p)
+        return
+    if g.mode=="petals" and g.modal=="" and h=="":
+        if hidden:
+            hidden=false
+            contact.erase(i)
+            return
+        if alt:g.blooms.rotate()
+        else:g.blooms.down(i,p)
+        return
     if g.mode=="signet" and g.modal=="" and h=="":
         if hidden:
             hidden=false
@@ -297,6 +313,12 @@ func drag(i,p,v):
     if g.supper.drag==i:
         if record[2]:g.supper.dragged(i,p)
         return
+    if g.film.keepsake.book.pick==i:
+        if record[2]:g.film.keepsake.book.pull(i,p,ui.width())
+        return
+    if g.blooms.pointer==i:
+        if record[2]:g.blooms.drag(i,p)
+        return
     if g.seal.pointer==i:
         if record[2]:g.seal.drag(i,p)
         return
@@ -368,6 +390,12 @@ func up(i,p,cancelled=false):
     if g.supper.drag==i:
         active=""
         g.supper.release(i,p,cancelled)
+        return
+    if g.film.keepsake.book.pick==i:
+        g.film.keepsake.book.lift(i,cancelled)
+        return
+    if g.blooms.pointer==i:
+        g.blooms.up(i,p,cancelled)
         return
     if g.seal.pointer==i:
         g.seal.up(i,p,cancelled)
@@ -573,6 +601,12 @@ func press(code,shifted=false):
         if code in [KEY_RIGHT,KEY_D]:pair.x+=1
         ui.try_hold(pair)
         return
+    if code==KEY_U and g.modal in ["","map"] and g.mode=="field":
+        g.blooms.guide()
+        return
+    if code==KEY_TAB and g.mode=="petals" and g.modal=="":
+        g.blooms.press(code,-1,shifted)
+        return
     if code==KEY_TAB:
         advance_tab(-1 if shifted else 1)
         return
@@ -628,6 +662,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "petals":g.blooms.press(code,number,shifted)
         "signet":g.seal.press(code,number,shifted)
         "cycle":
             if code==KEY_H:hidden=not hidden
@@ -739,7 +774,10 @@ func press(code,shifted=false):
         "chat":
             if confirm or code==KEY_SPACE: g.film.advance()
         "film":
-            if confirm or code==KEY_SPACE: g.film.skip()
+            if g.film.keepsake.ready:
+                if confirm or code==KEY_SPACE:g.film.keepsake.act()
+                elif code in [KEY_P,KEY_Q]:g.picture(code==KEY_Q)
+            elif confirm or code==KEY_SPACE:g.film.skip()
         "hive":
             if confirm or code==KEY_SPACE: g.bees.turn()
         "facade":
@@ -812,6 +850,20 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.film.keepsake.reading and g.modal=="":
+        if button==JOY_BUTTON_RIGHT_SHOULDER:
+            press(KEY_Q)
+            return
+        if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
+            if button==JOY_BUTTON_DPAD_LEFT:g.film.keepsake.book.open()
+            else:g.film.keepsake.book.goal=.0
+            return
+    if button==JOY_BUTTON_LEFT_STICK and g.modal=="map" and g.blooms.offered():
+        g.blooms.guide()
+        return
+    if g.mode=="petals" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.blooms.pad(button)
+        return
     if g.mode=="cycle" and g.modal=="" and button!=JOY_BUTTON_START:
         if button==JOY_BUTTON_BACK:hidden=not hidden
         else:g.milk.pad(button)
@@ -931,6 +983,8 @@ func invoke(h):
         "title":
             g.save_game(false)
             g.get_tree().reload_current_scene()
+        "leaf":
+            if g.film.keepsake.reading:g.film.keepsake.act()
         "back","skip","close": g.back()
         "next": g.film.advance()
         "interact": walk_or_talk()
@@ -1025,6 +1079,7 @@ func invoke(h):
         "portrait":g.moments.front()
         "pose":g.moments.select(g.moments.chosen+(num if num else 1))
         "findit":g.scout.request()
+        "florist":g.blooms.act(param)
         "chop":g.seal.button(param)
         "shelter":g.cove.choose(num)
         "movein":g.cove.press(KEY_E,-1)
@@ -1057,7 +1112,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan","tide"])
+            quest.seek(param,param in ["fair","say_lan","tide","petals"])
         "wind":
             g.panel("")
             g.air.choose(num)

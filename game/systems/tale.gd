@@ -16,6 +16,13 @@ const RETURN=[
     ["lan","第三声，我在甲板上喊了你的名字。","laugh","pair"],
     ["man","欢迎回家，船长。明天早上，想吃什么？","cheer","face"],
     ["lan","店长做什么，我就吃什么。","listen","pair"]]
+const LAST_SUMMER=[
+    ["man","是去年那朵！那时都被我攥蔫了。","surprise","face"],
+    ["lan","我把它夹在回家这条航线上。翻到这页，我就知道快到了。","listen","face"],
+    ["man","那今天这朵呢？","listen","pair"],
+    ["lan","今天这朵，陪我在这儿过夏天。","laugh","pair"],
+    ["man","那……明天早上，船长想吃什么？","cheer","face"],
+    ["lan","店长做什么，我就吃什么。","laugh","pair"]]
 const SHORT={
     "lin":["今天听见风铃了吗？","今天的风真好。把窗子支起来吧。","麦粒从前怕人，躲在面粉袋子后头，只有尾巴尖露在外面。"],
     "tao":["刚补完这条小船。来，站在船头望一望。","瞧那道白浪，信天翁也跟着船回来了。"],
@@ -91,6 +98,8 @@ static func hello(key,book):
         if book.rides>0: line="我在这儿听见铃啦。麦粒没把爪子伸出车窗吧？" if book.cat_friend else "山坡上的车铃，海边的风铃。隔着一座岛，一问一答。"
         elif not book.wind_car: line="纸鸢号还停在风车坡站。我给你留了张条子，夹在手记里。"
     if key=="su" and book.water and book.got_fruit()<6: line="我刚看见一只小橘猫在杏树下打滚。摸摸它，兴许它愿意帮你。"
+    if key=="su" and book.delivered and not book.home and not book.bouquet:
+        line="咱们把面包房的蜡纸折成花了。来我家窗下挑几朵，给妈妈接风吧。"
     book.talk_log.append(key)
     if book.talk_log.size()>46: book.talk_log.pop_front()
     return [[key,line,"wave","pair"]]
@@ -131,12 +140,14 @@ const FAREWELL=[
     {"pu":"又能多点几盏了！","su":"晚上可别睡早了。","gu":"我去给它添个伴。","lin":"你妈妈在码头等你。"}]
 static func customers(key,k,book):
     var line=ORDERS[book.season()][key]
+    if key=="su" and book.day==1 and not book.bouquet:line="一个%s。来花铺呀，给你妈妈挑朵花！"
     if book.day>1 and book.season()==0 and key=="lin":line="这个%s留给你，店长。"
     if book.season()==2 and key=="pu" and book.promenade==2:line="给我个%s。你们俩怎么都湿了？"
     return line%book.GOODS[k]
 static func thanks(key,book):
     if key=="pu" and book.flour_dab==1:return "嘿，鼻尖上还藏着一撮面粉！"
     if key=="pu" and book.flour_dab==2:return "呀，麦粒也和你一起揉面啦？"
+    if key=="su" and book.day==1 and not book.bouquet:return "花在窗台上！"
     if book.season()==0 and key=="su" and book.warmth==3:return "边上这点儿焦糖最好吃！"
     if book.season()==0 and key=="lin" and book.day==1 and book.tender>=10:return "数数看，正好十枚！"
     if book.season()==4 and book.sold.size()==1:return "这就有%d盏灯啦！"%book.price(book.tray[book.sold[0]])

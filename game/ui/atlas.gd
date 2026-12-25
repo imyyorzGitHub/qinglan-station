@@ -129,6 +129,9 @@ func atlas():
         art("shell",a.x,a.y,9.)
     var sites=[["source","水闸",-56.,-49.],["tower","风车坡",53.,-55.],["mill","磨坊",-89.,-9.],["apricot1","杏林",-86.,49.],["home","面包房",56.,-44.],["light","灯塔",62.,18.],["dock","晴岚港",88.,-46. if g.milk.offered() else -2.]]
     sites.append_array([["platform0","杏林口站",-54.,21.],["platform1","风车坡站",-41.,-64.],["platform2","白灯塔站",31.,-58.]])
+    if g.blooms.offered():
+        var florist="珊瑚花铺" if b.home or b.bouquet else "给妈妈的花"
+        sites.append(["petals",florist+("  L3" if pad else "" if touch else "  U"),78.,-17.])
     if g.fairs.announced():
         var off=[Vector2.ZERO,Vector2(11.,72.),Vector2(-61.,88.),Vector2(129.,-2.),Vector2(-96.,-1.)][g.fairs.season]
         sites.append(["fair",g.fairs.label(),off.x,off.y])

@@ -11,6 +11,8 @@ const Race=preload("res://world/race.gd")
 const Landmarks=preload("res://assets/town/landmarks.glb")
 var race=Race.new()
 var sails:Node3D
+var florist:Node3D
+var petal_bench:Node3D
 var cupboard:Node3D
 var wheel:Node3D
 var jetty:Node3D
@@ -110,6 +112,7 @@ func houses():
         var shape=block(x,z,row[5]+.13,row[6]+.12,row[7]*row[4],row[3])
         var plan=ROOFS[name]
         gable(shape,land.floor_y(x,z)-.038,plan[0],plan[1],plan[2],row[4])
+    flower_window()
     var bx=-4.26
     var bz=-5.54
     bakery=prop("Bakery",bx,bz)
@@ -139,6 +142,20 @@ func houses():
     landmarks["table"]=land.at(-6.47,1.37)
     landmarks["counter"]=land.at(-1.67,-.48)
     landmarks["bell"]=land.at(.68,-.99)
+func flower_window():
+    var shop=fronts[0]
+    var a=shop[3]
+    var rot=Basis(Vector3.UP,a)
+    var base=land.at(shop[1],shop[2],-.038)+rot*Vector3(1.209,.0,2.402)
+    var stone=base+rot*Vector3(.0,.0,.873)
+    var foot=base+rot*Vector3(.0,.0,1.861)
+    block(stone.x,stone.z,1.287,.714,2.371,a)
+    landmarks["petals"]=land.at(foot.x,foot.z)
+    if not graphics:return
+    kit.read(preload("res://assets/props/petals.glb"))
+    florist=kit.make("CoralShop",self,base,a,1.,43.)
+    sign_text(florist,"珊瑚花铺",Vector3(.0,2.361,1.823),.222)
+    petal_bench=kit.make("PetalBench",florist,Vector3(.0,.831,1.083),.0,1.,11.)
 func read_signs(camera,aim,r):
     # The wooden plaque and its two lines of ink have the same occlusion
     # rule as foliage, including in cameras that point away from the girl.

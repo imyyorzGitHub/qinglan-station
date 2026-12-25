@@ -98,6 +98,10 @@ var dining=[]
 var patches=0
 var neighbours=0
 var emblem=[]
+# A keepsake made on the first afternoon. Until the ship comes in, the
+# lapel pin stays wrapped up. A second one may be made for Xiaoman.
+var bouquet=[]
+var posy=[]
 # Each completed dining-car ride can book one group order. Four breakfast
 # sacks earn one coin next morning. Loose orders carry to the next run.
 const Vouchers=preload("res://systems/vouchers.gd")
@@ -152,7 +156,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -416,7 +420,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -463,6 +467,13 @@ func parse_ledger(saved)->bool:
     if picked.size()!=3 or gates.size()!=3 or not integers(gates,0,3,3): return false
     if water!=(preload("res://world/race.gd").solved_degrees(gates)==3): return false
     if not water and (shaken or milled): return false
+    if not preload("res://systems/posy.gd").valid(bouquet) or (bouquet and not delivered):return false
+    if not preload("res://systems/posy.gd").valid(posy) or (posy and not home):return false
+    for recipe in [bouquet,posy]:
+        if recipe:
+            recipe[0]=int(recipe[0])
+            for row in recipe[1]:
+                for i in row.size():row[i]=int(row[i])
     if not Hallmark.valid(emblem) or (not emblem.is_empty() and not home):return false
     if neighbours>3 or (neighbours and not delivered):return false
     if shaken>7 or fruit_bits>63 or shell_bits>511: return false

@@ -43,6 +43,7 @@ var recipient
 var exchange_age=.0
 var porch=preload("res://actors/first_breeze.gd").new()
 var reunion=preload("res://actors/reunion.gd").new()
+var keepsake=preload("res://actors/keepsake.gd").new()
 func setup(scene):
     g=scene
     town=g.town
@@ -84,6 +85,7 @@ func title(reset=true):
 func clear():
     porch.away()
     if reunion.ready: reunion.finish()
+    if keepsake.ready:keepsake.finish()
     finish_exchange()
     crew.resume()
     crew.stand_back=false
@@ -354,6 +356,7 @@ func begin(key,seconds):
     if key=="swallows":
         g.rain.sing()
     if key=="reunion": reunion.start(g)
+    if key=="pocket":keepsake.start(g)
     if key=="rest":
         g.fade=.0
 func reaction(a,active,t,v):
@@ -425,6 +428,7 @@ func chat(dt):
 func film(dt):
     var t=timer
     match animation:
+        "pocket":keepsake.prepare(dt)
         "swallows": g.rain.flutter(t)
         "water":
             if t<1.72:

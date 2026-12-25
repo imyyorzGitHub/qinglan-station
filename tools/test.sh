@@ -11,6 +11,11 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include flowers posy 'reunion gift touch fps=10 twice' 'reunion gift skip' \
+        'reunion gift reduced --software daisy hurry' 'reunion gift near fps=60' 'reunion gift left touch fps=23 idle'
+include flowers 'florist reload' 'florist pad home sailor slow again quick' \
+        'florist touch home apron reload slow' 'florist road touch home late reduced' \
+        'florist slow touch large --software again reload' 'florist pad reduced road'
 include cycling milk 'milk pu' 'milk apron' 'milk sailor' manifest 'roads fps=10 bins convoy' 'roads fps=60 yaw=2.14 bins' \
         'biker free' 'biker day=4 lend pad reduced slow fps=10' 'biker print reload split slow' \
         'biker day=3 pad solo fps=24' 'biker day=5 touch print split --software large slow fps=10' 'biker day=4 split reload touch fps=30'
@@ -85,7 +90,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

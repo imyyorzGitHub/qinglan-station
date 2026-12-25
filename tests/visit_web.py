@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -116,10 +116,13 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 return
             page.wait_for_timeout(350)
         raise AssertionError('no matching IndexedDB chain')
-    d=play(press,capture,wait,until,press_until,state,mark)
+    d=play(press,capture,wait,until,press_until,state,mark,florist)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])
-    if sail:
+    if florist:
+        assert len(d['bouquet'][1])==4 and not d['posy']
+        record('WEB PASS four stems, save and reload, journal, reunion and the following day')
+    elif sail:
         d=voyage(press,capture,wait,until,press_until,state,hold)
         (out/'freight.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
         record('VOYAGE PASS with two drinks, a plate of biscuits and 14 coins')
@@ -147,6 +150,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         disk=json.loads(body) if body else {}
         if dining:ok=disk.get('breakfast')==d['breakfast'] and disk.get('tickets')==[] and disk.get('wind_car')
         elif mark:ok=disk.get('emblem')==d['emblem'] and disk.get('phase')==4 and disk.get('day')==2
+        elif florist:ok=disk.get('day')==2 and disk.get('bouquet')==d['bouquet']
         elif sail:ok=disk.get('shipments')==1
         elif picnic:ok=disk.get('patches')==2
         else:ok=disk.get('tray')==[0]
