@@ -121,6 +121,20 @@ func deliver(n):
     if n==0 and "reload" in flags:
         if not await reload_saddle():return false
         if not check(bike.carrying==b.cat_friend,"passenger"):return false
+        await snap("back")
+        if g.rain.season:
+            var umbrella=g.rain.canopies.gu
+            var initial=umbrella.transform
+            var eye=g.lens.cam.global_position
+            var aim=g.hero.body.position+Vector3.UP*1.51
+            umbrella.basis=Basis(Vector3.RIGHT,.27).scaled(Vector3.ONE*1.16)
+            umbrella.global_position=eye.lerp(aim,.331)-umbrella.basis.y*.789+g.lens.cam.basis.x*.981
+            check(g.rain.covers_lens(umbrella,eye,aim),"tilted umbrella edge")
+            umbrella.global_position+=g.lens.cam.basis.x
+            check(not g.rain.covers_lens(umbrella,eye,aim),"clear umbrella")
+            umbrella.global_position=aim+(aim-eye)*.71-Vector3.UP*.764
+            check(not g.rain.covers_lens(umbrella,eye,aim),"keep background")
+            umbrella.transform=initial
         check(bike.parcels.lots[who].visible and bike.parcels.flags[who].rotation.z<-.46,"delivery survives")
         await snap("reload")
     return true

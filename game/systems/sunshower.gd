@@ -457,11 +457,40 @@ func cast(dt):
             grip(v,side,pos,smoothstep(.0,.81,k))
     wet.cover("first",active)
     wet.cover("second",canopies.lan)
+# A passer-by may be to one side of the rider and yet carry the outer
+# rim of a 1.8 m umbrella right across the camera. Use the actual tilted
+# canopy, including the off-centre grip. The child's own umbrella and the
+# one shared with her mother always stay in the composition.
+static func covers_lens(umbrella,eye,aim):
+    var tr=umbrella.global_transform
+    var r=tr.basis.x.length()*.917
+    if r<.078:return false
+    var up=tr.basis.y.normalized()
+    var center=tr*(Vector3.UP*.789)
+    var ray=aim-eye
+    var offset=center-eye
+    var reach=ray.length()
+    if reach<.05 or offset.dot(ray)>(reach-.36)*reach:return false
+    # Distances in the plane of the ribs differ from the vertical drop.
+    # Trace from a little behind the near plane to above the girl's chin.
+    var k=(r+.173)/(.247*tr.basis.y.length()+.137)
+    var a=ray+up*ray.dot(up)*(k-1.)
+    var c=offset+up*offset.dot(up)*(k-1.)
+    var u=clampf(c.dot(a)/maxf(a.length_squared(),.0001),-.031,.953)
+    return (a*u-c).length_squared()<(r+.173)*(r+.173)
 func draw(dt):
     if not enabled or wet==null: return
     for name in PALETTE:
         if name=="man" or size[name]<.01: continue
-        if not g.crowd.where(name).get_child(0).visible: canopies[name].hide()
+        var v=g.crowd.where(name)
+        if not v.get_child(0).visible:
+            canopies[name].hide()
+        elif g.lens.style=="follow" and (name!="lan" or not p.strolling):
+            var aim=man.position+Vector3.UP*(1.51 if g.mode=="cycle" else 1.246)
+            if covers_lens(canopies[name],g.lens.cam.global_position,aim):
+                canopies[name].hide()
+                v.get_child(0).hide()
+                v.item_spot.hide()
     if wet.update(dt,time,together()) and together() and not first_jump:
         first_jump=true
         lan.pose("laugh",1.71)
