@@ -1,6 +1,7 @@
 extends RefCounted
 ## No stopwatch or scripted course. Each wrapped lunch makes one little
 ## sailor. Cross the stars in any order and the rest join the wake.
+const Chart=preload("res://actors/chart.gd")
 const PORT=Vector3(-21.98,.0,7.7)
 const CENTER=Vector3(-17.04,3.055,7.51)
 const LIMIT=Vector2(2.871,2.282)
@@ -40,6 +41,19 @@ var intro_eye=Vector3(-18.43,4.809,9.34)
 var intro_target=Vector3(-21.38,3.983,7.88)
 var overhead=Vector3(.217,6.84,4.083)
 var view_target=Vector3(.0,.0,.5)
+func craft(j,spot=Vector3.ZERO,yaw=.0,size=1.,span=.0):
+    if j or not b.paper_ship:
+        return kit.make("Fold"+str(j),root,spot,yaw,size,span)
+    # Pu enlarges the pattern for the lead boat and fits a canvas
+    # sail. The original belongs to the captain.
+    var model=kit.make("Sailkit",root,spot,yaw,size,span)
+    var sheet=Chart.finished(model,b.paper_ship-1,.691)
+    sheet.name="Flagship"
+    sheet.position.y=-.014
+    sheet.rotation.y=PI*.5
+    sheet.visibility_range_end=span
+    return model
+
 func setup(game,party,node):
     g=game
     events=weakref(party)
@@ -53,9 +67,9 @@ func setup(game,party,node):
     for j in 4:
         var x=PORT.x+.11+(j%2)*.472
         var z=PORT.z-.54+floorf(j*.5)*.419
-        var toy=kit.make("Fold"+str(j),root,g.land.at(x,z,.074),1.25-.28*j,.713,18.)
+        var toy=craft(j,g.land.at(x,z,.074),1.25-.28*j,.713,18.)
         toys.append(toy)
-        var boat=kit.make("Fold"+str(j),root)
+        var boat=craft(j)
         hulls.append(boat)
         var at=CENTER+Vector3(ANCHORS[j].x,.0,ANCHORS[j].y)
         var pole=kit.make("Afloat",root,at,.0,1.04,24.)
@@ -71,6 +85,12 @@ func purchases():
     for j in 4:
         toys[j].visible=not running and j<b.sold.size()
 func words():
+    if b.paper_ship:
+        var painted=Chart.COLOURS[b.paper_ship-1][0]+"号"
+        return [
+            ["pu","船长借我看了她的小船。我拿包点心的蜡纸，照着折了只大的。","wave","pair"],
+            ["man","是"+painted+"！咦，还多了一张帆。","surprise","face"],
+            ["pu",("今天有四张纸，就有四艘船。" if b.tray.size()==4 else "今天有三张纸，就有三艘船。")+"船头碰一碰星星，叫它们跟你走。","laugh","pair"]]
     return [
         ["pu","我把包点心的蜡纸都收起来了。猜猜做了什么？","wave","pair"],
         ["man","一艘，两艘……有几份午饭，就有几艘小船！","surprise","face"],
@@ -109,6 +129,8 @@ func stop():
         wake[j]=Vector4(.0,.0,.0,-1.)
     g.town.race.mats[2].set_shader_parameter("fleet",wake)
     g.pets.pond.parade=false
+    if f.guest:f.guest.actor.smile_override=.0
+    g.hero.body.smile_override=.0
     g.pets.pond.ships=[]
     purchases()
 func clear():
@@ -246,6 +268,17 @@ func play(dt):
 func celebrate(dt):
     var a=f.age
     time+=dt
+    # When the hulls reach the bank the two stand still long enough to
+    # exchange a look. The last cheer stays in the waterside shot.
+    var girl=g.hero.body
+    var kid=f.guest.actor
+    var glance=smoothstep(1.671,2.322,a)*(1.-smoothstep(3.177,3.885,a))
+    g.hero.focus=hulls[0].position.lerp(g.crowd.eye("pu"),glance)
+    kid.target=hulls[0].position.lerp(g.crowd.eye("man"),glance)
+    kid.smile_override=.281+.694*glance
+    girl.smile_override=.236+.629*glance
+    if a-dt<2.176 and a>=2.176:kid.pose("wave",1.473)
+    if a-dt<2.592 and a>=2.592:girl.pose("cheer",1.312)
     var k=smoothstep(.036,1.87,a)
     if not g.prefs.reduced: f.clear_view(CENTER,lerpf(4.45,.0,smoothstep(.57,1.,k)))
     var angle=.63*a-.94

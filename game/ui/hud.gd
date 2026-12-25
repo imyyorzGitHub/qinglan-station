@@ -667,7 +667,61 @@ func first_mouthful():
     if refresh and t<2.91:
         var action="给点心扇扇风" if touch else ("按住 X  " if pad else "按住空格  ")+"给点心扇扇风"
         button("crumb@fan",action,cx,H-66.,335.,59.,3 if act.intensity>.17 else 1,"wind",n)
+func folded_letter():
+    if hands.hidden:return
+    var w=g.skiff
+    var done=w.mark==w.LAST
+    var size=20+large
+    var auto_label="自己来" if w.auto else "帮我折"
+    edge_buttons()
+    icon_button("skiff@shoot","camera",W-54.,54.,27.)
+    icon_button("skiff@hide","hide",W-123.,54.,24.)
+    tagged("skiff@pin","挂相片" if touch else ("RB  " if pad else "Q  ")+"挂相片",W-232.,54.,size)
+    var panel_w=286.
+    box(cx-panel_w*.5,22.,panel_w,78.,UNDER,27,colour(PARCH,.43),1,6)
+    middle(w.LABEL,cx,49.,26+large,IVORY,SONG)
+    for k in 7:
+        var x=cx+27.*(k-3.)
+        if k==w.mark:star(x,79.,8.,SUNNY,1.+now*1.1)
+        else:dot(x,79.,5.6 if k<w.mark else 4.,SUNNY if k<w.mark else Color("9eab92"))
+    var name1=w.Chart.COLOURS[w.paper][0]
+    var guide="换张纸" if touch else ("左右  " if pad else "R  ")+name1
+    var y_pos=H-62.
+    tagged("skiff@ink",guide,W-115.,y_pos,size)
+    var undo="上一步" if touch else ("LB  " if pad else "Z  ")+"上一步"
+    if w.pos>.01:tagged("skiff@previous",undo,118.,y_pos,size)
+    if not done:
+        tagged("skiff@pass",auto_label if touch else ("Y  " if pad else "T  ")+auto_label,118.,y_pos-62.,size)
+    var key0="" if touch else "A  " if pad else "E  "
+    var label=key0+("放在点心旁边" if done else w.STEPS[w.mark])
+    button("skiff@fold",label,cx,y_pos,351.,63.,3 if done else 1,"",23+large)
+    if done:
+        return
+    if not w.auto:
+        var hint="跟着箭头划动，也可以点一下" if touch else ("按住 X 连续折" if pad else "顺着折痕拖动，或按住空格连续折")
+        middle(hint,cx,y_pos-59.,size,IVORY,BOLD,5,UNDER)
+    if w.finger==-1 and w.aim==w.pos and w.pause<=.0 and not w.auto and not w.back and w.a.age>.5:
+        var p=Vector2.ZERO
+        var ph=.521 if g.prefs.reduced else smoothstep(.0,.842,fposmod(now,1.21))
+        var arrows=1 if w.mark in [0,2,4] else 2
+        for side in arrows:
+            var dir=w.AXES[w.mark]
+            if arrows==1:
+                p=camera.unproject_position((w.a.at[0]+w.a.at[1])*.5)
+            else:
+                p=camera.unproject_position(w.a.at[side])
+                if side==0:dir.x*=-1.
+            p+=dir*(12.+ph*31.)
+            var tip=p+dir*36.
+            line(p,tip,UNDER,10.)
+            line(p,tip,SUNNY,5.)
+            arrow(tip.x,tip.y,16.,UNDER,dir.angle(),true)
+            arrow(tip.x,tip.y,12.,SUNNY,dir.angle(),true)
+
 func serve():
+    if g.skiff.active:
+        folded_letter()
+        return
     if g.taste.active:
         first_mouthful()
         return
@@ -677,7 +731,7 @@ func serve():
     if g.galley.sash.active:
         roll_window()
         return
-    edge_buttons()
+    if b.phase!=Book.CLOSED:edge_buttons()
     shade(0.,H-172.,W,172.,Color("1c291e00"),Color("151f1cbc"))
     var spoken=q.sold_time>.0
     var client=g.crowd.order_key()
@@ -697,15 +751,21 @@ func serve():
     var x=cx-12.
     var y=76.+bob(now*2.63)*1.91
     var w=maxf(319.,span+151.)
+    var parcel=g.skiff.parcel
     var blurb=spoken or ready
-    if blurb:
+    if parcel:
+        if g.skiff.time>.849:
+            var start=cx-.5*(measure(say1,26+large)+measure(name1,22+large)+38.)
+            word(name1,start,H-72.,22+large,SUNNY,SONG,LEFT,5,UNDER)
+            word(say1,start+measure(name1,22+large)+38.,H-72.,26+large,IVORY,BOLD,LEFT,5,UNDER)
+    elif blurb:
         var l=x-w*.5
         poly([Vector2(x-46.,y+27.),Vector2(x-8.,y+32.),Vector2(x+4.,y+64.)],IVORY)
         box(l,y-37.,w,74.,IVORY,36,Color("f5d28a"),2,5)
         word(name1,l+24.,y-1.,n,RUST,SONG)
         line(Vector2(l+110.,y-18.),Vector2(l+110.,y+19.),LINE,2.)
         word(say1,l+129.,y-1.,n,INK,BOLD)
-    else:
+    elif b.phase!=Book.CLOSED:
         toast_label("客人来啦",cx,y,22)
     var money_x=W-127.
     box(money_x-95.,30.,191.,54.,UNDER,26,Color("ffde8abc"),1)
@@ -713,7 +773,7 @@ func serve():
     var cash=str(b.tender)+(" / 10" if b.day==1 else "   枚")
     word(cash,money_x+67.,56.,24,SUNNY,BOLD,RIGHT)
     if spoken:
-        middle("+ %d  枚"%q.last_price,money_x,109.-(1.36-c)*18.,26,SUNNY,BOLD,5,UNDER)
+        middle("+ %d  枚"%q.last_price,money_x,109.-(1.36-minf(c,1.36))*18.,26,SUNNY,BOLD,5,UNDER)
     for j in b.tray.size():
         if b.sold.has(j): continue
         var pos=camera.unproject_position(g.galley.hand_positions(j))
@@ -726,6 +786,10 @@ func serve():
         button(id,title,pos.x,py,bw,54.,3 if pick else 1,"",22+large)
         register(id,Rect2(pos.x-bw*.65,pos.y-64.,bw*1.3,154.))
     if g.glaze.idle():small_order()
+    if g.skiff.offered():
+        var key0="" if touch else "L3   " if pad else "V   "
+        var label_text="换一只纸船" if b.paper_ship else "给妈妈折只船"
+        button("skiff@open",key0+label_text,151.,148.,253.,57.,3,"wind",20+large)
     if not spoken and g.taste.available():
         var label_text="趁热尝尝" if g.taste.invited else "请他尝尝"
         if not g.taste.invited and client in ["su","lin"]:label_text="请她尝尝"
@@ -738,7 +802,7 @@ func serve():
         if g.craft.moving: how=g.craft.subtitle
         if pad: how="左右选择柜台上的点心，按 A 递给客人"
         middle(how,cx,H-47.,21+large,IVORY,BOLD,5,UNDER)
-    elif b.phase==Book.CLOSED:
+    elif b.phase==Book.CLOSED and not parcel:
         middle("这一炉卖完啦！",cx,H-70.,36+large,SUNNY,SONG,6,UNDER)
 func water():
     var race=g.town.race
@@ -1185,10 +1249,13 @@ func tea_service():
     var caption=("接着倒" if a.running else a.label())+cmd
     var wide=maxf(233.,measure(caption,24+large/2)+80.)
     button("pour",caption,cx,H-66.,wide,60.,3,"heart" if a.task==2 else "",24+large/2)
+    if a.can_launch():
+        var note="吹纸船" if touch else ("LB  " if pad else "F  ")+"吹纸船"
+        tagged("teasail",note,122.,H-66.,20+large/2)
     if a.task==2:
         var txt="换句话" if touch else "换句话  "+("Y" if pad else "R")
         button("toast",txt,cx+wide*.5+106.,H-66.,163.,53.,2,"turn",20+large/2)
-    if a.task<2 and not a.running and a.age>2.031:
+    if a.task<2 and not a.running and a.age>2.031 and a.wind_time<.0:
         var txt=("把壶拖向蓝杯子" if a.task==0 else "把红杯子推向妈妈") if not pad else "按住 A，松开停下"
         if not touch and not pad:txt+="    ·    也可以按住 E"
         middle(txt,cx,H-129.,20+large/2,IVORY,BOLD,4,UNDER)

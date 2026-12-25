@@ -1,6 +1,7 @@
 extends RefCounted
 ## Two place settings, warm tea and the last pastry in the shop.
 ## All blocking is relative to the tabletop, wherever the player sets it.
+const Chart=preload("res://actors/chart.gd")
 const Arm=preload("res://actors/cradle.gd")
 const SURFACE=.77947
 const REST=Vector3(.237,SURFACE+.0164,-.151)
@@ -16,6 +17,7 @@ var kit
 var root
 var table
 var jug
+var ship
 var plate
 var china=[]
 var tea=[]
@@ -52,6 +54,9 @@ func prepare(event,node,kind):
     table.add_child(root)
     plate=kit.make("Willowplate",root,CENTRE-Vector3.UP*.0163)
     jug=kit.make("Apricottea",root)
+    if g.book.day==1 and g.book.paper_ship:
+        kit.make("Lagoon",root,Vector3.UP*SURFACE)
+        ship=Chart.finished(root,g.book.paper_ship-1,.14)
     for i in 2:
         var right=i==1
         var cup=kit.make("Seabird" if right else "Bramble",root)
@@ -122,6 +127,23 @@ func ramp(x,y):
     return smoothstep(x,y,t)
 func interval(x,y,z,w):
     return ramp(x,y)*(1.-ramp(z,w))
+func sail():
+    # A quick acceleration, a slower coast along the hem of the cloth.
+    # The kettle has a clear path across the back of the boat.
+    var s=.0
+    var twitch=.0
+    var speed=.0
+    for i in 2:
+        var d=1.-2.*i
+        var u=clampf((a.wind_time-a.departure(i)-.032)/1.193,.0,1.)
+        var slide=u*u*(6.-u*(8.-3.*u))
+        s+=d*slide
+        speed+=d*12.*u*(1.-u)*(1.-u)
+        twitch+=d*sin(TAU*u*2.371)*sin(PI*u)
+    var side=2.*s-1.
+    ship.position=Vector3(.101*side,SURFACE+.00234+.0007*absf(twitch),.351-.037*(1.-side*side))
+    ship.rotation=Vector3(.053*twitch,-side*.158+.051*speed,.037*twitch)
+
 func step(dt):
     phase=a.task
     t=a.t
@@ -155,6 +177,7 @@ func step(dt):
         lift=interval(.317,.94,2.623,3.49)
         sip=interval(.734,1.26,2.499,3.059)
         follow=interval(1.4,2.013,2.415,2.738)
+    if ship:sail()
     for i in 2:body(i,dt)
     put_pot()
     for i in 2:
@@ -194,6 +217,22 @@ func body(i,dt):
             if i==0:smile=smoothstep(9.326,10.043,a.age)*(1.-smoothstep(11.417,11.811,a.age))
             else:smile=smoothstep(7.959,8.392,a.age)*(1.-smoothstep(9.471,10.012,a.age))
         weight=hold*(1.-sip)
+    v.blow=.0
+    if ship and not a.running:
+        var visit=a.wind_time
+        if visit>=.0:
+            var breath=visit-a.departure(i)
+            var bent=smoothstep(-.763,-.061,breath)*(1.-smoothstep(.436,1.237,breath))
+            v.blow=smoothstep(-.143,.052,breath)*(1.-smoothstep(.37,.729,breath))
+            var see=smoothstep(.0,.556,visit)*(1.-smoothstep(1.273,2.092,visit-a.departure(1)))
+            smile=.831*smoothstep(.432,.717,breath)*(1.-smoothstep(1.382,2.593,breath))
+            weight=maxf(bent,see)
+            lean=.375*bent+.077*see
+            look=ship.position+Vector3.UP*.039
+        elif phase==0 and not a.later and not a.trips:
+            weight=smoothstep(.134,.84,a.age)*(1.-smoothstep(1.831,2.749,a.age))
+            look=ship.position
+            smile=.712*smoothstep(.82,1.427,a.age)*(1.-smoothstep(3.281,4.3,a.age))
     v.target=root.to_global(interest.lerp(look,weight))
     v.smile_override=smile
     v.talk=a.speaker==i
@@ -348,6 +387,15 @@ func frame(dt):
         eye=eye.lerp(Vector3(.079 if phase==0 else -.067,1.611,1.091 if phase!=3 else .893),detail)
         aim=aim.lerp(Vector3(.0,.991 if phase!=3 else .879,.043),detail)
         fov-=detail*7.3
+    if a.wind_time>=.0 and not g.prefs.reduced:
+        var u=a.wind_time-a.departure(1)
+        var close=smoothstep(.193,.876,u)*(1.-smoothstep(1.418,2.195,u))
+        var side=smoothstep(.0,a.departure(0)*.826,a.wind_time)-2.*smoothstep(a.departure(0),a.departure(0)+1.38,a.wind_time)+smoothstep(.113,.746,u)
+        aim.x=-.146*side
+        eye.z-=.217*absf(side)
+        aim=aim.lerp(ship.position+Vector3.UP*.032,close)
+        eye=eye.lerp(Vector3(.18,1.22,1.093),close)
+        fov-=13.7*close
     var ray=(eye-aim).rotated(Vector3.RIGHT,-a.orbit.y).rotated(Vector3.UP,a.orbit.x+turn)
     ray*=1.+a.closeness
     var at=root.to_global(aim)

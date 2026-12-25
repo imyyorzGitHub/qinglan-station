@@ -37,6 +37,7 @@ func resume(reason):
     g.save_game(false)
     var restored=Game.Book.new()
     check(restored.restore(JSON.parse_string(JSON.stringify(g.saved))),"load "+reason)
+    check(b.paper_ship==restored.paper_ship,"paper "+reason)
     check(b.tender==restored.tender and b.earned==restored.earned and b.golden==restored.golden and b.keepsakes==restored.keepsakes and b.outing==restored.outing,"economy "+reason)
 func cook(items):
     b.milled=true
@@ -51,6 +52,10 @@ func sell(items):
     cook(items)
     b.set_out()
     while b.remaining_slots().size()>0:
+        if "boat" in flags and b.day==1 and b.remaining_slots().size()==1:
+            b.paper_ship=1
+            for option in flags:
+                if option.begins_with("ink="):b.paper_ship=int(option.substr(4))+1
         for k in b.remaining_slots():
             if b.tray[k]==b.order():
                 b.sell(k)
@@ -59,7 +64,7 @@ func work():
     var menus=[[],[0,1,0,1],[1,1,0,1],[0,0,0],[1,1,1,1],[0,0,0]]
     var recipe=menus[1+(b.day-1)%5]
     if "few" in flags:
-        if game_day in [2,4]: recipe=[0,0,0]
+        if b.season() in [1,3]: recipe=[0,0,0]
         else: recipe=[1,1,1,1]
     cook(recipe)
     g.sync()
@@ -122,6 +127,12 @@ func touch_target(target,drag=false):
 func sail():
     var a=activity
     step(.181)
+    for boats in [a.toys,a.hulls]:
+        for j in 4:
+            var ship=boats[j].get_node_or_null("Flagship")
+            if b.paper_ship and j==0:
+                check(ship!=null and ship.material_override.get_shader_parameter("plate")==b.paper_ship-1,"launch the matching flagship")
+            else:check(ship==null,"other hull")
     await photo("blanket")
     step(1.933)
     await photo("first")
@@ -439,7 +450,8 @@ func run():
     activity=f.program
     step(4.)
     await photo("invite")
-    if game_day==5 and "pier" in flags:
+    var occasion=b.season()
+    if occasion==4 and "pier" in flags:
         g.lens.staging(Vector3(3.311,2.354,20.194),Vector3(3.12,3.326,29.591),54.7,.0)
         step(1.921)
         await photo("pier")
@@ -447,11 +459,11 @@ func run():
     var coins=b.tender
     await walk()
     if g.mode=="party":
-        if game_day==2: await sail()
-        elif game_day==3: await gather_flowers()
-        elif game_day==4: await market()
-        elif game_day==5: await gaze()
-        check(b.keepsakes==(1<<(game_day-2)) and b.outing==b.day,"seal")
+        if occasion==1: await sail()
+        elif occasion==2: await gather_flowers()
+        elif occasion==3: await market()
+        elif occasion==4: await gaze()
+        check(b.keepsakes==(1<<(occasion-1)) and b.outing==b.day,"seal")
         check((b.golden==b.keepsakes)==(b.frontier()[0]==b.projected()),"achievement")
         resume("present")
         keys.press(KEY_R)
@@ -467,7 +479,7 @@ func run():
             step(2.3)
             check(b.day==game_day+1 and b.tender==coins,"new morning")
             check(not f.after_close(),"tomorrow")
-            if game_day==5:
+            if occasion==4:
                 check(g.nav.props.all(func(p): return p==g.tram.stamp),"only the parked carriage remains")
                 check(g.nav.original.keys().all(func(c): return g.tram.stamp.size()>1 and c in g.tram.stamp[1]),"all poles taken down")
             var uncle=g.crowd.WALKS.tao[0]

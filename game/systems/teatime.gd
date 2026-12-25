@@ -42,6 +42,34 @@ var range_goal=.0
 var cues={}
 var pouring
 var seated=false
+# A breath of wind at each end of the table. The two crossings are
+# entirely optional and never skip a pour or the choice of a toast.
+var wind_time=-1.
+var trips=0
+var hull=""
+
+func can_launch():
+    return seated and service.ship!=null and not running and wind_time<.0 and (task!=4 or later or age>12.311)
+func launch():
+    if not can_launch():return
+    wind_time=.0
+    trips+=1
+    manual=Vector2.ZERO
+    range_goal=.0
+    g.sound.play("tuck",-5.126,1.284)
+
+func cruise(dt):
+    var old_t=wind_time
+    wind_time+=dt
+    for i in 2:
+        var onset=departure(i)
+        if old_t<onset and wind_time>=onset:g.sound.play("blow",-1.687,1.284 if i==0 else 1.047)
+        if old_t<onset+.172 and wind_time>=onset+.172:g.sound.play("spread",-3.916,1.084 if i==0 else .936)
+    if wind_time>=(7.636 if trips==1 else 5.167):wind_time=-1.
+
+func departure(i):
+    return (1.4+2.759*i) if trips==1 else (.621+2.168*i)
+
 func setup(game):
     g=game
     mom=g.crowd.people.lan
@@ -102,6 +130,9 @@ func begin(j):
     g.banner_time=.0
     g.gain_time=.0
     task=0
+    wind_time=-1.
+    trips=0
+    hull=""
     time=.0
     t=.0
     age=.0
@@ -131,6 +162,7 @@ func begin(j):
     food="杏派" if pie==b.PIE else "甜卷"
     service=Service.new()
     service.prepare(self,table,b.MODELS[pie])
+    if service.ship:hull=Service.Chart.COLOURS[b.paper_ship-1][0]+"号"
     tick(.001)
     g.sound.play("china",-3.1,1.03,.153)
 func teardown():
@@ -144,7 +176,9 @@ func finish():
     g.fairs.clear_view()
     service.clear()
     service=null
+    wind_time=-1.
     for v in family:
+        v.blow=.0
         v.tea_lean=.0
         v.tea_reach=.0
         v.seated=false
@@ -189,6 +223,11 @@ func grab(i,p,button):
     var focus=cam.unproject_position(service.focus(task))
     var target=cam.unproject_position(service.goal(task))
     var margin=g.ui.height()*.109
+    if not button and can_launch():
+        var here=cam.unproject_position(service.ship.global_position+Vector3.UP*.015)
+        if p.distance_to(here)<minf(margin*.79,p.distance_to(focus)):
+            launch()
+            return true
     if not button and p.distance_to(focus)>margin and (task!=2 or p.distance_to(target)>margin):return false
     start=p
     toward=target-focus
@@ -217,6 +256,7 @@ func reply():
     g.sound.play("pat",-9.1,1.039)
 func act():
     if not can_act():return
+    wind_time=-1.
     brief=.0
     directed=.0
     if running:
@@ -285,6 +325,12 @@ func line(who,words):
 func words():
     saying=""
     speaker=-1
+    if wind_time>=.0:
+        if trips==1:
+            if wind_time<1.137:line(0,hull+"，出发！")
+            elif wind_time>=2.517 and wind_time<3.91:line(1,"船长收到了！")
+            elif wind_time>5.722:line(1,"明天也给阿浦瞧瞧吧。")
+        return
     var bread="这个"+food
     match task:
         0:
@@ -294,6 +340,8 @@ func words():
                 if b.phase==b.WAIT:line(1,"外婆把早饭放在篮底了，还热呢。")
                 elif later:line(1,"我记得这个位置。红杯子那边，是小满。")
                 elif b.day>1:line(1,"收店了？来，陪我坐一会儿。")
+                elif service.ship:
+                    if not trips:line(1,"给船长留了"+food+"，还留了艘船？")
                 elif b.sold.size()==4:line(1,"原来给船长留的，是"+bread+"呀。")
                 else:line(1,"顾先生追到码头，说"+bread+"得分给船长。")
         1:
@@ -327,7 +375,8 @@ func label():
     return ["给妈妈倒茶","把杯子递过去",wish(),"分一半"+food,"再喝一口"][task]
 func tick(dt):
     time+=dt
-    age+=dt
+    if wind_time>=.0:cruise(dt)
+    else:age+=dt
     if running:play_turn(dt)
     g.hands.camera_controls(dt)
     orbit=orbit.lerp(manual,1.-exp(-dt*10.3))

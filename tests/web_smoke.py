@@ -28,6 +28,7 @@ parser.add_argument('--lantern',type=Path,help='Resume a day-two save, perform, 
 parser.add_argument('--soda',type=Path,help='Resume a day-two playthrough.json, sell at the soda counter and reload')
 parser.add_argument('--morning',type=Path,help='Resume an unmodified dining.json from a previous --dining run and deliver breakfast')
 parser.add_argument('--dining',action='store_true',help='After day two restore the tram, issue tickets and serve four passengers')
+parser.add_argument('--skiff',action='store_true',help='Change the wrapping paper, fold a boat for the captain, play at tea and check the next morning')
 parser.add_argument('--florist',action='store_true',help='Make a corsage, reload, pin it and turn the logbook cover at the dock')
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
@@ -103,15 +104,19 @@ def run(browser,url):
             travel(page,out,capture,record,**{mode:resume})
             assert not errors,errors[:4]
             return
-        if args.tide or args.mark or args.journey or args.voyage or args.picnic:
+        if args.tide or args.mark or args.journey or args.voyage or args.picnic or args.skiff:
             from visit_web import travel
-            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None,args.dining)
+            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None,args.dining,skiff=args.skiff)
             assert not errors,errors[:4]
             page.reload(wait_until='domcontentloaded')
             ready()
             click(382,572)
             next_frames(14)
             capture("tide-reload" if args.tide else "day-two-reload")
+            if args.skiff:
+                d=page.evaluate("()=>JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
+                assert d['day']==2 and d['paper_ship']==2 and 10 in d['letters']
+                record('WEB PASS paper boat recovered on day two')
             if args.mark:
                 d=page.evaluate("()=>JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
                 assert d['day']==2 and d['phase']==4 and len(d['emblem'])==2

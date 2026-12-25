@@ -6,6 +6,9 @@ const Book=preload("res://systems/bakery.gd")
 var resident
 var buyer
 var paper
+var gift
+var clip
+var gift_yaw=.0
 var leaves=[]
 var pastry
 var thanks
@@ -54,6 +57,10 @@ func assign(crowd,p,kind,source,item):
     if is_instance_valid(pastry):
         start_size=pastry.global_basis.get_scale().x
         pastry.reparent(paper)
+        gift=pastry.get_node_or_null("Ship")
+        if is_instance_valid(gift):
+            gift_yaw=wrapf(gift.global_rotation.y-take_yaw,-PI,PI)
+            clip=kit.make("Keelclip",gift)
     else:
         pastry=kit.make(model,paper)
         start_size=1.27
@@ -98,6 +105,12 @@ func pose(crowd,dt):
         var arc=origin.lerp(arriving+Vector3.UP*.003,snatch)
         arc.y+=.126*sin(PI*snatch)
         pastry.global_transform=Transform3D(bearing.scaled(Vector3.ONE*lerpf(start_size,size,snatch)),arc)
+        if is_instance_valid(gift):
+            var place=smoothstep(.0,.379,age)
+            var hop=sin(PI*place)
+            gift.rotation.y=lerp_angle(gift_yaw,-PI*.5,place)
+            gift.position=gift.basis*Vector3(.0,lerpf(.012,.046,place)+.049*hop,.128+.027*hop)
+            clip.scale=Vector3.ONE*maxf(.0001,smoothstep(.126,.278,age))
         for i in 4:
             leaves[i].rotation.x=.269+1.117*(1.-smoothstep(.117,.438,age-.041*(i%2)))
         if in_reach and age<.82 and girl.gesture=="sale":

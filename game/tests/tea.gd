@@ -120,6 +120,35 @@ func outing():
                 print(hand," ",service.root.to_local(actor.to_global(actor.bone(hand).origin))," length ",actor.sk.get_bone_rest(actor.index[hand]).origin.length())
     step(1.24)
     await photo("start")
+    check((service.ship!=null)==(b.day==1 and "boat" in flags),"captain's ship")
+    if service.ship:
+        var begin=service.ship.position
+        var aim=g.lens.cam.unproject_position(service.ship.global_position+Vector3.UP*.015)
+        if "touch" in flags:
+            keys.down(16,aim,false,true)
+            keys.up(16,aim)
+        elif "pad" in flags:keys.gamepad(JOY_BUTTON_LEFT_SHOULDER,true)
+        else:keys.press(KEY_F)
+        var wind=.0
+        if check(q.wind_time>=.0,"puff"):
+            for n in [64,159,205,276,324,400,443,489,521,555,623]:
+                var now=n/100.
+                step(now-wind)
+                wind=now
+                await photo("gust"+str(n))
+                check(q.task==0 and not q.running,"still waiting for tea")
+                check(Vector2(service.ship.position.x,service.ship.position.z).length()<=.37,"above the waterline")
+                if n==159:check(q.child.blow>.71,"outward")
+                if n==276:check(service.ship.position.x>.096,"at mum")
+                if n==443:check(q.lan.blow>.7,"inward")
+            step(1.513)
+            check(q.wind_time<.0 and service.ship.position.distance_to(begin)<.0001 and q.trips==1,"homeward")
+            check(q.lan.blow==.0 and q.child.blow==.0,"rest")
+            if "again" in flags:
+                keys.invoke("teasail")
+                step(.76)
+                check(q.child.blow>.47,"another crossing")
+                step(5.37)
     check(q.service.dish==b.MODELS[b.tray[b.sold[-1]] if b.sold else 1],"same bread")
     resume("while seated")
     check(Vector3(b.player_pos[0],b.player_pos[6],b.player_pos[1]).distance_to(home)<.031,"do not save on stool")

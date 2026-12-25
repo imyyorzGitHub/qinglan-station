@@ -71,6 +71,8 @@ include story reunion 'reunion near reduced --software fps=10' 'reunion other to
 include story 'first_day days=5 cat tea' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery 'sales skip day=2' 'sales day=3 tea touch pull fps=10' 'sales day=4 tea fps=60 pull' sales 'sales drag interrupt touch' 'sales day=2 pad rolls' 'sales day=3 drag touch large' \
         'sales day=4 fps=60' 'sales day=5 pies drag interrupt fps=10 --software'
+include bakery shipwright crane 'paper_ship ink=1 restore cancel' 'paper_ship rolls other pad hold slow --software' \
+        'paper_ship pies touch ink=3 large reduced restore' 'paper_ship pies other touch cancel' 'paper_ship ink=2 auto fine'
 include bakery wafer tasting 'tasting skip touch' 'tasting day=2 pad rolls --software fps=10' \
         'tasting day=3 pies hot reduced' 'tasting day=4 touch low large' 'tasting day=5 away fps=60'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
@@ -98,6 +100,8 @@ include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picki
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
 include outside 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
+include story 'tea boat hold again' 'tea boat ink=3 touch large slow pie' 'tea boat reduced pad' 'tea boat day=2'
+include festival 'after boat touch ink=1' 'after boat day=7 pad slow' 'after boat ink=3 few --software'
 include story 'tea hold' 'tea touch large slow roll' 'tea day=5 sailor pad fine' 'tea day=3 morning rain' \
         'tea --software reduced slow day=2 apron morning' 'tea day=4 hold pie' 'tea day=3 touch slow'
 include garden 'bee remove pause cancel' 'bee turn=2 touch large slow' 'bee turn=4 fine pad' 'bee turn=6 other' \

@@ -165,6 +165,8 @@ func refresh():
             if i>=shop.tray.size(): continue
             var good=kit.make(Book.MODELS[shop.tray[i]],plate,Vector3(0,.022,0),.3*i,.97)
             good.visible=not shop.sold.has(i)
+            if shop.day==1 and shop.paper_ship and good.visible:
+                preload("res://actors/chart.gd").stow(good,shop.paper_ship-1)
             bread_slots.append(good)
     counter_wish=1. if shop.phase in [Book.OPEN,Book.CLOSED] and not shop.outdoor else .108
 func move_awning():

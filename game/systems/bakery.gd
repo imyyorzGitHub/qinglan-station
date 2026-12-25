@@ -159,6 +159,7 @@ var promenade=0
 const GROVE=18
 var windseed=false
 var nursery=[]
+var paper_ship=0
 func restore_line():
     if wind_car or not home or day<2 or phase not in [WAIT,CLOSED] or tender<SERVICE_COST: return false
     tender-=SERVICE_COST
@@ -171,7 +172,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -435,7 +436,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -451,6 +452,8 @@ func parse_ledger(saved)->bool:
             TYPE_ARRAY:
                 if not value is Array or value.size()>128: return false
                 set(tag,value.duplicate(true))
+    if paper_ship>4:return false
+    if day==1 and paper_ship and (phase<OPEN or (phase==OPEN and sold.size()+1!=tray.size())):return false
     if nursery.size()>GROVE or (windseed and nursery.size()>=GROVE):return false
     for point in nursery:
         if not point is Array or point.size()!=3:return false

@@ -3,7 +3,7 @@ with an X11 window or a locally served Web build in an isolated browser.
 These functions read the game’s own autosaves, never edit them.
 """
 
-def play(press, shot, wait, until, press_until, state, mark=None, florist=None):
+def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False):
     shot('opening')
     press('Escape',.76)
     until('chapter start',lambda d:d.get('introduced'))
@@ -76,6 +76,19 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None):
         intended=available[(1+2*j)%len(available)]
         key=str(4-intended)
         shot('customer'+str(j))
+        if skiff and j==3:
+            wait(1.41)
+            press('v',1.513)
+            press('2',.534)
+            shot('origami')
+            press('t',3.72)
+            shot('tricorn')
+            wait(6.68)
+            shot('paper-boat')
+            press_until('e','paper boat on plate',lambda d:d.get('paper_ship')==2)
+            wait(.637)
+            assert len(state()['sold'])==3
+            shot('plate')
         press_until(key,'serve'+str(j),lambda d:len(d['sold'])==j+1,22)
         wait(1.84)
     until('sold out',lambda d:d['phase']==4 and d['tender']==10)
@@ -164,6 +177,13 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None):
     press('e',1.26)
     until('window seat',lambda d:any(p[0]==6 for p in d['purchases']))
     shot('seaside')
+    if skiff:
+        assert state()['paper_ship']==2
+        press('f',1.629)
+        shot('shove')
+        wait(3.037)
+        shot('return')
+        wait(3.314)
     for name in ['pour','tea','toast','share']:
         if name=='toast':press('r',.43)
         press('e',1.447)

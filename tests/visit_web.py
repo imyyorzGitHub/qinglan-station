@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -270,7 +270,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 return
             page.wait_for_timeout(350)
         raise AssertionError('no matching IndexedDB chain')
-    d=play(press,capture,wait,until,press_until,state,mark,florist)
+    d=play(press,capture,wait,until,press_until,state,mark,florist,skiff)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])
     if florist:
@@ -308,6 +308,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         elif sail:ok=disk.get('shipments')==1
         elif picnic:ok=disk.get('patches')==2
         else:ok=disk.get('tray')==[0]
+        if skiff:ok=ok and disk.get('paper_ship')==2
         if ok:
             record('IndexedDB checkpoint and synchronous copy both committed')
             break

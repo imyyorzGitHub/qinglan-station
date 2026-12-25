@@ -914,7 +914,7 @@ func checkout_camera():
     galley.counter_camera(lens)
     g.fade=.61
 func serve(slot,hand_pos=null,glazed=false):
-    if g.mode!="counter" or book.phase!=Book.OPEN or galley.sash.active or g.glaze.active: return
+    if g.mode!="counter" or book.phase!=Book.OPEN or galley.sash.active or g.glaze.active or g.skiff.active: return
     if g.craft.pointer!=-1 or slot<0 or slot>=book.tray.size() or slot in book.sold: return
     if not crew.can_serve():
         if sold_time<=.0: g.tell("稍等一会儿，客人就到啦。",1.34)
@@ -935,6 +935,8 @@ func serve(slot,hand_pos=null,glazed=false):
     buy_kind=good
     sold_time=1.36
     welcome=Tale.thanks(who,book)
+    if book.day==1 and book.paper_ship and book.phase==Book.CLOSED:
+        welcome="连小船也一起，留到晚茶吧。" if who=="lin" else "这条船，我来送到码头。"
     if glazed:
         var gift=book.Nectar.orders(book.day)[book.sold.size()-1][1]
         welcome=["甜得像放暑假！","我家雏菊的味道！","这朵花，真舍不得咬。","唔，像你妈妈小时候做的。"][book.sold.size()-1]
@@ -946,6 +948,8 @@ func serve(slot,hand_pos=null,glazed=false):
     hero.body.pose("sale",.911)
     var parcel=crew.collect(who,good,hand_pos if hand_pos!=null else item.global_position,item)
     g.taste.give(parcel)
+    g.skiff.wrap(parcel)
+    if g.skiff.parcel:sold_time=g.skiff.LINGER
     if g.fairs.announced():
         if g.fairs.host_paid() or book.phase==Book.CLOSED: g.fairs.welcome()
         else: g.fairs.program.purchases()
@@ -954,7 +958,7 @@ func serve(slot,hand_pos=null,glazed=false):
     var cash=crew.where(who).position+Vector3(.183,.913,-.151)
     galley.cash_register.charge(amount,cash,sound)
     if book.phase==Book.OPEN: selected_slot=book.remaining_slots()[0]
-    else: close_after=1.87
+    else: close_after=g.skiff.LINGER if g.skiff.parcel else 1.87
     g.update_hour()
     g.save_game(false)
 func transaction(dt):

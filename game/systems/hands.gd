@@ -58,6 +58,7 @@ func reset_press():
     g.provisions.clear_touch()
     g.glaze.clear_touch()
     g.taste.clear_touch()
+    g.skiff.clear_touch()
     g.dress.spin_id=-1
     g.galley.sash.release()
     g.courier.clear_touch()
@@ -280,6 +281,15 @@ func down(i,p,alt,finger):
     if g.mode=="facade" and g.modal=="" and h=="" and g.dress.spin_id==-1:
         g.dress.spin_id=i
         return
+    if g.mode=="counter" and g.modal=="" and g.skiff.active:
+        if hidden:
+            hidden=false
+            contact.erase(i)
+        elif not alt and h=="":
+            g.skiff.down(i,p)
+            if g.skiff.finger!=i:contact.erase(i)
+        elif h!="":active=h
+        return
     if g.mode=="counter" and g.modal=="" and g.taste.active:
         if hidden:
             hidden=false
@@ -362,6 +372,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.skiff.finger==i:
+        g.skiff.drag(i,p)
+        return
     if g.taste.finger==i:
         g.taste.swipe(i,p)
         return
@@ -451,6 +464,10 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.skiff.finger==i:
+        active=""
+        g.skiff.up(i,p,cancelled)
+        return
     if g.taste.finger==i:
         active=""
         g.taste.finger=-1
@@ -578,7 +595,7 @@ func up(i,p,cancelled=false):
                     var at=pos+Vector3(.889*(2*k-1),.94,.31)
                     if p.distance_to(lens.cam.unproject_position(at))<96.: quest.mixing(k)
         "counter":
-            if g.taste.active:return
+            if g.taste.active or g.skiff.active:return
             var index=g.galley.pick_bun(lens,p,true,1.41)
             if index!=-1: quest.serve(index)
         "cycle":
@@ -872,6 +889,7 @@ func press(code,shifted=false):
             elif code==KEY_H: hidden=not hidden
             elif confirm or code==KEY_SPACE: g.tea.act()
             elif code==KEY_R: g.tea.reply()
+            elif code==KEY_F: g.tea.launch()
         "sit":
             if code==KEY_P: g.picture()
             elif code==KEY_H:hidden=not hidden
@@ -939,13 +957,17 @@ func press(code,shifted=false):
                 elif code==KEY_RIGHT:g.glaze.choose(g.glaze.pattern+1)
                 elif code in [KEY_R,KEY_BACKSPACE]:g.glaze.redo()
                 return
+            if g.skiff.active:
+                g.skiff.key(code)
+                return
             if g.taste.active:
                 if code==KEY_SPACE:g.taste.puff()
                 elif code==KEY_H:hidden=not hidden
                 elif code in [KEY_Q,KEY_P]:g.picture(code==KEY_Q)
                 elif confirm:g.taste.leave()
                 return
-            if code==KEY_V:g.taste.toggle()
+            if code==KEY_V and g.skiff.offered():g.skiff.enter()
+            elif code==KEY_V:g.taste.toggle()
             elif code in [KEY_F,KEY_R]:g.glaze.begin()
             elif number>=0 and number<book.tray.size(): quest.serve(book.tray.size()-1-number)
             elif code in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
@@ -1026,6 +1048,9 @@ func gamepad(button,pressed):
         g.seal.pad(button)
         return
     if g.mode=="counter" and g.modal=="":
+        if g.skiff.active and button!=JOY_BUTTON_START:
+            g.skiff.pad(button)
+            return
         if g.taste.active:
             match button:
                 JOY_BUTTON_X:press(KEY_SPACE);return
@@ -1086,6 +1111,7 @@ func gamepad(button,pressed):
             if g.mode=="companion" and g.pal.front and g.modal=="":press(KEY_F)
             elif g.mode=="photo" and g.modal=="":press(KEY_C)
             elif g.mode=="patio" and g.modal=="":g.patio.undo()
+            elif g.mode=="tea" and g.modal=="":press(KEY_F if g.tea.can_launch() else KEY_R)
             elif g.mode=="prep" and g.modal=="": quest.remove_bun()
             else: press(KEY_R)
         JOY_BUTTON_BACK: press(KEY_H if g.mode=="photo" and g.modal=="" else KEY_M)
@@ -1141,6 +1167,7 @@ func invoke(h):
             g.save_game(false)
             g.get_tree().reload_current_scene()
         "flyfish":g.sands.command(param)
+        "skiff":g.skiff.command(param)
         "crumb":
             match param:
                 "try":g.taste.toggle()
@@ -1272,6 +1299,7 @@ func invoke(h):
         "teagarden": g.tea.by_the_sea()
         "pour": g.tea.act()
         "toast": g.tea.reply()
+        "teasail": g.tea.launch()
         "clear_tea": hidden=true
         "garden": garden()
         "options","help","pause","ledger","map","sleep": g.panel(cmd)

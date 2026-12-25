@@ -82,6 +82,7 @@ var fairs=Fairs.new()
 var patio=preload("res://systems/patio.gd").new()
 var tea=preload("res://systems/teatime.gd").new()
 var dress=preload("res://systems/dress_shop.gd").new()
+var skiff=preload("res://systems/skiff.gd").new()
 var taste=preload("res://systems/first_taste.gd").new()
 var glaze=preload("res://actors/glaze.gd").new()
 var bees=preload("res://systems/apiary.gd").new()
@@ -221,6 +222,7 @@ func load_harbor():
     painter.setup(self)
     crowd.painter=painter
     bees.setup(self)
+    skiff.setup(self)
     taste.setup(self)
     glaze.setup(self)
     dress.setup(self)
@@ -300,6 +302,7 @@ func apply_prefs(save_pref=false):
         for k in prefs: config.set_value("settings",k,prefs[k])
         config.save(PREF)
 func _exit_tree():
+    skiff.reset()
     taste.reset()
     tea.teardown()
 func _notification(what):
@@ -377,6 +380,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    skiff.reset()
     taste.reset()
     supper.discard()
     scout.clear()
@@ -508,6 +512,7 @@ func state(next):
         hero.body.hat_angle=.0
         hero.can_fly=not hero.body.desired_load
     if before=="counter" and next!="counter":
+        skiff.reset()
         taste.leave(false)
         lens.cam.near=.047
     if before=="counter" or next=="counter":town.cupboard.visible=next!="counter"
@@ -598,6 +603,9 @@ func back():
         "bake":
             galley.transfer.retrieve(self,true)
         "counter":
+            if skiff.active:
+                skiff.leave()
+                return
             if taste.active:
                 taste.leave()
                 return
@@ -869,6 +877,8 @@ func simulation(dt):
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="counter" and galley.sash.active:
         galley.sash.step(self,dt)
+    elif mode=="counter" and skiff.active:
+        skiff.tick(dt)
     elif mode=="counter" and glaze.active:
         glaze.step(dt)
     elif mode=="hive":
@@ -902,6 +912,7 @@ func simulation(dt):
     taste.tick(dt)
     crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
     taste.stage()
+    skiff.delivery(dt)
     film.hands(dt)
     galley.handmade.face(self,dt)
     scout.prepare(dt)
@@ -941,6 +952,7 @@ func simulation(dt):
     if mode=="fountain":speaker=fizz.counter.guest
     if galley.sash.active:speaker=crowd.people.lan
     if taste.active:speaker=taste.watching.p
+    if skiff.active:speaker=skiff.viewer
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
     if mode=="study":study.in_frame()
     blooms.wear()
