@@ -40,6 +40,7 @@ bake_island() {
     OMP_NUM_THREADS="$THREADS" build/horizon
     "$GODOT" --headless --path game --script res://tests/occlusion.gd -- compress
     "$GODOT" --headless --path game --script res://tests/bake_daylight.gd
+    "$GODOT" --headless --path game --script res://tests/post_altitude.gd -- save
 }
 case "${1:-help}" in
     all)

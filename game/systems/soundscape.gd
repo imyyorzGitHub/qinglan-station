@@ -1,7 +1,7 @@
 extends Node
 ## Mix the original recordings in layers. There are short stretches of
 ## quiet between the cues so walking, water, paws and the bell take a turn.
-const TITLE=["dawn","kitchen","evening","coda","lee","nocturne"]
+const TITLE=["dawn","kitchen","evening","coda","lee","nocturne","bunting"]
 const FX={
     "flaky":-2.4,"crumble":-1.32,"icing":-4.1,"fluted":-2.47,
     "thin":-4.4,"jam":-5.71,"sugarroll":-3.81,"crackle":-4.98,
@@ -50,6 +50,9 @@ var spooling=.0
 var chain:AudioStreamPlayer
 var ratchet=.0
 var rolling=0.
+var breeze:AudioStreamPlayer
+var soaring=.0
+var return_cue=""
 var readings=preload("res://systems/lines.gd").new()
 var voices=[]
 var levels=[]
@@ -94,6 +97,7 @@ func setup(village,person):
     chain=attach("chain",true)
     bow=attach("bow",true)
     shower=attach("shower",true)
+    breeze=attach("slipstream",true)
     for k in TITLE: score[k]=attach(k)
     for k in FX: asset(k)
     for j in range(13):
@@ -113,7 +117,12 @@ func start(initial="dawn"):
 func music(name):
     if cue==name and awake: return
     cue=name
+    return_cue=""
     quiet=.0
+func after_flight(theme):
+    if cue=="bunting" and score[cue].playing:
+        return_cue=theme
+    else:music(theme)
 func play(key:String,extra=.0,pitch=1.,wait=.0):
     if key.is_empty() or not awake or muted or fx_volume<.005: return
     if wait>.0:
@@ -176,6 +185,12 @@ func tick(dt,place:Vector3,dim=false):
         bow.volume_linear=lerpf(bow.volume_linear,surf,1.-exp(-dt*5.74))
         bow.pitch_scale=.831+.361*under_way
         if under_way<.011 and bow.volume_linear<.003: bow.stop()
+    if soaring>.016 and not breeze.playing:breeze.play()
+    if breeze.playing:
+        var level=.449*soaring*fx_volume*gain()*duck
+        breeze.volume_linear=lerpf(breeze.volume_linear,level,1.-exp(-dt*6.67))
+        breeze.pitch_scale=lerpf(breeze.pitch_scale,.793+.47*soaring,1.-exp(-dt*5.8))
+        if soaring<.01 and breeze.volume_linear<.002:breeze.stop()
     var winding=absf(spooling) if not dim else .0
     if winding>.046 and not twine.playing:twine.play()
     if twine.playing:
@@ -218,7 +233,12 @@ func tick(dt,place:Vector3,dim=false):
             score[now].volume_linear=.0
             score[now].play()
     if now!="" and not score[now].playing:
-        if now=="evening":
+        if now=="bunting":
+            if return_cue:
+                cue=return_cue
+                return_cue=""
+            quiet=8.063
+        elif now=="evening":
             cue="coda"
             quiet=3.6
         elif now=="lee":
@@ -234,6 +254,7 @@ func tick(dt,place:Vector3,dim=false):
         if a.playing:
             var active=now==k and cue==k
             var want=.388*gain()*bg_volume*duck*readings.duck if active else .0
+            if k=="bunting":want*=.808
             a.volume_linear=lerpf(a.volume_linear,want,1.-exp(-dt*(1.8 if active else 2.96)))
             if not active and a.volume_linear<.001: a.stop()
 func stop_all():
