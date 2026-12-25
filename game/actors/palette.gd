@@ -29,6 +29,9 @@ static func paint_figure(root:Node3D,outlines=true,small_lod=false,outfit=""):
     var face
     var moving=not outfit.is_empty()
     for part in root.find_children("*","MeshInstance3D",true,false):
+        # The rig may have picked up flowers, brushes or a live sheet
+        # of paper since dressing. Only recolour the imported costume.
+        if moving and part.owner!=root:continue
         var key=String(part.name)
         if key=="Ink" and moving:
             # The posed reference ink is kept with the Blender rig. In

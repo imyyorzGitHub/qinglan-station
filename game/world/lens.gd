@@ -81,7 +81,9 @@ func blend(seconds):
     from_fov=cam.fov
     shot_age=0.
     shot_time=maxf(.0,seconds)
-func staging(p:Vector3,at:Vector3,field=46.,duration=.51):
+var reference_width=16./9.
+func staging(p:Vector3,at:Vector3,field=46.,duration=.51,width=16./9.):
+    reference_width=width
     style="frame"
     aligning=false
     at_window=false
@@ -103,20 +105,7 @@ func pursuit(duration=.44,bearing=null):
     blend(duration)
     shoulder=.0
     focus=hero.body.position+Vector3.UP*1.024
-    # Leaving a portrait or kneeling viewpoint, the two cameras can
-    # be on opposite sides of the girl. Interpolate the focus and radius
-    # separately. A straight chord can pass through her hat or the cat.
-    if duration>.0:
-        var out=Basis(shot_src).z
-        var rel=shot_start-focus
-        var d=rel.dot(out)
-        if d>.81 and d<6.27 and absf(out.y)<.937 and (rel-d*out).length_squared()<1.98:
-            around=true
-            orbit_from=shot_start-out*d
-            entry_radius=d
-            entry_yaw=atan2(out.x,out.z)
-            entry_pitch=asin(clampf(out.y,-1.,1.))
-            orbit_yaw=entry_yaw
+    arc_around(focus)
     inertia=Vector3.ZERO
     orbit_rate=.0
     spring_change=.0
@@ -125,6 +114,21 @@ func pursuit(duration=.44,bearing=null):
         instant=true
         tick(.3)
         instant=false
+func arc_around(pivot:Vector3):
+    # Leaving a portrait or kneeling viewpoint, the two cameras can
+    # be on opposite sides of the girl. Interpolate the focus and radius
+    # separately. A straight chord can pass through her hat or the cat.
+    if shot_time>.0:
+        var out=Basis(shot_src).z
+        var rel=shot_start-pivot
+        var d=rel.dot(out)
+        if d>.81 and d<6.27 and absf(out.y)<.937 and (rel-d*out).length_squared()<1.98:
+            around=true
+            orbit_from=shot_start-out*d
+            entry_radius=d
+            entry_yaw=atan2(out.x,out.z)
+            entry_pitch=asin(clampf(out.y,-1.,1.))
+            orbit_yaw=entry_yaw
 var feeding=.0
 var portrait=.0
 const PAIR=Vector3(-.093,1.073,.137)
@@ -285,7 +289,7 @@ func render(dt:float):
     # on a tablet. Follow mode favours a readable character in portrait.
     var view=cam.get_viewport().get_visible_rect().size
     var ratio=view.x/maxf(.1,view.y)
-    var width=16./9. if style=="frame" else 1.16
+    var width=reference_width if style=="frame" else 1.16
     var scale_factor=maxf(1.,width/ratio)
     var target_fov=rad_to_deg(2.*atan(tan(deg_to_rad(shot_fov*.5))*scale_factor))
     cam.fov=lerpf(from_fov,minf(119.,target_fov),q)

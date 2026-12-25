@@ -230,6 +230,13 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
     var p=Vector2(x,y)
     var w=maxf(2.,r*.143)
     match kind:
+        "plus","minus":
+            line(p-Vector2.RIGHT*r*.71,p+Vector2.RIGHT*r*.71,c,w*1.4)
+            if kind=="plus":line(p-Vector2.UP*r*.71,p+Vector2.UP*r*.71,c,w*1.4)
+        "home":
+            stem([p+Vector2(-.931,.061)*r,p+Vector2(.0,-.778)*r,p+Vector2(.931,.061)*r],c,w)
+            stem([p+Vector2(-.662,-.133)*r,p+Vector2(-.662,.763)*r,p+Vector2(.662,.763)*r,p+Vector2(.662,-.133)*r],c,w)
+            box(x-.21*r,y+.089*r,.42*r,.631*r,c,.061*r)
         "coin":
             dot(x,y+1.1,r*.91,Color("a45329"))
             dot(x,y,r*.881,Color("ffcf58"))

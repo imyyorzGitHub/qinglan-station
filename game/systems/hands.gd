@@ -53,6 +53,7 @@ func reset_press():
     g.blooms.clear_touch()
     g.lantern.reset_input()
     g.fizz.reset_input()
+    g.study.reset_input()
     g.supper.reset_input()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
@@ -176,6 +177,9 @@ func read(e):
         pad=false
         var b=e.button_index
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if g.mode=="study" and g.modal=="" and e.pressed:
+                g.study.resize(-1 if b==MOUSE_BUTTON_WHEEL_UP else 1)
+                return
             if g.mode=="fountain" and g.modal=="" and e.pressed:
                 g.fizz.roll(e.position,1 if b==MOUSE_BUTTON_WHEEL_UP else -1,e.shift_pressed)
             if g.mode=="petals" and g.modal=="" and e.pressed:
@@ -222,6 +226,15 @@ func down(i,p,alt,finger):
     if g.film.keepsake.reading and g.modal=="" and not alt and h=="":
         g.film.keepsake.book.begin(i,p)
         return
+    if g.mode=="study" and g.modal=="":
+        if hidden:
+            hidden=false
+            contact.erase(i)
+            return
+        if h=="":
+            if alt:g.study.press(KEY_Z)
+            else:g.study.down(i,p)
+            return
     if g.mode=="lantern" and g.modal=="":
         if hidden and not alt:
             hidden=false
@@ -339,6 +352,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.study.finger==i:
+        g.study.drag(i,p)
+        return
     if g.supper.drag==i:
         if record[2]:g.supper.dragged(i,p)
         return
@@ -422,6 +438,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.study.finger==i:
+        g.study.up(i,p,cancelled)
+        return
     if g.supper.drag==i:
         active=""
         g.supper.release(i,p,cancelled)
@@ -652,6 +671,9 @@ func press(code,shifted=false):
     if code in [KEY_0,KEY_KP_0] and g.modal in ["","map"] and g.mode=="field":
         g.sands.guide()
         return
+    if number==7 and g.modal in ["","map"] and g.mode=="field":
+        g.study.guide()
+        return
     if number==8 and g.modal in ["","map"] and g.mode=="field":
         g.lantern.guide()
         return
@@ -719,6 +741,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "study":g.study.press(code)
         "kite":g.sands.press(code)
         "lantern":g.lantern.press(KEY_1+number if number>=0 else code)
         "fountain":g.fizz.press(code,number,shifted)
@@ -937,6 +960,9 @@ func gamepad(button,pressed):
     if g.mode=="chat" and g.modal=="" and button in [JOY_BUTTON_X,JOY_BUTTON_Y]:
         press(KEY_R if button==JOY_BUTTON_X else KEY_T)
         return
+    if g.mode=="study" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.study.pad(button)
+        return
     if g.mode=="kite" and g.modal=="" and button!=JOY_BUTTON_START:
         g.sands.pad(button)
         return
@@ -1079,6 +1105,7 @@ func invoke(h):
             g.save_game(false)
             g.get_tree().reload_current_scene()
         "flyfish":g.sands.command(param)
+        "aqua":g.study.command(param)
         "winder":g.lantern.command(param)
         "spritz":g.fizz.command(param)
         "leaf":
@@ -1215,7 +1242,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan","tide","petals","fountain","lantern","kite"])
+            quest.seek(param,param in ["fair","say_lan","say_gu","tide","petals","fountain","lantern","kite"])
         "wind":
             g.panel("")
             g.air.choose(num)

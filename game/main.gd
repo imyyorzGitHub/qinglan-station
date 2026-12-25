@@ -37,6 +37,8 @@ var nav=Paths.new()
 var lens=Lens.new()
 var hero=Traveler.new()
 var crowd=Crowd.new()
+var study=preload("res://systems/watercolour.gd").new()
+var painter=preload("res://actors/pochade.gd").new()
 var flower_round=preload("res://actors/flower_round.gd").new()
 var stoop=preload("res://actors/stoop.gd").new()
 var smith=preload("res://actors/coppersmith.gd").new()
@@ -215,6 +217,8 @@ func load_harbor():
     visits.setup(self)
     flower_round.setup(self)
     crowd.flowers=flower_round
+    painter.setup(self)
+    crowd.painter=painter
     bees.setup(self)
     glaze.setup(self)
     dress.setup(self)
@@ -243,6 +247,7 @@ func load_harbor():
     rain.setup(self)
     moments.setup(self)
     prints.setup(self)
+    study.setup(self)
     voyage.setup(self)
     provisions.setup(self)
     sands.setup(self)
@@ -381,6 +386,8 @@ func sync():
     smith.reset()
     stoop.reset()
     flower_round.reset()
+    painter.reset()
+    study.reset()
     loft.chest.restore(self)
     town.race.restore(book.gates)
     if book.water!=town.race.locked:
@@ -561,6 +568,7 @@ func back():
         "title": pass
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
+        "study":study.back()
         "cycle":milk.back()
         "petals":blooms.back()
         "kite":sands.back()
@@ -831,6 +839,7 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="study":study.step(dt)
     elif mode=="kite":
         sands.step(dt)
     elif mode=="lantern":
@@ -915,10 +924,12 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
+    if mode=="study" and study.phase!="shop":speaker=study.p
     if mode=="lantern" and not lantern.flight.active:speaker=lantern.host.guest
     if mode=="fountain":speaker=fizz.counter.guest
     if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
+    if mode=="study":study.in_frame()
     blooms.wear()
     life.tick(dt,lens.cam.position)
     if mode=="sail":voyage.shoal.draw(life)
@@ -987,11 +998,12 @@ func picture(pin=false):
     if pin:prints.offer(image)
     else:save_image(image)
 func save_image(image,base="Windbell"):
+    var noun="画" if base=="Qinglan-Painting" else "照片"
     var file=base+"-"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")+"-%03d.png"%(Time.get_ticks_msec()%1000)
     if OS.has_feature("web"):
         JavaScriptBridge.download_buffer(image.save_png_to_buffer(),file,"image/png")
-        tell("照片正在下载")
-        return
+        tell(noun+"正在下载")
+        return true
     var place=OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
     if test_mode: place=ProjectSettings.globalize_path("res://../build")
     if place.is_empty() or not DirAccess.dir_exists_absolute(place): place=OS.get_user_data_dir()
@@ -999,4 +1011,5 @@ func save_image(image,base="Windbell"):
     if result!=OK:
         place=OS.get_user_data_dir()
         result=image.save_png(place.path_join(file))
-    tell("照片已存到  "+place if result==OK else "这次没有存下照片。",3.8)
+    tell(noun+"已存到  "+place if result==OK else "这次没有存下"+noun+"。",3.8)
+    return result==OK

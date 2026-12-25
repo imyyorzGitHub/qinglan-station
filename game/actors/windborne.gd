@@ -433,7 +433,7 @@ func render(dt):
         close.set_instance_transform(used,Transform3D(roll.scaled(Vector3.ONE*maxf(.0037,size)),q.p))
         used+=1
     close.visible_instance_count=used
-    brim.visible=b.windseed and g.mode in ["field","photo","garden","cycle","sit","companion","act"]
+    brim.visible=b.windseed and g.mode in ["field","photo","garden","cycle","sit","companion","act","study"]
     if brim.visible:
         var a=h.body.bone("Hat")
         var slip=sin(2.71*time)*.238

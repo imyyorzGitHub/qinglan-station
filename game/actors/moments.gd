@@ -216,6 +216,7 @@ func update(dt):
     if g.mode=="field":
         idle(dt)
         return
+    if g.mode=="study":return
     if g.mode!="photo":
         if pose!=FREE:clear()
         return
@@ -275,7 +276,7 @@ func move_body(dt,sitting):
 
 func palms():
     var front=g.mode=="photo"
-    if not front and g.mode!="field":return
+    if not front and g.mode not in ["field","study"]:return
     var k=amount
     var swirl=sin(at*6.99)
     error=.0

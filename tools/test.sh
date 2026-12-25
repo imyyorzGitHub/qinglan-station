@@ -80,6 +80,9 @@ include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --so
 include outside 'footfall fps=10 --software' 'footfall fps=30' 'footfall fps=60'
 include outside 'seedflight fps=30 wait' 'seedflight day=2 pad sailor fps=24' 'seedflight day=2 touch apron fps=10 --software reduced'
 include outside 'seedflight road fps=60' 'seedflight day=3 fps=12' 'seedflight day=3 fps=19 road --software'
+include outside 'satchel fps=60' 'satchel fps=10 --software' washboard
+include outside 'aquarelle guide album fps=20' 'aquarelle guide cat move pad fps=24' 'aquarelle guide empty jump touch skip --software reduced fps=10'
+include outside 'aquarelle cat cancel fps=60' 'aquarelle leave empty fps=30'
 include outside squint 'squint fps=10 apron reduced touch --software' 'squint fps=60 sailor pad'
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
 include outside 'seashore loop load' 'seashore tray loop fps=12' 'seashore loop fps=10 --software' 'seashore loop apron fps=60' 'seashore loop sailor fps=20'

@@ -135,7 +135,8 @@ func goal_spot(key):
     if key.begins_with("say_") or key=="cat" or key=="dock" or key.begins_with("gift") or key=="recover":
         var dir=hero.body.position-point(key)
         dir.y=.0
-        return nav.snap(point(key)+dir.normalized()*.92)
+        var pace=1.81 if key=="say_gu" and g.painter.available() else .92
+        return nav.snap(point(key)+dir.normalized()*pace)
     if key=="home": return land.at(-4.57,-.37)
     return point(key)
 func station(key):
@@ -204,6 +205,7 @@ func verb(key):
         if j>=book.purchases.size(): return ""
         if j==book.hive_at() or (book.purchases[j][0] in [1,2,3] and g.bees.can_water(j)): return g.bees.verb(j)
         return ["坐下歇一会","闻闻雏菊","闻闻花香","闻闻紫穗花","打开邮筒","在伞下乘凉","和妈妈喝茶"][int(book.purchases[j][0])]
+    if key=="say_gu" and g.painter.ready():return "走进顾先生的画"
     if key.begins_with("say_"):
         return "和%s聊聊"%crew.ALIASES[key.substr(4)]
     match key:
@@ -471,6 +473,7 @@ func talk(key):
         g.fairs.join()
         return
     if g.visits.on_talk(key): return
+    if key=="gu" and g.study.start():return
     g.film.start_chat("small",Tale.hello(key,book),key)
 func interact(key=""):
     if g.mode!="field" or not hero.grounded or cool>.0: return

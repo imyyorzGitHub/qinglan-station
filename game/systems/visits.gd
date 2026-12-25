@@ -94,6 +94,7 @@ func place(who):
     return found
 func call_guest(who,j):
     var p=crew.people[who]
+    if who=="gu" and g.painter.called():return
     if p.visiting or p.holding>.01 or p.line>=0 or crew.waiting: return
     var site=yard.pieces[j]
     var a=site.rotation.y

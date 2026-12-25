@@ -60,12 +60,14 @@ const POST_REPLY={
     "lan":["轮机舱那小伙子，今天破天荒地上甲板看了日出。","今天的日出特别好看吗？","他说，再不来，小满送的早饭就要被我们分光啦。"],
     "tao":["那帮孩子等你使劲摇车铃。我说，都别出声。","怕吵醒谁吗？","听听船坞里的回音。一辆车进来，三辆车跟着响。"],
     "pu":["快递员收到包裹，该在这里签收，是吧？","你在纸袋上画什么呀？","一辆车，两只翅膀。还有你的那把小红伞。"]}
-static func morning_mail(key,book):
-    if not book.run_sheet or key not in POST_REPLY:return []
+static func reply_waiting(key,book):
+    if not book.run_sheet or key not in POST_REPLY:return false
     var idx=book.Vouchers.KEYS.find(key)
-    if idx==-1 or not (book.run_sheet[1]&(1<<idx)):return []
+    if idx==-1 or not (book.run_sheet[1]&(1<<idx)):return false
+    return ("heard_%d_%s"%[book.day,key]) not in book.talk_log
+static func morning_mail(key,book):
+    if not reply_waiting(key,book):return []
     var stamp="heard_%d_%s"%[book.day,key]
-    if stamp in book.talk_log:return []
     book.talk_log.append(stamp)
     if book.talk_log.size()>46:book.talk_log.pop_front()
     var text=POST_REPLY[key]

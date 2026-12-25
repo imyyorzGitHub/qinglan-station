@@ -59,6 +59,7 @@ var printing
 var smith
 var stoop
 var flowers
+var painter
 var town
 var land
 var hero
@@ -290,6 +291,7 @@ func tick(dt,point:Vector3,bike=null):
         var v=p.actor
         if not v.visible or p.strolling:
             if k=="su" and flowers and flowers.working:flowers.stop()
+            if k=="gu" and painter and painter.working and not painter.hold:painter.stop()
             if k=="lin" and stoop and stoop.working:stoop.rest()
             continue
         if k=="lan" and on_deck:
@@ -347,6 +349,12 @@ func tick(dt,point:Vector3,bike=null):
             if p.holding>0. and v.gesture=="receive":
                 v.rotation.y=lerp_angle(v.rotation.y,-1.867,1.-exp(-dt*10.1))
             p.lead-=dt
+        elif k=="gu" and painter and painter.called() and painter.available():
+            # He can hear her call from the lane. Keep the original path
+            # so he can carry on walking if the player changes her mind.
+            v.target=eye("man")
+            var turn=girl-v.position
+            v.rotation.y=lerp_angle(v.rotation.y,atan2(turn.x,turn.z),tween)
         elif p.pacing() and (not attention or p.line>=0 or p.holding>.0 or k=="lan" or waiting):
             walk(p,dt)
             moving=true
@@ -422,9 +430,11 @@ func tick(dt,point:Vector3,bike=null):
         if light_work and far>72.: delay=.128
         if p.simulate>=delay or v.talk:
             v.terrain=nav if far<169. or v.talk else null
+            if k=="gu" and painter:painter.prepare(p.simulate,far)
             if k=="su" and flowers:flowers.prepare(p,p.simulate,far)
             v.tick(p.simulate,p.speed/v.scale.x)
             if k=="su" and flowers:flowers.direct(v)
+            if k=="gu" and painter:painter.direct()
             if hammering:smith.direct(v)
             if sweeping:stoop.direct(v)
             p.simulate=.0
