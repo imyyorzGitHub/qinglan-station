@@ -83,6 +83,7 @@ include picnic fitting 'aisles all' 'aisles quick all' 'aisles fuzz all' picnic 
 include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow touch resume rethink' 'picnic day=6 little reverse slow reduced'
 include basics cobbles 'cobbles fps=12' 'cobbles fps=30' 'cobbles fps=120' 'cobbles family' 'cobbles family fps=30' \
         'cobbles brakes' 'cobbles brakes fps=30' 'cobbles brakes fps=120'
+include basics 'pendulum fps=10' 'pendulum fps=30 seed=1.28' 'pendulum fps=60 sailor seed=.399' 'pendulum fps=120 seed=.063'
 include basics exposure footway coast_batches contours paint portrait facades 'miniatures --software' 'miniatures high' trade placecards nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy touch fps=13 reduced --software'

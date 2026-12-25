@@ -646,13 +646,23 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             shoe.reach(self,suffix,side,u,contact,z*moving+idle_z,run,dt,lock)
         else:shoe.empty()
         # Opposing arms. The elbow follows the shoulder by ~1/12 cycle.
-        var arm_swing=sin(cycle+.083)*side
-        var upper=(-.08-.026*breath)+moving*(.18+.34*run-arm_swing*(.57+.38*run))
-        var fore=-.19-.055*still-moving*(.25+run*.81+.26*side*sin(cycle-.49))
-        var arm_z=.026+.048*still+.06*pace
-        var arm_y=.039*sin(p*2.)+.015
-        var wrist=-.08
-        var hand_z=-.086
+        var jog=smoothstep(1.307,3.261,gait_speed)
+        var arm_swing=sin(cycle+.119-.078*run)*side
+        var pump=sin(cycle-.407)*side
+        # The chest already inclines as she runs. Keep the swinging
+        # arm clear of the bag on the way back, then fold the elbow
+        # and bring the loose fist slightly across the ribcage.
+        var upper=(-.08-.026*breath)+moving*(.108-.052*run-arm_swing*(.364+.139*jog+.244*run))
+        var elbow=.087+.448*jog+.681*run+(.078+.134*jog+.068*run)*pump
+        var fore=-.19-.055*still-moving*elbow
+        var arm_z=.026+.048*still+moving*(.073+.017*jog-.059*arm_swing)
+        var arm_y=.039*sin(p*2.)+.015-moving*(.027+.134*jog+.068*run+.078*arm_swing)
+        if side<0. and outfit in ["man","sailor"]:
+            var away=smoothstep(-.71,.638,-arm_swing)
+            arm_z+=moving*away*.044
+            arm_y+=moving*away*.05
+        var wrist=-.08+moving*(.036+.068*pump)
+        var hand_z=-.086+.067*run*moving
         upper=lerpf(upper,-.35+side*.91-.48*jump_a,airborne)
         fore=lerpf(fore,-.58+.23*side-.21*jump_a,airborne)
         arm_z+=(.42+.21*side+.29*sin(PI*jump_a))*airborne+.22*land
@@ -752,7 +762,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             hand_z=lerpf(hand_z,-.097,sharing)
             wrist=lerpf(wrist,.25,sharing)
         if index.has("IndexL"):
-            var grasp=.203+.166*pace+.107*run+.041*still+.036*swing*side*moving
+            var grasp=.203+.116*pace+.125*jog+.246*run+.041*still+.044*swing*side*moving
             grasp=lerpf(grasp,.05,airborne)
             var fan=.023+.014*quiet
             var pointing=.0
@@ -786,7 +796,15 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             sk.set_bone_pose_rotation(index.HandR,q.slerp(goal.orthonormalized().get_rotation_quaternion(),sharing))
     var lag=sin(2.*cycle-.87)
     var flap=sin(p*3.8+.41)+.31*sin(p*7.7)
-    rot("Pouch",-.094+.17*sway*moving+.014*sin(p*3.),.016*flap+.11*lean,.51*lean*.3+.132*lag*moving)
+    var slide=.0
+    if outfit in ["man","sailor"]:
+        # Let the sling slip along the belt toward her back. Start
+        # clearing the path before the right arm swings past her hip.
+        var travel=.901+.099*smoothstep(-.54,.89,sin(cycle+.55))
+        slide=(.291+.709*pace*(2.-pace)*travel) * (.794 if outfit=="sailor" else 1.)
+        var rest=sk.get_bone_rest(index.Pouch).origin
+        sk.set_bone_pose_position(index.Pouch,rest+Vector3(.042,.008,-.053)*slide)
+    rot("Pouch",-.094+.17*sway*moving+.014*sin(p*3.),.016*flap+.11*lean-.261*slide,.51*lean*.3+.132*lag*moving)
     if streamers:
         streamers.wind(self,dt,head_pose,rising,land,maxf(pace,road_wind),maxf(run,road_wind*.964),lag,sway)
     else:

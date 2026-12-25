@@ -72,11 +72,22 @@ def neckerchief(o,m,lines):
     lines.tube([(.96,-11.95,105.552),(1.41,-12.039,104.8),(2.73,-12.265,102.2)],
                [.05,.127,.013],edge,n=5,res=3)
 
+def slide(o,p):
+    # Tension travels along the back of the shoulder strap. The
+    # section under the arm stays close to the waist.
+    ring=step(-15.91,-19.23,p.x)*step(-.46,3.14,p.y)
+    rear=step(4.13,8.41,p.y)*step(108.26,86.31,p.z)
+    follow=max(ring,rear)
+    weights={k:w*(1.-follow) for k,w in o.body_weight(p).items()}
+    weights['Pouch']=follow
+    return weights
+
 def satchel_strap(o,path):
     """The width follows the curvature of the chest, then turns flat across
     the shoulder and back. Stay stitches sit on the actual outside edge."""
-    flat=o.folds.set(o.body_weight)
-    metal=o.metal.set(o.body_weight)
+    def attached(p):return slide(o,p)
+    flat=o.folds.set(attached)
+    metal=o.metal.set(attached)
     centres=list(map(V,curve(path,4)))
     edges=[[],[]]
     profile=[(0.,.41),(.69,.393),(.924,.362),(1.,.22),(1.,-.221),(.811,-.31),
@@ -100,7 +111,8 @@ def satchel_strap(o,path):
         prev=loop
         for j,s in enumerate((-1,1)):
             edges[j].append(c+side*(1.373*s)+out*.366)
-        if i in [24,60]:
+        if i in [24,58]:
+            metal.set(attached(c))
             # A square brass slide with an inner prong and a leather loop.
             def p(a,b,d=.634):return c+along*a+side*b+out*d
             for s in (-1,1):
