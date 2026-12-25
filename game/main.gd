@@ -955,6 +955,7 @@ func simulation(dt):
     galley.handmade.face(self,dt)
     scout.prepare(dt)
     stoop.leaves.update(dt,stoop)
+    pets.outside=mode=="field"
     pets.tick(dt,lens.cam.position)
     scout.pose(dt)
     cove.town_step(dt)

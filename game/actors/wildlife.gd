@@ -11,6 +11,8 @@ var kit
 var book
 var cat:Node3D
 var runner:Node3D
+var boots=preload("res://actors/passing_boots.gd").new()
+var outside=false
 var back:Node3D
 var face:Node3D
 var forehead:ShaderMaterial
@@ -165,12 +167,33 @@ func paws(dt):
         stop=(stop+1)%CAT_WALK.size()
         trail(land.at(CAT_WALK[stop].x,CAT_WALK[stop].y))
         delay=3.01+abs(sin(time*2.3))*7.01
-    if not playing and next<route.size() and watch<=.0 and not waiting and (not leading or lead_speed>.005) and (at_seat or together or not near):
-        var delta=route[next]-cat.position
+    var walk=not playing and next<route.size() and watch<=.0 and not waiting and (not leading or lead_speed>.005) and (at_seat or together or not near)
+    var delta=Vector3.ZERO
+    var intended=Vector3.ZERO
+    if walk:
+        delta=route[next]-cat.position
         delta.y=0.
         rate=clampf((gap-1.22)*1.39,.97,5.08) if together or at_seat else 1.42
         if leading:rate=lead_speed
         if next==route.size()-1: rate=minf(rate,sqrt(delta.length()*9.99))
+        intended=delta.normalized()*rate
+    var shift_away=Vector3.INF
+    if outside and not waiting and not playing and not leading and not avoid and not at_seat and watch<=.0 and pat<.005:
+        shift_away=boots.step(dt,hero,paths,cat.position,intended)
+    else:boots.reset()
+    if shift_away.is_finite():
+        # The old route began on the other side of a corner. Let the
+        # usual follow behaviour find a fresh route from the safe spot.
+        route.clear()
+        checking=.0
+        var pos=cat.position+shift_away
+        cat.position=land.at(pos.x,pos.z)
+        rate=shift_away.length()/maxf(dt,.001)
+        if rate>.06:
+            cat.rotation.y=lerp_angle(cat.rotation.y,atan2(shift_away.x,shift_away.z),1.-exp(-dt*19.3))
+        else:
+            cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*7.9))
+    elif walk:
         var pos=cat.position+delta.normalized()*minf(dt*rate,delta.length())
         cat.position=land.at(pos.x,pos.z)
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(delta.x,delta.z),1.-exp(-dt*11.))
