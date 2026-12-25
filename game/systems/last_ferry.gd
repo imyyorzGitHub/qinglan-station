@@ -33,7 +33,12 @@ const MEMORY=[
     [[7,"把船头朝着岸。她从外海回来，一推就能靠港。"],[4,"那我就不掉头啦。今晚在家睡。"]]]
 const POSE=["看镜头","挥挥手","碰个杯","看麦粒"]
 static func opening(b):
-    if b.phase==b.CLOSED:return OPENING
+    if b.phase==b.CLOSED:
+        if b.night_home==b.day:
+            var from_dock=OPENING.duplicate(true)
+            from_dock[0][1]=["外婆手里那盏鲸鱼灯，也等过船吗？","都说了晚安，外婆怎么还不肯熄灯呀？","妈妈，船上看得见外婆的灯吗？","外婆也用这盏灯，喊你回来吃面包吗？"][b.lamp_message]
+            return from_dock
+        return OPENING
     var rows=OPENING.duplicate(true)
     rows[0][1]="妈妈，天才刚亮。怎么就把灯拿出来了？"
     return rows

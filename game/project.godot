@@ -136,3 +136,19 @@ sunshower={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+porch_signal={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+whale_signal={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lane_signal={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+captain_steps={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

@@ -89,11 +89,12 @@ func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
     if g.mode=="lantern":return g.modal=="" and g.lantern.flight.active
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle","cycle","parlour"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle","cycle","parlour","stroll"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
     var angle=Vector2(v.x*.0053,v.y*.0041*(-1. if g.prefs.invert else 1.))*g.prefs.speed
+    if g.mode=="stroll":g.homeward.adjust()
     if g.mode=="cycle":g.milk.lens_wait=2.467
     if g.mode=="lantern":g.lantern.flight.lens.adjust(angle)
     elif g.mode=="sail":g.voyage.lens.adjust(angle)
@@ -104,6 +105,7 @@ func mouse_look(v):
     elif g.mode=="patio":g.patio.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
+    if g.mode=="stroll":g.homeward.adjust()
     if g.mode=="cycle":g.milk.lens_wait=2.467
     if g.mode=="lantern":g.lantern.flight.lens.zoom(distance)
     elif g.mode=="sail":g.voyage.lens.zoom(distance)
@@ -221,7 +223,7 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
-    if (g.mode in ["cater","cycle","kite"] or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
+    if (g.mode in ["cater","cycle","kite","stroll"] or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
         hidden=false
         contact.erase(i)
         return
@@ -385,7 +387,7 @@ func down(i,p,alt,finger):
         if h=="fan" or h=="stroke": fan_id=i
         return
     if g.modal!="": return
-    if (g.mode in ["field","garden","loft","companion","isle","sail","cycle","kite"] or g.lantern.flight.active) and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+    if (g.mode in ["field","garden","loft","companion","isle","sail","cycle","kite","stroll"] or g.lantern.flight.active) and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
         moving_id=i
         base=p
     elif g.mode=="bake" and not alt: fan_id=i
@@ -614,6 +616,7 @@ func up(i,p,cancelled=false):
     match g.mode:
         "chat": g.film.advance()
         "field": quest.touch_world(p)
+        "stroll":g.homeward.tap(p)
         "companion": g.pal.go_to(p)
         "patio":
             if hidden:hidden=false
@@ -753,6 +756,9 @@ func press(code,shifted=false):
     if code in [KEY_0,KEY_KP_0] and g.modal in ["","map"] and g.mode=="field":
         g.sands.guide()
         return
+    if g.mode=="field" and ((number==4 and g.modal in ["","map","finish"]) or (code==KEY_F and g.modal=="finish")):
+        g.homeward.open()
+        return
     if number==5 and g.modal in ["","map"] and g.mode in ["field","loft"]:
         g.salon.guide()
         return
@@ -842,6 +848,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "stroll":g.homeward.press(KEY_1+number if number>=0 else code)
         "parlour":g.salon.press(KEY_1+number if number>=0 else code)
         "post":g.homing.press(KEY_1+number if number>=0 else code)
         "study":g.study.press(code)
@@ -1083,6 +1090,12 @@ func gamepad(button,pressed):
     if g.mode=="chat" and g.modal=="" and button in [JOY_BUTTON_X,JOY_BUTTON_Y]:
         press(KEY_R if button==JOY_BUTTON_X else KEY_T)
         return
+    if g.modal=="finish" and button==JOY_BUTTON_Y:
+        g.homeward.open()
+        return
+    if g.mode=="stroll" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.homeward.pad(button)
+        return
     if g.mode=="parlour" and g.modal=="" and button!=JOY_BUTTON_START:
         g.salon.pad(button)
         return
@@ -1258,6 +1271,8 @@ func invoke(h):
                 "pin":press(KEY_Q)
                 "shoot":press(KEY_P)
                 "hide":press(KEY_H)
+        "homeward":g.homeward.open()
+        "laneway":g.homeward.command(param)
         "parlour":g.salon.command(param)
         "postal":g.homing.command(param)
         "aqua":g.study.command(param)

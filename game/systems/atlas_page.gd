@@ -93,6 +93,7 @@ func index():
         add("order" if crates else "sail","早班船点心" if crates else "和妈妈出海","boat","O","X","给早班渡轮分装点心" if crates else "和妈妈划到对岸的柠檬屿","canal")
     if g.milk.offered():
         add("cycle","骑车送早餐" if g.milk.Mail.open(b) else "骑车逛小镇","bike","Y","Y","按响车铃，沿海岸骑一圈","cycle")
+    if g.homeward.available():add("homeward","牵手回家","heart","5","","从码头出发，举起小鲸灯和外婆说晚安","homeward")
     if g.salon.available():
         add("parlour","等船的小客厅","lamp","6","","点三盏灯，等八只杯子里的花开")
     if g.homing.available():

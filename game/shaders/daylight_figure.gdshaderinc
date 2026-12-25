@@ -194,6 +194,16 @@ void fragment(){
 #endif
         ALBEDO=parlour_light(CAMERA_POSITION_WORLD-sight,N,eye_vec,ALBEDO,pigment,day_phase.y);
     }
+    if(whale_signal.w>.001){
+        vec3 nightwalk=base;
+#ifdef PORTRAIT
+        nightwalk=mix(base,stroke.rgb,stroke.a);
+#endif
+        vec3 warm=two_bells(CAMERA_POSITION_WORLD-sight,N,nightwalk,edge);
+        float pool=lamp_pool(CAMERA_POSITION_WORLD-sight);
+        ALBEDO*=vec3(.798,.846,.984)+pool*vec3(.244,.113,.021);
+        ALBEDO+=warm*(1.-.751*ALBEDO);
+    }
     if(oven_glow.w>.001){
         vec3 rd=oven_glow.xyz-CAMERA_POSITION_WORLD+sight;
         float power=1.-smoothstep(.16,2.31,dot(rd,rd));

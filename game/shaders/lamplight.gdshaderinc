@@ -1,5 +1,6 @@
 // The two light sources travel with the deck. Amber under the fringe
 // and the hat, cooler blue skylight in the folds facing away from them.
+#include "res://shaders/quay_light.gdshaderinc"
 global uniform vec4 paper_port;
 global uniform vec4 paper_starboard;
 float paper_warmth(vec4 lamp,vec3 from,vec3 normal){

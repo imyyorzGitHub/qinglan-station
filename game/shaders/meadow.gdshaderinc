@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/quay_light.gdshaderinc"
 #ifdef SOFTWARE
 #include "res://shaders/dayfield.gdshaderinc"
 varying vec3 tip_position;
@@ -17,6 +18,12 @@ void vertex(){
     float tip=COLOR.a;
     vec2 push=p.xz-girl_position.xz;
     float nearby=(1.-smoothstep(.06,.66,length(push)))*step(abs(q.y-girl_position.y),.86);
+    if(captain_steps.w>.0){
+        vec2 other=p.xz-captain_steps.xz;
+        float back=(1.-smoothstep(.02,.54,length(other)))*step(abs(q.y-captain_steps.y),.84);
+        nearby+=back;
+        push+=other*back;
+    }
     float d=length(p-CAMERA_POSITION_WORLD);
     haze=mist(d);
     vec3 disp=vec3(w*wind_power*.152,0.,w*.042);
@@ -27,6 +34,12 @@ void vertex(){
     VERTEX+=vec3(dot(MODEL_MATRIX[0].xyz,add),dot(MODEL_MATRIX[1].xyz,add),dot(MODEL_MATRIX[2].xyz,add));
     if(parlour&&abs(q.x+4.292)<4.97&&abs(q.z+5.54)<5.23)VERTEX.y-=4.;
     base=COLOR.rgb*(.976+.071*cos(q.x*5.17+q.z*1.29)+.044*w+.064*tip);
+    if(whale_signal.w>.0){
+        vec3 n=vec3(.0,1.,.0);
+        float pool=lamp_pool(q);
+        base=indigo(q,n,base,pool)*(vec3(.621,.696,.902)+pool*vec3(.641,.521,.17));
+        base+=two_bells(p,n,base,.05)*1.26;
+    }
 }
 void fragment(){
     vec3 ambient=fill_color()*.968;

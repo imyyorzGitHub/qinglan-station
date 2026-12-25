@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/quay_light.gdshaderinc"
 #include "res://shaders/horizon.gdshaderinc"
 uniform sampler2D texture_a : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D texture_b : source_color,filter_linear_mipmap,repeat_enable;
@@ -196,6 +197,19 @@ void fragment(){
         float rim=pow(1.-sat(dot(n,eye)),4.);
         c*=mix(vec3(1.),vec3(.781,.816,.867),wet);
         c+=vec3(.431,.561,.611)*wet*(rim*.293+glint*.51);
+    }
+    if(whale_signal.w>.001){
+        if(kind!=4 && kind!=13 && kind!=1){
+            float pool=lamp_pool(point);
+            c=indigo(point,n,c,pool);
+            ambient*=vec3(.614,.661,.903);
+            ambient+=vec3(.751,.405,.109)*pool*(.624+.376*n.y);
+            additive*=vec3(.509,.678,.814);
+        }
+        c+=two_bells(point,n,c,.028)*1.643;
+        float foot2=second_footprint(point);
+        ambient*=1.-foot2*.511;
+        additive*=1.-foot2*.723;
     }
     if(oven_glow.w>.001){
         vec3 rd=oven_glow.xyz-point;

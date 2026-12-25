@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/quay_light.gdshaderinc"
 #ifdef SOFTWARE
 #include "res://shaders/dayfield.gdshaderinc"
 uniform sampler2D survey_paint : filter_linear, repeat_disable;
@@ -60,6 +61,19 @@ void fragment(){
     float heel=length((girl_position.xz-point.xz)*vec2(1.,1.27));
     float ao=(1.-smoothstep(0.,.534,heel))*(1.-smoothstep(.19,.99,abs(point.y-girl_position.y)));
     ambient*=mix(vec3(1.),vec3(.49,.481,.58),ao);
+    if(whale_signal.w>.001){
+        {
+            float pool=lamp_pool(point);
+            c=indigo(point,normal,c,pool);
+            ambient*=vec3(.614,.661,.903);
+            ambient+=vec3(.751,.405,.109)*pool*(.624+.376*normal.y);
+            additive*=vec3(.509,.678,.814);
+        }
+        c+=two_bells(point,normal,c,.028)*1.643;
+        float foot2=second_footprint(point);
+        ambient*=1.-foot2*.511;
+        additive*=1.-foot2*.723;
+    }
     additive*=1.-.78*ao;
 #ifdef SOFTWARE
     ALBEDO=c*(1.-haze)*(ambient+additive*beneath(point))+mist_color()*haze;

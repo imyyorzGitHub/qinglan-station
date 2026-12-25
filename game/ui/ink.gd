@@ -380,6 +380,13 @@ func art(kind,x,y,r,c=PARCH,second=SUNNY):
             oval(x,y+.511*r,.859*r,.162*r,c)
             line(p-Vector2(.651,-.139)*r,p+Vector2(.651,.139)*r,second,w*.993)
             dot(x,y+.721*r,.192*r,c)
+        "tea":
+            draw_arc(p+Vector2(.547,.0)*r,.314*r,-1.46,1.91,17,c,w,true)
+            oval(x,y+.043*r,.658*r,.453*r,c)
+            oval(x,y-.197*r,.657*r,.197*r,second)
+            line(p+Vector2(-.711,.58)*r,p+Vector2(.721,.58)*r,c,w)
+            stem([p+Vector2(.213,-.581)*r,p+Vector2(.147,-.747)*r,p+Vector2(.224,-.948)*r],c,w*.621)
+            stem([p+Vector2(-.148,-.552)*r,p+Vector2(-.264,-.778)*r,p+Vector2(-.184,-1.031)*r],c,w*.621)
         "heart":
             dot(x-.331*r,y-.289*r,.492*r,c)
             dot(x+.331*r,y-.289*r,.492*r,c)

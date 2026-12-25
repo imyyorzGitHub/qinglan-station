@@ -56,6 +56,7 @@ var cove=preload("res://systems/cove.gd").new()
 var scout=preload("res://actors/outrider.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
+var homeward=preload("res://systems/homeward.gd").new()
 var salon=preload("res://systems/parlour.gd").new()
 var homing=preload("res://systems/homing.gd").new()
 var posthouse=preload("res://actors/letterhouse.gd").new()
@@ -258,6 +259,7 @@ func load_harbor():
     study.setup(self)
     homing.setup(self)
     salon.setup(self)
+    homeward.setup(self)
     voyage.setup(self)
     provisions.setup(self)
     sands.setup(self)
@@ -308,6 +310,7 @@ func apply_prefs(save_pref=false):
         for k in prefs: config.set_value("settings",k,prefs[k])
         config.save(PREF)
 func _exit_tree():
+    homeward.lamps.stop()
     skiff.reset()
     taste.reset()
     tea.teardown()
@@ -330,10 +333,14 @@ func save_game(visible=true):
     if loft.active:
         book.indoors=[hero.body.position.x,hero.body.position.z,hero.body.rotation.y]
     book.downstairs=salon.active
+    homeward.pack()
     var p=loft.previous.origin if loft.active else salon.previous.origin if salon.active else hero.safe
     var roof=not loft.active and not salon.active and hero.grounded and nav.rooftop(hero.body.position)>0.
     if not loft.active and not salon.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
+    if mode=="stroll":
+        roof=false
+        p=hero.safe
     if mode=="sit": p=yard.standing
     if mode=="kite":
         p=sands.place()
@@ -488,6 +495,7 @@ func play(resume=false):
         elif Book.Vouchers.onboard(book):supper.open(true)
         elif book.home and book.outdoor:patio.start(true)
         elif book.home and not book.deck.is_empty():voyage.resume()
+        elif book.footpath:homeward.open(true)
         elif book.downstairs:salon.enter(true)
         elif book.home and book.indoors.size()==3: loft.inside(true)
         else: banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],"欢迎回来，小满",2.31)
@@ -599,6 +607,7 @@ func back():
         "title": pass
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
+        "stroll":homeward.back()
         "parlour":salon.back()
         "post":homing.back()
         "study":study.back()
@@ -814,7 +823,7 @@ func advance(dt):
         if mode not in ["title","boot"]:
             book.seconds+=dt
             auto_save+=dt
-            if auto_save>17. and ((mode in ["field","companion","cycle"] and hero.grounded) or loft.active or salon.active or voyage.logged() or provisions.active()): save_game(false)
+            if auto_save>17. and ((mode in ["field","companion","cycle","stroll"] and hero.grounded) or loft.active or salon.active or voyage.logged() or provisions.active()): save_game(false)
         if mode=="photo":
             var finder=moments.finder
             finder.update(dt)
@@ -884,6 +893,7 @@ func simulation(dt):
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
     elif mode=="post":homing.step(dt)
+    elif mode=="stroll":homeward.step(dt)
     elif mode=="study":study.step(dt)
     elif mode=="kite":
         sands.step(dt)
@@ -934,14 +944,14 @@ func simulation(dt):
     visits.tick(dt)
     bees.tick(dt)
     glaze.tick(dt)
-    if mode!="lantern":rain.walk(dt)
+    if mode not in ["lantern","stroll"]:rain.walk(dt)
     voyage.step(dt)
     smith.step()
     taste.tick(dt)
     crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
     taste.stage()
     skiff.delivery(dt)
-    film.hands(dt)
+    if mode!="stroll":film.hands(dt)
     galley.handmade.face(self,dt)
     scout.prepare(dt)
     stoop.leaves.update(dt,stoop)
@@ -976,6 +986,7 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
+    if mode=="stroll":speaker=homeward.pair.p
     if mode=="post" and homing.postman:speaker=homing.p
     if mode=="study" and study.phase!="shop":speaker=study.p
     if mode=="lantern" and not lantern.flight.active:speaker=lantern.host.guest
@@ -1012,6 +1023,7 @@ func simulation(dt):
     cove.draw()
     lantern.draw(dt)
     sands.draw(dt)
+    if mode=="stroll":homeward.finish_frame()
     life.pool.visible_instance_count=life.used
     if start_mode=="companion" and mode=="companion":
         sound.step()

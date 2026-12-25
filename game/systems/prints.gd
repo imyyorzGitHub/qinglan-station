@@ -121,6 +121,7 @@ func caption(i):
 
 func where():
     if g.mode=="parlour":return "等船的小客厅"
+    if g.mode=="stroll":return "小鲸灯，晚安" if g.homeward.at_home else "牵手回家"
     if g.mode=="counter" and g.skiff.active:return g.skiff.LABEL
     if g.mode=="counter" and g.taste.active:return g.crowd.ALIASES[g.taste.watching.name]+"的第一口"
     if g.mode=="study":return g.study.FONT_LABEL

@@ -132,8 +132,9 @@ func chapter_end():
     var ans="这一炉刚好够修铃。刻着杏花的铜片又有了声音。"
     if b.trades>0: ans="还有 %d 枚陶贝，换来了风铃的最后一点铜料。"%b.trades
     middle(ans,cx,y+288.,21+large/2,MUD,REG)
-    button("back","再去逛逛",cx-158.,y+383.,262.,68.,1,"sprout",25+large/2)
-    button("teagarden","和妈妈去喝茶",cx+151.,y+383.,301.,68.,0,"heart",25+large/2)
+    button("back","再去逛逛",cx-264.,y+383.,213.,68.,1,"sprout",23+large/2)
+    button("homeward","牵手回家"+shortcut("F","Y"),cx-15.,y+383.,251.,68.,0,"heart",23+large/2)
+    button("teagarden","和妈妈去喝茶",cx+249.,y+383.,242.,68.,1,"tea",23+large/2)
     middle("外婆送了你一张小折桌。天晚了，记得回阁楼睡觉。",cx,y+476.,20+large/2,GREEN,REG)
 func confirm():
     var sleeping=g.modal=="sleep"

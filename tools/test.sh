@@ -11,6 +11,11 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include stroll 'holding all' 'two_steps fps=10 tour apron' 'two_steps fps=60 brief' 'two_steps fps=24 tour sailor'
+include stroll 'stroll fps=10 interrupt load --software' 'stroll fps=27 touch map large interrupt' 'stroll fps=18 day=5 sailor pad load' \
+    'stroll fps=24 day=3 reduced apron map' 'stroll fps=60 pad'
+include stroll 'relay touch early fps=15 load' 'relay touch direct fps=10 reduced --software' \
+    'relay day=5 fps=20 direct sailor' 'relay touch day=2 fps=32 apron'
 include parlour 'parlour map touch memories extras extra fps=13' 'parlour day=2 loft guided pad fast sailor fps=32' \
     'parlour afar reduced --software extra fps=10' 'parlour day=3 apron memories large fps=20'
 include parlour 'tongs pad fast fps=11' 'tongs pad reduced fps=50 --software'
@@ -140,7 +145,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices|post|parlour]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices|post|parlour|stroll]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

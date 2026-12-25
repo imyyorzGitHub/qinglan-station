@@ -141,6 +141,8 @@ var at_window=false
 var aperture=.0
 var shell_last=.0
 var passenger=Vector3.ZERO
+var strolling=false
+var stroll_focus=.0
 func still_moving():
     return shot_age+.008<shot_time
 func follow_heading(heading:float,dt:float,priority:float):
@@ -225,6 +227,10 @@ func tick(delta:float):
         at_window=clear_sill
         var dist=radius+hero.glide*1.27+.414*tandem+smoothstep(3.23,5.6,speed)*.32
         dist-=window_focus*maxf(.0,dist-2.72)*.821
+        # The berth is open water on the regular street map. A close
+        # tracking shot on the pier ends at the hull of the docked ship.
+        if strolling and u.z>.015 and focus.z>27. and absf(focus.x-3.47)<6.74:
+            dist=minf(dist,maxf(2.18,(37.642-focus.z)/u.z))
         var wall=paths.camera_space(focus,u,dist,true)
         var safe=maxf(minf(2.37,dist),wall)
         track_radius(safe,dt)
@@ -250,6 +256,7 @@ func tick(delta:float):
         var goal_fov=49.7+close*(6.11 if stop_motion else 8.917)
         if not stop_motion:
             goal_fov+=smoothstep(2.76,5.513,speed)*2.91+hero.glide*2.843
+        if strolling:goal_fov=lerpf(goal_fov,42.1,stroll_focus)
         var push=(1.-exp(-dt*6.3))*(goal_fov-desired_field)
         var frame_speed=14.734 if stop_motion else 26.719
         desired_field=goal_fov if instant else desired_field+clampf(push,-dt*frame_speed,dt*frame_speed)

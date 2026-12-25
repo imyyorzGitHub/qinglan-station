@@ -23,6 +23,7 @@ parser.add_argument('--short',action='store_true')
 parser.add_argument('--watercolour',action='store_true',help="Sit for a watercolour, paint on the box, download it and hang it by the bakery")
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
+parser.add_argument('--stroll',type=Path,help='Walk the evening road to tea with Mum from a previous closed shop')
 parser.add_argument('--parlour',type=Path,help='Visit the downstairs room, share tea, pin the portrait and return from a previous save')
 parser.add_argument('--airmail',type=Path,help='Invite Pu from a day-two save, fly a detour, then reopen the book on disk')
 parser.add_argument('--kite',type=Path,help='Resume on day two, fly the pair of kites, pick up shells and return')
@@ -77,12 +78,14 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
-        if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour:
+        if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll:
             import json
-            prev=(args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour).read_text(encoding='utf8')
+            prev=(args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll).read_text(encoding='utf8')
             player=json.loads(prev)
             if args.morning:
                 assert player['breakfast']==[2,[1,0,1,2,0,1]]
+            elif args.stroll:
+                assert player['home'] and 'footpath' not in player and player['phase']==4 and not player['indoors'] and not player.get('outdoor')
             elif args.parlour:
                 assert player['home'] and 'tealights' not in player and player['phase']==0 and not player['indoors']
             elif args.airmail:
@@ -99,14 +102,14 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
-        if args.morning or args.florist or args.soda or args.lantern or args.kite or args.airmail or args.parlour:
+        if args.morning or args.florist or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll:
             from visit_web import travel
             def resume():
                 page.reload(wait_until='domcontentloaded')
                 ready()
                 click(382,572)
                 next_frames(15)
-            mode='parlour' if args.parlour else 'airmail' if args.airmail else 'kite' if args.kite else 'lantern' if args.lantern else ('morning' if args.morning else ('soda' if args.soda else 'florist'))
+            mode='stroll' if args.stroll else 'parlour' if args.parlour else 'airmail' if args.airmail else 'kite' if args.kite else 'lantern' if args.lantern else ('morning' if args.morning else ('soda' if args.soda else 'florist'))
             travel(page,out,capture,record,**{mode:resume})
             assert not errors,errors[:4]
             return

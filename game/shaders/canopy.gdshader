@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
+global uniform vec4 whale_signal;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
 uniform float dry=0.;
 varying vec3 dye;
@@ -18,6 +19,7 @@ void vertex(){
     VERTEX.y+=w*.074*k*wind_power;
     dye=to_srgb(COLOR.rgb)*(1.04+.044*w);
     dye*=mix(vec3(1.),sun_color(),.85);
+    if(whale_signal.w>.0)dye*=vec3(.504,.614,.847);
     haze=mist(dist);
     fade=smoothstep(21.,53.,dist);
 }

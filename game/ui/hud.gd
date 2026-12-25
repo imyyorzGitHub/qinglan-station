@@ -1,4 +1,4 @@
-extends "res://ui/lamplight.gd"
+extends "res://ui/lane.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -49,6 +49,7 @@ func _draw():
             "signet":printing_bench()
             "cycle":bicycle()
             "post":to_pu()
+            "stroll":evening_walk()
             "parlour":lamplight()
             "study":sitting()
             "kite":shore_play()

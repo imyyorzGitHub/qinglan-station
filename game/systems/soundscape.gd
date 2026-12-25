@@ -1,8 +1,9 @@
 extends Node
 ## Mix the original recordings in layers. There are short stretches of
 ## quiet between the cues so walking, water, paws and the bell take a turn.
-const TITLE=["dawn","kitchen","evening","coda","lee","nocturne","bunting","tealight"]
+const TITLE=["dawn","kitchen","evening","coda","lee","nocturne","bunting","tealight","handinhand"]
 const FX={
+    "wisp":-13.416,"school":-12.087,"tidebell":-11.099,
     "bail":-11.6,"bail2":-12.1,"shaker":-9.61,"switch":-13.11,"spark":-11.13,
     "flaky":-2.4,"crumble":-1.32,"icing":-4.1,"fluted":-2.47,
     "thin":-4.4,"jam":-5.71,"sugarroll":-3.81,"crackle":-4.98,
@@ -242,6 +243,9 @@ func tick(dt,place:Vector3,dim=false):
         elif now=="evening":
             cue="coda"
             quiet=3.6
+        elif now=="handinhand":
+            cue="nocturne"
+            quiet=9.66
         elif now=="lee":
             quiet=26.
         elif now=="coda":
@@ -257,6 +261,7 @@ func tick(dt,place:Vector3,dim=false):
             var want=.388*gain()*bg_volume*duck*readings.duck if active else .0
             if k=="bunting":want*=.808
             if k=="tealight":want*=.724
+            if k=="handinhand":want*=.607
             a.volume_linear=lerpf(a.volume_linear,want,1.-exp(-dt*(1.8 if active else 2.96)))
             if not active and a.volume_linear<.001: a.stop()
 func stop_all():

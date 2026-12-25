@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_back;
 #include "res://shaders/atmosphere.gdshaderinc"
+global uniform vec4 whale_signal;
 uniform sampler2D studies : source_color, filter_linear_mipmap, repeat_disable;
 varying float haze;
 varying vec2 tile;
@@ -18,6 +19,7 @@ void vertex(){
     haze=mist(distance(CAMERA_POSITION_WORLD,base)-.19*r);
     tone=mix(vec3(1.),vec3(1.117,.887,.734),day_phase.y);
     tone=mix(tone,vec3(.56,.645,.965),day_phase.z);
+    if(whale_signal.w>.0)tone*=vec3(.598,.662,.882);
 }
 void fragment(){
     vec2 atlas=(UV+tile)/vec2(5.,7.);

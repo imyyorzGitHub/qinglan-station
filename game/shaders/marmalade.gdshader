@@ -139,6 +139,7 @@ void fragment(){
     bead+=vec3(1.,.907,.692)*(.051*glint+.263*bell*step(.813,flash));
     vec3 c=mix(fur,bead,enamel)*dawn;
     c=mix(c,vec3(1.,.989,.942),enamel*smoothstep(.89,.92,colour.b));
+    if(whale_signal.w>.001)c+=two_bells(CAMERA_POSITION_WORLD-ray,n,colour,.091);
     if(paper_port.w>.001)c=deck_light(CAMERA_POSITION_WORLD-ray,n,v,c,colour);
     if(window_light.w>.001)c=parlour_light(CAMERA_POSITION_WORLD-ray,n,v,c,colour,day_phase.y);
     ALBEDO=mix(c,mist_color(),mist(length(ray)));

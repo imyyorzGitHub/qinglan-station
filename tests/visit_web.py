@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,53 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if stroll:
+        day=state()['day']
+        money=state()['tender']
+        press('m',.53)
+        capture('walk-road')
+        press('5',.75)
+        until('the captain',lambda d:len(d.get('footpath',[]))==6,16)
+        wait(1.63)
+        capture('walk-pier')
+        press('e',.314)
+        press('e',.692)
+        capture('walk-signal')
+        press('t',3.742)
+        press('space',.203)
+        capture('walk-jump')
+        wait(3.631)
+        capture('walk-street')
+        until('on the road',lambda d:d.get('footpath',[0,40])[1]<28,45)
+        saved=state()
+        assert saved['footpath'][3:]==[1,2,2] and saved['tender']==money and saved['day']==day,saved
+        capture('walk-saved')
+        stroll()
+        wait(1.381)
+        capture('walk-reload')
+        until('on the doorstep',lambda d:d.get('night_home')==day,48)
+        wait(2.7)
+        capture('walk-home')
+        for i in range(3):
+            press('e',.267)
+        wait(.451)
+        capture('walk-bread')
+        wait(2.693)
+        press('g',1.53)
+        until('in the room',lambda d:d.get('downstairs'),18)
+        capture('walk-tea')
+        d=state()
+        assert d['night_home']==day and d['lamp_message']==3 and not d['footpath'] and d['tender']==money,d
+        (out/'walk.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        press('Escape',1.21)
+        until('outside',lambda d:not d.get('downstairs'),8)
+        press('5',1.16)
+        press('Escape',1.26)
+        capture('walk-out')
+        d=state()
+        assert d['night_home']==day and not d['downstairs'] and not d['footpath'] and d['tender']==money,d
+        record('WEB PASS previous save, pier, pulses, jump, automatic save, resume in transit, arrival, matching lights, downstairs and street')
+        return
     if parlour:
         day=state()['day']
         money=state()['tender']
