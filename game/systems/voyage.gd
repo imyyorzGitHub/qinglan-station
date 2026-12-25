@@ -15,6 +15,7 @@ var b
 var h
 var ship
 var sea=Chart.new()
+var shoal=preload("res://actors/silver.gd").new()
 var lens=Camera.new()
 var pier=Deck.new()
 var walk=Shore.new()
@@ -69,6 +70,7 @@ func prepare():
     if ship!=null:return
     ship=Boat.new()
     ship.setup(g)
+    shoal.setup(g)
     ship.hull.show()
 func cargo():
     if not ship:return
@@ -80,6 +82,7 @@ func cargo():
         var basket=g.town.kit.make(Cargo.MODELS[item],ship.hull,at,.649*k,1.133 if not item else 1.309)
         columns.append(basket)
 func on_shift():
+    shoal.reset()
     if not b.home:
         if ship:
             ship.hull.hide()
@@ -173,6 +176,7 @@ func push_away():
     lens.transition(g,.693)
     if at_port==0 and fresh:speech("小满","你小时候卖汽水的那座！旗子往哪边吹？",3.181)
 func depart():
+    shoal.reset()
     change("helm")
     lens.reset(sea.yaw)
     trim_view(.474)
@@ -211,6 +215,8 @@ func sail(dt):
     var turn=-v.x
     var oar=controls.key(KEY_SPACE) or controls.pad_jump or controls.fan_id!=-1 or v.y<-.38
     var brake=v.y>.396
+    if shoal.close_up and (absf(turn)>.21 or brake):
+        shoal.release(self)
     if sea.traveling and (absf(turn)>.21 or oar or brake):
         sea.cancel()
         hide_in=.0
@@ -232,8 +238,10 @@ func sail(dt):
     if sea.headwind<.31 and coast_wait>.0:coast_wait-=dt
     if coast_wait<=.0 and sea.port<0 and not controls.hidden:
         chitchat()
+    shoal.advance(self,dt)
     glimpse(dt)
     lens.sail(g,dt,sea,ship)
+    if shoal.close_up:shoal.frame(self)
 func chitchat():
     coast_wait=11.17
     if hide_in>.0 or coast>1:return
@@ -260,6 +268,7 @@ func toggle():
     if not sea.hoist and g.flag("dropcloth"):
         speech("妈妈","收好帆了。用桨也能走。",2.716)
 func dock(side):
+    shoal.reset()
     if side not in [0,1] or stage!="helm":return
     sea.cancel()
     at_port=side
@@ -378,7 +387,9 @@ func skip():
         release()
 func back():
     if stage in ["board","cast","furl","land"]:skip()
-    elif stage=="helm":g.panel("pause")
+    elif stage=="helm":
+        if shoal.close_up:shoal.release(self)
+        else:g.panel("pause")
     else:walk.back()
 func key(code):
     if code==KEY_H:
@@ -393,7 +404,11 @@ func key(code):
     if stage!="helm":
         if code in [KEY_E,KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:skip()
         return
+    if shoal.close_up:
+        shoal.release(self)
+        return
     match code:
+        KEY_F:shoal.follow(self)
         KEY_SPACE,KEY_W,KEY_UP:sea.row()
         KEY_E,KEY_KP_ENTER,KEY_ENTER:toggle()
         KEY_R:lens.change(g)

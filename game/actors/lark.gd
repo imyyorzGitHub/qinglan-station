@@ -35,6 +35,8 @@ var luff=.0
 var pressure=.0
 var peek=.0
 var peek_at=Vector3.ZERO
+var following=.0
+var watch_yaw=.0
 var tips=[Vector3.ZERO,Vector3.ZERO]
 var grips=[Vector3.ZERO,Vector3.ZERO]
 var tiller_tip=Vector3.ZERO
@@ -75,6 +77,9 @@ func setup(game):
 func secure():
     if aboard:return
     aboard=true
+    peek=.0
+    following=.0
+    watch_yaw=.0
     wash.clear()
     before=[g.crowd.people.lan.strolling,cat.hugged,cat.cat.transform,cat.waiting]
     kept.clear()
@@ -169,13 +174,18 @@ func serve(dt,turn,pace,rowing,stage=1.,boarding=false):
     var lark=hull.global_transform
     var direction=Basis(Vector3.UP,PI)
     var gentle=clampf(.07*pace,.0,.57)
-    if peek>0.: peek-=dt
+    if peek>0.:peek=maxf(.0,peek-dt)
+    following=lerpf(following,1. if peek>.0 else .0,1.-exp(-dt*7.93))
+    if peek>.0:
+        var point=hull.to_local(peek_at)-BOW
+        var angle=atan2(point.x,point.z)
+        watch_yaw=lerpf(watch_yaw,clampf(angle,-1.32,1.32),1.-exp(-dt*6.14))
     # Mother's chest follows the stroke. She looks up at the helmsman.
     captain.transform=Transform3D(lark.basis*direction*Basis(Vector3.BACK,roll*.58),lark*ROW).scaled_local(Vector3.ONE*1.167)
     captain.tea_lean=shoulder*.85+.087
     captain.tea_reach=.122*shoulder
     captain.target=peek_at if peek>.0 else lark*Vector3(SEAT.x+.383*sin(t*.84),1.27,SEAT.z)
-    captain.smile_override=.714+.286*sin(t*1.19)
+    captain.smile_override=lerpf(.714+.286*sin(t*1.19),.563,following)
     captain.tick(dt,.0)
     for j in 2:
         var side=-oars[j][0]
@@ -192,7 +202,7 @@ func serve(dt,turn,pace,rowing,stage=1.,boarding=false):
     pilot.tea_lean=lean
     pilot.tea_reach=.036
     pilot.hat_angle=-half*gentle*.32
-    pilot.smile_override=.366+.429*smoothstep(.4,.94,sin(t*1.14))+.265*gentle
+    pilot.smile_override=lerpf(.366+.429*smoothstep(.4,.94,sin(t*1.14))+.265*gentle,.54,following)
     pilot.tick(dt,.0)
     steady(stage)
 func steady(stage):
@@ -212,7 +222,9 @@ func kitten(dt,pace,turn):
     cat.cat.transform=hull.global_transform*Transform3D(Basis(Vector3.UP,a*.338+turn*.13)*Basis(Vector3.BACK,-lean*.686),BOW)
     cat.back.position.y=.207+.0033*sin(t*2.97)
     cat.back.rotation=Vector3(-.041+.031*sin(t*2.17),.0,.0)
-    cat.face.rotation=Vector3(-.053+.141*cos(t*1.85),.31*cos(t*.91)+turn*.47,-.097*a)
+    var swivel=watch_yaw-cat.cat.rotation.y+hull.rotation.y
+    var track_turn=lerp_angle(.31*cos(t*.91)+turn*.47,clampf(wrapf(swivel,-PI,PI),-1.03,1.03),following)
+    cat.face.rotation=Vector3(-.053+.141*cos(t*1.85),track_turn,-.097*a+.157*following)
     cat.tail.rotation=Vector3(.224+.169*cos(t*2.37)-.04*pace,.682*sin(t*2.17),.39*cos(t*1.77))
     cat.sleepy.visible=fmod(t,3.71)<.103
     cat.stare.visible=not cat.sleepy.visible

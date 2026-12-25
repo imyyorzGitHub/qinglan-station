@@ -664,7 +664,7 @@ func advance(dt):
             book.seconds+=dt
             auto_save+=dt
             if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active or voyage.logged() or provisions.active()): save_game(false)
-        simulation(dt)
+        simulation(dt*(.382 if mode=="sail" and voyage.shoal.close_up else 1.))
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
     sound.tick(dt,hero.body.global_position,modal!="" or mode=="chat")
@@ -759,6 +759,7 @@ func simulation(dt):
     if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,courier.inspected())
     life.tick(dt,lens.cam.position)
+    if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)
     quest.harvester.press(self)
     quest.pluck.reveal(self,dt)

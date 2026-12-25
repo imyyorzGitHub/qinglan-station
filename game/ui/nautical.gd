@@ -31,6 +31,12 @@ func boating():
     if waiting and island.shelves:
         manifest(island)
         return
+    if underway and v.shoal.close_up:
+        icon_button("fish","back",58.,57.,29.,false)
+        tagged("hang","挂在阁楼"+shortcut("Q","RB"),cx-136.,H-54.,21+large)
+        button("capture","拍照"+shortcut("P","→"),cx+122.,H-55.,217.,57.,0,"camera",22+large)
+        tagged("fish","回到船上"+shortcut("F","R3"),W-149.,58.,20+large)
+        return
     if underway or waiting:
         var y=60.
         icon_button("pause","pause",W-58.,y,28.)
@@ -40,6 +46,8 @@ func boating():
             icon_button("east","turn",W-277.,y,28.,false,"视角"+shortcut("R","LB"))
         if g.banner_time<.28 and (underway or v.walk.elapsed>3.):
             tagged("hang","挂在阁楼"+shortcut("Q","RB"),W-183.,y+86.,19+large)
+        if underway and v.shoal.focus>=0 and v.shoal.fish[v.shoal.focus].t<=.762:
+            tagged("fish","看飞鱼"+shortcut("F","R3"),W-183.,y+145.,21+large)
         if touch:
             var base=hands.base if hands.moving_id!=-1 else Vector2(148.,H-143.)
             dot(base.x,base.y,79.,Color("113e533f"))

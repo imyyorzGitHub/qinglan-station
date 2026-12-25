@@ -726,7 +726,8 @@ func gamepad(button,pressed):
             elif g.mode in ["loft","sail","isle"] and g.modal=="": press(KEY_T)
             else: press(KEY_R)
         JOY_BUTTON_RIGHT_STICK:
-            if g.mode=="isle" and g.modal=="":press(KEY_X)
+            if g.mode=="sail" and g.modal=="":press(KEY_F)
+            elif g.mode=="isle" and g.modal=="":press(KEY_X)
             elif g.mode=="field" or g.modal=="map":press(KEY_O)
         JOY_BUTTON_LEFT_STICK:
             if g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
@@ -824,6 +825,7 @@ func invoke(h):
             if book.last_run:
                 ui.sample_pair=Vector2i(-1,-1)
                 g.panel("cargo")
+        "fish":g.voyage.key(KEY_F)
         "stroke":g.voyage.sea.row()
         "skipper":g.voyage.key(KEY_T)
         "east":g.voyage.key(KEY_R)
