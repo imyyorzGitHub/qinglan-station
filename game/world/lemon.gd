@@ -4,7 +4,7 @@ extends RefCounted
 const KIT=preload("res://assets/town/lemon.glb")
 const Chart=preload("res://systems/sailing.gd")
 const APPLE=[[-5.70,-1.31,1.016,.116],[-3.219,1.42,.969,-2.97],[-6.571,3.547,1.116,-.773]]
-const LIMBS=[Vector3(1.096,1.62,-.04),Vector3(-.776,1.53,-.611),Vector3(.969,1.67,-.749)]
+const FRUIT=Vector3(-.129,1.246,.391)
 var town
 var land
 var kit
@@ -18,6 +18,10 @@ var vane
 var salt
 var trees=[]
 var stash=[]
+var twigs=[]
+var stem=[]
+var stands=[]
+var following=-1
 var glasses=[]
 var gnarl=[]
 var active=true
@@ -84,13 +88,22 @@ func setup(place):
         var row=APPLE[j]
         var plant=kit.make("Lisbon",root,at(row[0],row[1],-.04),row[3],row[2])
         trees.append(plant)
-        var target=plant.position+LIMBS[j]
+        var loc=locations["lemon"+str(j)]
+        var direction=plant.position-loc
+        var face=Basis(Vector3.UP,atan2(direction.x,direction.z))
+        var foothold=Transform3D(face,loc)
+        stands.append(foothold)
+        var target=foothold*FRUIT
+        var spur=plant.position-target
+        var twig=kit.make("BlossomSpray",root,target,atan2(spur.x,spur.z),1.,27.)
+        twig.scale.z=Vector2(spur.x,spur.z).length()
+        twigs.append(twig)
+        stem.append(twig.transform)
         var bunch=Node3D.new()
         bunch.name="LowestBough"
         root.add_child(bunch)
         bunch.position=target
-        for k in 3:
-            kit.make("Pomona",bunch,Vector3(.14*(k-1),.057*(k%2),.062*cos(k*2.1)),.34*k,1.,21.)
+        kit.make("Pomona",bunch,Vector3.ZERO,.29+j*.741,1.,26.)
         stash.append(bunch)
         gnarl.append(target)
     for row in grove:
@@ -173,5 +186,8 @@ func tick(dt,t):
     vane.rotation.y=.394+.21*sin(t*.79)+.126*cos(t*1.62)
     shutter.rotation.x=-1.457*smoothstep(.0,1.,lid)
     for j in trees.size():
-        stash[j].position=gnarl[j]+Vector3(.019*sin(t*2.21+j),.009*cos(t*1.93+j),.021*cos(t*1.91+j))
-        stash[j].rotation.z=.133*sin(t*1.104+j)
+        if j==following:continue
+        var offset=Vector3(.008*sin(t*2.21+j),.009*cos(t*1.93+j),.011*cos(t*1.91+j))
+        twigs[j].position=gnarl[j]+offset
+        stash[j].position=twigs[j].position
+        stash[j].rotation.z=.073*sin(t*1.104+j)

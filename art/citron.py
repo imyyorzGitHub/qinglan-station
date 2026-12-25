@@ -308,7 +308,7 @@ def lemon_tree():
         a=j*2.4+.31
         v=V((cos(a),sin(a),.0))
         r=rnd(63.,113.) if j<6 else rnd(23.,68.)
-        b=106.+j*16.716+rnd(-16.,11.)
+        b=106.+j*16.716+rnd(-16.,11.)+max(0.,66.-j*10.)
         at=v*r+Z*(b+rnd(41.,68.))
         branch(o,[V((1.,.0,b-17.)),v*41.+Z*b,at*.567+v*21.+Z*(b*.406),at],[8.8-j*.43,6.33,4.,1.82],oak)
         drift=V((v.y,-v.x,.0))
@@ -382,6 +382,82 @@ def salt_beds():
     m.orb((.0,-8.,.0),7.,gold)
     o.done()
 
+def picking():
+    # A bent spur of last year's wood carries one ripe fruit. It has its
+    # own origin at the plucking point so a tug can lift the outer leaves.
+    o=Object("BlossomSpray")
+    knots=[V(p) for p in [(0,-105,-15),(3,-68,8),(-4,-37,21),(1,-12,21),(0,0,9)]]
+    branch(o,knots,[6.4,4.61,3.23,1.58,.54],oak,True)
+    for i in range(8):
+        side=-1 if i%2 else 1
+        p=knots[1+i//3]
+        tip=p+V((side*(21.-i*1.17),14.,rnd(-.36,12.)))
+        m=o.Furnish
+        m.line(p,tip,rnd(.68,1.24),twig_green,6)
+        for j in range(4):
+            end=tip+V((side*(13.-j*4.2),-6.+6.67*j,rnd(-3.,9.6)))
+            c=choice(['307331','518d30','619d28','72a13c'])
+            twig(o.Leaves,tip,end,3.33,c)
+            stem=end*.931+tip*.069+Z*.186
+            o.Detail.line(tip,stem,.211,'aac85d',5)
+        if i in [0,3,6]:sunflower(o,tip,4.1,cotton,V((.1,1.,.31)),5)
+        elif i in [2,4]:
+            peel(o,tip-Z*6.1,.831,(.36,.1*side,.0))
+    o.done()
+    o=Object("LittleCreel")
+    m=o.Frame
+    m.rings([(.0,9.4,8.7),(3.1,11.,10.13),(10.68,12.36,11.54)],tawny,16)
+    for i in range(5):
+        m.hoop((.0,.0,1.44+i*2.37),9.866+i*.526,.944,ginger if i%2 else gold,17,5)
+    for i in range(13):
+        a=TAU*i/13.
+        m.line((9.311*cos(a),9.061*sin(a),.26),(12.74*cos(a),12.39*sin(a),11.3),.52,syrup,5)
+    for s in [-1.,1.]:
+        peel(o,(4.97*s,3.43,11.3+s*.546),.843,(.692*s,.0,.0),True)
+        peel(o,(6.26*s,-4.,10.61),.939,(-.57,.26*s,1.2),True)
+    arch(m,.0,.0,10.7,12.74,.937,oak,14,13.12)
+    m.line((-4.61,.0,23.19),(4.61,.0,23.19),1.17,honey,10)
+    m.hoop((.0,.0,10.42),12.76,.683,marine,17,5)
+    o.done()
+    # Blue pottery, a wooden scoop and its cap are built separately.
+    # The white grains leave the scoop entirely at the lip of the jar.
+    o=Object("PotMouth")
+    m=o.Frame
+    m.rings([(.0,8.4,8.4),(3.26,9.11,9.11),(18.,9.22,9.22),(21.44,7.12,7.12),(21.44,6.41,6.41),
+             (19.11,6.91,6.91),(16.2,6.71,6.71)],cotton,16)
+    m.hoop((0.,.0,16.6),9.113,.723,marine,16,5)
+    m.hoop((0.,.0,3.39),9.071,.749,shallow,16,5)
+    m.hoop((0.,.0,21.1),7.13,.611,teal_color(),16,4)
+    for j in range(3):
+        m.line((.0,-9.01,7.877+2.64*j),(0.,-9.222,7.877+2.64*j),2.68,marine,7)
+    m.line((.0,.0,15.6),(.0,.0,17.7),7.7,'cadbd2',14)
+    for i in range(27):
+        a=TAU*i/27.
+        m.orb((5.6*cos(a),4.81*sin(a),rnd(16.,18.19)),rnd(.91,1.76),cotton,6,4)
+    o.done()
+    o=Object("PotTop")
+    m=o.Frame
+    m.line((.0,.0,.0),(0.,0.,3.),8.83,teal_color(),14)
+    m.hoop((.0,.0,2.),4.68,.914,gold,14,6,X,Z)
+    m.hoop((.0,.0,.42),8.877,.47,marine,14,5)
+    o.done()
+    o=Object("Saltspoon")
+    m=o.Frame
+    m.line((.0,6.97,.0),(.0,-15.,-3.86),1.43,wood,9)
+    m.line((.0,7.03,.0),(.0,4.1,-.55),1.46,teal_color(),9)
+    for i in range(4):
+        m.line((.0,-4.87-i*1.043,-2.11-i*.192),(.0,-5.341-i*1.043,-2.21-i*.192),1.53,coralred if i%2 else cotton,10)
+    m.rings([(-5.,3.43,5.43,.0,-17.11),(-2.31,5.16,7.42,.0,-17.11),(-1.76,4.69,7.,.0,-17.11),
+             (-4.27,3.54,5.49,.0,-17.11)],honey,14)
+    o.done()
+    o=Object("Crystal")
+    m=o.Frame
+    for i in range(51):
+        a=TAU*i/51.
+        edge=i*.019
+        m.orb((edge*4.67*cos(a),6.67*edge*sin(a),1.73-3.77*edge),rnd(.87,1.39),choice([cotton,milk,'d0efe7']),6,4)
+    o.done()
+
 def keep():
     o=Object("Pomona")
     peel(o,(.0,.0,.0),1.28,.0,True)
@@ -422,4 +498,5 @@ landing()
 lemon_tree()
 salt_beds()
 keep()
+picking()
 finish("town/lemon")

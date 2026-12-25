@@ -2,10 +2,9 @@ extends RefCounted
 ## First steps on Lemon Island. Walk up to a tree or a salt pan, bring a
 ## whole container down to the boat and, if desired, give it back intact.
 const Cargo=preload("res://systems/freight.gd")
-const Grip=preload("res://actors/cradle.gd")
+const Forage=preload("res://actors/forage.gd")
 const SITES=["lark","brine","lemon0","lemon1","lemon2","kiosk"]
 const NAMES=["回船上","取一罐盐花","摘一篮柠檬","摘一篮柠檬","摘一篮柠檬","撑开汽水铺"]
-const DURATION=2.431
 const SERVICE=7.31
 var g
 var h
@@ -29,11 +28,9 @@ var ready=false
 var slot=-1
 var last_spot=Vector3.ZERO
 var received=false
-var point=Vector3.ZERO
-var basket
+var forage=Forage.new()
 var hold_until=.0
 var first=false
-var towards=Vector3.ZERO
 func setup(game):
     g=game
     h=g.hero
@@ -252,28 +249,8 @@ func begin(key):
         inventory(true)
         return
     action="pick"
-    point=marker(key)
-    towards=point-h.body.position
-    towards.y=.0
-    var guy=h.body
-    last_spot=guy.position
-    if slot<3:
-        var from=point-towards.normalized()*.294
-        from.y=g.land.floor_y(from.x,from.z)
-        if g.nav.navigable(from):guy.position=from
-    guy.rotation.y=atan2(towards.x,towards.z)
-    guy.target=point
-    var goal=guy.position+Vector3.UP*(1.163 if slot<3 else .734)+guy.basis.z*.213
-    var vp=goal+guy.basis*Vector3(-2.214,1.113,.981)
-    var w=g.nav.camera_space(goal,goal.direction_to(vp),goal.distance_to(vp))
-    if w<1.976:vp=goal+guy.basis*Vector3(2.287,1.121,.364)
-    vp.y=maxf(vp.y,g.land.floor_y(vp.x,vp.z)+.369)
-    g.lens.staging(vp,goal,41.,.471)
-    basket=g.town.kit.make(Cargo.MODELS[Cargo.type_of(slot)],g.town)
-    basket.position=guy.to_global(Vector3(.11,.018,.422))
-    if slot<3:basket.scale=Vector3.ONE*.581
-    g.sound.play("pat",-4.,1.08,.711)
-    g.sound.play("sprinkle",-7.,.929,1.047)
+    last_spot=h.body.position
+    forage.begin(g,slot)
 func x_transform(angle):
     var girl=h.body
     girl.position=shore.at(3.656,2.826)
@@ -305,42 +282,9 @@ func step(dt):
             g.voyage.speech("妈妈","外婆以前把钥匙藏在招牌后头。上去看看？",4.391)
     if g.mode=="isle":RenderingServer.global_shader_parameter_set("girl_position",h.body.position)
 func gather(dt):
-    var s=smoothstep(.0,.367,time)
-    var guy=h.body
-    var fruit=slot<3
-    var take=smoothstep(.474,.844,time)
-    var lift=smoothstep(.892,1.693,time)
-    var ease=smoothstep(1.957,DURATION,time)
-    var dip=1.-lift if not fruit else .0
-    var up=smoothstep(.617,1.371,time)
-    guy.tea_lean=(.033+.192*take)*(1.-lift)+.376*dip
-    guy.tea_reach=(.061*take+.132*dip)*(1.-lift)
-    guy.target=point.lerp(guy.to_global(Vector3(.091,.786,.414)),up)
-    guy.tick(dt,.0)
-    if fruit:
-        var branch=shore.stash[slot]
-        var tip=point.lerp(guy.to_global(Vector3(-.136,1.311,.311)),take)
-        branch.position=tip.lerp(basket.position+Vector3.UP*.16,up)+Vector3.UP*.139*sin(PI*up)
-        branch.rotation.z=guy.rotation.y*.06-.17*up
-        branch.scale=Vector3.ONE*(1.-.96*up)
-        branch.visible=up<.97
-        var offset=guy.to_local(branch.position)
-        offset.x-=.044
-        var palm=Basis(Vector3.RIGHT,-.744)*Grip.RIGHT
-        Grip.solve(guy,-1.,offset-palm*Vector3(.0,-.043,.0),palm,Vector3(-.757,-.611,-.641),s*(1.-smoothstep(.796,.986,up)))
-    var y=lerpf(.019,.536,lift)
-    basket.position=guy.to_global(Vector3(.0,y,.372+.043*sin(lift*PI)))
-    var strength=smoothstep(.896,1.433,time)*(1.-ease)
-    var size=.581+.31*lift if fruit else 1.
-    basket.scale=Vector3.ONE*size*maxf(.01,1.-.91*ease)
-    basket.position+=Vector3.UP*(.093*sin(lift*PI)+.167*ease)
-    for side in [-1.,1.]:
-        var palm=Basis(Vector3.BACK,1.34*side)*(Grip.LEFT if side>0. else Grip.RIGHT)
-        var pad=Vector3(-.033*side,-.051,.009)
-        var at=guy.to_local(basket.position)+Vector3((.148 if fruit else .089)*side,.117,.0)
-        Grip.solve(guy,side,at-palm*pad,palm,Vector3(.622*side,-.664,-.521),strength)
-    if time>1.66 and not received:take_container()
-    if time>=DURATION:finish_action()
+    forage.step(time,dt)
+    if time>=2.244 and not received:take_container()
+    if time>=forage.TIME:finish_action()
 func take_container():
     if received:return
     received=true
@@ -374,8 +318,7 @@ func open_stand(dt):
         g.voyage.speech("小满","是妈妈长高了呀。今天换我请你。" if first else "给外婆留一杯，咱们仨一人一杯。",3.631)
     if time>=SERVICE:finish_action()
 func release_props():
-    if is_instance_valid(basket):basket.queue_free()
-    basket=null
+    if forage.root!=null:forage.done()
     for glass in shore.glasses:glass.hide()
 func finish_action():
     var guy=h.body
@@ -400,7 +343,7 @@ func finish_action():
     action=""
     time=.0
     ready=false
-    hold_until=.27
+    hold_until=.137
     g.save_game(false)
 func undo(id=-1):
     if action!="":return
