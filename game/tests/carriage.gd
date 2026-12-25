@@ -109,6 +109,8 @@ func run():
         var d=72.94+.739*i
         scene.pose(d,4.,.13)
         check(scene.car.position.distance_to(scene.track.at(d))<.24,"track chord")
+    g.sound.stop_all()
+    await create_timer(.166).timeout
     print("DINING ",count," passed ",errors," failed")
     quit(1 if errors else 0)
 func see(id,p,aim,fov):
