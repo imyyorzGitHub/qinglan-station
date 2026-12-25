@@ -15,6 +15,9 @@ func _draw():
     camera=g.lens.cam
     q=g.quest
     b=g.book
+    if g.modal=="" and g.mode in ["field","sit"] and hands.hidden:
+        if g.fade>.001:box(.0,.0,W,H,colour(DARK,g.fade))
+        return
     if g.modal=="":
         if g.mode in ["field","sit"] and g.visits.talk_time>0. and g.toast_time<=0.:
             aside()

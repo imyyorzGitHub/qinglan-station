@@ -11,6 +11,8 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include reel 'summer_reel part=car' 'summer_reel part=birds' 'summer_reel part=rain' 'summer_reel part=boat'
+include reel 'summer_reel part=lights' 'summer_reel part=lunch' 'summer_reel part=tea' 'summer_reel part=ducks'
 include room 'threshold fps=17' 'threshold fps=60 reduced --software'
 include sea 'tiller orbit fps=12' 'tiller orbit fps=30' 'tiller orbit fps=60'
 include sea 'gangway fps=12' 'gangway fps=43' 'gangway reduced fps=60 --software'
@@ -73,7 +75,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

@@ -181,7 +181,7 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
-    if g.mode=="cater" and g.modal=="" and not alt and hidden:
+    if (g.mode=="cater" or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
         hidden=false
         contact.erase(i)
         return
@@ -648,6 +648,7 @@ func press(code,shifted=false):
             elif code==KEY_M: g.panel("map")
             elif code==KEY_R: lens.centre()
             elif code==KEY_P: photo()
+            elif code==KEY_H: hidden=not hidden
             elif code==KEY_G: garden()
             elif code==KEY_C: follow_cat()
             elif code==KEY_X: g.scout.request()
@@ -667,6 +668,7 @@ func press(code,shifted=false):
             elif code==KEY_R: g.tea.reply()
         "sit":
             if code==KEY_P: g.picture()
+            elif code==KEY_H:hidden=not hidden
             elif code in [KEY_F,KEY_R]: g.birds.invite()
             elif confirm or code in [KEY_SPACE,KEY_W,KEY_A,KEY_S,KEY_D]: g.back()
         "chat":
