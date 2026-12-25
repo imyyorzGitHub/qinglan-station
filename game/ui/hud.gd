@@ -144,7 +144,10 @@ func say():
         shade(.0,H-142.,W,142.,CLEAR,Color("0a2e2b54"))
         if step.free<.0 and step.time>.361:
             var title="松开手" if step.dragged!=-1 else ("拨一拨风铃" if touch else ("A   拨一拨风铃" if pad else "E   拨一拨风铃"))
-            button("next",title,cx,H-83.+5.*(1.-smoothstep(.361,.631,step.time)),256.,58.,1,"bell",23+large)
+            # Keep the soles, the top tread and the kitten visible as
+            # the opening camera comes in under the sign.
+            var place=W-198.-maxf(.0,(W-1520.)*.13)
+            button("next",title,place,H-79.+5.*(1.-smoothstep(.361,.631,step.time)),258.,60.,1,"bell",23+large)
         button("skip","跳过",W-89.,64.,121.,43.,2,"",20)
         return
     var n=31+large
