@@ -222,6 +222,7 @@ func available(key):
     if key=="bell": return book.repaired or not book.delivered
     return true
 func priority(key,dist):
+    if key==g.scout.focus and g.scout.kept>.0:return 7.611
     if key=="lunch":return 4.78
     if key=="order":return 4.144
     if key=="sail":return 3.869

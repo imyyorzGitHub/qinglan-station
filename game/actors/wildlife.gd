@@ -32,6 +32,10 @@ var time=.0
 var pat=.0
 var watch=.0
 var paw=.0
+var leading=false
+var lead_speed=.0
+var lead_nod=.0
+var lead_face=Vector3.INF
 var speed=.0
 var delay=6.4
 var stop=0
@@ -143,6 +147,10 @@ func paws(dt):
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*9.))
     elif waiting:
         rate=.0
+    elif leading:
+        if lead_face.is_finite():
+            var v=lead_face-cat.position
+            cat.rotation.y=lerp_angle(cat.rotation.y,atan2(v.x,v.z),1.-exp(-dt*7.446))
     elif together and not avoid:
         if gap>2.43 and checking<0. and hero.grounded and (hero.body.position.distance_to(visited)>.81 or next>=route.size()):
             checking=.52
@@ -152,16 +160,17 @@ func paws(dt):
         stop=(stop+1)%CAT_WALK.size()
         trail(land.at(CAT_WALK[stop].x,CAT_WALK[stop].y))
         delay=3.01+abs(sin(time*2.3))*7.01
-    if next<route.size() and watch<=.0 and not waiting and (at_seat or together or not near):
+    if next<route.size() and watch<=.0 and not waiting and (not leading or lead_speed>.005) and (at_seat or together or not near):
         var delta=route[next]-cat.position
         delta.y=0.
         rate=clampf((gap-1.22)*1.39,.97,5.08) if together or at_seat else 1.42
+        if leading:rate=lead_speed
         if next==route.size()-1: rate=minf(rate,sqrt(delta.length()*9.99))
         var pos=cat.position+delta.normalized()*minf(dt*rate,delta.length())
         cat.position=land.at(pos.x,pos.z)
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(delta.x,delta.z),1.-exp(-dt*11.))
         if delta.length()<.112: next+=1
-    elif near and not waiting and not avoid:
+    elif near and not waiting and not avoid and not leading:
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*5.7))
     if is_instance_valid(runner) and runner.visible and not waiting and not avoid and watch<=.0 and not at_seat:
         var gap_runner=cat.position-runner.position
@@ -185,7 +194,7 @@ func paws(dt):
     back.rotation=Vector3(-.11*gallop*sin(paw)-.23*pat,.039*gait*sin(paw),.037*sin(p*3.11)*pat)
     var wanted=-.438 if look else -.054
     if speed>.28: wanted=.03
-    face.rotation.x=lerp_angle(face.rotation.x,wanted+pat*.24+.087*sin(p*2.7),1.-exp(-dt*6.))
+    face.rotation.x=lerp_angle(face.rotation.x,wanted+lead_nod+pat*.24+.087*sin(p*2.7),1.-exp(-dt*6.))
     face.rotation.z=.055*sin(p*2.12)+.152*pat*cos(p*8.4)
     face.rotation.y=.16*sin(p*.937)*(1.-pat)+.068*sin(p*7.84)*pat
     tail.rotation=Vector3(.194+.153*cos(p*3.31)-.86*gait,.62*sin(p*2.6),.369*cos(p*2.83))

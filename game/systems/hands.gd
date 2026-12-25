@@ -485,6 +485,9 @@ func photo():
         g.moments.enter()
     elif g.mode=="photo": g.back()
 func follow_cat():
+    if g.scout.active():
+        g.scout.request()
+        return
     if not book.cat_friend:
         quest.seek("cat",true)
         return
@@ -592,7 +595,8 @@ func press(code,shifted=false):
                 if book.wind_car: car.start()
                 elif car.here!=1: car.link()
         "act":
-            if confirm or code==KEY_C: g.pal.invite()
+            if code in [KEY_X,KEY_R] and g.pal.phase=="pat":g.scout.request()
+            elif confirm or code==KEY_C: g.pal.invite()
             elif code==KEY_SPACE:g.pal.stroke_more()
             elif code==KEY_H:hidden=not hidden
             elif code==KEY_P:g.picture()
@@ -646,6 +650,7 @@ func press(code,shifted=false):
             elif code==KEY_P: photo()
             elif code==KEY_G: garden()
             elif code==KEY_C: follow_cat()
+            elif code==KEY_X: g.scout.request()
             elif code==KEY_B: g.panel("ledger")
         "photo":
             if code==KEY_SPACE or confirm:g.picture()
@@ -802,6 +807,7 @@ func gamepad(button,pressed):
             elif g.mode=="isle":press([KEY_1,KEY_2,KEY_3,KEY_N][button-JOY_BUTTON_DPAD_UP])
             elif g.mode=="sail":press([KEY_T,KEY_M,KEY_H,KEY_P][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["patio","sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
+            elif g.mode=="field" and button==JOY_BUTTON_DPAD_DOWN and not g.scout.hint.is_empty():g.scout.request()
             else: press([KEY_B,KEY_C,KEY_G,KEY_P][button-JOY_BUTTON_DPAD_UP])
 func card_shift(by):
     var list=book.views
@@ -923,6 +929,7 @@ func invoke(h):
         "copy":g.prints.copy_photo()
         "portrait":g.moments.front()
         "pose":g.moments.select(g.moments.chosen+(num if num else 1))
+        "findit":g.scout.request()
         "cat": follow_cat()
         "seeds": g.birds.invite()
         "capture": g.picture()

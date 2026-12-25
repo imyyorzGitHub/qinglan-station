@@ -284,9 +284,10 @@ func roam():
     var is_flying=g.hero.glide>.14
     var pilot=g.air.nearest
     if not new_day:
-        if not is_flying: marker()
+        if not is_flying and not g.scout.active():marker()
         if not is_flying or pilot<0: signpost()
     statuses()
+    if not hands.hidden and not new_day:kitten_walk()
     if g.patio.offered() and not is_flying:
         button("luncheon","摆长桌 · 请客"+shortcut("F","L3"),W-179.,153.,274.,60.,3,"sun",22+large/2)
     if g.provisions.useful() and not is_flying:
@@ -1164,6 +1165,8 @@ func companion():
         if c.can_lift:
             button("liftcat","抱起来"+ok,W-133.,y,195.,58.,2,"",22+large)
             button("caress","挠耳朵"+pet,W-349.,y,201.,58.,1,"",22+large)
+            if g.scout.permitted():
+                button("findit","你带路"+shortcut("X","Y"),W-572.,y,206.,58.,1,"",22+large)
         else:
             button("caress","挠耳朵"+pet,W-133.,y,201.,58.,1,"",22+large)
         return
@@ -1184,3 +1187,48 @@ func companion():
 func hang_button(x,y):
     var key="" if touch else ("  RB" if pad else "  Q")
     button("hang","挂在阁楼"+key,x,y,206.,57.,2,"",21+large)
+
+func kitten_walk():
+    var tour=g.scout
+    var waiting=not tour.hint.is_empty()
+    if not tour.active() and not waiting:return
+    var pos=g.pets.cat.position+Vector3.UP*.843
+    var away=camera.is_position_behind(pos)
+    var p=camera.unproject_position(pos)
+    var cone=Vector2(cx,cy)
+    var edge=Vector2(cx-(149. if touch else 95.),cy-167.)
+    if waiting and (away or not Rect2(118.,154.,W-236.,H-342.).has_point(p)):return
+    if away or not Rect2(cone-edge,edge*2.).has_point(p):
+        var dir=camera.global_transform.basis.inverse()*(pos-camera.position)
+        var h=Vector2(dir.x,dir.z).normalized()
+        if h==Vector2.ZERO:h=Vector2.DOWN
+        var loc=cone+h/maxf(absf(h.x)/edge.x,absf(h.y)/edge.y)
+        dot(loc.x,loc.y,25.,UNDER)
+        dot(loc.x,loc.y,24.,SUNNY,1.)
+        art("cat",loc.x,loc.y,14.,IVORY,Color("de8527"))
+        var m=loc+h*34.
+        arrow(m.x,m.y,9.,UNDER,h.angle(),true)
+        arrow(m.x,m.y,7.,SUNNY,h.angle(),true)
+        return
+    if not g.prefs.reduced:p.y+=3.31*sin(now*4.6)
+    var ink=Color("154d3e")
+    if waiting:
+        var mark=tour.hint
+        var msg="跟上"+shortcut("X","↓")
+        var r=Rect2(p.x-77.,p.y-35.,154.,56.)
+        box(r.position.x,r.position.y,r.size.x,r.size.y,IVORY,24,ink,2.,4.)
+        dot(p.x-13.,p.y+26.,7.,IVORY)
+        dot(p.x-23.,p.y+37.,3.4,IVORY)
+        art(mark.icon,p.x-48.,p.y-7.,17.,ink,HONEY)
+        middle(msg,p.x+21.,p.y-9.,21+large/2,ink)
+        register("findit",r)
+    elif tour.waiting or tour.phase=="dig":
+        var item=tour.goal
+        dot(p.x,p.y,21.,UNDER)
+        dot(p.x,p.y,20.,SUNNY,1.6)
+        if tour.phase=="dig":art(item.icon,p.x,p.y,13.,IVORY,HONEY)
+        else:middle("!",p.x,p.y-2.,27,SUNNY,BOLD)
+    else:
+        var q1=p+Vector2(.0,13.)
+        arrow(q1.x,q1.y,11.,UNDER,PI*.5,true)
+        arrow(q1.x,q1.y-2.,8.,SUNNY,PI*.5,true)

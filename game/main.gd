@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var scout=preload("res://actors/outrider.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
 var whistler=preload("res://actors/whistler.gd").new()
@@ -204,6 +205,7 @@ func load_harbor():
     film.setup(self)
     chime.setup(self)
     quest.setup(self)
+    scout.setup(self)
     loft.setup(self)
     add_child(sound)
     sound.setup(town,hero)
@@ -323,6 +325,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    scout.clear()
     whistler.reset()
     quest.harvester.active=false
     quest.pluck.cancel()
@@ -413,7 +416,10 @@ func track_for_shift():
     return "kitchen" if book.ready() else "dawn"
 func state(next):
     var before=mode
-    if before=="field" and before!=next:moments.clear()
+    if before=="field" and before!=next:
+        moments.clear()
+        scout.quit_walk()
+        scout.tracks.clear()
     if before=="sluice" and next!="sluice":quest.dial.leave(quest)
     if before=="prep" and next!="prep":
         galley.handmade.leave(self,false)
@@ -759,7 +765,9 @@ func simulation(dt):
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
     galley.handmade.face(self,dt)
+    scout.prepare(dt)
     pets.tick(dt,lens.cam.position)
+    scout.pose(dt)
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
