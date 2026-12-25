@@ -94,7 +94,7 @@ include story reunion 'reunion near reduced --software fps=10' 'reunion other to
 include story 'first_day hand cat tea' 'first_day days=5 cat tea' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery 'sales skip day=2' 'sales day=3 tea touch pull fps=10' 'sales day=4 tea fps=60 pull' sales 'sales drag interrupt touch' 'sales day=2 pad rolls' 'sales day=3 drag touch large' \
         'sales day=4 fps=60' 'sales day=5 pies drag interrupt fps=10 --software'
-include bakery shipwright crane 'paper_ship ink=1 restore cancel' 'paper_ship rolls other pad hold slow --software' \
+include bakery shipwright crane 'paper_ship clean touch' 'paper_ship ink=1 restore cancel' 'paper_ship rolls other pad hold slow --software' \
         'paper_ship pies touch ink=3 large reduced restore' 'paper_ship pies other touch cancel' 'paper_ship ink=2 auto fine'
 include bakery wafer tasting 'tasting skip touch' 'tasting day=2 pad rolls --software fps=10' \
         'tasting day=3 pies hot reduced' 'tasting day=4 touch low large' 'tasting day=5 away fps=60'

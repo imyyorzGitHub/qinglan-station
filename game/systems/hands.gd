@@ -309,8 +309,11 @@ func down(i,p,alt,finger):
         return
     if g.mode=="counter" and g.modal=="" and g.skiff.active:
         if hidden:
+            # A tap brings the tools back. If the same finger pulls
+            # the paper, keep the first stroke from its actual start.
             hidden=false
-            contact.erase(i)
+            if alt or g.skiff.a.pick(p)!=-1:contact.erase(i)
+            else:contact[i][3]="wake_sheet"
         elif not alt and h=="":
             g.skiff.down(i,p)
             if g.skiff.finger!=i:contact.erase(i)
@@ -398,6 +401,10 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if record[3]=="wake_sheet" and g.skiff.finger!=i:
+        if not record[2] or not g.skiff.active or g.modal!="":return
+        g.skiff.down(i,record[0])
+        if g.skiff.finger!=i:return
     if g.skiff.finger==i:
         g.skiff.drag(i,p)
         return
@@ -500,6 +507,7 @@ func up(i,p,cancelled=false):
         active=""
         g.skiff.up(i,p,cancelled)
         return
+    if record[3]=="wake_sheet":return
     if g.taste.finger==i:
         active=""
         g.taste.finger=-1

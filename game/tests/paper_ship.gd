@@ -114,7 +114,15 @@ func run():
         h.gamepad(JOY_BUTTON_DPAD_UP,true)
         check(w.paper!=new_ink,"pad")
         h.gamepad(JOY_BUTTON_DPAD_DOWN,true)
-    if "clean" in args:h.press(KEY_H)
+    if "clean" in args:
+        h.press(KEY_H)
+        if g.touch:
+            var wake=g.lens.cam.unproject_position(w.a.sheet.node.global_position)
+            h.down(6,wake,false,true)
+            h.up(6,wake)
+            step(.182)
+            check(not h.hidden and w.finger==-1 and w.pos==.0 and w.mark==0,"a tap only wakes the tools")
+            h.press(KEY_H)
     if "cancel" in args:
         w.step_one()
         step(1.35)
@@ -143,9 +151,9 @@ func run():
             var dir=w.axis(base)
             var to=base+dir*226.
             h.down(4,base,false,true)
-            check(w.finger==4,"grip")
             for j in 12:
                 h.drag(4,base.lerp(to,(j+1)/12.),dir*18.83)
+                if j==0:check(w.finger==4,"grip")
                 advance_one(.054)
                 if j==5:await snap("mid"+key)
             h.up(4,to)
@@ -216,6 +224,13 @@ func run():
         check(item.has_node("Ship"),"restored")
     total+=b.price(b.order())
     g.quest.serve(last)
+    check(not g.crowd.transfer.is_empty(),"started serving")
+    if g.crowd.transfer.is_empty():
+        g.sound.stop_all()
+        g.queue_free()
+        await process_frame
+        quit(1)
+        return
     var parcel=g.crowd.transfer[-1]
     step(.193)
     await snap("offer")
