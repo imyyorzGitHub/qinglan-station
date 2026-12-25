@@ -11,6 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include sea 'wake fps=12' 'wake fps=44 reduced --software' 'wake fps=60 touch'
 include sea freight 'catering hands'
 include sea 'crossing day=2' 'crossing middle sailor day=3 fps=10 touch large' \
         'crossing apron day=4 sunset reduced --software' 'crossing day=5 pad fps=36'

@@ -256,7 +256,7 @@ void fragment(){
         float inside=1.-smoothstep(-.161,.471,upset);
         float rip=1.-smoothstep(.043,.284,abs(upset));
         float curl_edge=1.-smoothstep(.016,.119,abs(upset-.428-.13*noise));
-        float speed=move*smoothstep(.0,.61,run)*(1.-smoothstep(2.9,7.9,run));
+        float speed=move*smoothstep(.0,.61,run)*(1.-smoothstep(3.22,5.7,run));
         c=mix(c,vec3(.316,.807,.888),.42*speed*inside);
         float wake=max(rip,curl_edge*.66)*speed*(.272+.691*strokes);
         c=mix(c,white,max(wake,halo*(.14+.437*strokes+.29*move)));

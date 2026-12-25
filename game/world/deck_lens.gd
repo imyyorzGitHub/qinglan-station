@@ -111,13 +111,13 @@ func sail(g,dt,sea,ship,immediate=false):
     var frame=Basis(Vector3.UP,angle)
     var follow=1.-smoothstep(.06,1.,absf(orbit.x))
     if style==0:
-        var distance_m=7.942+leash-(.0 if w else pace*.244)
-        var pitch=.269+orbit.y
+        var distance_m=8.633+leash+(.0 if w else pace*.343)
+        var pitch=.326+orbit.y
         var plane=sin(pitch)*distance_m
         var slide_m=1.158*follow
         var center=pos+frame.x*slide_m
         eye=center+Vector3.UP*(1.476+plane)-frame.z*distance_m*cos(pitch)
-        aim=center+Vector3.UP*1.428+frame.z*.828+frame.x*drift*.284
+        aim=center+Vector3.UP*1.289+frame.z*.671+frame.x*drift*.284
         field=46.08+(.0 if w else 2.156*pace)
     elif style==1:
         var arm=Basis(Vector3.UP,angle-1.036)

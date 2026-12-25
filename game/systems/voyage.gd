@@ -83,6 +83,7 @@ func on_shift():
     if not b.home:
         if ship:
             ship.hull.hide()
+            ship.wash.clear()
             g.land.sea_mat.set_shader_parameter("lark",Vector4(.0,.0,.0,-1.))
         return
     prepare()

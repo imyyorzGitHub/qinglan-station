@@ -759,6 +759,7 @@ func simulation(dt):
     if galley.sash.active:speaker=crowd.people.lan
     crowd.draw_crowd(lens,speaker,courier.inspected())
     life.tick(dt,lens.cam.position)
+    if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)
     quest.harvester.press(self)
     quest.pluck.reveal(self,dt)
     rain.draw(dt)

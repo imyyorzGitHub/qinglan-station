@@ -12,6 +12,8 @@ const SEAT=Vector3(-.294,.031,-1.148)
 const BOW=Vector3(.0,.482,1.557)
 const PIN=Vector3(-.74,.0,.0)
 var hull
+var pace_m=.0
+var wash=preload("res://world/wash.gd").new()
 var g
 var captain
 var pilot
@@ -42,6 +44,7 @@ var kept=[]
 var family=[]
 func setup(game):
     g=game
+    wash.setup(g)
     captain=g.crowd.where("lan")
     pilot=g.hero.body
     cat=g.pets
@@ -72,6 +75,7 @@ func setup(game):
 func secure():
     if aboard:return
     aboard=true
+    wash.clear()
     before=[g.crowd.people.lan.strolling,cat.hugged,cat.cat.transform,cat.waiting]
     kept.clear()
     for who in family:
@@ -113,6 +117,7 @@ func cast_off():
     before.clear()
     aboard=false
 func clock(dt,center:Vector2,yaw,pace,turn,wind,fill,trim,reef,rowing,cycle,lashed):
+    pace_m=pace
     sea_clock+=dt
     var t=sea_clock
     var motion=.483 if g.prefs.reduced else 1.
