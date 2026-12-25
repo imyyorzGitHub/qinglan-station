@@ -11,6 +11,8 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include room 'threshold fps=17' 'threshold fps=60 reduced --software'
+include sea 'gangway fps=12' 'gangway fps=43' 'gangway reduced fps=60 --software'
 include sea 'wake fps=12' 'wake fps=44 reduced --software' 'wake fps=60 touch'
 include sea fish 'fish home touch reduced --software fps=12' 'fish pad reenter fps=34' 'fish turn fps=11'
 include sea freight 'catering hands'

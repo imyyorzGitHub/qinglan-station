@@ -297,7 +297,7 @@ func release():
     var cat=ship.cat
     ship.cast_off()
     var dest=pier.landing
-    h.warp(dest,sea.HEAD[side]-PI*.5)
+    h.warp(dest,pier.exit_face)
     h.body.target=Vector3.ZERO
     h.body.terrain=g.nav
     h.body.seated=false
@@ -313,15 +313,25 @@ func release():
     else:
         change("")
         b.deck=[]
+        var crew=g.crowd.people.lan
+        mate.position=pier.exit_mother
+        mate.rotation=Vector3(.0,pier.exit_face,.0)
+        mate.visible=true
+        mate.target=Vector3.ZERO
+        mate.terrain=g.nav
+        mate.tick(.013,.0)
+        crew.step=0
+        crew.strolling=false
+        crew.travel(g.land,g.nav,Vector2(2.84,35.27),1.733,.423)
         var unloaded=Cargo.dock(b)
         cargo()
         if b.cat_friend:
-            cat.cat.transform=Transform3D(Basis(Vector3.UP,PI),g.land.at(5.21,35.93))
+            cat.cat.transform=Transform3D(Basis(Vector3.UP,pier.cat_facing),pier.exit_cat)
             cat.route.clear()
             cat.visited=Vector3.INF
             cat.together=true
             cat.waiting=false
-        g.fade=.583
+        g.fade=.308
         g.field(.0,.0)
         g.sound.music(g.track_for_shift())
         if unloaded:
@@ -338,7 +348,7 @@ func arrive(spot=null):
     change("walk")
     walk.start(spot)
     if spot!=null:
-        g.fade=.479
+        g.fade=.298
         g.banner("柠檬屿","上坡有间旧汽水铺",2.739)
     g.sound.under_way=.0
 func pack():

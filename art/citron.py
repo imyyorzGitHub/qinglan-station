@@ -256,7 +256,8 @@ def landing():
     for s in [-1.,1.]:
         m.box((95.*s,.0,-14.),(11.,795.,15.),cedar)
         for j in range(7):
-            y=-381.+127.*j
+            # Saltquay faces south. The gap in the rail faces the mooring.
+            y=381.-127.*j
             if s==1. and j in (4,5):continue
             rise=-1. if j==0 else (38. if j==6 else 69.4)
             m.line((s*94.,y,-264.),(s*94.,y,rise),10.22,wood,10)
@@ -267,7 +268,7 @@ def landing():
                     o.Furnish.hoop((s*94.,y,rise-22.2+k*3.74),11.,1.98,soft,13,4)
             if j>0 and j<6 and (s<0 or j<3):
                 end=rise-18. if j<5 else 20.
-                rope(o,(s*94.,y,rise-17.),(s*94.,y+127.,end),19.4,2.53,cream,7 if s<0. and j==4 else 0)
+                rope(o,(s*94.,y,rise-17.),(s*94.,y-127.,end),19.4,2.53,cream,7 if s<0. and j==4 else 0)
     for i in range(34):
         y=-385.+23.353*i
         for s in [-1.,1.]:
@@ -277,14 +278,14 @@ def landing():
                 a=rnd(-7.,1.)
                 o.Detail.line((s*x,y+a,.01),(s*(x+rnd(6.,23.)),y+a+.37,.02),.24,choice([honey,lacquer,ginger]),4)
     # The landing beacon is visible while approaching from either side.
-    m.line((-91.,379.,39.),(-91.,379.,256.),6.21,oak,12)
-    m.line((-91.,379.,107.),(-91.,379.,119.),6.91,cotton,12)
-    m.line((-91.,379.,122.),(-91.,379.,154.),6.91,marine,12)
-    m.line((-91.,379.,155.),(-91.,379.,177.),6.91,coralred,12)
-    m.line((-118.,379.,244.),(-26.,379.,244.),3.,aqua)
-    m.line((-88.,379.,201.),(-46.,379.,244.),1.66,milk)
-    m.orb((-91.,379.,259.),8.11,lemon)
-    with o.at((-34.,379.,240.)):
+    m.line((-91.,-379.,39.),(-91.,-379.,256.),6.21,oak,12)
+    m.line((-91.,-379.,107.),(-91.,-379.,119.),6.91,cotton,12)
+    m.line((-91.,-379.,122.),(-91.,-379.,154.),6.91,marine,12)
+    m.line((-91.,-379.,155.),(-91.,-379.,177.),6.91,coralred,12)
+    m.line((-118.,-379.,244.),(-26.,-379.,244.),3.,aqua)
+    m.line((-88.,-379.,201.),(-46.,-379.,244.),1.66,milk)
+    m.orb((-91.,-379.,259.),8.11,lemon)
+    with o.at((-34.,-379.,240.)):
         m.hoop((0.,0.,-11.),10.,1.53,steel,14,5,X,Z)
         m.rings([(-31.,22.,22.),(-20.,12.,12.),(-16.,4.,4.)],coralred,11)
         m.rings([(-71.,18.,18.),(-67.,18.,18.),(-65.,15.,15.)],marine,10)
@@ -292,9 +293,9 @@ def landing():
         for j in range(5):
             a=j*TAU/5
             m.line((cos(a)*14.,sin(a)*14.,-32.),(cos(a)*14.,sin(a)*14.,-65.),1.28,marine,6)
-    crate(o,(-67.,292.,0.),.864,-.07,honey)
-    barrel(o,(-66.,212.,.0),.811)
-    m.hoop((-71.,168.,12.),16.7,4.,cream,20,5,X,Z)
+    crate(o,(-67.,-292.,0.),.864,-.07,honey)
+    barrel(o,(-66.,-212.,.0),.811)
+    m.hoop((-71.,-168.,12.),16.7,4.,cream,20,5,X,Z)
     o.done()
 def lemon_tree():
     o=Object("Lisbon")

@@ -47,9 +47,10 @@ func setup(place):
         "lemon0":at(-4.349,-1.389),"lemon1":at(-4.414,.571),"lemon2":at(-5.184,2.506),
         "turn":at(-1.496,3.711),"rocks":at(-1.324,-6.17)}
     town.landmarks["sail"]=land.at(5.86,35.776)
-    # A generous clear gap on the east side leaves room to board.
-    block(-2.432,-12.71,.081,3.41,.63)
-    block(-.658,-10.823,.083,1.97,.64)
+    # The rail opens on the west, between the lantern and centre post.
+    block(-2.49,-11.411,.096,1.371,.64)
+    block(-.61,-13.361,.096,3.258,.69)
+    post_at(-.644,-16.51,.162,2.59)
     block(-1.55,-16.606,.927,.093,.136)
     block(-.804,-15.339,.321,.786,.78)
     block(3.32,5.288,2.267,1.329,4.046)

@@ -51,12 +51,26 @@ func look_at_pier(g,side,boarding,rate):
     var pier=v.pier
     var k=rate if boarding else 1.-rate
     var world=pier.original
-    var distance_to_bow=world*Vector3(4.63,2.44,-1.897)
-    var ahead=world*Vector3(4.84,2.174,.567)
-    eye=distance_to_bow.lerp(ahead,smoothstep(.0,1.,k)*(.16 if g.prefs.reduced else 1.))
-    aim=world*Vector3(lerpf(-.846,-.273,k),1.044,-.193)
+    var quiet=g.prefs.reduced
+    if boarding:
+        var a=smoothstep(.0,.934,k)
+        var b=sin(PI*smoothstep(.077,.988,k))
+        var distance_to_bow=world*Vector3(4.718,2.812,-1.996)
+        var ahead=world*Vector3(4.96,2.275,.534)
+        eye=distance_to_bow.lerp(ahead,a*(.16 if quiet else 1.))
+        aim=world*Vector3(lerpf(-.846,-.273,k),1.107+.284*b,-.193)
+        field=40.63
+    else:
+        # Rise with the actors so their faces clear the boom and the top
+        # of the frame. Keep the two landings apart in projection.
+        var a=smoothstep(.0,.974,rate)
+        var b=smoothstep(.0,.438,rate)
+        var behind=Vector3(4.674,2.687,-2.851)
+        var crane=Vector3(3.364,4.317,-2.697)
+        eye=world*(behind.lerp(crane,.183 if quiet else a)+Vector3.UP*(.0 if quiet else .415*sin(PI*b)))
+        aim=world*Vector3(lerpf(-.654,-1.517,a),1.266+.238*b,-.128)
+        field=40.966
     if side==1:eye.y+=.184
-    field=39.16
     commit(g)
 func basin(g,t,launch):
     var v=g.voyage

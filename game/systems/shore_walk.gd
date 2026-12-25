@@ -74,7 +74,9 @@ func start(p):
     lan.terrain=g.nav
     lan.talk=false
     lan.target=Vector3.ZERO
-    lan.position=g.land.at(20.157,103.909) if not resumed else shore.at(1.068,2.974)
+    var pier=g.voyage.pier
+    var landed=not resumed and pier.arriving==1 and not pier.exit_mother.is_zero_approx()
+    lan.position=pier.exit_mother if landed else shore.at(1.068,2.974)
     lan.rotation=Vector3.ZERO
     crew.strolling=true
     var meeting=shore.at(1.392,2.771)
@@ -88,7 +90,8 @@ func start(p):
         pet.waiting=false
         pet.hugged=false
         pet.avoid=false
-        pet.cat.position=g.land.at(20.451,103.41) if not resumed else p
+        pet.cat.position=pier.exit_cat if landed else p
+        if landed:pet.cat.rotation=Vector3(.0,pier.cat_facing,.0)
         pet.route.clear()
         pet.visited=Vector3.INF
         pet.checking=.0
