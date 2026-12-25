@@ -91,6 +91,7 @@ var departures=0
 var clothes=0
 # Fresh flour on a baker’s cheek, and perhaps a little on her cat.
 var flour_dab=0
+var lunch_count=0
 var outdoor=[]
 var dining=[]
 var patches=0
@@ -138,7 +139,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -340,6 +341,7 @@ func dawn():
     indoors=[]
     tray=[]
     sold=[]
+    lunch_count=0
     picked=[false,false,false]
     shaken=0
     fruit_bits=0
@@ -400,7 +402,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):

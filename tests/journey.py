@@ -261,3 +261,54 @@ def voyage(press, shot, wait, until, press_until, state, hold):
     press('Escape',.49)
     press('Escape',.83)
     return d
+
+def luncheon(press,shot,wait,until,press_until,state):
+    """From the courier's first pie to the first sewn patch. Use the
+    in-game keys. All assertions read the unmodified player save."""
+    assert state()['tray']==[0] and state()['day']==2
+    for n,key in enumerate('212',2):
+        press_until(key,'bun'+str(n),lambda d:len(d['tray'])==n)
+    press('Return',.9)
+    until('packed for the school',lambda d:d['phase']==1)
+    press('t',1.97)
+    shot('second_oven')
+    until('second batch',lambda d:d['phase']==2,43)
+    wait(1.37)
+    shot('signpost')
+    press('f',.45)
+    until('table laid',lambda d:len(d.get('outdoor',[]))==2,24)
+    wait(3.12)
+    shot('seating')
+    for i,key in enumerate('1234'):
+        press(key,.79)
+        until('chair '+str(i+1),lambda d:len(d['outdoor'][1])==i+1,7)
+    wait(2.86)
+    shot('sit')
+    press('2',1.31)
+    shot('exchange')
+    press('1',.98)
+    until('changed places',lambda d:d['outdoor'][1]==[1,0,2,3],7)
+    wait(3.47)
+    shot('matched')
+    press('e',.68)
+    until('lunch',lambda d:d['phase']==3,17)
+    for n,chair in enumerate('4213',1):
+        press_until(chair,'paid_at_table'+chair,lambda d:len(d['sold'])==n,16)
+        wait(.83)
+        shot('share'+chair)
+        wait(2.1)
+    d=state()
+    assert d['phase']==4 and not d['outdoor'] and d['dining']==[2,[1,0,2,3]]
+    assert d['tender']==8 and d['patches']==2
+    wait(2.17)
+    shot('four_chairs')
+    press('b',.66)
+    shot('permutation')
+    press('1',.41)
+    press('h',.42)
+    shot('assignment')
+    press('Escape',.5)
+    press('e',1.372)
+    assert d['dining']==state()['dining']
+    shot('pack_up')
+    return state()

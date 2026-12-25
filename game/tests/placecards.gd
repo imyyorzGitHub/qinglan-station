@@ -63,8 +63,6 @@ func _initialize():
                 check(Lunch.begin(b) and verify(b),"reopen at table")
                 check(Lunch.resume_placing(b) and Lunch.begin(b),"second thought")
                 var sale=b.save_data()
-                var orders=[0,1,2]
-                if n==4:orders.append(3)
                 for perm in plan.ways:
                     if n==3 and 3 in perm:continue
                     for i in perm:
@@ -73,6 +71,15 @@ func _initialize():
                         check(Lunch.present(b,i)==b.price(t[j]),"one serving")
                         check(not Lunch.present(b,i),"cannot double serve")
                         check(not Lunch.resume_placing(b),"sale fixed")
+                        if b.phase==b.OPEN and seats==plan.ways[0]:
+                            var prefix=b.save_data()
+                            var taken=perm.slice(0,b.sold.size())
+                            check(Lunch.withdraw(b) and verify(b),"paid seats to window")
+                            var line=Lunch.queue(b)
+                            check(line.slice(0,taken.size())==taken,"window respects order")
+                            for who in line.slice(taken.size()):
+                                check(who not in taken,"already served")
+                            check(b.restore(prefix),"restore table")
                     check(b.phase==Book.CLOSED and b.dining==[day,seats] and verify(b),"held dinner")
                     check(b.tender==base+b.projected(),"same till receipts")
                     check((Lunch.total(day,seats)==plan.high)==bool(b.patches&(1<<b.season())),"award every tied optimum")
@@ -90,6 +97,7 @@ func _initialize():
             Lunch.present(b,n-1)
             check(verify(b),"partial payment")
             check(Lunch.withdraw(b) and b.phase==Book.OPEN,"return to the window")
+            check(b.lunch_count==1 and Lunch.queue(b)[0]==n-1,"serve the last person first")
             window(b)
             check(verify(b) and b.tender==base+b.projected(),"switch to takeaway")
             print("Day ",day," x",n,"  score ",plan.low,"–",plan.high,"  best ",plan.best,"  orders ",receipts)

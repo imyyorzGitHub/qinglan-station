@@ -505,6 +505,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             pitch+=sit_blend*(.21+.21*kick)
             legroll+=side*.041*sit_blend
         rot("Thigh"+suffix,hip,-yaw*.83,legroll)
+        if index.has("Pleat"+suffix):
+            var lap=smoothstep(.038,.949,sit_blend)
+            rot("Pleat"+suffix,hip+.031*lap,-yaw*.83,legroll*(1.-.42*lap))
+            sk.set_bone_pose_scale(index["Pleat"+suffix],Vector3(1.+.037*lap,1.,1.-.603*lap))
         if index.has("Drape"+suffix):
             var joint=0 if side>0 else 1
             var follow=minf(.04,hip*.765)-.051+.039*sin(p*3.27+side)*wind

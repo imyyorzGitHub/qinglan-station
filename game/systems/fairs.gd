@@ -82,10 +82,11 @@ func prepare():
     program=PROGRAM[season].new()
     program.setup(g,self,site)
     g.town.landmarks.fair=program.mark
-    if b.phase==b.CLOSED or (b.phase==b.OPEN and host_paid()): welcome(true)
+    if b.phase==b.CLOSED or (b.phase==b.OPEN and not b.outdoor and host_paid()): welcome(true)
 func host_paid():
     if program==null: return false
     var order=crew.CUSTOMERS.find(HOST[season])
+    if b.lunch_count:order=b.Lunch.queue(b).find(order)
     return order>=0 and order<b.sold.size()
 func welcome(direct=false):
     if program==null: return

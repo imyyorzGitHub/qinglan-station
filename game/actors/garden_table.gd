@@ -25,6 +25,7 @@ var tints=[]
 var loads=[]
 var site=-1
 var age=0.
+var occupants=[.0,.0,.0,.0]
 var pull=[.0,.0,.0,.0]
 var mark=[.0,.0,.0,.0]
 var glow=[.0,.0,.0,.0]
@@ -143,6 +144,8 @@ func dress(dt):
         plates[i].rotation.x=settle*.117
         glow[i]=lerpf(glow[i],mark[i],1.-exp(-dt*12.))
         tints[i].set_shader_parameter("invited",glow[i])
+        tints[i].set_shader_parameter("shade_weight",occupants[i])
+        occupants[i]=.0
     for i in 2:
         var settle=1.-smoothstep(.216*i,.673+i*.11,age)
         blooms[i].rotation.z=settle*.16*sin(age*11.)

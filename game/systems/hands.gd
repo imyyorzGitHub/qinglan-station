@@ -76,7 +76,7 @@ func key(code):
 func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","companion","sail","isle"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
@@ -84,11 +84,13 @@ func mouse_look(v):
     if g.mode=="sail":g.voyage.lens.adjust(angle)
     elif g.mode=="tram": g.tram.adjust(angle)
     elif g.mode=="tea": g.tea.adjust(angle)
+    elif g.mode=="patio":g.patio.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
     if g.mode=="sail":g.voyage.lens.zoom(distance)
     elif g.mode=="tram": g.tram.enlarge(distance)
     elif g.mode=="tea": g.tea.zoom(distance)
+    elif g.mode=="patio":g.patio.magnify(distance)
     else: lens.zoom(distance)
 func looking():
     return camera_id!=-1 or key(KEY_I) or key(KEY_K) or key(KEY_J) or key(KEY_L) or (joy>=0 and axis(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y).length_squared()>.001)
@@ -395,6 +397,9 @@ func up(i,p,cancelled=false):
         "chat": g.film.advance()
         "field": quest.touch_world(p)
         "companion": g.pal.go_to(p)
+        "patio":
+            if hidden:hidden=false
+            else:g.patio.touch(p)
         "tea":
             if hidden:hidden=false
         "loft": g.loft.touch(p)
@@ -522,7 +527,11 @@ func press(code,shifted=false):
         invoke(tab)
         return
     if g.modal!="":
-        if g.modal=="printing":g.prints.key(code)
+        if g.modal=="banquet":
+            if code in [KEY_B,KEY_L]:g.back()
+            else:g.patio.journal.key(code)
+        elif g.modal=="ledger" and code==KEY_L and book.dining:invoke("banquet")
+        elif g.modal=="printing":g.prints.key(code)
         elif code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
         elif code==KEY_O and g.modal=="map":g.voyage.visit()
@@ -550,7 +559,7 @@ func press(code,shifted=false):
             elif g.modal=="map": invoke("itinerary")
             elif g.modal not in ["reset","erase"]: g.back()
         return
-    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","tram","sail","isle","trunk","window","basket"]:
+    if code==KEY_Q and g.mode in ["photo","companion","sit","tea","patio","tram","sail","isle","trunk","window","basket"]:
         g.picture(true)
         return
     if code==KEY_O and g.mode=="field":
@@ -558,6 +567,7 @@ func press(code,shifted=false):
         return
     match g.mode:
         "sail","isle":g.voyage.key(code)
+        "patio":g.patio.key(KEY_1+number if number>=0 else code)
         "cater":g.provisions.key(code)
         "album":g.prints.key(code)
         "title":
@@ -625,6 +635,7 @@ func press(code,shifted=false):
             elif confirm or code==KEY_SPACE: g.back()
         "field":
             if code==KEY_SPACE: hero.jump()
+            elif code==KEY_F and g.patio.offered():g.patio.guide()
             elif confirm or code==KEY_F: walk_or_talk()
             elif code==KEY_Q: quest.seek("",false,false)
             elif code==KEY_T: guide()
@@ -764,20 +775,23 @@ func gamepad(button,pressed):
             elif g.mode=="field" or g.modal=="map":press(KEY_O)
         JOY_BUTTON_LEFT_STICK:
             if g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
+            elif g.mode=="field" and g.patio.offered() and g.modal=="":g.patio.guide()
             elif g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
             elif g.mode=="parcel" and g.modal=="": g.courier.key(KEY_Q)
         JOY_BUTTON_RIGHT_SHOULDER:
-            if g.modal=="" and g.mode in ["photo","companion","sit","tea","tram","sail","isle","trunk","window","basket"]:press(KEY_Q)
+            if g.modal=="" and g.mode in ["photo","companion","sit","tea","patio","tram","sail","isle","trunk","window","basket"]:press(KEY_Q)
             elif g.mode in ["loft","garden"] and g.modal=="": press(KEY_V)
             elif g.mode=="prep" and g.modal=="": g.craft.pair()
         JOY_BUTTON_LEFT_SHOULDER:
-            if g.mode=="prep" and g.modal=="": quest.remove_bun()
+            if g.mode=="patio" and g.modal=="":g.patio.undo()
+            elif g.mode=="prep" and g.modal=="": quest.remove_bun()
             else: press(KEY_R)
         JOY_BUTTON_BACK: press(KEY_M)
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
             if g.modal=="printing" or g.mode=="album" and g.modal=="":g.prints.choose(g.prints.selection+step)
+            elif g.modal=="banquet":press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal=="cargo" or (g.mode=="cater" and g.provisions.drawer and g.modal==""):press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
@@ -787,7 +801,7 @@ func gamepad(button,pressed):
             elif g.mode=="cater": press(KEY_1 if step<0 else KEY_2)
             elif g.mode=="isle":press([KEY_1,KEY_2,KEY_3,KEY_N][button-JOY_BUTTON_DPAD_UP])
             elif g.mode=="sail":press([KEY_T,KEY_M,KEY_H,KEY_P][button-JOY_BUTTON_DPAD_UP])
-            elif g.mode in ["sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
+            elif g.mode in ["patio","sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
             else: press([KEY_B,KEY_C,KEY_G,KEY_P][button-JOY_BUTTON_DPAD_UP])
 func card_shift(by):
     var list=book.views
@@ -827,6 +841,20 @@ func invoke(h):
         "back","skip","close": g.back()
         "next": g.film.advance()
         "interact": walk_or_talk()
+        "luncheon":g.patio.guide()
+        "banquet":
+            if book.dining:g.panel("banquet")
+        "swap":g.patio.journal.change(int(num/4),num%4)
+        "peak":g.patio.journal.next_best()
+        "seatback":g.patio.journal.reset()
+        "quiet":g.patio.journal.earlier()
+        "models":g.patio.journal.view=not g.patio.journal.view
+        "shapes":g.patio.journal.peek(num)
+        "chair":g.patio.select(num)
+        "lunchact":g.patio.action()
+        "unsit":g.patio.undo()
+        "seathelp":g.patio.key(KEY_R)
+        "group":g.patio.next_view()
         "guide": guide()
         "courier": g.courier.guide()
         "visit": g.courier.change(num)

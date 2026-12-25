@@ -156,7 +156,7 @@ func refresh():
         for j in range(shop.tray.size(),4):
             var plate=kit.make("Plate",pan,SLOTS[j],0.,.56)
             plate.scale.y=.37
-    if shop.phase in [Book.OPEN,Book.CLOSED]:
+    if shop.phase in [Book.OPEN,Book.CLOSED] and not shop.outdoor:
         for i in 4:
             var p=Vector3(1.686+i*.6,SILL,3.75)
             var plate=kit.make("Plate",window_spot,p,0.,1.36)
@@ -166,7 +166,7 @@ func refresh():
             var good=kit.make(Book.MODELS[shop.tray[i]],plate,Vector3(0,.022,0),.3*i,.97)
             good.visible=not shop.sold.has(i)
             bread_slots.append(good)
-    counter_wish=1. if shop.phase in [Book.OPEN,Book.CLOSED] else .108
+    counter_wish=1. if shop.phase in [Book.OPEN,Book.CLOSED] and not shop.outdoor else .108
 func move_awning():
     town.awning.scale.z=maxf(.012,swing)
     town.awning.scale.y=maxf(.11,swing)

@@ -251,6 +251,7 @@ func journal():
     var y=cy-299.
     art("book",cx-484.,y,24.,PINE,HONEY)
     word("小满手记",cx-438.,y-2.,35,PINE,PEN)
+    if b.dining:button("banquet","座次"+("" if touch or pad else " L"),cx-254.,y,102.,42.,1,"",18+large/2)
     if b.last_run: button("freightbook","装船"+("" if touch or pad else " O"),cx+463.,y,114.,43.,1,"",18+large/2)
     for j in 3:
         var px=cx-101.+j*211.

@@ -1,4 +1,4 @@
-extends "res://ui/catering.gd"
+extends "res://ui/lunchtime.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -33,6 +33,7 @@ func _draw():
             "sit": seat()
             "tea": tea_service()
             "hive": honey_collect()
+            "patio":picnic()
             "cater": cater()
             "party": after_hours()
             "parcel": postroad()
@@ -41,6 +42,9 @@ func _draw():
             "garden": decorate()
             "facade": fittings()
             "loft","station","train","window","basket","trunk","shelf","album": home()
+    elif g.modal=="banquet":
+        box(.0,.0,W,H,Color("092c2aab"))
+        seating_chart()
     elif g.modal=="cargo":
         box(.0,.0,W,H,Color("092c2aab"))
         freight_book(false)
@@ -283,6 +287,8 @@ func roam():
         if not is_flying: marker()
         if not is_flying or pilot<0: signpost()
     statuses()
+    if g.patio.offered() and not is_flying:
+        button("luncheon","摆长桌 · 请客"+shortcut("F","L3"),W-179.,153.,274.,60.,3,"sun",22+large/2)
     if g.provisions.useful() and not is_flying:
         tagged("canal","早班船的点心"+shortcut("O","R3"),W-147.,152.,19+large/2)
     if g.hero.glide>.04:

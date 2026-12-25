@@ -64,6 +64,7 @@ var tram=Tram.new()
 var provisions=preload("res://systems/provisions.gd").new()
 var voyage=preload("res://systems/voyage.gd").new()
 var fairs=Fairs.new()
+var patio=preload("res://systems/patio.gd").new()
 var tea=preload("res://systems/teatime.gd").new()
 var dress=preload("res://systems/dress_shop.gd").new()
 var glaze=preload("res://actors/glaze.gd").new()
@@ -209,6 +210,7 @@ func load_harbor():
     tram.setup(self)
     fairs.setup(self)
     tea.setup(self)
+    patio.setup(self)
     rain.setup(self)
     moments.setup(self)
     prints.setup(self)
@@ -284,6 +286,9 @@ func save_game(visible=true):
     if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
     if mode=="sit": p=yard.standing
+    if mode=="patio":
+        p=patio.table.stand.position
+        roof=false
     if mode=="tea":
         p=tea.return_spot
         roof=false
@@ -348,8 +353,10 @@ func sync():
     galley.move_awning()
     dress.restore()
     crowd.cancel_line()
-    if book.phase in [book.PACKED,book.BAKED,book.OPEN]: crowd.invite(true)
-    if book.phase==book.OPEN: crowd.next_in_line(true)
+    if not book.outdoor:
+        if book.phase in [book.PACKED,book.BAKED,book.OPEN]: crowd.invite(true)
+        if book.phase==book.OPEN: crowd.next_in_line(true)
+    patio.signboard()
     fairs.prepare()
     courier.reset()
     restore_cargo()
@@ -392,7 +399,8 @@ func play(resume=false):
         lens.snap_angle(bearing,clampf(at[4],.06,.65) if at.size()>=5 else .24,clampf(at[5],3.,6.8) if at.size()>=6 else 4.43)
         lens.pursuit(.0)
         sound.music(track_for_shift())
-        if book.home and not book.deck.is_empty():voyage.resume()
+        if book.home and book.outdoor:patio.start(true)
+        elif book.home and not book.deck.is_empty():voyage.resume()
         elif book.home and book.indoors.size()==3: loft.inside(true)
         else: banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],"欢迎回来，小满",2.31)
         fade=1.
@@ -461,15 +469,16 @@ func panel(next):
         hands.clear()
         quest.auto_tag=""
     if next in ["options","help","reset"] and old=="pause": parent_menu="pause"
-    elif next in ["mail","tickets","honeybook","cargo"] and old=="ledger": parent_menu="ledger"
+    elif next in ["mail","tickets","honeybook","cargo","banquet"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":
         book.opened_book=true
-        if old not in ["mail","card","tickets","honeybook","cargo"]:
+        if old not in ["mail","card","tickets","honeybook","cargo","banquet"]:
             page=1 if mode=="prep" else 0
             memo=0
             ui.candidate=Vector2i(-1,-1)
             ui.compare=false
+    if next=="banquet" and book.dining:patio.journal.open(book)
     if next=="pause": save_game(false)
     modal=next
     ui.appear=.0
@@ -512,6 +521,7 @@ func back():
                 field(.12,.0)
                 fade=.67
                 tell("客人们等着你，回窗口就能继续。")
+        "patio":patio.back()
         "tea": tea.finish()
         "act","companion": pal.stop()
         "hive": bees.leave()
@@ -723,6 +733,9 @@ func simulation(dt):
         glaze.step(dt)
     elif mode=="hive":
         bees.step(dt)
+    elif mode=="patio":
+        patio.step(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode=="tea":
         tea.tick(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
@@ -782,6 +795,8 @@ func simulation(dt):
     dress.glow()
     fairs.draw()
     if mode=="tea": tea.draw()
+    if mode=="field":patio.signboard()
+    if mode=="patio" or patio.offered():patio.draw()
     if mode=="cater":provisions.aroma()
     courier.draw()
     birds.draw()

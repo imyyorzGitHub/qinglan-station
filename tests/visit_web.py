@@ -2,7 +2,7 @@
 test profile. Never update it from the test. Works even without WebGPU.
 """
 import json, time
-from journey import play, collect, voyage
+from journey import play, collect, voyage, luncheon
 READ_LEDGER = """async () => {
    const name = '/userfs';
    if (indexedDB.databases && !(await indexedDB.databases()).some(entry => entry.name === name)) return null;
@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False):
+def travel(page, out, capture, record, sail=False, picnic=False):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -89,10 +89,14 @@ def travel(page, out, capture, record, sail=False):
         d=collect(press,capture,wait,until,press_until,state)
         (out/'errand.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
         record('COURIER PASS with deliveries, railway and second opening')
+    if picnic:
+        d=luncheon(press,capture,wait,until,press_until,state)
+        (out/'luncheon.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        record('PICNIC PASS with a full shift, sold in reverse queue order and an embroidered patch')
     until_time=time.monotonic()+26.
     while time.monotonic()<until_time:
         body=page.evaluate(READ_LEDGER)
-        if body and (json.loads(body).get('shipments')==1 if sail else json.loads(body).get('tray')==[0]):
+        if body and (json.loads(body).get('shipments')==1 if sail else json.loads(body).get('patches')==2 if picnic else json.loads(body).get('tray')==[0]):
             record('IndexedDB checkpoint and synchronous copy both committed')
             break
         page.wait_for_timeout(300)

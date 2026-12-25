@@ -4,16 +4,17 @@ Requires Linux/x86-64, Xvfb, libXtst, ImageMagick import, Mesa and xkbcomp.
 """
 import argparse, ctypes as C, json, os, shutil, subprocess as sp, tempfile, time
 from pathlib import Path
-from journey import play,collect,voyage
+from journey import play,collect,voyage,luncheon
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--binary',type=Path,default=root/'build/linux/Windbell.x86_64')
 parser.add_argument('--out',type=Path,default=root/'build/qa/linux')
 parser.add_argument('--delay',type=float,default=1.,help='increase for slower machines')
 parser.add_argument('--courier',action='store_true',help='Unlock the clockwork duck, send off a round and make another pie')
+parser.add_argument('--picnic',action='store_true',help='Play through two days with an open-air lunch')
 parser.add_argument('--voyage',action='store_true',help='Sail with Mum and bake the ferry order after the first day')
 opts=parser.parse_args()
-if opts.voyage and opts.courier:parser.error('Choose a second-day route')
+if opts.voyage and (opts.courier or opts.picnic):parser.error('Choose a second-day route')
 exe=opts.binary.resolve()
 out=opts.out.resolve()
 out.mkdir(parents=True,exist_ok=True)
@@ -95,10 +96,14 @@ def journey():
         d=voyage(press,shot,wait,until,press_until,state,hold)
         (out/'freight.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
         print('VOYAGE PASS. Two drinks and a plate of biscuits delivered for 14.',flush=True)
-    if opts.courier:
+    if opts.courier or opts.picnic:
         d=collect(press, shot, wait, until, press_until, state)
         (out/'errand.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
         print('COURIER PASS. Train stamped, duck returned with all supplies, ready to bake.',flush=True)
+    if opts.picnic:
+        d=luncheon(press,shot,wait,until,press_until,state)
+        (out/'luncheon.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        print('PICNIC PASS. Served all four guests and earned the first patch.',flush=True)
     print('LINUX PASS. Played the first day, sold four pastries, mended the bell, met Mum, opened tomorrow, saved a picture.',flush=True)
 
 with tempfile.TemporaryDirectory(prefix='windbell-test-') as tmp:

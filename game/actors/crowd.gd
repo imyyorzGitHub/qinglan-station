@@ -162,16 +162,18 @@ func settle_mother():
     p.step=4
     p.wait=9.2
     p.face=.75
+func in_line(index):
+    return CUSTOMERS[index if not book.lunch_count else book.Lunch.queue(book)[index]]
 func order_key():
     var k=book.sold.size()
     if k>=book.tray.size(): return ""
-    return CUSTOMERS[k]
+    return in_line(k)
 func invite(instant=false):
     if waiting: return
     waiting=true
     for j in book.tray.size():
         if j<book.sold.size(): continue
-        var person=people[CUSTOMERS[j]]
+        var person=people[in_line(j)]
         move_up(person,j-book.sold.size(),instant,false)
 func move_up(p,index,instant,front):
     p.line=index
@@ -192,7 +194,7 @@ func next_in_line(instant=false):
     buyer_age=.0
     invite(instant)
     for j in range(book.sold.size(),book.tray.size()):
-        move_up(people[CUSTOMERS[j]],j-book.sold.size(),instant,true)
+        move_up(people[in_line(j)],j-book.sold.size(),instant,true)
 func can_serve():
     if book.phase!=Book.OPEN or order_key()=="" or checkout>.0: return false
     var p=people[order_key()]

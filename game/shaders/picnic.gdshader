@@ -3,6 +3,7 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
 uniform vec3 canopy=vec3(.0,-100.,.0);
 uniform float invited=0.;
+uniform float shade_weight=0.;
 uniform float ripple=0.;
 uniform float unfurl=1.;
 varying vec3 dye;
@@ -120,6 +121,11 @@ void fragment(){
     if(depth>.661 && depth<.783 && mask<.71){
         float contact=tabletop(table)*(1.-smoothstep(.774,.783,depth));
         c*=mix(vec3(1.),vec3(.643,.521,.421),contact);
+    }
+    if(shade_weight>.001 && depth>.387 && depth<.519){
+        vec2 under_hips=vec2(metre.x,metre.z-.033)*vec2(.921,1.18);
+        float contact=cutout(under_hips,.174,.106);
+        c*=mix(vec3(1.),vec3(.727,.574,.533),contact*shade_weight);
     }
     c*=lit;
     c+=invited*vec3(.413,.263,.08)*(.29+edge*edge);

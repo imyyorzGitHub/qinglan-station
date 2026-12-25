@@ -108,6 +108,7 @@ static func withdraw(b):
     # or more sold, the remaining pastries return to the sales window.
     if b.outdoor.is_empty():return false
     resume_placing(b)
+    b.lunch_count=b.sold.size()
     b.outdoor=[]
     return true
 static func slip(b,i):
@@ -125,8 +126,24 @@ static func present(b,guest):
             b.patches|=1<<b.season()
         b.outdoor=[]
     return coins
+static func queue(b):
+    # After outdoor service in arbitrary order, only the neighbours
+    # still waiting come to the window. The paid prefix is reconstructed
+    # from the original slot numbers, even after a reload.
+    var ids=range(b.tray.size())
+    for i in b.lunch_count:
+        for j in range(i,ids.size()):
+            if id_for(b.day,b.tray.size(),ids[j])==b.sold[i]:
+                var u=ids.pop_at(j)
+                ids.insert(i,u)
+                break
+    return ids
 static func legal(b):
     if b.patches>31:return false
+    if b.lunch_count:
+        if not b.home or b.day<2 or b.outdoor or b.phase not in [b.OPEN,b.CLOSED]:return false
+        if b.lunch_count>=b.tray.size() or b.lunch_count>b.sold.size():return false
+        if b.poured&((1<<b.lunch_count)-1):return false
     if (b.dining or b.outdoor or b.patches) and (b.day<2 or not b.home):return false
     var served=b.day if b.phase==b.CLOSED else b.day-1
     if b.dining:
@@ -134,7 +151,7 @@ static func legal(b):
         if d.size()!=2 or not b.whole(d[0]) or d[0]<2 or d[0]>served:return false
         d[0]=int(d[0])
         if not d[1] is Array or d[1].size()<3 or not b.integers(d[1],0,3,4,true):return false
-        if d[0]==b.day and (d[1].size()!=b.tray.size() or b.poured>0):return false
+        if d[0]==b.day and (d[1].size()!=b.tray.size() or b.poured>0 or b.lunch_count):return false
         var high=evaluate(d[0],d[1].size()).high
         var unlocked=b.patches&(1<<((d[0]-1)%5))
         if total(d[0],d[1])==high and not unlocked:return false

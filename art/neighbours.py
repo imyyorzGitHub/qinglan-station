@@ -49,7 +49,13 @@ class Neighbour(Figure):
         self.cheek='e67753' if name=='Tao' else 'f8896c'
     def build(self):
         begin()
-        arm=rig(self.name,skeleton())
+        bones=skeleton()
+        if self.dress:
+            # The skirts and apron follow the thigh angles. A separate
+            # pair of pleats lets the cloth flatten across the lap once
+            # the wearer sits without flattening either leg underneath.
+            bones += [('PleatL','Pelvis',(7.1,0,72)), ('PleatR','Pelvis',(-7.1,0,72))]
+        arm=rig(self.name,bones)
         self.portrait()
         self.coiffure()
         self.hats()
@@ -395,7 +401,7 @@ class Neighbour(Figure):
         def skirt(p):
             k=step(74.,44.,p.z)
             f=step(-7.,7.,p.x)
-            return {'ThighL':f*k,'ThighR':(1.-f)*k,'Pelvis':1.-k}
+            return {'PleatL':f*k,'PleatR':(1.-f)*k,'Pelvis':1.-k}
         def ruffle(p,t,k):
             return p+V((sin(t),-cos(t),.4))*(.33+.66*(1.-k))*cos(t*9.+.29*k)
         m.set(skirt)
