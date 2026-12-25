@@ -53,6 +53,7 @@ func reset_press():
     g.blooms.clear_touch()
     g.lantern.reset_input()
     g.fizz.reset_input()
+    g.homing.reset_input()
     g.study.reset_input()
     g.supper.reset_input()
     g.provisions.clear_touch()
@@ -179,6 +180,9 @@ func read(e):
         pad=false
         var b=e.button_index
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if g.mode=="post" and g.modal=="" and e.pressed:
+                g.homing.zoom(-1 if b==MOUSE_BUTTON_WHEEL_UP else 1)
+                return
             if g.mode=="study" and g.modal=="" and e.pressed:
                 g.study.resize(-1 if b==MOUSE_BUTTON_WHEEL_UP else 1)
                 return
@@ -228,6 +232,14 @@ func down(i,p,alt,finger):
     if g.film.keepsake.reading and g.modal=="" and not alt and h=="":
         g.film.keepsake.book.begin(i,p)
         return
+    if g.mode=="post" and g.modal=="":
+        if hidden and finger:
+            hidden=false
+            contact.erase(i)
+            return
+        if g.homing.down(i,p,alt,h):
+            active=h
+            return
     if g.mode=="study" and g.modal=="":
         if hidden:
             hidden=false
@@ -378,6 +390,9 @@ func drag(i,p,v):
     if g.taste.finger==i:
         g.taste.swipe(i,p)
         return
+    if i in [g.homing.finger,g.homing.turn,g.homing.push]:
+        g.homing.drag(i,p)
+        return
     if g.study.finger==i:
         g.study.drag(i,p)
         return
@@ -472,6 +487,10 @@ func up(i,p,cancelled=false):
         active=""
         g.taste.finger=-1
         if cancelled:g.taste.clear_touch()
+        return
+    if i in [g.homing.finger,g.homing.turn,g.homing.push]:
+        active=""
+        g.homing.up(i,p,cancelled)
         return
     if g.study.finger==i:
         g.study.up(i,p,cancelled)
@@ -707,6 +726,9 @@ func press(code,shifted=false):
     if code in [KEY_0,KEY_KP_0] and g.modal in ["","map"] and g.mode=="field":
         g.sands.guide()
         return
+    if number==6 and g.modal in ["","map"] and g.mode=="field":
+        g.homing.guide()
+        return
     if number==7 and g.modal in ["","map"] and g.mode=="field":
         g.study.guide()
         return
@@ -782,6 +804,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "post":g.homing.press(KEY_1+number if number>=0 else code)
         "study":g.study.press(code)
         "kite":g.sands.press(code)
         "lantern":g.lantern.press(KEY_1+number if number>=0 else code)
@@ -864,6 +887,7 @@ func press(code,shifted=false):
             elif confirm or code==KEY_SPACE: g.back()
         "field":
             if code==KEY_SPACE: hero.jump()
+            elif code==KEY_F and g.homing.boxes():g.homing.begin(g.homing.boxes())
             elif code==KEY_F and g.patio.offered():g.patio.guide()
             elif confirm or code==KEY_F: walk_or_talk()
             elif code==KEY_Q: quest.seek("",false,false)
@@ -1020,6 +1044,9 @@ func gamepad(button,pressed):
     if g.mode=="chat" and g.modal=="" and button in [JOY_BUTTON_X,JOY_BUTTON_Y]:
         press(KEY_R if button==JOY_BUTTON_X else KEY_T)
         return
+    if g.mode=="post" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.homing.pad(button)
+        return
     if g.mode=="study" and g.modal=="" and button!=JOY_BUTTON_START:
         g.study.pad(button)
         return
@@ -1111,6 +1138,7 @@ func gamepad(button,pressed):
             if g.mode=="photo" and g.modal=="":press(KEY_B)
             elif g.mode=="loft" and g.modal=="":press(KEY_I)
             elif g.mode in ["sail","isle"] and g.modal=="":press(KEY_M)
+            elif g.mode=="field" and g.homing.boxes() and g.modal=="":g.homing.begin(g.homing.boxes())
             elif g.mode=="field" and g.patio.offered() and g.modal=="":g.patio.guide()
             elif g.mode=="field" and g.fairs.after_close() and g.modal=="": g.fairs.guide()
             elif g.mode=="field" and g.courier.offered() and g.modal=="": g.courier.guide()
@@ -1188,6 +1216,7 @@ func invoke(h):
                 "pin":press(KEY_Q)
                 "shoot":press(KEY_P)
                 "hide":press(KEY_H)
+        "postal":g.homing.command(param)
         "aqua":g.study.command(param)
         "winder":g.lantern.command(param)
         "spritz":g.fizz.command(param)
@@ -1326,7 +1355,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan","say_gu","tide","petals","fountain","lantern","kite"])
+            quest.seek(param,param in ["pigeon","postoffice","fair","say_lan","say_gu","tide","petals","fountain","lantern","kite"])
         "wind":
             g.panel("")
             g.air.choose(num)

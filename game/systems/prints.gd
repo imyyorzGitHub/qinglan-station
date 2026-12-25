@@ -129,6 +129,10 @@ func where():
     if g.mode=="fountain":return "海风汽水"
     if g.mode=="petals":return "帽檐上的花" if g.blooms.self_pin else "给妈妈的花"
     if g.mode=="film" and g.film.animation=="pocket":return "去年那朵"
+    if g.mode=="post":
+        if g.homing.phase=="wall":return "南风邮局"
+        if g.homing.phase in ["fly","launch","dive"]:return "白糖捎来的风"
+        return "收件人，阿浦"
     if g.mode=="isle":return "柠檬屿"
     if g.mode=="sail":return "海里的燕子" if g.voyage.shoal.framing() else "和妈妈出海"
     if g.mode=="tram":return "乘风车"

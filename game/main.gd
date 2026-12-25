@@ -56,6 +56,7 @@ var cove=preload("res://systems/cove.gd").new()
 var scout=preload("res://actors/outrider.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
+var homing=preload("res://systems/homing.gd").new()
 var posthouse=preload("res://actors/letterhouse.gd").new()
 var whistler=preload("res://actors/whistler.gd").new()
 var book=Book.new()
@@ -254,6 +255,7 @@ func load_harbor():
     moments.setup(self)
     prints.setup(self)
     study.setup(self)
+    homing.setup(self)
     voyage.setup(self)
     provisions.setup(self)
     sands.setup(self)
@@ -387,6 +389,7 @@ func sync():
     supper.discard()
     scout.clear()
     whistler.reset()
+    homing.reset()
     posthouse.reset()
     quest.harvester.active=false
     quest.shore.clear(self)
@@ -498,6 +501,7 @@ func state(next):
         scout.quit_walk()
         quest.shore.clear(self)
         scout.tracks.clear()
+    if before=="post" and next!="post":homing.reset()
     if before=="sluice" and next!="sluice":quest.dial.leave(quest)
     if before=="prep" and next!="prep":
         galley.handmade.leave(self,false)
@@ -586,6 +590,7 @@ func back():
         "title": pass
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
+        "post":homing.back()
         "study":study.back()
         "cycle":milk.back()
         "petals":blooms.back()
@@ -863,6 +868,7 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="post":homing.step(dt)
     elif mode=="study":study.step(dt)
     elif mode=="kite":
         sands.step(dt)
@@ -955,6 +961,7 @@ func simulation(dt):
     town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
+    if mode=="post" and homing.postman:speaker=homing.p
     if mode=="study" and study.phase!="shop":speaker=study.p
     if mode=="lantern" and not lantern.flight.active:speaker=lantern.host.guest
     if mode=="fountain":speaker=fizz.counter.guest
@@ -963,6 +970,7 @@ func simulation(dt):
     if skiff.active:speaker=skiff.viewer
     crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
     if mode=="study":study.in_frame()
+    if mode=="post":homing.hide_neighbours()
     blooms.wear()
     life.tick(dt,lens.cam.position)
     taste.vapour()

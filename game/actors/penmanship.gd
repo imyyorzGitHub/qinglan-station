@@ -40,6 +40,9 @@ var gap=.0
 var left=.0
 var near=.124
 var relaxed=false
+var finger_at=Vector2.INF
+var reach=.0
+var seconds=.0
 
 static func axis(v):
     return Basis(v.normalized(),v.length())
@@ -55,6 +58,8 @@ func begin(game,code):
     write=axis(Vector3(1.21625,-.04593,-2.44819))
     support=axis(Vector3(-.82419,1.32078,1.66905))
     age=.0
+    finger_at=Vector2.INF
+    reach=.0
     drift=.0
     gap=.0
     left=.0
@@ -150,6 +155,25 @@ func address():
     var i=box1.code-1
     return box1.stocks[i].position+Vector3(.0056,-.0046,.0005)
 
+func follow(dt,cursor):
+    finger_at=cursor
+    if cursor!=Vector2.INF:
+        reach=move_toward(reach,1.,dt*5.49)
+    elif box1.loose==Vector3.INF:
+        reach=move_toward(reach,.0,dt*5.49)
+    var held=reach>=1. and (cursor!=Vector2.INF or box1.loose!=Vector3.INF)
+    move(dt,1. if held else minf(.99999,reach))
+
+func drop():
+    var from=reach
+    if box1.loose!=Vector3.INF:
+        box1.release=box1.loose
+        box1.loose=Vector3.INF
+        from=1.
+    reach=.0
+    finger_at=Vector2.INF
+    return from
+
 func work():
     var s=part
     var t=part-floorf(part)
@@ -164,7 +188,10 @@ func work():
     var opening=.0
     var turn=.0
     guide=top
-    if s<1.:
+    if s==1. and reach>=1.:
+        guide=box1.lifting(seconds,finger_at)
+        finger=guide+Vector3(.0056,-.0046,.0005)
+    elif s<1.:
         opening=1.-k
         finger=slide(REST,top,k,.0411)
     elif s<2.:
@@ -220,6 +247,7 @@ func work():
 
 func move(dt,where):
     age+=dt
+    seconds=dt
     part=where
     tray()
     box1.rise(dt)

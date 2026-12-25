@@ -12,7 +12,14 @@ include() {
     esac
 }
 include post 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
-include post promises 'post_sites proof' 'letterstand fps=30' 'letterstand fps=10 --software mid' roost 'perch run'
+include post posthand scribe clasp detour 'flightpost fps=11' 'flightpost fps=60' \
+    'airmail fps=30' 'airmail fps=60 tour proof=3 drop reduced' 'airmail fps=11 tour proof=2'
+include post 'homing code=1 wall' 'homing code=2 touch second' 'homing code=3 pad yard' \
+    'homing code=4 reduced existing wall sell' 'homing code=3 touch yard existing' 'homing code=4 pad coast second' \
+    'homing code=2 touch stop=fly' 'homing code=3 stop=read' 'homing code=1 stop=dive existing' \
+    'homing code=4 touch yard stop=write' 'homing code=2 reduced stop=fold' 'homing code=4 pad existing stop=hello' \
+    'homing code=1 stop=choose' 'homing code=4 touch lift second again' 'homing code=3 pad again'
+include post promises 'post_sites proof wing' 'letterstand fps=30' 'letterstand fps=10 --software mid' roost 'perch run'
 include story 'last_order part=kitchen' 'last_order part=pond'
 include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo'
 include voices 'voices repeat reveal fps=14' 'voices debt=1 pad repeat cut fps=12' \

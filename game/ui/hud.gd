@@ -1,4 +1,4 @@
-extends "res://ui/studio.gd"
+extends "res://ui/airletter.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -48,6 +48,7 @@ func _draw():
             "loft","station","train","window","basket","trunk","shelf","album": home()
             "signet":printing_bench()
             "cycle":bicycle()
+            "post":to_pu()
             "study":sitting()
             "kite":shore_play()
             "lantern":lantern_play()
@@ -344,6 +345,8 @@ func roam():
         if not is_flying or pilot<0: signpost()
     statuses()
     if not hands.hidden and not new_day:kitten_walk()
+    if g.homing.boxes() and not is_flying:
+        button("postal@yard","托白糖送信"+shortcut("F","L3"),W-166.,152.,241.,55.,3,"mail",21+large/2)
     if g.patio.offered() and not is_flying:
         button("luncheon","摆长桌 · 请客"+shortcut("F","L3"),W-179.,153.,274.,60.,3,"sun",22+large/2)
     if g.provisions.useful() and not is_flying:

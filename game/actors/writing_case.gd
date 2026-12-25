@@ -19,6 +19,8 @@ var stocks=[]
 var mounts=[]
 var code=1
 var motion=.0
+var loose=Vector3.INF
+var release=Vector3.INF
 var ready=false
 
 static func well(i):
@@ -73,6 +75,8 @@ func setup(game):
 
 func show(code1=1):
     root.show()
+    loose=Vector3.INF
+    release=Vector3.INF
     page.node.reparent(root,false)
     page.node.transform=Transform3D(Basis.IDENTITY,PIN)
     pencil.transform=flat(SHAFT)
@@ -83,6 +87,8 @@ func show(code1=1):
 func select(which,force=false):
     if not force and code==which:return
     code=which
+    loose=Vector3.INF
+    release=Vector3.INF
     var b=g.book
     var later=b.phase==b.CLOSED
     var active=b.Promise.pending(b,b.Promise.date(b))
@@ -124,14 +130,53 @@ func pick(at):
             best=d
     return i0
 
+# Move the real perforated strip on a plane two centimetres above
+# the desk. Limit the reach to the far corners of the stationery.
+func under_cursor(at,height=.0194):
+    var cam=g.lens.cam
+    var frame=root.global_transform.affine_inverse()
+    var p=frame*cam.project_ray_origin(at)
+    var d=frame.basis*cam.project_ray_normal(at)
+    if d.z>-.001:return Vector3.INF
+    return p+d*((height-p.z)/d.z)
+
+func lifting(dt,cursor):
+    var n=stocks[code-1]
+    if loose==Vector3.INF:loose=n.position
+    var aim=n.position
+    if cursor!=Vector2.INF:
+        var where=under_cursor(cursor)
+        if where!=Vector3.INF:
+            aim=Vector3(clampf(where.x,-.112,.119),clampf(where.y,-.041,.048),.0194)
+    var step=minf((loose-aim).length()*(1.-exp(-dt*31.)),dt*.892)
+    loose=loose.move_toward(aim,step)
+    if cursor==Vector2.INF and loose.distance_to(n.position)<.00035:
+        loose=Vector3.INF
+        return n.position
+    n.hide()
+    case1.show()
+    case1.position=loose
+    var f=smoothstep(n.position.z,.0194,loose.z)
+    case1.scale=Vector3.ONE*lerpf(n.scale.x,page.HONOUR*1.11,f)
+    case1.rotation=n.rotation.lerp(Vector3(.032,.06,-.145),f)
+    case1.material_override.set_shader_parameter("turn",.133*f)
+    return loose
+
 func seal(t):
     var n=stocks[code-1]
     var end=PIN+page.PRINT
     var w=sin(t*PI)
-    n.visible=t<.0001
-    case1.visible=t>=.0001 and t<.9999
+    var held=release!=Vector3.INF
+    n.visible=t<.0001 and not held
+    case1.visible=(held or t>=.0001) and t<.9999
     page.stamp.visible=t>=.9999
     var u=smoothstep(.0,1.,t)
+    if held:
+        case1.position=release.lerp(end,u)+Vector3(-.003,.002,.004)*w
+        case1.rotation=Vector3(.032,.06,-.145).lerp(page.stamp.rotation,u)
+        case1.scale=Vector3.ONE*lerpf(page.HONOUR*1.11,page.HONOUR,u)
+        case1.material_override.set_shader_parameter("turn",.133*(1.-u))
+        return case1.position
     case1.position=n.position.lerp(end,u)+Vector3(-.006,.007,.038)*w
     case1.rotation=n.rotation.lerp(page.stamp.rotation,u)+Vector3(.074,.267,-.096)*w
     case1.scale=Vector3.ONE*lerpf(n.scale.x,page.HONOUR,u)

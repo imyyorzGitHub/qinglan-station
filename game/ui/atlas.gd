@@ -181,6 +181,8 @@ func atlas():
     if b.delivered:
         var pool=g.cove.target()
         pin_at(pool,"小蟹湾" if b.neighbours==3 else "会走的螺壳","tide",98.*signf(pool.x),10.,false)
+    if g.homing.available():pin_at(q.point("pigeon"),"给阿浦的信"+("" if pad or touch else "  7"),"pigeon",69.,64.,false)
+    if b.home and not g.hero.body.desired_load:pin_at(q.point("postoffice"),"南风邮局","postoffice",-22.,-51.,false)
     if g.painter.available():pin_at(q.point("say_gu"),"街头写生"+("" if pad or touch else "  8"),"say_gu",74.,47.,false)
     if g.rain.offer(): pin_at(q.point("say_lan"),"雏菊伞", "say_lan",49.,31.,false)
     if q.goal!="":
