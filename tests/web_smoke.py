@@ -21,6 +21,7 @@ parser.add_argument('--touch',action='store_true')
 parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
+parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
@@ -67,9 +68,9 @@ def run(browser,url):
         capture('title')
         next_frames(7)
         click(382,572)
-        if args.journey:
+        if args.journey or args.voyage:
             from visit_web import travel
-            travel(page,out,capture,record)
+            travel(page,out,capture,record,args.voyage)
             assert not errors,errors[:4]
             page.reload(wait_until='domcontentloaded')
             ready()

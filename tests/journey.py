@@ -163,3 +163,93 @@ def collect(press, shot, wait, until, press_until, state):
     d=state()
     assert d['tray']==[0] and d['tender']==0
     return d
+
+
+def voyage(press, shot, wait, until, press_until, state, hold):
+    """Take the family boat out and fulfil the order in a packaged build."""
+    assert state()['day']==2 and not state().get('shipments')
+    wait(1.91)
+    press('o')
+    until('on the boat',lambda d:d.get('deck',[0])[:1]==[1],28)
+    wait(2.56)
+    shot('deck')
+    wait(5.91)
+    press('t',6.09)
+    shot('swallows')
+    press('f',1.39)
+    shot('silverwing')
+    until('island',lambda d:d.get('deck',[])[:1]==[2],72)
+    wait(8.32)
+    shot('island')
+    press('f',14.24)
+    shot('soda')
+    press('1',.87)
+    press('2',.87)
+    shot('lemon')
+    press('Return',1.04)
+    shot('glasses')
+    until('toast',lambda d:d.get('soda'),13)
+    assert 11 in state()['letters']
+    wait(.89)
+    for key,qty in [('1',1),('n',2),('3',3)]:
+        press(key)
+        until('collect '+key,lambda d:len(d['freight'])==qty,23)
+        wait(1.28)
+        shot('basket'+str(qty))
+    manifest=state()['freight']
+    assert manifest==[0,3,2],manifest
+    press('m',.64)
+    shot('hold')
+    press('m',.44)
+    press('r')
+    until('embark',lambda d:d.get('deck',[])[:1]==[1],34)
+    wait(8.28)
+    press('t',4.76)
+    shot('return')
+    until('port',lambda d:d.get('crates')==manifest and d.get('deck')==[],78)
+    wait(1.56)
+    shot('harbor')
+    d=state()
+    before=d['tender']
+    press('o')
+    until('open galley',lambda d:bool(d.get('catering')),27)
+    wait(1.26)
+    shot('table')
+    press('2',.86)
+    # Release on the event. A slower renderer needs longer in wall time.
+    hold('space','iron locked',lambda d:d['catering'][2]==1)
+    wait(.86)
+    for idx,kind in enumerate([0,0,1]):
+        if not kind:
+            press('1',.72)
+            hold('space','glass full',lambda d:d['catering'][1]==1)
+            wait(.84)
+            shot('cup'+str(idx+1))
+        else:
+            until('cake ready',lambda d:d['catering'][3]>=7.78,10)
+            wait(.91)
+        press(str(kind+1),1.17)
+        until('tray '+str(idx+1),lambda d:len(d['catering'][0])==idx+1)
+        assert state()['tender']==before
+    assert state()['catering'][5]>.1
+    wait(.66)
+    shot('tray_complete')
+    press('Return',1.96)
+    shot('captain')
+    until('settled',lambda d:d.get('shipments')==1,10)
+    wait(.89)
+    shot('receipt')
+    press('b',.51)
+    press('Up',.43)
+    shot('overweight')
+    press('Escape',.47)
+    press('Return',.92)
+    d=state()
+    assert d['tender']==before+14 and d['last_run']==[2,2,1] and d['island_income']==14
+    assert d['phase']==0 and not (d['crates'] or d['freight'] or d['catering'] or d['deck'])
+    press('b',.5)
+    press('o',.51)
+    shot('freight_book')
+    press('Escape',.49)
+    press('Escape',.83)
+    return d

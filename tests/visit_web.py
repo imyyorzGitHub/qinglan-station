@@ -2,7 +2,7 @@
 test profile. Never update it from the test. Works even without WebGPU.
 """
 import json, time
-from journey import play, collect
+from journey import play, collect, voyage
 READ_LEDGER = """async () => {
    const name = '/userfs';
    if (indexedDB.databases && !(await indexedDB.databases()).some(entry => entry.name === name)) return null;
@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record):
+def travel(page, out, capture, record, sail=False):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -48,9 +48,17 @@ def travel(page, out, capture, record):
             requestAnimationFrame(tick);
         })""",sec)
     def press(k,sec=.23):
-        key={'space':'Space','Return':'Enter','BackSpace':'Backspace'}.get(k,k)
+        key={'space':'Space','Return':'Enter','BackSpace':'Backspace','Up':'ArrowUp'}.get(k,k)
         page.keyboard.press(key)
         wait(sec)
+    def hold(k,description,finished):
+        key='Space' if k=='space' else k
+        page.keyboard.down(key)
+        try:
+            until(description,finished,12)
+        finally:
+            page.keyboard.up(key)
+        wait(.33)
     def until(description,test,timeout=5):
         end=time.monotonic()+timeout*2.8+1.
         while time.monotonic()<end:
@@ -73,13 +81,18 @@ def travel(page, out, capture, record):
     d=play(press,capture,wait,until,press_until,state)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])
-    d=collect(press,capture,wait,until,press_until,state)
-    (out/'errand.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
-    record('COURIER PASS with deliveries, railway and second opening')
+    if sail:
+        d=voyage(press,capture,wait,until,press_until,state,hold)
+        (out/'freight.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
+        record('VOYAGE PASS with two drinks, a plate of biscuits and 14 coins')
+    else:
+        d=collect(press,capture,wait,until,press_until,state)
+        (out/'errand.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
+        record('COURIER PASS with deliveries, railway and second opening')
     until_time=time.monotonic()+26.
     while time.monotonic()<until_time:
         body=page.evaluate(READ_LEDGER)
-        if body and json.loads(body).get('tray')==[0]:
+        if body and (json.loads(body).get('shipments')==1 if sail else json.loads(body).get('tray')==[0]):
             record('IndexedDB checkpoint and synchronous copy both committed')
             break
         page.wait_for_timeout(300)

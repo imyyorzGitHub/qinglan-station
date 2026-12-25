@@ -4,14 +4,16 @@ Requires Linux/x86-64, Xvfb, libXtst, ImageMagick import, Mesa and xkbcomp.
 """
 import argparse, ctypes as C, json, os, shutil, subprocess as sp, tempfile, time
 from pathlib import Path
-from journey import play,collect
+from journey import play,collect,voyage
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
 parser.add_argument('--binary',type=Path,default=root/'build/linux/Windbell.x86_64')
 parser.add_argument('--out',type=Path,default=root/'build/qa/linux')
 parser.add_argument('--delay',type=float,default=1.,help='increase for slower machines')
 parser.add_argument('--courier',action='store_true',help='Unlock the clockwork duck, send off a round and make another pie')
+parser.add_argument('--voyage',action='store_true',help='Sail with Mum and bake the ferry order after the first day')
 opts=parser.parse_args()
+if opts.voyage and opts.courier:parser.error('Choose a second-day route')
 exe=opts.binary.resolve()
 out=opts.out.resolve()
 out.mkdir(parents=True,exist_ok=True)
@@ -32,6 +34,17 @@ def press(k,dt=.22):
     xt.XTestFakeKeyEvent(display,key,0,0)
     x11.XFlush(display)
     wait(dt)
+def hold(k,description,finished):
+    key=x11.XKeysymToKeycode(display,x11.XStringToKeysym(k.encode('ascii')))
+    assert key,k
+    xt.XTestFakeKeyEvent(display,key,1,0)
+    x11.XFlush(display)
+    try:
+        until(description,finished,12)
+    finally:
+        xt.XTestFakeKeyEvent(display,key,0,0)
+        x11.XFlush(display)
+    wait(.34)
 def click(x,y,dt=.17):
     xt.XTestFakeMotionEvent(display,0,int(x*2/3),int(y*2/3),0)
     xt.XTestFakeButtonEvent(display,1,1,0)
@@ -78,6 +91,10 @@ def journey():
     shot('end')
     assert list(Path(tmp).rglob("Windbell-*.png")),"photo"
     (out/'playthrough.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+    if opts.voyage:
+        d=voyage(press,shot,wait,until,press_until,state,hold)
+        (out/'freight.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        print('VOYAGE PASS. Two drinks and a plate of biscuits delivered for 14.',flush=True)
     if opts.courier:
         d=collect(press, shot, wait, until, press_until, state)
         (out/'errand.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
