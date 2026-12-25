@@ -35,7 +35,8 @@ static func mask(slot:int):
 
 static func cover(row):
     var seats=0
-    for p in row:seats|=mask(p)
+    for p in row:
+        if p>=0:seats|=mask(p)
     return seats
 
 static func count(mask1:int):
@@ -77,3 +78,41 @@ static func nudge(row,from:Vector2):
                     merit=score
                     best=[take,slot]
     return best
+
+static func valid(row):
+    if not row is Array or row.size()!=LIMIT:return false
+    var seen=0
+    for slot in row:
+        if not slot is int or slot< -1 or slot>=PADS.size():return false
+        if slot<0:continue
+        if seen & (1<<slot):return false
+        seen|=1<<slot
+    return true
+
+static func number(row):
+    if cover(row)!=FULL:return -1
+    var line=row.duplicate()
+    line.sort()
+    return all_plans().find(line)
+
+static func occupied(row,ignore=-1):
+    var result=[]
+    for i in row.size():
+        if i!=ignore and row[i]>=0:result.append(row[i])
+    return result
+
+static func promise(row,hand,into):
+    var result=row.duplicate()
+    if hand>=0:result[hand]=into
+    return cover(result)
+
+static func together(mask1,except=0):
+    var words=[]
+    for i in 8:
+        if mask1&(1<<i) and not (except&(1<<i)):words.append(NAMES[i])
+    return "、".join(words)
+
+# If already carrying a lamp, the first half of a move is done.
+# Never ask somebody to return to the stand just to change the colour.
+static func guide(row,hand,from):
+    return nudge(occupied(row,hand),from)

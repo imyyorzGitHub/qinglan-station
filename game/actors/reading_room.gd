@@ -27,6 +27,9 @@ var eaves
 var ship
 var portrait
 
+func support(_where):
+    return BASE.y+.009
+
 func material(face:String,unique=false):
     var kind=SURFACE.get(face,0)
     if not unique and coats.has(kind):return coats[kind]

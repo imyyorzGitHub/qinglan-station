@@ -11,6 +11,7 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include parlour brass porcelain 'lamplighter fps=12 pairs' 'lamplighter fps=60 three' 'housecall fps=12' 'housecall fps=60'
 include post 'waypoints large allpins' 'waypoints pad reduced' 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
 include post messenger posthand scribe clasp detour 'flightpost fps=11' 'flightpost fps=60' \
     'airmail fps=30' 'airmail fps=60 tour proof=3 drop reduced' 'airmail fps=11 tour proof=2'

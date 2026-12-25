@@ -92,7 +92,7 @@ var footprint=.0
 var relying_on_floor=false
 func floor_offset(side:float,z:float)->float:
     var spot=to_global(Vector3(side*.085,.0,z))
-    var dy=(terrain.support(spot)-position.y)/scale.x
+    var dy=(terrain.support(spot)-global_position.y)/scale.x
     return clampf(dy,-.34,.344)
 var root_position=Vector3(0,.73,0)
 var low_detail=false

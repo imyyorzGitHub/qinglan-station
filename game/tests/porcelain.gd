@@ -40,10 +40,12 @@ func set_table():
     g.sands.friend.kite.string.hide()
     g.sands.friend.jig.stock.hide()
 
-func run():
+func prepare():
     flags=OS.get_cmdline_user_args()
+    dt=1./30.
     prefix="porcelain"
     for arg in flags:
+        if arg.begins_with("fps="):dt=1./float(arg.substr(4))
         if arg.begins_with("prefix="):prefix=arg.substr(7)
     g=Game.new()
     g.benchmark=true
@@ -73,6 +75,9 @@ func run():
     g.ui.hide()
     h.body.hide()
     room.light(.9,Vector3.ONE*88.)
+
+func run():
+    await prepare()
     await lens("empty",Vector3(.0,2.53,4.17),Vector3(.0,1.31,-1.09),53.)
     await lens("pan",Vector3(.0,4.441,5.127),Vector3(.0,1.173,-.237),52.)
     await lens("plan",Vector3(.0,6.81,3.814),Vector3(.0,.86,.0),47.)
