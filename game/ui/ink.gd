@@ -52,6 +52,7 @@ var touch=false
 var over=""
 func setup(game):
     mouse_filter=Control.MOUSE_FILTER_IGNORE
+    texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     set_anchors_and_offsets_preset(PRESET_FULL_RECT)
     g=game
     hands=g.hands

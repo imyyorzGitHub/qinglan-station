@@ -173,7 +173,7 @@ func chapter():
 func title():
     return chapter()[0]
 func ending():
-    if b.season()==1 and b.tray[Plan.id_for(b.day,count,0)]==b.ROLL:
+    if b.season()==1 and b.tray[b.Promise.slot(b,0)]==b.ROLL:
         return "阿浦把信包放在脚边。他头一回吃到没压扁的甜卷。"
     return chapter()[2]
 func settled():
@@ -277,9 +277,9 @@ func seats_ready():
         g.save_game(false)
 func paid(i):
     if i<0 or i>=count:return false
-    return Plan.id_for(b.day,count,i) in b.sold
+    return b.Promise.slot(b,i) in b.sold
 func order(i):
-    return b.tray[Plan.id_for(b.day,count,i)]
+    return b.tray[b.Promise.slot(b,i)]
 func next_course():
     for i in 4:
         var j=seats.find(i)
@@ -388,7 +388,7 @@ func finish():
             now="够换风叶了！打开地图，去风车坡站。"
         elif g.fairs.after_close() and g.fairs.guest!=null:
             now=g.crowd.ALIASES[g.fairs.guest.name]+"约你"+g.fairs.invitation()+"。"
-        g.banner("午饭卖完啦  ·  收入 %d 枚"%b.projected(),now,3.672)
+        g.banner("午饭卖完啦  ·  收入 %d 枚"%b.projected(),g.posthouse.receipt(now),3.672)
     else:
         g.tell("剩下的点心放回了窗口。" if returned else "桌子折好啦，点心还是热的。",2.536)
     g.save_game()

@@ -113,7 +113,7 @@ static func withdraw(b):
     return true
 static func slip(b,i):
     if b.outdoor.is_empty() or i<0 or i>=b.tray.size():return -1
-    return id_for(b.day,b.tray.size(),i)
+    return b.Promise.slot(b,i)
 static func present(b,guest):
     if b.phase!=b.OPEN or b.outdoor.is_empty():return 0
     var slot=slip(b,guest)
@@ -133,7 +133,7 @@ static func queue(b):
     var ids=range(b.tray.size())
     for i in b.lunch_count:
         for j in range(i,ids.size()):
-            if id_for(b.day,b.tray.size(),ids[j])==b.sold[i]:
+            if b.Promise.slot(b,ids[j])==b.sold[i]:
                 var u=ids.pop_at(j)
                 ids.insert(i,u)
                 break

@@ -985,7 +985,7 @@ func transaction(dt):
             if not book.wind_car and book.tender>=book.SERVICE_COST:
                 msg="够换风叶了！打开地图，去风车坡站。"
         if g.fairs.after_close() and (book.wind_car or book.day!=2): msg=crew.ALIASES[g.fairs.guest.name]+"约你"+g.fairs.invitation()+"。"
-        g.banner("售罄  ·  收入 %d 枚"%book.projected(),msg,3.74)
+        g.banner("售罄  ·  收入 %d 枚"%book.projected(),g.posthouse.receipt(msg),3.74)
         update_goal()
         g.save_game()
     else:

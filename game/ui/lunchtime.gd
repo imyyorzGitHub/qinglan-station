@@ -188,8 +188,10 @@ func picnic():
         var who=a.runner.index
         var nom=Lunch.NAMES[who]
         var quote="给"+nom+"的"+b.name_of(a.order(who))
+        var reserved=Mailbag.invited(b,Lunch.GUESTS[who])
         if a.runner.handed:
             quote=nom+"    "+b.name_of(a.order(who))+"   + %d 枚"%b.price(a.order(who))
+        if reserved:quote="预订   ·   "+quote
         var suffix=""
         if a.queued>=0:suffix="   ·   接着是"+Lunch.NAMES[a.seats.find(a.queued)]
         toast_label(quote+suffix,cx,H-63.,23+large/2,a.runner.handed)

@@ -20,6 +20,7 @@ func run():
     g.ui.hide()
     g.fade=.0
     g.lens.cam.near=.021
+    RenderingServer.global_shader_parameter_set("follow_view",.0)
     var post=g.posthouse
     var front=post.front
     p.stage=front.position
@@ -29,6 +30,13 @@ func run():
     check(not g.nav.inside(post.atop.x+.62,post.atop.z+.86,.51),"signpost arrival")
     check(g.nav.route(g.hero.body.position,post.stay).size()>=2,"find the post")
     await shot("front",stage*Vector3(.181,1.746,10.669),Vector3(.0,2.933,1.379),39.6)
+    if "proof" in flags:
+        g.book.postmarks=[2,3,4,5]
+        post.proofs()
+        RenderingServer.global_shader_parameter_set("follow_view",.0)
+        await shot("proof",stage*Vector3(.031,.061,1.261),front.to_global(Vector3(.0,3.675,2.616))-p.stage,37.512)
+        for k in 4:
+            await shot("plate"+str(k),stage*Vector3(.031,.061,.521),post.slots[k].global_position-p.stage,38.4)
     await shot("side",stage*Vector3(-5.929,3.311,7.238),Vector3(.0,2.641,1.712),43.1)
     await shot("sort",stage*Vector3(.372,.661,5.251),stage*Vector3(.0,2.211,2.384),42.3)
     await shot("gate",stage*Vector3(-1.891,.317,.796),stage*Vector3(-2.33,2.311,2.912),38.6)

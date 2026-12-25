@@ -731,6 +731,11 @@ func press(code,shifted=false):
     if g.modal!="":
         if g.modal=="breakfast":
             g.supper.note.key(code,number)
+        elif g.modal=="ledger" and book.home and code==KEY_V:invoke("page@3")
+        elif g.modal=="ledger" and g.page==1 and code==KEY_X:invoke("compare")
+        elif g.modal=="ledger" and g.page==3 and code in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
+            ui.postage_index=posmod(ui.postage_index+(1 if code in [KEY_S,KEY_DOWN] else -1),4)
+            sound.play("letter",-5.)
         elif g.modal=="ledger" and code==KEY_J and book.breakfast:invoke("breakfast")
         elif g.modal=="banquet":
             if code in [KEY_B,KEY_L]:g.back()
@@ -747,7 +752,7 @@ func press(code,shifted=false):
         elif code==KEY_V and g.modal=="map" and g.fairs.announced(): invoke("invite")
         elif code in [KEY_A,KEY_LEFT,KEY_RIGHT,KEY_D]:
             var by=1 if code in [KEY_RIGHT,KEY_D] else -1
-            if g.modal=="ledger": g.page=posmod(g.page+by,3)
+            if g.modal=="ledger": g.page=posmod(g.page+by,4 if book.home else 3)
             elif g.modal=="mail": g.memo=posmod(g.memo+by,maxi(1,book.letters.size()))
             elif g.modal=="card": card_shift(by)
             elif g.modal=="tickets": ui.ticket=posmod(ui.ticket+by,5)
@@ -987,6 +992,13 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.modal=="ledger":
+        if button==JOY_BUTTON_X and g.page==1:
+            press(KEY_X)
+            return
+        if button in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT] and g.page==3:
+            press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            return
     if g.film.keepsake.reading and g.modal=="":
         if button==JOY_BUTTON_RIGHT_SHOULDER:
             press(KEY_Q)
@@ -1346,6 +1358,9 @@ func invoke(h):
             g.panel("tickets")
         "ticket":
             ui.ticket=num
+            sound.play("letter",-5.)
+        "mailing":
+            ui.postage_index=clampi(num,0,3)
             sound.play("letter",-5.)
         "compare":
             ui.compare=not ui.compare

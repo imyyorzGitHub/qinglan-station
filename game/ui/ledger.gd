@@ -1,4 +1,4 @@
-extends "res://ui/ink.gd"
+extends "res://ui/letterbook.gd"
 const Book=preload("res://systems/bakery.gd")
 const Offer=preload("res://systems/offer.gd")
 const Tale=preload("res://systems/tale.gd")
@@ -57,6 +57,16 @@ func day_book():
     word(status,x,y+194.,22+large,INK)
     word(note,x+144.,y+193.,19,MUD,REG)
     word("%d  枚"%b.projected(),x+423.,y+191.,31,RUST,SONG,RIGHT)
+    var on=Mailbag.date(b)
+    var code=Mailbag.pending(b,on)
+    if not code and on!=b.day:
+        on=b.day
+        code=Mailbag.pending(b)
+    if code:
+        var text1=("明日约好" if on>b.day else "今日预订")+"   "+Mailbag.TERMS[code-1]
+        postage(code-1,x+19.,y+237.,35.,1.,-.148,false)
+        word(text1,x+51.,y+236.,19+large/2,PINE)
+        button("page@3","邮票册",x+375.,y+237.,108.,38.,1,"",18+large/2)
     field_label(x,y+277.,432.,"手边的东西")
     var bag=[["dough","面团",b.dough()],["fruit","杏子",b.fruit()],["coin","贝币",b.tender],["shell","陶贝",b.earned]]
     for j in 4:
@@ -131,14 +141,19 @@ func sketchbook():
     var money=a*b.price(0)+d*b.price(1)
     var okay=a+d<=4 and 2*a+d<=6
     var optimum=b.frontier()
-    field_label(x,y,426.,"我想试的一炉","点图上的圆点试配方")
+    var code=Mailbag.pending(b)
+    var info=Mailbag.bound(b) if code else {}
+    var wishes=not code or Mailbag.met(code,a,d)
+    if code:optimum=[info.best,info.ways]
+    field_label(x,y,426.,"我想试的一炉",("阿浦   "+Mailbag.TERMS[code-1]) if code else "点图上的圆点试配方")
     var base=Vector2(x+55.,y+378.)
     var dx=66.
     var dy=47.
     var c1=Color("388797")
     var c2=Color("ca642f")
-    var col=Color("d3e7bc")
+    var col=Color("f6dfc0") if code else Color("d3e7bc")
     poly([base,base+Vector2(3.*dx,.0),base+Vector2(2.*dx,-2.*dy),base+Vector2(0.,-4.*dy)],col)
+    if code:post_region(code,base,dx,dy)
     for i in 7:
         line(base-Vector2(.0,i*dy),base+Vector2(4.35*dx,-i*dy),Color("d5cfab"),1.)
         word(str(i),base.x-23.,base.y-dy*i-1.,18,MUD,REG,RIGHT)
@@ -168,19 +183,23 @@ func sketchbook():
             var k="try@"+str(i+j*10)
             var active=hover(k) or Vector2i(i,j)==test
             var color=GREEN if possible else Color("cbbba3")
+            if code and possible and not Mailbag.met(code,i,j):color=Color("bd845d")
             dot(p.x,p.y,8.8 if possible else 5.3,CARD)
             dot(p.x,p.y,7.4 if possible else 4.1,color)
+            var star_here=compare and optimum[1].has(Vector2i(i,j))
             if active:
-                dot(p.x,p.y,14.2,SUNNY if possible else Color("eb7548"))
-                dot(p.x,p.y,14.2,PINE if possible else RUST,2.)
-                star(p.x,p.y,9.,PINE if possible else IVORY)
-            elif compare and optimum[1].has(Vector2i(i,j)):
+                dot(p.x,p.y,17. if star_here else 13.,IVORY,5.4)
+                dot(p.x,p.y,17. if star_here else 13.,PINE if possible and (not code or Mailbag.met(code,i,j)) else RUST,2.64)
+            if star_here:
                 dot(p.x,p.y,12.,RUST)
                 star(p.x,p.y,9.,SUNNY)
             register(k,Rect2(p-Vector2(24.,22.),Vector2(48.,44.)))
     word("面团    x + y ≤ 4",x+2.,y+448.,20+large/2,c1)
     word("杏子    2x + y ≤ 6",x+219.,y+448.,20+large/2,c2)
-    word("绿色范围里只做完整的点心，x、y 取非负整数。",x,y+496.,18+large/2,MUD,REG,LEFT,0,UNDER,437.)
+    if code:
+        word("预订    "+MATH_NOTE[code-1],x+2.,y+496.,20+large/2,GREEN)
+        word("绿点能守约",x+435.,y+496.,19+large/2,GREEN,BOLD,RIGHT)
+    else:word("绿色范围里只做完整的点心，x、y 取非负整数。",x,y+496.,18+large/2,MUD,REG,LEFT,0,UNDER,437.)
     field_label(right,y,436.,b.fair()[0],"在手记里试配方，不动厨房的原料")
     word("杏派  %d  个"%a,right,y+77.,26+large,PINE,SONG)
     word("甜卷  %d  个"%d,right+233.,y+77.,26+large,PINE,SONG)
@@ -206,6 +225,10 @@ func sketchbook():
     middle(z,right+211.,y+260.,23+large/2,GREEN if okay else RUST,BOLD)
     var words="图上每个点都是一种主意。试试换掉一个点心，看看还剩什么，能多卖多少。"
     if not okay: words="淡色的点超出了至少一种原料。纸上可以画，真要烤就得把其中几只拿下来。"
+    elif code:
+        if compare:words=two_prices(b,test,info,money)
+        elif not wishes:words="原料够，预订还没凑齐。试试绿色的点，哪一种能照顾到阿浦，收入也高？"
+        else:words="阿浦的点心够了。再给过路的客人做一些，试试看怎样既能守约，又能多卖几枚。"
     elif compare:
         var opposite=optimum[1].size()
         var combo=optimum[1][0]
@@ -225,7 +248,8 @@ func sketchbook():
     elif okay and money==optimum[0]: words="这份配法已经到顶了。点下面的「看上限」，看看还有没有别的配法能拿到同样的收入。"
     para(words,right,y+332.,427.,20+large/2,INK,REG,31.)
     button("try@-1","回到我的烤盘",right+99.,y+487.,207.,52.,1,"",20+large/2)
-    button("compare","藏起上限" if compare else "看上限",right+334.,y+487.,189.,52.,0,"",20+large/2)
+    var reveal=("藏起上限" if compare else "看上限")+("" if touch else "   X")
+    button("compare",reveal,right+334.,y+487.,189.,52.,0,"",20+large/2)
 func album():
     field_label(cx-504.,cy-194.,1008.,"风景明信片","收集 %d / 3"%b.views.size())
     for j in 3:
@@ -271,14 +295,17 @@ func journal():
     if b.last_run:
         var xo=493. if b.breakfast else 463.
         button("freightbook","装船"+("" if touch or pad else " O"),cx+xo,y,95. if b.breakfast else 114.,43.,1,"",18+large/2)
-    for j in 3:
+    var amount=4 if b.home else 3
+    for j in amount:
         var px=cx-93.+j*(172. if b.breakfast else 208.)
+        if amount==4:px=cx-116.+j*128.
         var id="page@"+str(j)
         var active=g.page==j
-        var label=["日常","试配方","明信片"][j]
-        if active: spray(px-81.,y-21.,164.,45.,GREEN)
+        var label=["日常","试配方","明信片","邮票册"][j]
+        var size1=121. if amount==4 else 164.
+        if active:spray(px-size1*.5,y-21.,size1,45.,GREEN)
         middle(label,px,y-1.,23+large,IVORY if active else RUST if hover(id) else MUD)
-        register(id,Rect2(px-82.,y-27.,164.,54.))
+        register(id,Rect2(px-size1*.5,y-27.,size1,54.))
     line(Vector2(cx-538.,y+46.),Vector2(cx+538.,y+46.),LINE,1.7)
     if g.page!=2:
         shade(cx-13.,cy-245.,13.,564.,Color("e0c98300"),Color("caad6c38"),true)
@@ -288,6 +315,41 @@ func journal():
         0: day_book()
         1: sketchbook()
         2: album()
+        3: air_album()
+func air_album():
+    var x=cx-495.
+    var y=cy-193.
+    var z=cx+53.
+    var k=postage_index
+    var date=b.postmarks[k]
+    var on=Mailbag.date(b)
+    field_label(x,y,433.,"南风邮局","已盖戳   %d  /  4"%Mailbag.count(b))
+    postmark_grid(b,x,y)
+    var label=Mailbag.NAMES[k]
+    var delivered="第 %d 天"%date if date else "还没有邮戳"
+    field_label(z,y,439.,label,delivered)
+    for j in 6:
+        line(Vector2(z,y+113.+j*45.),Vector2(z+438.,y+113.+j*45.),Color("dccd9c96"),1.3)
+    if date:
+        var lines1=("小满，\n"+Mailbag.REPLIES[k]).split("\n")
+        for j in lines1.size():word(lines1[j],z+(23. if j else .0),y+91.+45.*j,28+large/2,INK,PEN,LEFT,0,UNDER,421.)
+        word("阿浦",z+419.,y+315.,33,RUST,PEN,RIGHT)
+        cancellation(z+297.,y+315.,37.,date)
+    else:
+        var text1="白糖是一只信鸽。去面包房门口的路牌，托它给阿浦捎封信吧。\n把红邮筒放在花旁边，它也会来院里找你。"
+        if b.first_letter:text1="这枚邮票还空着。写信时选「"+label+"」，答应给街坊"+Mailbag.LITTLE[k]+"。\n做完约好的点心，再卖完这一炉，阿浦就会捎来回信。"
+        if Mailbag.pending(b,on)==k+1:text1="我答应给阿浦"+Mailbag.LITTLE[k]+"。先把他们那份留起来。\n烤好后，可以在窗口等客人，或是把长桌搬到树下。"
+        para(text1,z,y+65.,439.,22+large/2,INK,REG,45.)
+    var title=Mailbag.TERMS[k]
+    word("预订",z,y+389.,22+large/2,MUD)
+    word(title,z+83.,y+389.,22+large/2,PINE)
+    var code=Mailbag.pending(b,on)
+    if code:
+        var status="明天" if on>b.day else "今天"
+        word(status+"   ·   "+Mailbag.NAMES[code-1],z,y+460.,20+large/2,GREEN)
+        if on==b.day:button("page@1","试配方",z+340.,y+463.,163.,52.,0,"",20+large/2)
+        else:word(Mailbag.TERMS[code-1],z+435.,y+460.,20+large/2,PINE,BOLD,RIGHT)
+    else:word("写信选票，开店赴约。",z,y+466.,21+large/2,RUST,SONG)
 func one_letter():
     var ix=clampi(g.memo,0,maxi(0,b.letters.size()-1))
     if b.letters.is_empty(): return

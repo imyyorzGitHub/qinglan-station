@@ -565,6 +565,10 @@ func panel(next):
             memo=0
             ui.candidate=Vector2i(-1,-1)
             ui.compare=false
+            var code=book.Promise.pending(book,book.Promise.date(book))
+            if not code:code=book.Promise.pending(book)
+            if not code and book.Promise.count(book):code=book.postmarks.find(book.postmarks.max())+1
+            ui.postage_index=maxi(0,code-1)
     if next=="banquet" and book.dining:patio.journal.open(book)
     if next=="breakfast" and book.breakfast:supper.note.open(book)
     if next=="pause": save_game(false)

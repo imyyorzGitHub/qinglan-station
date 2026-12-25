@@ -44,7 +44,7 @@ func assign(crowd,p,kind,source,item):
         var angle=i*PI*.5
         leaves.append(kit.make("Folds"+str(crowd.CUSTOMERS.find(p.name)),paper,
             Vector3(0,.0,.116).rotated(Vector3.UP,angle),angle))
-        if crowd.printing:crowd.printing.wrap(leaves[-1])
+        if crowd.printing:crowd.printing.wrap(leaves[-1],p.name,i)
     hold_size=(.864 if kind==Book.PIE else .931)/buyer.scale.x
     paper.set_meta("model",model)
     paper.scale=Vector3.ONE*hold_size

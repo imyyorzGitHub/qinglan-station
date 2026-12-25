@@ -11,7 +11,8 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
-include post post_sites 'letterstand fps=30' 'letterstand fps=10 --software mid' roost 'perch run'
+include post 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
+include post promises 'post_sites proof' 'letterstand fps=30' 'letterstand fps=10 --software mid' roost 'perch run'
 include story 'last_order part=kitchen' 'last_order part=pond'
 include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo'
 include voices 'voices repeat reveal fps=14' 'voices debt=1 pad repeat cut fps=12' \

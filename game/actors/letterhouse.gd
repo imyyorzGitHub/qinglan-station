@@ -19,6 +19,7 @@ var high=Vector3.ZERO
 var stay=Vector3.ZERO
 var capsule
 var time=.0
+var stamps=preload("res://actors/postage.gd").new()
 var slots=[]
 var cages={}
 var active=false
@@ -44,6 +45,7 @@ func setup(game):
     front=kit.make("Windpost",town,base,site[3],site[4],46.)
     var label=town.sign_text(front,SIGN,Vector3(.0,2.654,2.934),.332)
     label.visibility_range_end=31.
+    slots=stamps.hang(front)
     var plate=town.sign_text(front,"07",Vector3(-2.18,1.58,2.631),.198)
     plate.visibility_range_end=13.
     gate=kit.make("Posthorn",front,FLAP,.0,1.,28.)
@@ -54,6 +56,7 @@ func setup(game):
     stay=g.land.at(at.x,at.z)
     rail=kit.make("Crossing",town,g.land.at(STREET.x,STREET.y,1.98),.52,1.,26.)
     marker=town.signs[0]
+    rail.reparent(marker)
     atop=rail.to_global(Vector3(.0,.019,.0))
     bird=Bird.new()
     town.add_child(bird)
@@ -78,6 +81,19 @@ func reset():
     angle=.54
     bird.perch_at(Transform3D(Basis(Vector3.UP,.54),atop))
     capsule.hide()
+    proofs()
+
+func proofs():
+    for i in slots.size():slots[i].visible=b.postmarks[i]>0
+
+func receipt(text):
+    var msg=b.Promise.reply(b)
+    if not msg:return text
+    proofs()
+    if b.Promise.fit(b):
+        g.sound.play("letter",-2.38,1.032,.173)
+        g.sound.play("tinkle",-4.3,1.17,.698)
+    return msg
 
 func restore_boxes():
     var live={}
@@ -134,7 +150,6 @@ func call_to(key):
 
 func tick(dt):
     time+=dt
-    rail.visible=marker.visible
     if front.position.distance_squared_to(g.lens.cam.position)<2601.:
         var wind=sin(time*1.61)+.49*sin(time*3.68)
         vane.rotation.y=.47+.196*wind+.392*cos(.473*time)

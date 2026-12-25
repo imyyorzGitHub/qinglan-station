@@ -503,6 +503,15 @@ func make_food():
     word("小满手记",W-104.,50.,19+large,IVORY,BOLD,RIGHT,4,SHADOW)
     var total=b.projected()
     var title="修铃还差 %d 枚"%maxi(0,10-total) if b.day==1 and total<10 else "够修风铃啦！" if b.day==1 else "今天能卖出多少？"
+    if Mailbag.pending(b):
+        prep_invitation(b)
+        if Mailbag.fit(b):title="给阿浦他们的，齐啦！"
+        elif not Mailbag.can_finish(b):title="还差预订，撤回或照常卖"
+        else:
+            var missing=Mailbag.short(b)
+            var a=("杏派 %d"%missing.x) if missing.x else ""
+            var c=("甜卷 %d"%missing.y) if missing.y else ""
+            title="预订还差   "+a+("   " if a and c else "")+c
     var forecast=g.craft.plan
     var show_drop=not forecast.is_empty()
     var rhs=forecast.amount if show_drop else total
@@ -765,6 +774,8 @@ func serve():
         word(name1,l+24.,y-1.,n,RUST,SONG)
         line(Vector2(l+110.,y-18.),Vector2(l+110.,y+19.),LINE,2.)
         word(say1,l+129.,y-1.,n,INK,BOLD)
+        if Mailbag.invited(b,q.last_key if spoken else client):
+            postage(Mailbag.pending(b)-1,l-13.,y-11.,51.,1.,-.163,false)
     elif b.phase!=Book.CLOSED:
         toast_label("客人来啦",cx,y,22)
     var money_x=W-127.

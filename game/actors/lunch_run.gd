@@ -89,6 +89,12 @@ func present(person):
     return true
 func split(i,kind,left_half):
     var portions_here=[]
+    var who=b.outdoor[1].find(i)
+    if who>=0 and b.Promise.invited(b,Plan.GUESTS[who]):
+        var label=g.posthouse.stamps.issue(table.plates[i],b.Promise.pending(b)-1,.054)
+        label.position=Vector3(-.089,.00651,-.132)
+        label.rotation=Vector3(-PI*.5,-.156,.0)
+        table.loads.append(label)
     for j in 2:
         var letter="A" if j==0 else "B"
         var obj=g.town.kit.make("Serving"+kind+letter,table.plates[i],Vector3(-.009 if j==0 else .009,.019,.0),-.28,.841)

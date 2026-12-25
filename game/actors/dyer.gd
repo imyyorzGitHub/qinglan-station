@@ -96,7 +96,11 @@ func square(parent,side,place,shader,above=true):
     part.position=place
     if above:part.rotation.x=-PI*.5
     return part
-func wrap(fold):
+func wrap(fold,who="",edge=0):
+    if edge in [0,3] and g.book.Promise.invited(g.book,who):
+        var label=g.posthouse.stamps.issue(fold,g.book.Promise.pending(g.book)-1,.0356)
+        label.position=Vector3(.065,.0233,.0023)
+        label.rotation.z=-.083
     if not canvas or g.book.emblem.is_empty():return
     var face=square(fold,.055,Vector3(.0,.02616,.01057),wrapping,false)
     face.name="WaxSeal"

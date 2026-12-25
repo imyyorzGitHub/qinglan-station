@@ -165,12 +165,16 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.material_override=paint("Blush")
         elif key in ["Leverpress","CastIron","Piston","CastTop","Rotor","Redhand","Scallopplate","Rawbutter","Lunchbox","Tonic","Nozzle","Tumbler","LittleCreel","Lemonbasket","Flake","PotMouth","PotTop"]:
             piece.material_override=paint("Joinery")
+        # The road signs and the lettering they carry have to disappear
+        # as a unit. Town.read_signs controls the whole Node3D, so the
+        # tree aperture in the material mustn't remove just the wood.
+        elif key in ["Marker","Crossing","Letterstand"]:piece.material_override=paint("Worktop")
         elif key=="Streetlight" and surface=="Glow":
             piece.material_override=paint("Lamp")
         elif key=="Ridge" and surface=="Far":
             piece.material_override=paint("Mountain")
         elif key=="Apricot" and surface in ["Frame","Detail"]: piece.material_override=paint("Orchard")
-        elif surface in ["Frame","Detail","Furnish","Brass","Cloth"] and key in ["Lime","Oak","Italian","Fir","Golden","Apricot","Streetlight","Fruit","Fence","Marker","Sails"]:
+        elif surface in ["Frame","Detail","Furnish","Brass","Cloth"] and key in ["Lime","Oak","Italian","Fir","Golden","Apricot","Streetlight","Fruit","Fence","Sails"]:
             piece.material_override=paint("Bark")
         elif key.begins_with("Cotton") or key.begins_with("Quill") or key=="Crust":
             piece.material_override=paint("Worktop")
