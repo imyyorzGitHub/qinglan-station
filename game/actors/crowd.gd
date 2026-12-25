@@ -255,7 +255,29 @@ func walk(p,dt):
             v.pose("wave",1.11)
         elif not p.pacing() and p.line>=1:
             v.pose("listen",1.2)
-func tick(dt,point:Vector3):
+func passing(v,bike,dt):
+    # Predict the two contacts of a passing bicycle about a second
+    # ahead. A walker near its path can take a step aside and wave.
+    if not bike or bike.speed<.46:return Vector3.ZERO
+    var a=v.position-bike.position
+    var t=a.dot(bike.v_forward)
+    if t<-.37 or t>1.51+minf(5.401,bike.speed*1.076):return Vector3.ZERO
+    var time=clampf(t/maxf(.847,bike.speed),.0,1.)
+    var angle=clampf(bike.swing*time*.424,-.486,.486)
+    var ahead=bike.v_forward.rotated(Vector3.UP,angle)
+    var dx=Vector3(ahead.z,.0,-ahead.x)
+    var across=dx.dot(a)
+    if absf(across)>1.17:return Vector3.ZERO
+    var margin=lerpf(.69,1.124,smoothstep(.56,3.4,bike.speed))
+    var side=1. if across>=.0 else -1.
+    var need=margin-absf(across)
+    if need<=.0:return Vector3.ZERO
+    var gap=dx*side*minf(need,dt*(1.93+.917*(1.-time)))
+    var p=v.position+dx*side*minf(need,.491)
+    if nav.navigable(p,.263):return gap
+    if absf(across)<.238 and nav.navigable(v.position-dx*side*.571,.281):return -gap
+    return Vector3.ZERO
+func tick(dt,point:Vector3,bike=null):
     now+=dt
     checkout=maxf(.0,checkout-dt)
     var girl=hero.body.position
@@ -350,6 +372,13 @@ func tick(dt,point:Vector3):
         if not serving and p.line<0 and not anchored and p.holding<=0. and (not p.visiting or p.pacing()) and not p.joining and k not in ["tao","lin"]:
             # Local yielding is limited to the walkable ground. A visitor
             # gives a passing child room without changing their destination.
+            var step=passing(v,bike,dt)
+            if step.length_squared()>.00001:
+                v.position=land.at(v.position.x+step.x,v.position.z+step.z)
+                p.speed=maxf(p.speed,step.length()/maxf(.01,dt))
+                if not moving:
+                    v.rotation.y=lerp_angle(v.rotation.y,atan2(step.x,step.z),1.-exp(-dt*12.71))
+                v.target=eye("man")
             var correction=Vector3.ZERO
             for other in [hero.body,people.gu.actor,people.su.actor,people.pu.actor,people.lan.actor,people.lin.actor]:
                 if v==other or not other.visible: continue

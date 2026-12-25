@@ -11,6 +11,9 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
+include cycling milk 'milk pu' 'milk apron' 'milk sailor' manifest 'roads fps=10 bins convoy' 'roads fps=60 yaw=2.14 bins' \
+        'biker free' 'biker day=4 lend pad reduced slow fps=10' 'biker print reload split slow' \
+        'biker day=3 pad solo fps=24' 'biker day=5 touch print split --software large slow fps=10' 'biker day=4 split reload touch fps=30'
 include dinner passbook 'carriage riders 5 food' 'supper day=4 touch slow cancel' 'supper resume cancel emblem' \
     'supper pad queue slow --software reduced' 'supper day=3 reverse light slow' 'supper queue replay' \
     'supper steer day=5 resume slow reverse' 'supper steer keys morning' 'supper steer touch day=4 slow'
@@ -82,7 +85,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

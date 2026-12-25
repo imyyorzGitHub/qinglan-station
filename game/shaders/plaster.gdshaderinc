@@ -144,7 +144,7 @@ void fragment(){
     if(kind==3){
         c=mix(c,vec3(.805,.579,.269)*(.83+grain),dry);
     }
-    if(kind==6){
+    if(kind==6 || kind==26){
         vec3 half_v=normalize(normalize(CAMERA_POSITION_WORLD-point)+sun_v);
         c+=vec3(.32,.29,.17)*smoothstep(.819,.954,dot(half_v,n));
     }

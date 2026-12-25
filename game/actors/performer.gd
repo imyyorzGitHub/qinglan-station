@@ -44,6 +44,7 @@ const DIGITS=["Index","Middle","Ring","Little"]
 var item_spot:Node3D
 var target=Vector3.ZERO
 var wind=.5
+var road_wind=.0
 var diversity=0.
 var was_air=false
 var resting=true
@@ -692,7 +693,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var flap=sin(p*3.8+.41)+.31*sin(p*7.7)
     rot("Pouch",-.094+.17*sway*moving+.014*sin(p*3.),.016*flap+.11*lean,.51*lean*.3+.132*lag*moving)
     if streamers:
-        streamers.wind(self,dt,head_pose,rising,land,pace,run,lag,sway)
+        streamers.wind(self,dt,head_pose,rising,land,maxf(pace,road_wind),maxf(run,road_wind*.964),lag,sway)
     else:
         rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
     rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)

@@ -327,12 +327,12 @@ func walk(dt):
     var off=lan.position-man.position
     off.y=.0
     var wide=1.-smoothstep(1.68,3.27,off.length()) if on_trip else .0
-    camera.passenger=camera.passenger.lerp(off.limit_length(1.139)*wide*.428,1.-exp(-dt*5.37))
+    if g.mode!="cycle":camera.passenger=camera.passenger.lerp(off.limit_length(1.139)*wide*.428,1.-exp(-dt*5.37))
     var single=wide*.413*(1.-smoothstep(.41,.783,off.dot(man.basis.x)))
     camera.tandem=lerpf(camera.tandem,wide*.517+single,1.-exp(-dt*6.89))
     if camera.tandem<.0005:
         camera.tandem=.0
-        camera.passenger=Vector3.ZERO
+        if g.mode!="cycle":camera.passenger=Vector3.ZERO
     if after>.0:
         after-=dt
         if after<=.0: g.tell("外婆在门边挂了两只布燕子。",3.23,"妈妈说这封信要夹进账本里")

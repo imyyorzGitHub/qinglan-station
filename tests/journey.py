@@ -408,3 +408,53 @@ def excursion(press,shot,wait,until,press_until,state):
     d=state()
     assert d['breakfast']==[2,roster] and d['tender']==0 and not d['tickets'] and d['wind_car'] and d['bags']==0
     return d
+
+def milkround(press,shot,wait,until,press_until,state,resume):
+    d=state()
+    assert d['day']==2 and d['phase']==4 and d['bags']==0
+    cash=d['tender']+5
+    guestlist=d['breakfast'][1]
+    shot('after-dinner')
+    press('t',13.162)
+    shot('loft')
+    press('t',3.376)
+    shot('bed')
+    press('Return',1.873)
+    until('dawn',lambda save:save['day']==3)
+    shot('dawn')
+    saved=state()
+    assert saved['bags']==23 and saved['run_sheet']==[guestlist,0,False] and saved['tender']==cash
+    wait(4.431)
+    shot('borrow')
+    press('y',3.439)
+    shot('ride')
+    until('bicycle',lambda d:d.get('wheels') and d['wheels'][3])
+    bells=0
+    for who,ride in [(5,4.86),(3,6.864),(0,23.94),(2,18.63)]:
+        press('t',ride)
+        shot('to-%d'%who)
+        press('space',.948)
+        shot('courier-%d'%who)
+        wait(1.72)
+        bells|=1<<who
+        until('receipt at '+str(who),lambda d:d.get('doorbells')==bells,8)
+        assert state()['run_sheet']==[guestlist,bells,False] and state()['tender']==cash
+        shot('drop-%d'%who)
+        if who==5:
+            wait(1.147)
+            resume()
+            shot('back-on-bike')
+            assert state()['wheels'][3] and state()['doorbells']==32
+    press('t',12.671)
+    shot('home')
+    press('e',2.73)
+    until('park',lambda d:d['wheels'] and not d['wheels'][3])
+    shot('kerb')
+    resume()
+    shot('finish')
+    d=state()
+    assert d['tender']==cash and d['bags']==23 and d['doorbells']==45 and d['day']==3
+    press('b',.437)
+    press('j',.581)
+    shot('bill')
+    return d

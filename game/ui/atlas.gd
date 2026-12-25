@@ -127,7 +127,7 @@ func atlas():
         if not g.yard.shells[j].visible: continue
         var a=coord(g.yard.places[j])
         art("shell",a.x,a.y,9.)
-    var sites=[["source","水闸",-56.,-49.],["tower","风车坡",53.,-55.],["mill","磨坊",-89.,-9.],["apricot1","杏林",-86.,49.],["home","面包房",56.,-44.],["light","灯塔",62.,18.],["dock","晴岚港",88.,-2.]]
+    var sites=[["source","水闸",-56.,-49.],["tower","风车坡",53.,-55.],["mill","磨坊",-89.,-9.],["apricot1","杏林",-86.,49.],["home","面包房",56.,-44.],["light","灯塔",62.,18.],["dock","晴岚港",88.,-46. if g.milk.offered() else -2.]]
     sites.append_array([["platform0","杏林口站",-54.,21.],["platform1","风车坡站",-41.,-64.],["platform2","白灯塔站",31.,-58.]])
     if g.fairs.announced():
         var off=[Vector2.ZERO,Vector2(11.,72.),Vector2(-61.,88.),Vector2(129.,-2.),Vector2(-96.,-1.)][g.fairs.season]
@@ -158,6 +158,10 @@ func atlas():
         var c=centre+Vector2(-193.,261.)
         var title="和妈妈出海" if b.crates.is_empty() else "做早班船的点心"
         button("canal",title+("" if touch else "  R3" if pad else "  O"),c.x,c.y,253.,61.,0,"",22+large)
+    if g.milk.offered():
+        var u=centre+Vector2(212.,268.)
+        var name="骑车送早餐" if g.milk.Mail.open(b) else "骑车逛小镇"
+        button("cycle",name+("  Y" if pad or not touch else ""),u.x,u.y,236.,58.,0,"bell",22+large)
     var north=centre+Vector2(-298.,-269.)
     star(north.x,north.y,28.,INK)
     star(north.x,north.y,20.,PARCH)

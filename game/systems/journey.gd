@@ -5,7 +5,7 @@ extends RefCounted
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
 const BASE=["order","sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"tide":1.838,"lunch":1.681,"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const RANGE={"cycle":2.062,"tide":1.838,"lunch":1.681,"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -96,6 +96,7 @@ func setup(parent):
     life=g.life
     dial.setup(self)
 func point(key):
+    if key=="cycle":return g.milk.where()
     if key=="tide":return g.cove.target()
     if key=="lunch":return g.patio.table.stand.position
     if key=="order":return town.landmarks.table
@@ -122,6 +123,7 @@ func point(key):
     if key=="dock": return crew.where("tao").position
     return town.landmarks.get(key,hero.body.position)
 func goal_spot(key):
+    if key=="cycle":return g.milk.leave_room()
     if key=="tide":return g.cove.place()
     if key=="lunch":return g.patio.table.floor_at(Vector3(.777,.0,1.784))
     if key=="courier": return g.courier.anchor+Vector3(-1.01,0.,.413)
@@ -135,6 +137,7 @@ func goal_spot(key):
     if key=="home": return land.at(-4.57,-.37)
     return point(key)
 func station(key):
+    if key=="cycle":return point(key)+Vector3.UP*.872
     if key=="tide":return g.cove.target()+Vector3.UP*.163
     if key=="lunch":return point(key)+Vector3.UP*.564
     if key=="order":return galley.table_target+Vector3(.0,-.457,.391)
@@ -168,6 +171,7 @@ func marker(key):
     if key=="source": h=.88
     return station(key)+Vector3.UP*h
 func verb(key):
+    if key=="cycle":return "骑车送早餐" if g.milk.Mail.open(book) else "骑车去兜风"
     if key=="tide":return "看望寄居蟹" if book.neighbours==3 else "给寄居蟹撑伞" if g.cove.available() else "看看螺壳"
     if key=="lunch":return "在树下摆长桌"
     if key=="order":return "做早班船的点心"
@@ -227,6 +231,7 @@ func available(key):
     if key=="bell": return book.repaired or not book.delivered
     return true
 func priority(key,dist):
+    if key=="cycle":return 2.933
     if key==g.scout.focus and g.scout.kept>.0:return 7.611
     if key=="tide":return 3.22
     if key=="lunch":return 4.78
@@ -264,6 +269,7 @@ func focus_targets():
     if g.fairs.announced(): zones.append("fair")
     if g.courier.live() and is_instance_valid(g.courier.van): zones.append("courier")
     if g.patio.offered():zones.append("lunch")
+    if g.milk.offered():zones.append("cycle")
     if goal=="recover": zones.append("recover")
     for i in yard.shells.size():
         if yard.shells[i].visible: zones.append("shell"+str(i))
@@ -457,6 +463,9 @@ func interact(key=""):
     cool=.21
     var dest=station(key)
     if not key.begins_with("apricot") and not key.begins_with("shell") and key not in ["mill","oven","source"]: hero.turn_to(dest,.0,true)
+    if key=="cycle":
+        g.milk.begin()
+        return
     if key=="tide":
         g.cove.start()
         return

@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,12 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if morning:
+        from journey import milkround
+        d=milkround(press,capture,wait,until,press_until,state,morning)
+        (out/'breakfast.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        record('WEB PASS breakfast delivery before and after reload')
+        return
     if tide:
         press('Escape',.91)
         until('chapter start',lambda d:d.get('introduced'))

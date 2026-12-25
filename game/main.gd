@@ -64,6 +64,7 @@ var quest=Journey.new()
 var hands=Hands.new()
 var loft=Loft.new()
 var tram=Tram.new()
+var milk=preload("res://systems/milk_run.gd").new()
 var supper=preload("res://systems/supper.gd").new()
 var provisions=preload("res://systems/provisions.gd").new()
 var voyage=preload("res://systems/voyage.gd").new()
@@ -216,6 +217,7 @@ func load_harbor():
     sound.setup(town,hero)
     tram.setup(self)
     supper.setup(self)
+    milk.setup(self)
     fairs.setup(self)
     tea.setup(self)
     patio.setup(self)
@@ -311,6 +313,10 @@ func save_game(visible=true):
         roof=false
         p=town.landmarks.table
         provisions.stamp()
+    if mode=="cycle":
+        milk.save_position()
+        roof=false
+        p=milk.where()
     voyage.pack()
     if voyage.logged():
         roof=false
@@ -377,6 +383,7 @@ func sync():
     rain.reset()
     voyage.on_shift()
     provisions.restock()
+    milk.restore()
 func restore_cargo():
     hero.body.carry_object()
     if not book.delivered:
@@ -412,7 +419,8 @@ func play(resume=false):
         lens.snap_angle(bearing,clampf(at[4],.06,.65) if at.size()>=5 else .24,clampf(at[5],3.,6.8) if at.size()>=6 else 4.43)
         lens.pursuit(.0)
         sound.music(track_for_shift())
-        if Book.Vouchers.onboard(book):supper.open(true)
+        if milk.restore_ride():pass
+        elif Book.Vouchers.onboard(book):supper.open(true)
         elif book.home and book.outdoor:patio.start(true)
         elif book.home and not book.deck.is_empty():voyage.resume()
         elif book.home and book.indoors.size()==3: loft.inside(true)
@@ -513,6 +521,7 @@ func back():
         "title": pass
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
+        "cycle":milk.back()
         "supper":supper.back()
         "tram","depot": tram.cancel()
         "sail","isle": voyage.back()
@@ -666,6 +675,7 @@ func after_film(tag):
             fade=1.
             sound.music("dawn")
             banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],book.fair()[3],3.81)
+            milk.morning()
     update_hour()
     save_game()
 func start_day():
@@ -700,7 +710,7 @@ func advance(dt):
         if mode not in ["title","boot"]:
             book.seconds+=dt
             auto_save+=dt
-            if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active or voyage.logged() or provisions.active()): save_game(false)
+            if auto_save>17. and ((mode in ["field","companion","cycle"] and hero.grounded) or loft.active or voyage.logged() or provisions.active()): save_game(false)
         simulation(dt*(.382 if mode=="sail" and voyage.shoal.close_up else 1.))
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
@@ -729,6 +739,7 @@ func simulation(dt):
         moments.palms()
         yard.tick(dt)
         if mode=="field":
+            milk.aside(dt)
             quest.survey(dt)
             # Arriving on foot can reparent both characters halfway
             # through a town tick. The street must release them at once.
@@ -747,6 +758,9 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="cycle":
+        milk.step(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
     elif mode=="supper":
         supper.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
@@ -783,7 +797,7 @@ func simulation(dt):
     glaze.tick(dt)
     rain.walk(dt)
     voyage.step(dt)
-    crowd.tick(dt,lens.cam.position)
+    crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null)
     film.hands(dt)
     galley.handmade.face(self,dt)
     scout.prepare(dt)
@@ -793,6 +807,7 @@ func simulation(dt):
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
+    milk.kitten_pose()
     pets.collar(dt)
     moments.flutter(dt)
     birds.tick(dt,lens.cam.position)
@@ -812,7 +827,7 @@ func simulation(dt):
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
     if galley.sash.active:speaker=crowd.people.lan
-    crowd.draw_crowd(lens,speaker,courier.inspected())
+    crowd.draw_crowd(lens,speaker,milk.aim_point() if mode=="cycle" else courier.inspected())
     life.tick(dt,lens.cam.position)
     if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)
@@ -831,6 +846,7 @@ func simulation(dt):
     if mode=="patio" or patio.offered():patio.draw()
     if mode=="cater":provisions.aroma()
     courier.draw()
+    milk.draw()
     birds.draw()
     whistler.draw()
     cove.draw()

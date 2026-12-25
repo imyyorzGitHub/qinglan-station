@@ -46,6 +46,18 @@ func reveal(g,dt):
             if g.book.fell(j) and g.fruit.ages[2*j]>.943: continue
             var d=g.town.green.trees[j].position.distance_to(g.hero.body.position)
             if d<best: nearest=j;best=d
+    if g.mode=="cycle" and g.milk.parcels.active():
+        # The same small line-of-sight opening also keeps the floating
+        # parcel visible under the tree in front of the post office.
+        var package=g.milk.parcels
+        var center=package.umbrella.global_position
+        var radius=1.38*minf(smoothstep(.0,.23,package.progress()),1.-smoothstep(.84,.999,package.progress()))
+        var cargo=package.source.global_position
+        RenderingServer.global_shader_parameter_set("golden_pair_a",Vector4(center.x,center.y+.13,center.z,radius))
+        RenderingServer.global_shader_parameter_set("golden_pair_b",Vector4(cargo.x,cargo.y+.21,cargo.z,.77*radius))
+        pair_time=.0
+        visible_pair=0
+        return
     if nearest<0 and visible_pair<0: return
     if nearest>=0:
         visible_pair=nearest

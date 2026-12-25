@@ -79,17 +79,19 @@ func key(code):
 func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle","cycle"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
     var angle=Vector2(v.x*.0053,v.y*.0041*(-1. if g.prefs.invert else 1.))*g.prefs.speed
+    if g.mode=="cycle":g.milk.lens_wait=2.467
     if g.mode=="sail":g.voyage.lens.adjust(angle)
     elif g.mode=="tram": g.tram.adjust(angle)
     elif g.mode=="tea": g.tea.adjust(angle)
     elif g.mode=="patio":g.patio.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
+    if g.mode=="cycle":g.milk.lens_wait=2.467
     if g.mode=="sail":g.voyage.lens.zoom(distance)
     elif g.mode=="tram": g.tram.enlarge(distance)
     elif g.mode=="tea": g.tea.zoom(distance)
@@ -187,7 +189,7 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
-    if (g.mode=="cater" or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
+    if (g.mode in ["cater","cycle"] or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
         hidden=false
         contact.erase(i)
         return
@@ -281,7 +283,7 @@ func down(i,p,alt,finger):
         if h=="fan" or h=="stroke": fan_id=i
         return
     if g.modal!="": return
-    if g.mode in ["field","garden","loft","companion","isle","sail"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+    if g.mode in ["field","garden","loft","companion","isle","sail","cycle"] and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
         moving_id=i
         base=p
     elif g.mode=="bake" and not alt: fan_id=i
@@ -471,6 +473,8 @@ func up(i,p,cancelled=false):
         "counter":
             var index=g.galley.pick_bun(lens,p,true,1.41)
             if index!=-1: quest.serve(index)
+        "cycle":
+            if not g.milk.answer and g.milk.reachable()>=0:g.milk.ring()
         "photo","tram","sail": hidden=not hidden
         "isle":
             if hidden:hidden=false
@@ -586,6 +590,7 @@ func press(code,shifted=false):
         elif g.modal=="printing":g.prints.key(code)
         elif code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
+        elif code==KEY_Y and g.modal=="map" and g.milk.outside():g.milk.fetch()
         elif code==KEY_O and g.modal=="map":g.voyage.visit()
         elif code==KEY_O and g.modal=="ledger":invoke("freightbook")
         elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
@@ -614,6 +619,9 @@ func press(code,shifted=false):
     if code==KEY_Q and g.mode in ["photo","companion","sit","tea","shade","patio","tram","sail","isle","trunk","window","basket"]:
         g.picture(true)
         return
+    if code==KEY_Y and g.mode=="field" and g.milk.outside():
+        g.milk.fetch()
+        return
     if code==KEY_O and g.mode=="field":
         g.voyage.visit()
         return
@@ -621,6 +629,9 @@ func press(code,shifted=false):
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
         "signet":g.seal.press(code,number,shifted)
+        "cycle":
+            if code==KEY_H:hidden=not hidden
+            else:g.milk.press(KEY_1+number if number>=0 else code)
         "supper":g.supper.press(code,number,shifted)
         "patio":g.patio.key(KEY_1+number if number>=0 else code)
         "cater":g.provisions.key(code)
@@ -801,6 +812,13 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.mode=="cycle" and g.modal=="" and button!=JOY_BUTTON_START:
+        if button==JOY_BUTTON_BACK:hidden=not hidden
+        else:g.milk.pad(button)
+        return
+    if button==JOY_BUTTON_Y and g.modal=="map" and g.milk.offered():
+        g.milk.fetch()
+        return
     if g.mode=="supper" and g.modal=="" and button!=JOY_BUTTON_START:
         g.supper.pad(button)
         return
@@ -917,6 +935,8 @@ func invoke(h):
         "next": g.film.advance()
         "interact": walk_or_talk()
         "luncheon":g.patio.guide()
+        "cycle":g.milk.fetch()
+        "rider":g.milk.command(param)
         "diner":g.supper.open()
         "supper":g.supper.command(param)
         "sample":g.supper.pick(g.supper.focus,num)

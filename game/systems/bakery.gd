@@ -104,6 +104,10 @@ const Vouchers=preload("res://systems/vouchers.gd")
 var tickets=[]
 var breakfast=[]
 var bags=0
+const Post=preload("res://systems/round_sheet.gd")
+var wheels=[]
+var run_sheet=[]
+var doorbells=0
 var quote=[0,0]
 var indoors=[]
 var ever_glide=false
@@ -148,7 +152,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -340,7 +344,7 @@ func dawn():
     archive.push_front([day,tray.count(PIE),tray.count(ROLL),projected(),warmth])
     if archive.size()>31: archive.pop_back()
     earnings+=projected()
-    Vouchers.settle(self)
+    Post.dawn(self)
     honey=morning_jar
     flour_dab=0
     poured=0
@@ -412,7 +416,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -521,7 +525,7 @@ func parse_ledger(saved)->bool:
         coin_total+=row[5]
     if coin_total!=spent or earned+trades+shell_total>9*(day-1)+shell_count(): return false
     if not Cargo.valid(self) or not Lunch.legal(self):return false
-    if not Vouchers.legal(self):return false
+    if not Vouchers.legal(self) or not Post.legal(self):return false
     var cash=earnings+island_income+Vouchers.paid(bags)+trades-spent-(10 if repaired else 0)-(SERVICE_COST if wind_car else 0)
     for slot in sold: cash+=price(tray[slot])
     if cash!=tender: return false

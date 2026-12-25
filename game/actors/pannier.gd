@@ -90,7 +90,7 @@ func required():
     return b.phase==b.WAIT and was_loaded() and (not b.ready() or b.carried_home!=0)
 func wear(g):
     if not required(): return false
-    if g.mode in ["boot","title","prep","counter","bake","cater","tram","station"]:return false
+    if g.mode in ["boot","title","prep","counter","bake","cater","tram","station","cycle"]:return false
     if g.loft.active: return false
     if g.mode=="film" and g.film.animation not in ["swallows","water"]: return false
     return true

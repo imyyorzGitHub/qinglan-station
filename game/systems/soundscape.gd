@@ -3,6 +3,7 @@ extends Node
 ## quiet between the cues so walking, water, paws and the bell take a turn.
 const TITLE=["dawn","kitchen","evening","coda","lee"]
 const FX={
+    "ding":-8.63,"stand":-8.51,"cable":-9.217,
     "punch":-10.44,"clipper":-9.31,"minirail":-14.7,"whistle":-19.21,
     "drawer":-10.61,"inkpad":-10.52,"impress":-8.04,"notepaper":-9.37,"inkbox":-10.81,
     "skitter":-10.1,"tap_shell":-12.2,"clatter":-13.1,"sand":-9.93,
@@ -33,6 +34,8 @@ var under_way=.0
 var trolley:AudioStreamPlayer
 var shower:AudioStreamPlayer
 var showers=.0
+var chain:AudioStreamPlayer
+var ratchet=.0
 var rolling=0.
 var voices=[]
 var levels=[]
@@ -72,6 +75,7 @@ func setup(village,person):
     mill=attach("mill",true)
     oven=attach("hearth",true)
     trolley=attach("trolley",true)
+    chain=attach("chain",true)
     bow=attach("bow",true)
     shower=attach("shower",true)
     for k in TITLE: score[k]=attach(k)
@@ -153,6 +157,12 @@ func tick(dt,place:Vector3,dim=false):
         bow.volume_linear=lerpf(bow.volume_linear,surf,1.-exp(-dt*5.74))
         bow.pitch_scale=.831+.361*under_way
         if under_way<.011 and bow.volume_linear<.003: bow.stop()
+    if ratchet>.012 and not chain.playing:chain.play()
+    if chain.playing:
+        var level=ratchet*fx_volume*duck*gain()*.704
+        chain.volume_linear=lerpf(chain.volume_linear,level,1.-exp(-dt*9.391))
+        chain.pitch_scale=.689+.624*ratchet
+        if ratchet<.014 and chain.volume_linear<.002:chain.stop()
     if rolling>.033 and not trolley.playing: trolley.play()
     if trolley.playing:
         var rail_db=.658*fx_volume*gain()*duck*rolling

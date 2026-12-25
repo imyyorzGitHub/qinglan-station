@@ -9,7 +9,7 @@ const GREEN=preload("res://assets/textures/canopy.png")
 const SURFACE=preload("res://shaders/plaster.gdshader")
 const A=preload("res://assets/textures/ochre.png")
 const B=preload("res://assets/textures/meadow.png")
-const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19,"Orchard":20,"Blush":21,"Wicker":22,"Joinery":23,"StandingSack":24,"Pennon":25}
+const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19,"Orchard":20,"Blush":21,"Wicker":22,"Joinery":23,"StandingSack":24,"Pennon":25,"Turned":26}
 var parts={}
 var scenery={}
 var large_models=[]
@@ -141,7 +141,11 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
                 if mini_part[0]==surface:
                     distant_land.append([piece,rec[1],mini_part[1]])
                     if tiny_hills: piece.mesh=mini_part[1]
-        if surface=="Held" and (key.begins_with("Sash") or key in ["Ledgercase","Cashdrawer","Cipherring","Giltcat"]):
+        # The cycle, wicker and parcels are moving with the player.
+        # Keep the foreground aperture for scenery behind the saddle.
+        if key in ["RoadFrame","RoadFork","RoadCrank","RoadStand","RoadFront","RoadRear","RoadPedal","BasketCarrier","LoafBag1","LoafBag2","MorningDrop","MilkFlag","BushelSeal"]:
+            piece.material_override=paint("Turned" if surface=="Brass" else "Held" if key in ["LoafBag1","LoafBag2","BushelSeal"] else "Wicker")
+        elif surface=="Held" and (key.begins_with("Sash") or key in ["Ledgercase","Cashdrawer","Cipherring","Giltcat"]):
             piece.material_override=paint("Joinery")
         elif key=="Flour" and surface=="Wicker" and parent and parent.name=="Sling":
             piece.material_override=paint("StandingSack")

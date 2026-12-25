@@ -1,4 +1,4 @@
-extends "res://ui/diner.gd"
+extends "res://ui/rider.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -47,6 +47,7 @@ func _draw():
             "facade": fittings()
             "loft","station","train","window","basket","trunk","shelf","album": home()
             "signet":printing_bench()
+            "cycle":bicycle()
             "supper":dining_car()
     elif g.modal=="breakfast":
         box(.0,.0,W,H,Color("092c2aab"))

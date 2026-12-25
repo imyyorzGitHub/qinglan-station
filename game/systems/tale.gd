@@ -46,7 +46,26 @@ const RAIN=[
     ["man","是我画的雏菊！怎么有一朵少了片花瓣？","listen","daisy"],
     ["lan","那时你说，留个缺口，太阳才有地方钻进来。","laugh","face"],
     ["man","像是要出太阳了。咱们挤一把伞回家吧。","laugh","pair"]]
+const POST_REPLY={
+    "lin":["早上是谁在磨坊门口学风铃响呀？","外婆也分得出来？","嗯。骑着车的那只，末尾还笑了一声。"],
+    "su":["给你看，我把纸袋折成了花盆。","里头埋了什么？","昨天你帽檐上粘的那颗种子。叫它小小满，怎么样？"],
+    "gu":["本来要画你送早餐的样子。可惜呀。","是我骑太快了吗？","是早饭太香。我一放下笔，就忘了再拿起来。"],
+    "lan":["轮机舱那小伙子，今天破天荒地上甲板看了日出。","今天的日出特别好看吗？","他说，再不来，小满送的早饭就要被我们分光啦。"],
+    "tao":["那帮孩子等你使劲摇车铃。我说，都别出声。","怕吵醒谁吗？","听听船坞里的回音。一辆车进来，三辆车跟着响。"],
+    "pu":["快递员收到包裹，该在这里签收，是吧？","你在纸袋上画什么呀？","一辆车，两只翅膀。还有你的那把小红伞。"]}
+static func morning_mail(key,book):
+    if not book.run_sheet or key not in POST_REPLY:return []
+    var idx=book.Vouchers.KEYS.find(key)
+    if idx==-1 or not (book.run_sheet[1]&(1<<idx)):return []
+    var stamp="heard_%d_%s"%[book.day,key]
+    if stamp in book.talk_log:return []
+    book.talk_log.append(stamp)
+    if book.talk_log.size()>46:book.talk_log.pop_front()
+    var text=POST_REPLY[key]
+    return [[key,text[0],"wave","pair"],["man",text[1],"listen","face"],[key,text[2],"laugh","pair"]]
 static func hello(key,book):
+    var reply=morning_mail(key,book)
+    if reply:return reply
     var groups=SHORT[key]
     var line=groups[posmod(book.day+book.talk_log.count(key)-1,groups.size())]
     if key=="lin":

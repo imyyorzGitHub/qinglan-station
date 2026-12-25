@@ -22,6 +22,7 @@ parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--prints',action='store_true',help='Mount a portrait and check the selection after reopening the web game')
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
+parser.add_argument('--morning',type=Path,help='Resume an unmodified dining.json from a previous --dining run and deliver breakfast')
 parser.add_argument('--dining',action='store_true',help='After day two restore the tram, issue tickets and serve four passengers')
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
@@ -68,11 +69,26 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
+        if args.morning:
+            import json
+            prev=args.morning.read_text(encoding='utf8')
+            assert json.loads(prev)['breakfast']==[2,[1,0,1,2,0,1]]
+            page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(prev)+");")
         page.goto(url,wait_until='domcontentloaded')
         ready()
         capture('title')
         next_frames(7)
         click(382,572)
+        if args.morning:
+            from visit_web import travel
+            def resume():
+                page.reload(wait_until='domcontentloaded')
+                ready()
+                click(382,572)
+                next_frames(15)
+            travel(page,out,capture,record,morning=resume)
+            assert not errors,errors[:4]
+            return
         if args.tide or args.mark or args.journey or args.voyage or args.picnic:
             from visit_web import travel
             travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None,args.dining)
