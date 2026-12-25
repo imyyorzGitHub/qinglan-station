@@ -1,4 +1,4 @@
-extends "res://ui/theatre.gd"
+extends "res://ui/shore.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -48,6 +48,7 @@ func _draw():
             "loft","station","train","window","basket","trunk","shelf","album": home()
             "signet":printing_bench()
             "cycle":bicycle()
+            "kite":shore_play()
             "lantern":lantern_play()
             "fountain":soda_counter()
             "petals":arrange_flowers()

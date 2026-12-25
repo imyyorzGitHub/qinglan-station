@@ -73,7 +73,7 @@ class Flyer:
 func setup(game):
     g=game
     var kit=g.town.kit
-    kit.read(SCHOOL)
+    if not kit.parts.has("Silverwing"):kit.read(SCHOOL)
     node=MultiMeshInstance3D.new()
     node.name="FlyingFish"
     node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

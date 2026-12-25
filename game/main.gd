@@ -41,6 +41,7 @@ var pets=Wildlife.new()
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var moments=preload("res://actors/moments.gd").new()
+var sands=preload("res://systems/sandbank.gd").new()
 var lantern=preload("res://systems/lantern.gd").new()
 var fizz=preload("res://systems/fountain.gd").new()
 var blooms=preload("res://systems/flowers.gd").new()
@@ -190,6 +191,7 @@ func load_harbor():
     land.setup()
     town.kit.software=software_device
     town.setup(land,true,prefs.quality)
+    sands.reserve(town)
     nav.setup(town)
     hero.setup(town,land,nav)
     lens.setup(land,hero,nav)
@@ -232,6 +234,7 @@ func load_harbor():
     prints.setup(self)
     voyage.setup(self)
     provisions.setup(self)
+    sands.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
     apply_prefs()
@@ -258,6 +261,7 @@ func apply_prefs(save_pref=false):
         town.meadow.mat.shader=preload("res://shaders/soft_meadow.gdshader") if soft else town.meadow.SHADER
         if soft: town.meadow.mat.set_shader_parameter("day_field",land.soil_light)
     hero.body.simplification(soft)
+    if sands.kid:sands.kid.simplification(soft)
     for p in crowd.people.values(): p.actor.simplification(soft)
     land.root_sun.shadow_enabled=not soft
     var atlas=[1024,1536,2048][quality]
@@ -302,6 +306,9 @@ func save_game(visible=true):
     if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
     if mode=="sit": p=yard.standing
+    if mode=="kite":
+        p=sands.place()
+        roof=false
     if mode=="lantern" and lantern.phase!="":
         p=lantern.old_position
         roof=false
@@ -377,6 +384,7 @@ func sync():
     blooms.reset()
     fizz.reset()
     lantern.reset()
+    sands.reset()
     bees.restore()
     glaze.reset()
     visits.revive()
@@ -540,6 +548,7 @@ func back():
         "field": panel("pause")
         "cycle":milk.back()
         "petals":blooms.back()
+        "kite":sands.back()
         "lantern":lantern.back()
         "fountain":fizz.back()
         "supper":supper.back()
@@ -789,6 +798,8 @@ func simulation(dt):
         provisions.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
+    elif mode=="kite":
+        sands.step(dt)
     elif mode=="lantern":
         lantern.step(dt)
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
@@ -843,6 +854,7 @@ func simulation(dt):
     pets.tick(dt,lens.cam.position)
     scout.pose(dt)
     cove.town_step(dt)
+    if mode!="kite":sands.town_step(dt)
     fizz.art.set_air(clock)
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)
@@ -894,6 +906,7 @@ func simulation(dt):
     whistler.draw()
     cove.draw()
     lantern.draw(dt)
+    sands.draw(dt)
     life.pool.visible_instance_count=life.used
     if start_mode=="companion" and mode=="companion":
         sound.step()

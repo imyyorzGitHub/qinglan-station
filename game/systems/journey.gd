@@ -4,8 +4,8 @@ extends RefCounted
 ## same conditions, including cash, inventory and the water connection.
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
-const BASE=["lantern","fountain","petals","order","sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"lantern":1.589,"fountain":1.619,"petals":1.516,"cycle":2.062,"tide":1.838,"lunch":1.681,"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const BASE=["kite","lantern","fountain","petals","order","sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
+const RANGE={"kite":1.834,"zhu":1.63,"lantern":1.589,"fountain":1.619,"petals":1.516,"cycle":2.062,"tide":1.838,"lunch":1.681,"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -96,6 +96,7 @@ func setup(parent):
     life=g.life
     dial.setup(self)
 func point(key):
+    if key=="zhu":return g.sands.kid.position
     if key=="cycle":return g.milk.where()
     if key=="tide":return g.cove.target()
     if key=="lunch":return g.patio.table.stand.position
@@ -123,6 +124,7 @@ func point(key):
     if key=="dock": return crew.where("tao").position
     return town.landmarks.get(key,hero.body.position)
 func goal_spot(key):
+    if key in ["zhu","kite"]:return g.sands.place()
     if key=="cycle":return g.milk.leave_room()
     if key=="tide":return g.cove.place()
     if key=="lunch":return g.patio.table.floor_at(Vector3(.777,.0,1.784))
@@ -137,6 +139,8 @@ func goal_spot(key):
     if key=="home": return land.at(-4.57,-.37)
     return point(key)
 func station(key):
+    if key=="kite":return g.sands.head()
+    if key=="zhu":return point(key)+Vector3.UP*.927
     if key=="lantern":return g.lantern.art.root.to_global(g.lantern.art.FRAME)
     if key=="fountain":return g.fizz.art.where(Vector3(.0,1.26,.146))
     if key=="petals":return town.petal_bench.global_position+Vector3.UP*.091
@@ -174,6 +178,7 @@ func marker(key):
     if key=="source": h=.88
     return station(key)+Vector3.UP*h
 func verb(key):
+    if key in ["kite","zhu"]:return g.sands.mark() if key=="kite" else "跟阿珠放风筝"
     if key=="lantern":return g.lantern.sign()
     if key=="fountain":return g.fizz.sign()
     if key=="petals":return "做一枚胸花" if book.home else "换一束花" if book.bouquet else "给妈妈做朵花"
@@ -225,6 +230,7 @@ func verb(key):
             if not book.water: return "看看水轮"
     return HINTS.get(key,"走近")
 func available(key):
+    if key in ["kite","zhu"]:return g.sands.available()
     if key=="lantern":return g.lantern.available() or book.delivered and not book.home
     if key=="fountain":return g.fizz.available() or book.delivered and not book.home
     if key=="petals":return g.blooms.offered()
@@ -240,6 +246,8 @@ func available(key):
     if key=="bell": return book.repaired or not book.delivered
     return true
 func priority(key,dist):
+    if key=="kite":return 3.24
+    if key=="zhu":return 1.774
     if key=="lantern":return 3.192 if book.home else .868
     if key=="fountain":return 3.246 if book.home else 1.023
     if key=="petals":return 3.27
@@ -274,6 +282,7 @@ func focus_targets():
     var dir=hero.body.basis.z
     zones.clear()
     if p.distance_squared_to(g.cove.target())<529.:zones.append("tide")
+    if g.sands.awake and g.sands.available():zones.append("zhu")
     for k in BASE:
         if available(k): zones.append(k)
     if book.rang and not book.home: zones.append("ferry")
@@ -477,6 +486,9 @@ func interact(key=""):
     if not key.begins_with("apricot") and not key.begins_with("shell") and key not in ["mill","oven","source"]: hero.turn_to(dest,.0,true)
     if key=="cycle":
         g.milk.begin()
+        return
+    if key in ["kite","zhu"]:
+        g.sands.begin()
         return
     if key=="lantern":
         g.lantern.begin()

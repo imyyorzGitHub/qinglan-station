@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,45 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if kite:
+        credit=state()['tender']
+        free=state()['earned']
+        press('m',.59)
+        capture('fish-map')
+        press('0',.328)
+        until('to the fork',lambda d:abs(d['player_pos'][0]+4.965)<.156 and abs(d['player_pos'][1]-22.142)<.156 and 'twins' in d,42)
+        capture('twine')
+        wait(1.718)
+        press('t',.63)
+        until('both airborne',lambda d:d.get('twins'),15)
+        capture('leap')
+        wait(1.618)
+        capture('shore')
+        press('2',.791)
+        capture('two-girls')
+        press('3',.64)
+        capture('over')
+        press('4',.64)
+        capture('below')
+        press('1',.59)
+        for i in range(3):
+            press('f',.36)
+            until('find '+str(i+1),lambda d:d['earned']==free+i+1,28)
+            capture('shell-'+str(i))
+            wait(1.317)
+        assert state()['shell_bits'].bit_count()==3 and state()['tender']==credit
+        sequence=state()['sequence']
+        press('e',.742)
+        capture('peg')
+        until('return to Xiaoman',lambda d:d['sequence']>sequence,8)
+        wait(.93)
+        capture('home')
+        kite()
+        capture('reopened')
+        assert state()['twins'] and state()['earned']==free+3 and state()['tender']==credit
+        assert not state()['shell_bits'] & ~sum(1<<j for j in [0,2,4,6,7])
+        record('school and three shells saved',state()['shell_bits'])
+        return
     if lantern:
         credit=state()['tender']
         press('m',.49)

@@ -160,6 +160,7 @@ func atlas():
         art("shell",a.x,a.y,9.)
     var sites=[["source","水闸",-56.,-49.],["tower","风车坡",53.,-55.],["mill","磨坊",-89.,-9.],["apricot1","杏林",-86.,49.],["home","面包房",56.,-44.],["light","灯塔",62.,18.],["dock","晴岚港",2.,32.]]
     sites.append_array([["platform0","杏林口站",-54.,21.],["platform1","风车坡站",-41.,-64.],["platform2","白灯塔站",31.,-58.]])
+    if g.sands.available():sites.append(["kite","飞鱼风筝"+("  LB" if pad else "" if touch else "  0"),-134.,64.])
     if g.lantern.available():
         var light="坐灯鲸" if b.lantern>=7 else "第一百扇窗"
         sites.append(["lantern",light+("  R3" if pad else "" if touch else "  9"),91.,21.])
@@ -197,7 +198,7 @@ func atlas():
     if g.voyage.useful():
         var c=centre+Vector2(-193.,261.)
         var title="和妈妈出海" if b.crates.is_empty() else "做早班船的点心"
-        button("canal",title+("" if touch else "  R3" if pad else "  O"),c.x,c.y,253.,61.,0,"",22+large)
+        button("canal",title+("  X" if pad else "" if touch else "  O"),c.x,c.y,253.,61.,0,"",22+large)
     if g.milk.offered():
         var u=centre+Vector2(212.,268.)
         var name="骑车送早餐" if g.milk.Mail.open(b) else "骑车逛小镇"

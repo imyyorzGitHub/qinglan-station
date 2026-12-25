@@ -127,6 +127,7 @@ func where():
     if g.mode=="isle":return "柠檬屿"
     if g.mode=="sail":return "海里的燕子" if g.voyage.shoal.framing() else "和妈妈出海"
     if g.mode=="tram":return "乘风车"
+    if g.mode=="kite":return "和阿珠的飞鱼风筝"
     if g.mode=="shade":return "沙滩上的搬家日"
     if g.mode=="cycle":return "麦粒也来兜风" if g.milk.carrying else "早安，晴岚镇"
     if g.mode=="supper":return "风铃号的试吃班车"

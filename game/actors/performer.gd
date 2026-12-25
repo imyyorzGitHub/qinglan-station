@@ -426,7 +426,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         var ease=smoothstep(-pre,.0,cycle_time)*(1.-smoothstep(contact,contact+pre,cycle_time))
         bias-=.038*ramp*moving
         bias=lerpf(bias,minf(bias,maxf(-.285,available)),moving*ease)
-    bias-=(.154-.68*stoop_grade)*stoop
+    bias-=(.188-.66*stoop_grade)*stoop
     bias-=passing*(.027+(scale.x-1.)*.19)
     var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
     var pelvis=Vector3(weight+ease.x,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)

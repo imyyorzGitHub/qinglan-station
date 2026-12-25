@@ -352,10 +352,98 @@ def reel():
     m.orb((-15.142,.0,4.41),1.197,'96311e',9,5)
     o.done()
 
+def mooring():
+    # The reel is not the stake. Its two cheeks rest on this small fork
+    # at 103 cm so that the player can lift it off without moving the wood.
+    o=Object("Fishfork")
+    m=o.Joinery
+    m.line((.0,.0,-16.),(.0,.0,91.06),4.19,wood,17)
+    for j in range(8):
+        z=j*10.4
+        m.line((.0,.0,z),(.0,.0,z+10.44),4.47,cream if j%2 else scarlet,17)
+        for k in [z+.39,z+9.92]:m.hoop((.0,.0,k),4.523,.146,amber,15,5)
+    for z in [12.41,17.68,73.916,81.41]:
+        m.hoop((.0,.0,z),4.834,.726,deep,18,6)
+    m.box((.0,.0,88.49),(14.671,9.317,8.451),jade,edge=1.03)
+    m.box((.0,.0,91.961),(18.701,10.321,2.373),ochre,edge=.78)
+    for s in (-1.,1.):
+        x=s*4.53
+        for step in (-1.,1.):
+            m.tube([(x,.0,92.),(x,step*3.14,96.02),(x,step*6.43,99.12),
+                    (x,step*7.31,103.451)], [2.118,1.381,1.277,1.171],wood,9,2)
+            m.orb((x,step*7.31,103.41),1.423,sun,9,5)
+        m.tube([(x,6.719*sin(t*pi/22.),103.-6.71*cos(t*pi/22.)) for t in range(-11,12)],
+               .721,deep,6,axis=X)
+    m.box((.0,.0,62.433),(29.1,10.328,21.837),wood,edge=1.083)
+    m.box((.0,.0,62.662),(27.56,11.331,20.421),deep,edge=1.217)
+    for sign in (-1.,1.):
+        y=sign*5.983
+        for h in [-1.,1.]:
+            m.box((.0,y,62.687+h*8.962),(25.17,.683,.514),amber,edge=.171)
+        m.orb((-.53,y,62.616),(7.374,1.217,4.735),punch,14,8)
+        m.orb((-6.218,y,63.011),(2.96,1.282,1.913),punch,11,6)
+        m.orb((7.437,y,62.093),(2.834,1.39,5.191),amber,10,6,(.0,.041,.0))
+        m.orb((-4.127,y+1.221*sign,63.571),(2.061,.482,2.061),cream,11,6)
+        m.orb((-4.418,y+1.634*sign,64.014),(1.097,.466,1.097),deep,9,5)
+        m.orb((-4.87,y+2.056*sign,64.597),.364,cream,6,4)
+        for i in range(2):
+            m.tube([(.87+i*2.33,y+1.11*sign,65.09),(2.+i*2.33,y+1.145*sign,62.71),
+                    (.87+i*2.33,y+1.113*sign,60.233)],.426,cloud,5,3)
+        for i in range(3):m.orb((-11.,y,64.5+2.*i),.531+.17*i,spray,7,5)
+        m.line((.0,.0,29.),(11.771*sign,.0,-5.323),2.09,ochre,9)
+    # A spare ring of line and a bead suspended below the sign.
+    for j in range(4):
+        m.hoop((5.31+j*.81,4.44,35.121+j*.63),(7.44,10.714),.758,
+               cloud if j%2 else cream,24,5,X,Z,warp=lambda v,t:v+Y*(sin(3.*t+.661*j)+1.969*cos(.81*t)))
+    m.line((.0,3.821,46.521),(7.631,7.34,47.031),.831,plum,7)
+    m.orb((8.143,7.636,47.111),1.413,amber,8,5)
+    for j in range(6):m.hoop((.0,.0,1.31+j*1.494),6.635,.953,straw,21,6)
+    o.done()
+
+def signal():
+    # A split-bamboo staff on the left verge of the roof. Two eyelets
+    # slide along the halyard, each just large enough to pass a knot.
+    o=Object("Fishpole")
+    m=o.Joinery
+    for i in range(6):
+        r=2.51-.126*i
+        b=-9.+i*33.
+        m.line((0,0,b),(0,0,b+33.12),r,'dc912e' if i%2 else 'f3ac48',13)
+        m.hoop((0,0,b+1.03),r,.447,'a85628',13,6)
+        m.hoop((0,0,b+2.81),r,.212,'ffd76f',13,5)
+    for z in [.0,19.]:
+        m.box((.0,-9.07,z),(10.31,18.7,7.317),border,edge=1.4)
+        m.line((.0,.0,z-4.21),(.0,.0,z+4.21),4.012,deep,15)
+        for j in (-3.38,2.97):m.hoop((0,0,z+j),4.14,.66,amber,15,5)
+        m.orb((.0,4.19,z),1.32,cream,9,4)
+    m.line((.0,.0,179.),(.0,.0,192.),3.116,jade,15)
+    for z in [179.21,182.13,191.1]:m.hoop((0,0,z),3.081,.633,amber,18,5)
+    m.orb((.0,.0,195.81),6.07,amber,16,10)
+    m.orb((-2.29,-4.41,198.34),1.76,cream,8,6)
+    for z in [10.,183.81]:
+        m.line((0,0,z),(10.11,0,z),1.468,ochre,11,axis=Y)
+        m.hoop((10.11,0,z),2.373,.961,deep,14,6)
+    for x in [8.54,10.9]:
+        m.line((x,0,10.),(x,0,183.81),.631,cloud,6)
+    o.done()
+    o=Object("Fishloop")
+    m=o.Joinery
+    m.hoop((.0,.0,.0),2.181,.773,ochre,14,6)
+    m.line((.0,.0,-3.71),(.0,.0,3.71),1.994,cherry,11)
+    m.line((1.1,0,0),(3.474,0,0),1.04,cream,9,axis=Z)
+    m.hoop((3.95,0,0),1.761,.638,sun,13,5,X,Z)
+    # A light cord runs to the swivel ring, 30.4 cm from the halyard.
+    m.tube([(5.+i*2.54,.0,i*.281-1.279*sin(pi*i/10.)) for i in range(11)],
+           .44,cream,6,2)
+    m.orb((30.4,.0,2.81),1.243,rose,9,5)
+    o.done()
+
 def build():
     begin()
     carp()
     reel()
+    mooring()
+    signal()
     finish("props/skyfish")
 
 if __name__=='__main__':build()

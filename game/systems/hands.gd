@@ -202,7 +202,7 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
-    if (g.mode in ["cater","cycle"] or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
+    if (g.mode in ["cater","cycle","kite"] or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
         hidden=false
         contact.erase(i)
         return
@@ -323,7 +323,7 @@ func down(i,p,alt,finger):
         if h=="fan" or h=="stroke": fan_id=i
         return
     if g.modal!="": return
-    if (g.mode in ["field","garden","loft","companion","isle","sail","cycle"] or g.lantern.flight.active) and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
+    if (g.mode in ["field","garden","loft","companion","isle","sail","cycle","kite"] or g.lantern.flight.active) and finger and moving_id<0 and p.x<ui.width()*.37 and p.y>ui.height()*.42:
         moving_id=i
         base=p
     elif g.mode=="bake" and not alt: fan_id=i
@@ -638,6 +638,9 @@ func press(code,shifted=false):
         if code in [KEY_RIGHT,KEY_D]:pair.x+=1
         ui.try_hold(pair)
         return
+    if code in [KEY_0,KEY_KP_0] and g.modal in ["","map"] and g.mode=="field":
+        g.sands.guide()
+        return
     if number==8 and g.modal in ["","map"] and g.mode=="field":
         g.lantern.guide()
         return
@@ -705,6 +708,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "kite":g.sands.press(code)
         "lantern":g.lantern.press(KEY_1+number if number>=0 else code)
         "fountain":g.fizz.press(code,number,shifted)
         "petals":g.blooms.press(code,number,shifted)
@@ -906,6 +910,16 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_LEFT_STICK and g.modal=="map" and g.blooms.offered():
         g.blooms.guide()
         return
+    if g.modal=="map":
+        if button==JOY_BUTTON_LEFT_SHOULDER and g.sands.available():
+            g.sands.guide()
+            return
+        if button==JOY_BUTTON_X and g.voyage.useful():
+            g.voyage.visit()
+            return
+    if g.mode=="kite" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.sands.pad(button)
+        return
     if g.mode=="lantern" and g.modal=="" and button!=JOY_BUTTON_START:
         g.lantern.pad(button)
         return
@@ -1040,6 +1054,7 @@ func invoke(h):
         "title":
             g.save_game(false)
             g.get_tree().reload_current_scene()
+        "flyfish":g.sands.command(param)
         "winder":g.lantern.command(param)
         "spritz":g.fizz.command(param)
         "leaf":
@@ -1171,7 +1186,7 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["fair","say_lan","tide","petals","fountain","lantern"])
+            quest.seek(param,param in ["fair","say_lan","tide","petals","fountain","lantern","kite"])
         "wind":
             g.panel("")
             g.air.choose(num)

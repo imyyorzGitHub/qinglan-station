@@ -3,6 +3,7 @@ extends Node
 ## quiet between the cues so walking, water, paws and the bell take a turn.
 const TITLE=["dawn","kitchen","evening","coda","lee","nocturne"]
 const FX={
+    "peg":-9.745,"notch":-13.4,"unhook":-8.271,
     "hello":-9.28,"blow":-13.1,"little":-10.5,"answer":-10.85,
     "ding":-8.63,"stand":-8.51,"cable":-9.217,
     "punch":-10.44,"clipper":-9.31,"minirail":-14.7,"whistle":-19.21,
@@ -35,6 +36,8 @@ var under_way=.0
 var trolley:AudioStreamPlayer
 var shower:AudioStreamPlayer
 var showers=.0
+var twine:AudioStreamPlayer
+var spooling=.0
 var chain:AudioStreamPlayer
 var ratchet=.0
 var rolling=0.
@@ -76,6 +79,7 @@ func setup(village,person):
     mill=attach("mill",true)
     oven=attach("hearth",true)
     trolley=attach("trolley",true)
+    twine=attach("twine",true)
     chain=attach("chain",true)
     bow=attach("bow",true)
     shower=attach("shower",true)
@@ -158,6 +162,14 @@ func tick(dt,place:Vector3,dim=false):
         bow.volume_linear=lerpf(bow.volume_linear,surf,1.-exp(-dt*5.74))
         bow.pitch_scale=.831+.361*under_way
         if under_way<.011 and bow.volume_linear<.003: bow.stop()
+    var winding=absf(spooling) if not dim else .0
+    if winding>.046 and not twine.playing:twine.play()
+    if twine.playing:
+        var t=1.-exp(-dt*15.27)
+        var level=winding*fx_volume*gain()*.192
+        twine.volume_linear=lerpf(twine.volume_linear,level,t)
+        twine.pitch_scale=.66+.338*winding+(.2 if spooling>.0 else .0)
+        if winding<.012 and twine.volume_linear<.002:twine.stop()
     if ratchet>.012 and not chain.playing:chain.play()
     if chain.playing:
         var level=ratchet*fx_volume*duck*gain()*.704
