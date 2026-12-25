@@ -106,7 +106,7 @@ func hang(parent):
     var pins=[]
     for i in 4:
         var stamp=issue(parent,i,.262,true)
-        stamp.position=Vector3(.17*(2*(i%2)-1),3.47+.37*(i/2),2.613)
+        stamp.position=Vector3(.17*(2*(i%2)-1),3.84-.37*(i/2),2.613)
         stamp.rotation.z=[-.041,.037,.023,-.061][i]
         stamp.visibility_range_end=22.
         pins.append(stamp)

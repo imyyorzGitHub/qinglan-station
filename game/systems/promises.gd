@@ -32,13 +32,16 @@ static func pending(b,day=0):
         if rec[0]<day:break
     return 0
 
-static func receive(b,code):
+static func receive(b,code,wind=false):
     if not b.home or b.phase not in [b.CLOSED,b.WAIT]:return false
     if not code is int or code<1 or code>STOCK.size():return false
     var on=date(b)
     if pending(b,on):b.postbook[-1][1]=code
     else:b.postbook.append([on,code])
     if not b.first_letter:b.first_letter=on
+    # Pins remember a journey, not an order. The mail can be amended
+    # before a bake. The first day each wind was brought home stays.
+    if wind and not b.windmarks[code-1]:b.windmarks[code-1]=b.day
     return true
 
 static func keep(b):
@@ -152,7 +155,10 @@ static func invited(b,key):
 
 static func legal(b):
     if b.postbook.size()>33 or b.postmarks.size()!=4 or not b.integers(b.postmarks,0,b.day,4):return false
-    if not b.first_letter:return not b.postbook and count(b)==0
+    if b.windmarks.size()!=4 or not b.integers(b.windmarks,0,b.day,4):return false
+    if not b.first_letter:return not b.postbook and count(b)==0 and b.windmarks.count(0)==4
+    for stamp1 in b.windmarks:
+        if stamp1 and stamp1+1<b.first_letter:return false
     if not b.home or b.first_letter<2 or b.first_letter>date(b):return false
     var days={}
     for row in b.archive:

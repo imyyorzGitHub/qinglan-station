@@ -63,18 +63,19 @@ func fresh():
 func test_ledger():
     fresh()
     var legacy=b.save_data()
-    for key in ["first_letter","postbook","postmarks"]:legacy.erase(key)
+    for key in ["first_letter","postbook","postmarks","windmarks"]:legacy.erase(key)
     check(b.restore(legacy) and b.first_letter==0,"old saves work")
     for i in [false,-1,0,5,7,1.01,"1",null]:
         check(not P.receive(b,i),"invalid stamp")
-    check(P.receive(b,2) and P.receive(b,4) and b.first_letter==2,"next day")
+    check(P.receive(b,2,true) and P.receive(b,4) and b.first_letter==2,"next day")
+    check(b.windmarks==[0,1,0,0],"changing an order keeps the first flight")
     again()
     check(not P.pending(b) and P.pending(b,2)==4,"no retrospective stamp")
     for day in range(2,43):
         debug=[day]
         check(b.dawn(),"wake")
         var recipe=(day-2)%4+1
-        check(P.receive(b,recipe),"book")
+        check(P.receive(b,recipe,true),"book")
         again()
         prep([[1,1,1,0],BASE,BASE,[0,0,0]][recipe-1])
         check(P.fit(b),"fits")
@@ -85,6 +86,7 @@ func test_ledger():
         check(P.count(b)==mini(4,day-1),"one stamp")
         if day==5:
             for pair in [
+                ["windmarks",[]],["windmarks",[2,3,4]],["windmarks",[2,.2,4,5]],["windmarks",[2,1,4,6]],
                 ["first_letter",0],["first_letter",3],["first_letter",6],
                 ["postbook",["x"]],["postbook",[[2,0]]],["postbook",[[2,-1]]],["postbook",[[2,1],[3,4]]],
                 ["postbook",[[3,1],[2,1]]],["postbook",[[2,1],[2,2]]],["postbook",[[2,.5]]],
@@ -96,6 +98,7 @@ func test_ledger():
                 check(not b.restore(v) and b.postmarks==[2,3,4,5],["reject",pair])
         check(P.receive(b,4) and P.pending(b)==recipe,"tomorrow is separate")
         again()
+    check(b.windmarks==[2,1,4,5],"first four detours")
     check(b.postbook.size()==33 and b.postmarks==[2,3,4,5],"carry old pins")
 
 func by_guest(base,who,amount,stamp):

@@ -163,6 +163,7 @@ var paper_ship=0
 const Promise=preload("res://systems/promises.gd")
 var first_letter=0
 var postmarks=[0,0,0,0]
+var windmarks=[0,0,0,0]
 var postbook=[]
 func restore_line():
     if wind_car or not home or day<2 or phase not in [WAIT,CLOSED] or tender<SERVICE_COST: return false
@@ -176,7 +177,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -444,7 +445,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):

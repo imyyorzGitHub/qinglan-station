@@ -231,9 +231,35 @@ def tube():
         m.line((.0,.0,1.467*j),(.0,.0,1.473*j),.187,umber,12)
     o.done()
 
+def wingpin():
+    """Pu's collectable. Blue enamel, a gilt edge and a swing joint."""
+    o=Object("Windpin")
+    b=o.Brass
+    m=o.Frame
+    b.line((0,1.28,0),(0,-.62,0),.427,lemon,11)
+    b.hoop((0,-.967,-.426),.861,.141,flax,15,6,X,Z)
+    b.orb((0,-1.216,-2.998),(4.793,.658,4.793),honey,27,11)
+    b.hoop((0,-1.612,-2.998),4.381,.248,lemon,33,7,X,Z)
+    m.orb((0,-1.622,-2.998),(4.159,.378,4.159),navy,25,9)
+    b.hoop((0,-1.917,-2.998),3.743,.061,flax,31,5,X,Z)
+    for i in range(20):
+        a=i*pi/10.
+        b.orb((4.427*sin(a),-1.813,-2.998+4.427*cos(a)),.133,flax,7,4)
+    for s in [-1,1]:
+        # A pair of outstretched wings and trailing ribbons of tail.
+        b.tube([(0,-2.11,-2.783),(s*1.424,-2.11,-2.416),
+                (s*2.296,-2.091,-2.795),(s*3.499,-2.043,-3.964)],
+               [(.534,.173),(.61,.19),(.418,.129),(.031,.071)],shell,7,2,axis=Z)
+        b.line((0,-2.129,-3.617),(s*1.471,-2.129,-5.868),[(.483,.157),(.039,.027)],flax,6,axis=X)
+    b.orb((0,-2.173,-2.934),(.659,.362,1.352),shell,11,7)
+    b.orb((0,-2.206,-1.966),(.576,.34,.55),peach,10,6)
+    b.line((0,-2.11,-1.577),(0,-2.11,-.911),[.287,.021],lemon,7)
+    o.done()
+
 if __name__=='__main__':
     begin()
     depot()
     spinner()
     tube()
+    wingpin()
     finish("props/aviary")

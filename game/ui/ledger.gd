@@ -340,6 +340,12 @@ func air_album():
         if b.first_letter:text1="这枚邮票还空着。写信时选「"+label+"」，答应给街坊"+Mailbag.LITTLE[k]+"。\n做完约好的点心，再卖完这一炉，阿浦就会捎来回信。"
         if Mailbag.pending(b,on)==k+1:text1="我答应给阿浦"+Mailbag.LITTLE[k]+"。先把他们那份留起来。\n烤好后，可以在窗口等客人，或是把长桌搬到树下。"
         para(text1,z,y+65.,439.,22+large/2,INK,REG,45.)
+    if b.windmarks[k]:
+        var where=preload("res://systems/south_wind.gd").PLACES[k]
+        wingpin(z+19.,y+319.,20.)
+        word("第 %d 天 · %s的风"%[b.windmarks[k],where],z+51.,y+319.,18,GREEN,BOLD,LEFT,0,UNDER,202.)
+    elif not date:
+        word("跟燕子捎一阵风，就能别上燕子徽章。",z,y+316.,20,GREEN,REG,LEFT,0,UNDER,433.)
     var title=Mailbag.TERMS[k]
     word("预订",z,y+389.,22+large/2,MUD)
     word(title,z+83.,y+389.,22+large/2,PINE)

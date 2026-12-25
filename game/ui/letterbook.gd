@@ -18,6 +18,20 @@ func cancellation(x,y,size1,date):
     middle("晴   岚",.0,31.,19,col,SONG)
     canvas_reset()
 
+func wingpin(x,y,r):
+    draw_set_transform(Vector2(x,y),-.173,Vector2.ONE*r/25.)
+    dot(.0,2.,25.,SHADOW)
+    dot(.0,.0,25.,SUNNY)
+    dot(.0,.0,22.,Color("164d61"))
+    dot(.0,.0,20.,Color("fcc477"),1.2)
+    for s in [-1.,1.]:
+        poly([Vector2(.0,-4.),Vector2(7.*s,-6.),Vector2(14.*s,-3.9),Vector2(19.*s,5.3),Vector2(9.*s,.0),Vector2(1.2*s,.9)],IVORY)
+        poly([Vector2(1.7*s,1.),Vector2(8.*s,14.6),Vector2(.0,6.1)],SUNNY)
+    oval(.0,-.83,3.71,8.51,IVORY)
+    dot(.0,-7.,3.37,Color("ee6a36"))
+    poly([Vector2(2.,-8.),Vector2(.0,-13.7),Vector2(-2.,-8.)],SUNNY)
+    canvas_reset()
+
 func postage(i,x,y,width1,alpha=1.,tilt=.0,titled=true):
     var base=Proof.COLOURS[i]
     var w=width1
@@ -68,6 +82,7 @@ func postmark_grid(b,x,y):
         else:
             box(p-50.,q-13.,100.,32.,UNDER,17)
             middle("等你贴上" if i+1!=going else "约好啦",p,q+2.,17,IVORY,BOLD)
+        if b.windmarks[i]:wingpin(p-61.,q-69.,24.)
         register(id,Rect2(p-99.,q-103.,198.,206.))
     middle(guide,x+212.,y+486.,19+large/2,MUD)
 

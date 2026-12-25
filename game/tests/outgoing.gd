@@ -33,14 +33,14 @@ func history():
     b.home=true
     if "allstamps" in flags:
         for i in 4:
-            Promise.receive(b,1+i)
+            Promise.receive(b,1+i,"wing" in flags)
             b.dawn()
             shift([[1,1,0,1],[0,1,0,1],[1,1,0,0],[0,0,0]][i])
         late=6
     while b.day<late-1:
         b.dawn()
         shift([1,0,0,1])
-    check(Promise.receive(b,code),"accept reservation")
+    check(Promise.receive(b,code,"wing" in flags),"accept reservation")
     check(b.restore(b.save_data()),"closing save")
     g.sync()
 

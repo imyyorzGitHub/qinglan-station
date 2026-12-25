@@ -32,6 +32,7 @@ func run():
     await shot("front",stage*Vector3(.181,1.746,10.669),Vector3(.0,2.933,1.379),39.6)
     if "proof" in flags:
         g.book.postmarks=[2,3,4,5]
+        if "wing" in flags:g.book.windmarks=[1,2,3,4]
         post.proofs()
         RenderingServer.global_shader_parameter_set("follow_view",.0)
         await shot("proof",stage*Vector3(.031,.061,1.261),front.to_global(Vector3(.0,3.675,2.616))-p.stage,37.512)

@@ -25,6 +25,7 @@ var insert
 var time=.0
 var stamps=preload("res://actors/postage.gd").new()
 var slots=[]
+var pins=[]
 var cages={}
 var active=false
 var taking_air=false
@@ -50,6 +51,9 @@ func setup(game):
     var label=town.sign_text(front,SIGN,Vector3(.0,2.654,2.934),.332)
     label.visibility_range_end=31.
     slots=stamps.hang(front)
+    for i in 4:
+        var pin=kit.make("Windpin",front,slots[i].position+Vector3(-.113,.135,.033),.0,1.,13.)
+        pins.append(pin)
     var plate=town.sign_text(front,"07",Vector3(-2.18,1.58,2.631),.198)
     plate.visibility_range_end=13.
     gate=kit.make("Posthorn",front,FLAP,.0,1.,28.)
@@ -98,7 +102,9 @@ func reset():
     proofs()
 
 func proofs():
-    for i in slots.size():slots[i].visible=b.postmarks[i]>0
+    for i in slots.size():
+        slots[i].visible=b.postmarks[i]>0
+        pins[i].visible=b.windmarks[i]>0
 
 func receipt(text):
     var msg=b.Promise.reply(b)
@@ -168,6 +174,8 @@ func tick(dt):
         var wind=sin(time*1.61)+.49*sin(time*3.68)
         vane.rotation.y=.47+.196*wind+.392*cos(.473*time)
         gate.rotation.z=.072*wind+.123*sin(time*1.49)
+        for j in pins.size():
+            if pins[j].visible:pins[j].rotation.z=-.138+.174*wind+.062*cos(2.79*time+j*1.827)
     if active:return
     var q=g.hero.body.position
     var d=g.lens.cam.position.distance_squared_to(bird.position)
