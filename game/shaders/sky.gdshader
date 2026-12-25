@@ -1,6 +1,8 @@
 shader_type sky;
 render_mode use_debanding;
 uniform sampler2D mural : source_color,filter_linear_mipmap,repeat_disable;
+uniform sampler2D river : source_color,filter_linear_mipmap,repeat_disable;
+uniform float flight=.0;
 global uniform vec3 sun_v;
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
@@ -54,10 +56,22 @@ void sky(){
         vec3 eve=mix(vec3(.032,.066,.183),vec3(.231,.276,.533),low*low);
         eve+=vec3(.159,.056,.121)*pow(low,5.);
         eve+=vec3(.074,.086,.146)*cloud*(.291+.71*low);
+        // A star river stays anchored to the meridian as clouds drift.
+        // Ease the zenith and blend where the two ends of the painting meet.
+        float nx=fract(2.*az+.267)*.878;
+        float ny=clamp(1.-up*.978,.0,.997);
+        vec3 indigo=textureLod(river,vec2(nx,ny),.1).rgb;
+        if(nx<.122){
+            vec3 fold=textureLod(river,vec2(nx+.878,ny),.1).rgb;
+            indigo=mix(fold,indigo,smoothstep(.0,.122,nx));
+        }
+        indigo=mix(indigo,vec3(.04,.109,.221),smoothstep(.787,1.43,up));
+        indigo+=vec3(.0,.032,.014)*flight;
+        eve=mix(eve,indigo,.67+.318*flight);
         vec2 uv=vec2(az*6.2831853,up);
         float stars=speck(uv,42.,.88)+.84*speck(uv+.61,63.,.918);
         stars*=smoothstep(.046,.261,up)*(1.-.641*cloud);
-        eve+=vec3(.963,.881,.741)*stars;
+        eve+=vec3(.963,.881,.741)*stars*(.861+.19*flight);
         vec3 moon=normalize(vec3(-.497,.417,.865));
         float align=sat(dot(moon,d));
         float full=smoothstep(.99916,.99926,align);

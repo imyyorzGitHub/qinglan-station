@@ -128,6 +128,7 @@ func _weather():
     sky_mat=ShaderMaterial.new()
     sky_mat.shader=SKY_SHADER
     sky_mat.set_shader_parameter("mural",MURAL)
+    sky_mat.set_shader_parameter("river",preload("res://assets/textures/river.png"))
     sky.sky_material=sky_mat
     env.background_mode=Environment.BG_SKY
     env.sky=sky
