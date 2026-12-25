@@ -53,7 +53,7 @@ func lamp_dialogue(a):
     button("parlour@skip","跳过"+shortcut("T","Y"),W-92.,56.,136.,45.,2,"",19)
 
 func blossom_meter(a):
-    var mask=a.s.hot
+    var mask=a.prediction_base()
     var will=a.s.anticipated
     var count1=LampPlan.count(mask)
     var added=LampPlan.count(will&(~mask))
@@ -100,7 +100,7 @@ func amber_lights(a):
         if y<94. or y>H-61.:continue
         var index=row.find(i)
         var lit=index>=0 and index!=a.host.hand
-        var here=i==focus1
+        var here=i==focus1 or pad and a.pad_focus and a.focused and a.focus==i and a.sight<0
         var later=a.pending.find(i)
         if lit:
             var p=a.lamp_screen(index)
@@ -126,13 +126,19 @@ func amber_lights(a):
             dot(x+17.,y-14.,10.8,TERRA)
             middle(str(later+1),x+17.,y-14.,14,PARCH)
     var extra=a.s.anticipated&(~a.s.hot)
+    var dim=a.shadowed()
     for i in 8:
         var active=extra&(1<<i)
-        if not active and not sighted(a,i):continue
+        var unlit=dim&(1<<i)
+        if not active and not unlit and not sighted(a,i):continue
         var p=a.seat_screen(i)+offset*(29.+4.*pulse)
         if active:
             dot(p.x,p.y,15.1,TEAK)
             flower(p.x,p.y,11.61,IVORY,HONEY)
+        elif unlit:
+            dot(p.x,p.y,14.6,TEAK)
+            dot(p.x,p.y,14.6,SUNNY,1.46)
+            line(p+Vector2.LEFT*6.914,p+Vector2.RIGHT*6.914,SUNNY,3.173)
         elif sighted(a,i):
             var label=Ferry.THINGS[i]+(shortcut("E","A") if a.story_ready(i) else "")
             var w=measure(label,19)+31.
@@ -157,11 +163,21 @@ func amber_lights(a):
 func lamp_say(a):
     var msg=a.optional if a.timer>0. else ""
     var bright=false
-    if a.sight>=0 and a.stable() and a.story_ready(a.sight):
+    if a.dragging:
+        var dim=a.shadowed()
+        if a.preview>=0 and a.preview in LampPlan.occupied(b.tealights,a.desired_lamp):
+            msg="那儿已经有灯了。换个空着的铜圈吧。"
+        elif a.preview<0:msg="挑个空铜圈，松手放灯。"
+        elif dim:msg="松手后，"+LampPlan.together(dim)+"的杯子会暗下来。"
+        elif b.tealights[a.desired_lamp]<0:msg="灯照到哪里，花就开在哪里。"
+        else:msg="原来亮着的杯子，仍然亮着。"
+    elif a.sight>=0 and a.stable() and a.story_ready(a.sight):
         msg="听听"+LampPlan.NAMES[a.sight]+"的故事"+shortcut("E","A")
         bright=true
     elif a.host.hand>=0 and not a.in_transit():
-        msg="提着"+LAMP_COAT[a.host.hand]+"灯，挑一个铜圈放下。"
+        msg=LAMP_COAT[a.host.hand]+"灯   "+("点铜圈放下，点小车送回去。" if touch else "方向键挑铜圈   A 放下   LB 放回" if pad else "选铜圈放下   Z 放回原处   0 送回小车")
+    elif pad and not a.solved and a.stable() and a.now<16. and g.prefs.hints and not a.history:
+        msg="方向键选铜圈   A 摆灯   看哪几朵花会开"
     elif a.solved and not msg:
         msg="都亮了。点一只杯子听故事，或摇铃入席。"
         if pad:msg="按 L3 挑一位客人，按 A 听故事，按 X 摇铃。"
@@ -183,7 +199,7 @@ func lamp_game(a):
     button("parlour@leave","出门"+shortcut("Esc","B"),104.,51.,154.,52.,2,"back",20)
     button("parlour@loft","上阁楼"+shortcut("G"),272.,51.,154.,52.,2,"home",20)
     icon_button("parlour@hide","hide",W-52.,51.,24.)
-    icon_button("parlour@book","book",W-123.,51.,24.,false,"灯图"+shortcut("B"))
+    icon_button("parlour@book","book",W-123.,51.,24.,false,"灯图"+shortcut("B","视图"))
     icon_button("parlour@view","turn",W-202.,51.,24.,false,"视角"+shortcut("V","R3"))
     icon_button("parlour@cloth","flower",W-282.,51.,24.,false,"布置"+shortcut("R","RB"))
     if a.history or a.loaded():
@@ -199,7 +215,7 @@ func lamp_game(a):
         button("parlour@ring","摇铃入席"+shortcut("F","X"),W-162.,H-56.,248.,64.,3,"bell",23+large/2)
     elif not a.in_transit():
         button("parlour@hint","帮我摆一盏"+shortcut("T","Y"),W-162.,H-53.,241.,55.,2,"",21+large/2)
-    if a.stable() and a.count_guests()>0 and not a.solved:
+    if a.stable() and not a.dragging and a.count_guests()>0 and not a.solved:
         tagged("parlour@talk","选位客人"+shortcut("C","L3"),W-137.,H-118.,19+large/2)
     lamp_say(a)
 

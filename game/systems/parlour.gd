@@ -27,6 +27,7 @@ func reset_input():
     hand_at=Vector2.ZERO
     aim=Vector2.ZERO
     corner=Vector2.ZERO
+    desired_lamp=-1
     dragging=false
     travel=false
     moving=false
@@ -49,6 +50,13 @@ func tick(dt):
             direction=direction.rotated(-shot.yaw)
             pad_focus=false
             sight=-1
+        if h.pad and sight<0 and preview<0 and not in_transit():
+            # In manual mode A uses the nearest ring. Show its number
+            # before the first button press, even while lining up on foot.
+            if not focused or not pad_focus or direction.length_squared()>.016:
+                focus=nearest()
+                focused=true
+                pad_focus=true
         sprint=h.key(KEY_SHIFT) or aim.length()>.889
     super.tick(dt)
 
@@ -102,7 +110,7 @@ func go_pad(by):
     var k=-1
     var best=INF
     for i in 9:
-        var dir=Plan.PADS[i]-u
+        var dir=(Plan.PADS[i]-u).rotated(shot.yaw)
         var cos1=dir.normalized().dot(by)
         if cos1<.391:continue
         var value=dir.length()+2.791*(1.-cos1)
@@ -110,7 +118,7 @@ func go_pad(by):
             k=i
             best=value
     if k<0:
-        var ahead=(by.x-by.y if start_index<4 else by.x+by.y if start_index>4 else by.x if by.x else by.y)
+        var ahead=by.x if by.x else by.y*(-1 if start_index<4 else 1)
         k=posmod(start_index+int(ahead),9)
     focus=k
     sight=-1
@@ -159,7 +167,7 @@ func press(code):
         back()
         return
     if code==KEY_B:
-        if phase!="notes":inspect_slot=focus
+        if phase!="notes":inspect_slot=preview if preview>=0 else focus
         notes()
         return
     if code==KEY_V:
@@ -295,8 +303,28 @@ func hover(p,tag=""):
     var key=tag_at(p) if tag=="" else ""
     preview=int(key[-1]) if key.begins_with("pad") else -1
     sight=int(key[-1]) if key.begins_with("guest") else -1
-    if preview>=0:focused=false
+    if preview>=0 or sight>=0:focused=false
     if key!="":pad_focus=false
+
+# On the table a small amber shadow shows which lights this move
+# gives up. Never count light still supplied by another lantern.
+func prediction_base():
+    if dragging and host.hand<0 and desired_lamp>=0 and preview>=0 and preview not in Plan.occupied(b.tealights,desired_lamp):
+        return Plan.cover(Plan.occupied(b.tealights,desired_lamp))
+    return s.hot
+
+func shadowed():
+    if phase!="play" or sight>=0 or solved and not dragging and not loaded():return 0
+    if not dragging and host.hand<0 and (preview<0 or not g.prefs.hints):return 0
+    var slot=chosen()
+    var lamp=host.hand if host.hand>=0 else desired_lamp
+    if lamp<0 and not loaded() and slot>=0:lamp=b.tealights.find(slot)
+    if lamp<0 or b.tealights[lamp]<0:return 0
+    var into=-1
+    if host.hand>=0 or dragging:
+        if slot>=0 and slot not in Plan.occupied(b.tealights,lamp):into=slot
+        elif slot>=0:return 0
+    return Plan.cover(b.tealights)&(~Plan.promise(b.tealights,lamp,into))
 
 func key_from(key):
     if key.begins_with("lamp"):return int(key[-1])
@@ -344,7 +372,7 @@ func drag(i,p,passed):
         dragging=true
         var key=tag_at(p,true)
         preview=int(key[-1]) if key.begins_with("pad") else -1
-        desired_lamp=index
+        desired_lamp=host.hand if host.hand>=0 else index
     elif phase in ["play","picture","decor"]:
         g.hands.mouse_look(delta)
 
@@ -420,7 +448,7 @@ func pad(button):
         JOY_BUTTON_LEFT_SHOULDER:press(KEY_C if phase=="picture" else KEY_Z)
         JOY_BUTTON_LEFT_STICK:press(KEY_C if phase=="play" else KEY_B)
         JOY_BUTTON_RIGHT_STICK:press(KEY_V)
-        JOY_BUTTON_BACK:press(KEY_H)
+        JOY_BUTTON_BACK:press(KEY_B if phase in ["play","notes"] and not g.hands.hidden else KEY_H)
         JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT:
             press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
 

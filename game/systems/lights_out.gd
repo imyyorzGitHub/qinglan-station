@@ -52,6 +52,7 @@ var held_picture=false
 var lane=[.0,.0]
 var history=[]
 var returning=false
+var reverse_later=false
 var fabric=0
 var pending=[]
 var sheet=0
@@ -167,6 +168,8 @@ func enter(loading=false):
     beat=-1
     history=[]
     returning=false
+    reverse_later=false
+    walking=false
     chair=-1
     posture=0
     pending=[]
@@ -270,6 +273,7 @@ func change(next):
     g.hands.tab=""
     g.hands.hidden=false
     if next!="play":
+        desired_lamp=-1
         s.anticipated=0
         preview=-1
         sight=-1
@@ -471,13 +475,19 @@ func assist():
 
 func recover():
     pending.clear()
-    if host.task=="place":return
+    if host.task=="place":
+        # Complete the hand release before reversing. A tap during that
+        # brief interval should behave like the same tap just afterwards.
+        if host.dest!=host.origin and not returning:
+            reverse_later=true
+            whisper("好，放稳就挪回去。",1.46)
+        return
     if host.task=="fetch":
         host.stop()
         returning=false
     elif host.task=="reach" or host.hand>=0:
         host.deliver(host.origin)
-        returning=false
+        returning=true
     else:return
     whisper("还是放回刚才的地方吧。",2.276)
 
@@ -509,7 +519,7 @@ func replace():
         pending.clear()
         return
     if returning:
-        if history and row==history.back():history.pop_back()
+        if row!=old and history and row==history.back():history.pop_back()
     elif old!=row:
         if history.size()>=128:history.pop_front()
         history.append(old)
@@ -537,7 +547,7 @@ func replace():
         whisper("这里的杯子已经有灯照到了。",2.59)
 
 func stable():
-    return phase=="play" and not loaded() and pending.is_empty()
+    return phase=="play" and not loaded() and not reverse_later and pending.is_empty()
 
 func dress():
     if not stable():return
@@ -743,6 +753,11 @@ func walk(dt):
             focused=false
             preview=-1
     else:walking=false
+    if phase=="play" and reverse_later and not loaded():
+        reverse_later=false
+        pending.clear()
+        reverse()
+        motion=Vector2.ZERO
     if phase=="play" and not loaded() and pending:
         var next=pending.pop_front()
         select(next)

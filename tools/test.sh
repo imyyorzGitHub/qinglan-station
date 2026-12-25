@@ -13,6 +13,7 @@ include() {
 }
 include parlour 'parlour map touch memories extras extra fps=13' 'parlour day=2 loft guided pad fast sailor fps=32' \
     'parlour afar reduced --software extra fps=10' 'parlour day=3 apron memories large fps=20'
+include parlour 'tongs pad fast fps=11' 'tongs pad reduced fps=50 --software'
 include parlour brass porcelain 'lamplighter fps=12 pairs' 'lamplighter fps=60 three' 'housecall fps=12' 'housecall fps=60'
 include post 'waypoints large allpins' 'waypoints pad reduced' 'outgoing' 'outgoing day=2 code=4 pad' 'outgoing allstamps code=2' 'outgoing day=4 code=3 touch large --software miss fps=10'
 include post messenger posthand scribe clasp detour 'flightpost fps=11' 'flightpost fps=60' \
