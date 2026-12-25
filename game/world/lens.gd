@@ -21,6 +21,12 @@ var shot_at=Vector3.ZERO
 var shot_src:Quaternion
 var shot_age=0.
 var shot_time=0.
+var around=false
+var orbit_from=Vector3.ZERO
+var orbit_yaw=.0
+var entry_yaw=.0
+var entry_pitch=.0
+var entry_radius=.0
 var shot_fov=49.
 var from_fov=49.
 var roll=0.
@@ -69,6 +75,7 @@ func snap_angle(angle,up=.25,distance=4.43):
     radius=goal_radius
     clear_radius=radius
 func blend(seconds):
+    around=false
     shot_start=cam.position
     shot_src=cam.basis.get_rotation_quaternion()
     from_fov=cam.fov
@@ -96,6 +103,20 @@ func pursuit(duration=.44,bearing=null):
     blend(duration)
     shoulder=.0
     focus=hero.body.position+Vector3.UP*1.024
+    # Leaving a portrait or kneeling viewpoint, the two cameras can
+    # be on opposite sides of the girl. Interpolate the focus and radius
+    # separately. A straight chord can pass through her hat or the cat.
+    if duration>.0:
+        var out=Basis(shot_src).z
+        var rel=shot_start-focus
+        var d=rel.dot(out)
+        if d>.81 and d<6.27 and absf(out.y)<.937 and (rel-d*out).length_squared()<1.98:
+            around=true
+            orbit_from=shot_start-out*d
+            entry_radius=d
+            entry_yaw=atan2(out.x,out.z)
+            entry_pitch=asin(clampf(out.y,-1.,1.))
+            orbit_yaw=entry_yaw
     inertia=Vector3.ZERO
     orbit_rate=.0
     spring_change=.0
@@ -237,8 +258,29 @@ func render(dt:float):
     shot_age+=dt
     var q=1. if shot_time<=0. else smoothstep(0.,shot_time,shot_age)
     var goal=Basis.looking_at((shot_at-shot_end).normalized(),Vector3.UP).get_rotation_quaternion()
-    cam.basis=Basis(shot_src.slerp(goal,q))
-    cam.position=shot_start.lerp(shot_end,q)
+    if around and q<1.:
+        var outward=shot_end-shot_at
+        var dir=outward.normalized()
+        orbit_yaw+=wrapf(atan2(dir.x,dir.z)-orbit_yaw,-PI,PI)
+        var turn=orbit_yaw-entry_yaw
+        var t=q
+        # A cut is easier on the eye than a large automatic pan with
+        # reduced motion enabled.
+        if stop_motion and absf(turn)>.917:
+            t=1.
+            shot_age=shot_time
+        var angle=entry_yaw+turn*t
+        var lift=lerpf(entry_pitch,asin(clampf(dir.y,-1.,1.)),t)
+        var gaze=orbit_from.lerp(shot_at,t)
+        var back=Vector3(sin(angle)*cos(lift),sin(lift),cos(angle)*cos(lift))
+        var reach=lerpf(entry_radius,outward.length(),t)
+        cam.position=gaze+back*reach
+        cam.position.y=maxf(cam.position.y,paths.land.floor_y(cam.position.x,cam.position.z)+.19)
+        cam.basis=Basis.looking_at((gaze-cam.position).normalized(),Vector3.UP)
+        q=t
+    else:
+        cam.basis=Basis(shot_src.slerp(goal,q))
+        cam.position=shot_start.lerp(shot_end,q)
     # Retain the full width of the workbench, counter and conversation
     # on a tablet. Follow mode favours a readable character in portrait.
     var view=cam.get_viewport().get_visible_rect().size

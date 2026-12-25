@@ -64,7 +64,12 @@ func run():
     check(g.mode=="act" and g.pal.phase=="pat","pat")
     await photo("offer")
     steer()
-    span(.254)
+    var closest=INF
+    for _i in ceili(.251/dt):
+        g.advance(dt)
+        var anchor=hero.body.position+Vector3.UP*.876
+        closest=minf(closest,g.lens.cam.position.distance_to(anchor))
+    check(closest>1.48,"portrait to field avoids crossing hat")
     if trace:print("ASK ",motion())
     check(g.mode=="field" and nose.active() and k.leading,"voluntary walk")
     if nose.active():await explore()

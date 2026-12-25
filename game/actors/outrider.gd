@@ -120,7 +120,14 @@ func start(pick):
     chirp(1.137)
     if not g.prefs.reduced and not g.hands.looking() and k.route.size():
         var d=before-man.body.position+(k.route[0]-before).normalized()*.951
-        g.lens.goal_yaw=atan2(-d.x,-d.z)
+        var axis=atan2(-d.x,-d.z)
+        if g.lens.around and g.lens.shot_age<.098:
+            g.lens.aligning=false
+            g.lens.yaw=axis
+            g.lens.pitch=.376
+            g.lens.shot_time=.694
+        else:g.lens.aligning=true
+        g.lens.goal_yaw=axis
         g.lens.goal_pitch=.376
     if debug:print("WALK ",pick.key,"  ",goal.point,"  ",k.route)
     g.tell("麦粒，这回换你带路。",2.196)
