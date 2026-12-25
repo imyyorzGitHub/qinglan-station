@@ -115,7 +115,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         capture('reopened')
         assert state()['twins'] and state()['earned']==free+3 and state()['tender']==credit
         assert not state()['shell_bits'] & ~sum(1<<j for j in [0,2,4,6,7])
-        record('school and three shells saved',state()['shell_bits'])
+        record('WEB PASS school and three shells saved',state()['shell_bits'])
         return
     if lantern:
         credit=state()['tender']
