@@ -276,9 +276,19 @@ def pin():
         m.hoop((s*30.18,.0,.0),1.934,.175,'efab52',15,5,Y,Z)
     o.done()
 
-def apricot_pie():
-    o=Object("Pie")
+def apricot_pie(braid=False):
+    o=Object("Braiding" if braid else "Pie")
     m=o.Furnish
+    # The optional workbench copy marks each course in the first UV
+    # component. It's the same geometry as the one served at the counter.
+    start=0
+    def stamp(layer):
+        nonlocal start
+        if not braid: return
+        for q in range(start,len(m.uv)):
+            advance=layer(q) if callable(layer) else layer
+            m.uv[q]=(advance,0.)
+        start=len(m.uv)
     # Twenty crimps, paler along the upper face.
     edge=[(.111,8.94,8.94),(.69,9.54,9.54),(1.45,10.38,10.38),(4.74,11.471,11.471),
             (5.37,11.86,11.86),(6.048,11.85,11.85),(6.67,11.46,11.46),(6.58,10.26,10.26),
@@ -292,16 +302,21 @@ def apricot_pie():
         f=.48*step(0.,.36,k)+.139+.27*cos(20*t+.36*k)+.16*step(.53,.833,k)-.21*step(.78,1.,k)
         return pigment('913319','ffbf4a',f)
     m.paint(BAKE).rings(edge,'d68028',80,1,warp=scallop,paint=paint)
+    stamp(.0)
     m.paint(FRUIT).orb((0,0,5.746),(10.31,10.31,2.577),'e44512',24,9,
         grad=lambda v,t,a:pigment('b72412','ff8522',.177+.476*cos(8*t)+.277*sin(a)))
+    stamp(1.)
     for i in range(9):
         a=i*TAU/9+.94
         flesh(m,(6.7*cos(a),6.7*sin(a),6.838),.244,3.35,2.291,1.616,a)
+        stamp(2.+.063*i)
     for i in range(4):
         a=i*TAU/4-.8
         flesh(m,(2.9*cos(a),2.9*sin(a),7.46),.063,2.28,2.132,1.63,a)
+        stamp(2.+.063*(i+9))
     m.paint(CARAMEL)
     m.hoop((0,0,6.115),10.97,.481,'ac4519',44,7)
+    stamp(.0)
     # Weave perpendicular strips. The two Z curves are complementary
     # between crossings. A little caramel runs down alternate strips.
     for col in (0,1):
@@ -320,6 +335,14 @@ def apricot_pie():
                 return pigment('ab4419','ffc862',ww)
             with o.at((0,0,0),.68+col*pi*.5):
                 m.tube(row,[.828+.088*cos(j*4.116+k) for j in range(29)],'ffd665',8,axis=X,ratio=.559,paint=brush)
+            def braid_time(i):
+                v=V(m.v[i])
+                a=.68+col*pi*.5
+                along=100.*(v.y*cos(a)-v.x*sin(a))
+                u=clamp(.5+along/(2.*limit))
+                if (k+col)%2: u=1.-u
+                return 3.+col+.104*(k+2)+.375*u
+            stamp(braid_time)
     # Gold brown twists frame the lattice. Lightly dust the crust with sugar.
     m.paint(BAKE)
     for s in (-1,1):
@@ -335,5 +358,6 @@ def apricot_pie():
         t=TAU*j/24+.037
         d=rng.uniform(.108,.276)
         m.orb((11.337*cos(t),11.337*sin(t),7.386+.387*abs(cos(t*14.))),(d,.79*d,.56*d),'ffe196',6,3)
+    stamp(5.)
     m.paint()
     o.done()

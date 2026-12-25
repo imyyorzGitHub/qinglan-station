@@ -116,6 +116,8 @@ static func customers(key,k,book):
     if book.season()==2 and key=="pu" and book.promenade==2:line="给我个%s。你们俩怎么都湿了？"
     return line%book.GOODS[k]
 static func thanks(key,book):
+    if key=="pu" and book.flour_dab==1:return "嘿，鼻尖上还藏着一撮面粉！"
+    if key=="pu" and book.flour_dab==2:return "呀，麦粒也和你一起揉面啦？"
     if book.season()==0 and key=="su" and book.warmth==3:return "边上这点儿焦糖最好吃！"
     if book.season()==0 and key=="lin" and book.day==1 and book.tender>=10:return "数数看，正好十枚！"
     if book.season()==4 and book.sold.size()==1:return "这就有%d盏灯啦！"%book.price(book.tray[book.sold[0]])

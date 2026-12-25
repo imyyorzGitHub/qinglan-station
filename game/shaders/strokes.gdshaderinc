@@ -19,6 +19,30 @@ float spot(vec2 p,vec2 r,float aa){
 float arch(float u){
     return pow(max(.0,1.-u*u),.692);
 }
+float flour_speck(vec2 x){
+    vec3 z=fract(x.xyx*vec3(.1731,.1031,.1279));
+    z+=dot(z,z.yzx+19.61);
+    return fract((z.y+z.x)*z.z);
+}
+float dust_mark(vec2 p,float aa) {
+    // A thumb-shaped smudge across the bridge and a few loose specks.
+    vec2 q=p-vec2(-.27,130.254);
+    q.y-=.22*q.x;
+    vec2 v=p-vec2(4.963,129.49);
+    v.y-=.412*v.x;
+    float noise=flour_speck(floor(p*9.67));
+    float rough=.141*(noise-.5);
+    float k=spot(q,vec2(1.167,.381+rough),aa)*.945;
+    k=max(k,spot(q+vec2(.964,.193),vec2(.33,.279),aa)*.61);
+    k=max(k,spot(v,vec2(1.457,.523+rough),aa)*.817);
+    k=max(k,spot(v+vec2(-.41,.427),vec2(.941,.231),aa)*.69);
+    k=max(k,spot(v+vec2(1.542,-.413),vec2(.279,.191),aa)*.932);
+    k=max(k,spot(v+vec2(-1.739,.142),vec2(.343,.267),aa)*.93);
+    k=max(k,spot(v+vec2(.93,.76),vec2(.191,.119),aa)*.87);
+    k=max(k,spot(p-vec2(-3.74,129.884),vec2(.316,.28),aa)*.856);
+    k=max(k,spot(p-vec2(-4.641,129.491),vec2(.201,.184),aa)*.942);
+    return clamp(k*(.878+.23*noise),.0,1.);
+}
 vec4 expression_ink(vec2 local){
     vec4 v=vec4(.0);
     vec2 limits=abs(dFdx(local))+abs(dFdy(local));
@@ -144,6 +168,10 @@ vec4 expression_ink(vec2 local){
         float highlight=spot(vec2(local.x-.261,z-lower+.443),vec2(.437,.096),aa);
         v=stroke_on(v,vec3(.941,.484,.317),blush*.723);
         v=stroke_on(v,vec3(1.,.937,.776),highlight*.875);
+    }
+    if(flour_dab>.001 && z>126. && z<132.5){
+        float specks=dust_mark(local,aa);
+        v=stroke_on(v,vec3(1.,.986,.904),flour_dab*specks);
     }
     return v;
 }

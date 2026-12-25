@@ -49,8 +49,16 @@ def play(press, shot, wait, until, press_until, state):
     shot('ledger')
     press('b',.37)
     for i,k in enumerate('1212'):
+        if i==1:
+            press('space',.81)
+            shot('roller')
         press(k,.57)
-        until('recipe '+str(i),lambda d:len(d['tray'])==i+1)
+        until('recipe '+str(i),lambda d:len(d['tray'])==i+1,13)
+        if i==1:
+            assert state()['flour_dab']==1
+            wait(1.08)
+            shot('fold')
+            press('Return',.68)
     shot('tray')
     press('Return',.74)
     until('tray taken',lambda d:d['phase']==1)

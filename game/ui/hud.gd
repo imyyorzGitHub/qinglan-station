@@ -392,7 +392,46 @@ func flashes():
         box(anchor-tw*.5,y-27.,tw,height1,colour(Color("11332fe6"),a),26,colour(LINE,a*.52),1)
         middle(g.toast,anchor,y-1.,n,colour(IVORY,a),BOLD,0,UNDER,tw-36.)
         if g.detail!="": middle(g.detail,anchor,y+32.,n-2,colour(SUNNY,a),REG)
+func by_hand():
+    var m=g.galley.handmade
+    shade(.0,.0,W,111.,Color("25221388"),Color("192d2c00"))
+    edge_buttons()
+    if m.state=="assemble":
+        var label="装盘" if touch else "Y   装盘" if pad else "E   装盘"
+        button("finishknead",label,W-116.,56.,156.,49.,2,"",21)
+        return
+    var extra=clampi(large,0,6)
+    shade(.0,H-175.,W,175.,Color("30260900"),Color("2f1b12af"))
+    if m.state=="press":
+        var label="小满来擀" if touch else "Y   小满来擀" if pad else "E   小满来擀"
+        if m.auto:
+            label="正在擀"+(b.GOODS[m.waiting] if m.waiting>=0 else "面皮")
+            toast_label(label,W-143.,56.,21)
+        else:button("finishknead",label,W-143.,56.,212.,49.,2,"",21)
+        var line1="上下推拉擀面杖，也可以按住" if touch else "按住 A 擀开面团" if pad else "上下推拉擀面杖，或按住空格"
+        if not m.auto:
+            middle(line1,cx,H-57.,24+extra,IVORY,BOLD,5,UNDER)
+        var x=cx-132.
+        for i in 7:
+            var y=H-111.
+            var e=m.lanes[i]
+            box(x-1.,y-1.,36.,17.,UNDER,8)
+            box(x+2.,y+2.,30.,11.,MUD,6)
+            box(x+2.,y+2.,30.*e,11.,MINT if e>.932 else SUNNY,6)
+            x+=39.
+        return
+    var t="还剩 %d 颗杏，想往里面放几颗？"%b.fruit() if b.fruit()>1 else "最后一颗杏，刚好卷进甜卷里"
+    middle(t,cx,55.,24+extra,IVORY,BOLD,5,UNDER)
+    for i in 2:
+        var x=cx+(i-.5)*448.
+        var ready=b.room(i)
+        var key=["A","X"][i] if pad else str(i+1)
+        var s=("" if touch else key+"    ")+["两颗杏   ·   编成派","一颗杏   ·   做甜卷"][i]
+        button("mix@"+str(i) if ready else "",s,x,H-76.,393.,77.,1 if ready else 4,"fruit" if ready else "",23+extra)
 func make_food():
+    if g.galley.handmade.active:
+        by_hand()
+        return
     shade(.0,.0,W,135.,Color("132f2dc4"),Color("192d2c00"))
     shade(.0,H-213.,W,213.,Color("17251f00"),Color("142b29cf"))
     edge_buttons()
@@ -414,6 +453,17 @@ func make_food():
         arrow(cx+56.,50.,12.,IVORY,.0,true)
     word("%d"%rhs,cx+83.+extra,49.,35,after_color,BOLD,RIGHT)
     word("枚",cx+91.+extra,50.,22,after_color)
+    var kitch=g.galley
+    if b.room(1) and kitch.shaping<=.0 and not g.craft.moving and not g.lens.still_moving() and not is_instance_valid(kitch.rolling.dough):
+        var p=camera.unproject_position(kitch.rolling.pin.global_position)
+        var tag="亲手擀" if touch else "L3   亲手擀" if pad else "空格   亲手擀"
+        var tip=p+Vector2(-.268*H,-26.-3.*sin(g.elapsed*2.958))
+        var arrow_at=p+Vector2(-.119*H,.0)
+        line(tip+Vector2(51.,4.),arrow_at,IVORY,2.)
+        dot(arrow_at.x,arrow_at.y,5.6,IVORY)
+        dot(arrow_at.x,arrow_at.y,3.1,SUNNY)
+        tagged("knead",tag,tip.x,tip.y,19+large/2)
+        register("knead",Rect2(p.x-.141*H,p.y-25.,.282*H,54.))
     for k in 2:
         var resource=(b.dough()-int(g.craft.placed)) if k==0 else b.fruit()
         var max_n=4 if k==0 else 6

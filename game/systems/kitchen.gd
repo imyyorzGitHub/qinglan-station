@@ -40,6 +40,7 @@ var saucers=[]
 var shaping=.0
 var hour_hand
 var minute_hand
+var handmade=preload("res://actors/handmade.gd").new()
 var rolling=preload("res://systems/rolling.gd").new()
 var transfer=preload("res://actors/oven_shift.gd").new()
 var draught=preload("res://actors/stoking.gd").new()
@@ -80,6 +81,7 @@ func setup(village,player,book):
     d_stack=kit.make("Board",table_spot,Vector3(-.863,.877,-.043),-.16,1.04)
     a_stack=kit.make("Basket",table_spot,Vector3(.842,.885,-.091),.11,1.134)
     rolling.setup(table_spot,kit)
+    handmade.setup(kit,table_spot)
     kit.make("Plate",table_spot,Vector3(-.897,.89,.314),-.11,.891)
     kit.make("Plate",table_spot,Vector3(.885,.89,.314),.12,.891)
     examples.append(kit.make("Pie",table_spot,Vector3(-.897,.914,.314),-.11,.917))
@@ -106,6 +108,7 @@ func finish_shaping():
     # Dragging a pastry after its short input lock should lift the whole
     # pastry, even if the apricots were still in flight to its plate.
     rolling.settle()
+    handmade.set_down()
     for piece in moving:
         if is_instance_valid(piece[0]): piece[0].free()
         if is_instance_valid(piece[4]): piece[4].scale=Vector3(.89,.69,.89)
@@ -194,6 +197,7 @@ func mixing(k,placed=false,drop=Vector3.INF):
     shaping=.29
     var last=slices[-1]
     last.scale=Vector3.ONE*.001
+    handmade.quick(self,k,last,placed)
     var q=last.global_position
     var point=q if placed else ingredients[shop.dough()].global_position
     if not placed:
@@ -257,7 +261,9 @@ func finish_bake(cancelled=false):
     refresh()
 func tick(dt):
     cash_register.tick(dt)
+    handmade.quick_step(dt)
     elapsed+=dt
+    handmade.move_pan(self,dt)
     var hour=5.81+land.hour_of_day*13.76
     hour_hand.rotation.z=-hour*(TAU/12.)
     minute_hand.rotation.z=-fposmod(hour,1.)*TAU

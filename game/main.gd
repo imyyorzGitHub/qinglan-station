@@ -407,7 +407,9 @@ func state(next):
     var before=mode
     if before=="field" and before!=next:moments.clear()
     if before=="sluice" and next!="sluice":quest.dial.leave(quest)
-    if before=="prep" and next!="prep": galley.rolling.leave(hero.body)
+    if before=="prep" and next!="prep":
+        galley.handmade.leave(self,false)
+        galley.rolling.leave(hero.body)
     if before=="bake" and next!="bake":
         galley.draught.leave()
         galley.transfer.leave(hero.body)
@@ -495,7 +497,8 @@ func back():
                 field(.11)
                 save_game()
         "prep":
-            if galley.shaping<.002: quest.quit_prep(false)
+            if galley.handmade.active: galley.handmade.leave(self)
+            elif galley.shaping<.002: quest.quit_prep(false)
         "bake":
             galley.transfer.retrieve(self,true)
         "counter":
@@ -742,6 +745,7 @@ func simulation(dt):
     voyage.step(dt)
     crowd.tick(dt,lens.cam.position)
     film.hands(dt)
+    galley.handmade.face(self,dt)
     pets.tick(dt,lens.cam.position)
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)

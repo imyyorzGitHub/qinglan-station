@@ -120,7 +120,7 @@ func caption(i):
     return "空相框  "+str(i+1)
 
 func where():
-    if g.mode=="companion" or g.mode=="act":return "我和麦粒"
+    if g.mode=="companion" or g.mode=="act":return "两只小花猫" if g.book.flour_dab==2 else "我和麦粒"
     if g.mode=="isle":return "柠檬屿"
     if g.mode=="sail":return "海里的燕子" if g.voyage.shoal.framing() else "和妈妈出海"
     if g.mode=="tram":return "乘风车"

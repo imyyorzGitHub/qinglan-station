@@ -4,6 +4,7 @@ render_mode unshaded, cull_back;
 // Wheat shares the warm shadow and fine edge light of a face. Tufts
 // follow the mesh when the kitten twists. The copper bell has a second
 // much narrower highlight, the spec in the eye stays nearly white.
+uniform float flour_dab=0.;
 varying vec3 p;
 varying vec3 face;
 varying vec3 ray;
@@ -48,6 +49,15 @@ void fragment(){
     fur+=strands*vec3(.101,.087,.054)*(wool+.42*flash);
     fur+=edge*vec3(1.,.74,.47)*smoothstep(.11,.78,n.y+.34*light)*.159;
     fur-=vec3(.084,.061,.051)*edge*(1.-softness)*.82;
+    if(flour_dab>.001 && p.z>.042 && p.y>.036) {
+        vec2 q=p.xy-vec2(.036,.079);
+        q.y+=.437*q.x;
+        float d=length(q*vec2(.625,1.))+wool*.007;
+        float mark=1.-smoothstep(.008,.019,d);
+        mark=max(mark,1.-smoothstep(.002,.006,length(q-vec2(-.027,.018))));
+        mark=max(mark,1.-smoothstep(.003,.008,length(q-vec2(.023,.006))));
+        fur=mix(fur,vec3(.998,.962,.834)*glow,mark*flour_dab*strands);
+    }
     vec3 dawn=mix(vec3(1.),vec3(1.095,.923,.81),day_phase.y);
     dawn=mix(dawn,vec3(.71,.773,.947),day_phase.z);
     dawn=mix(dawn,vec3(.902,.939,1.025),.64*sunshower.x);

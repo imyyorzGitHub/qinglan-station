@@ -750,6 +750,9 @@ func prepare():
 func mixing(k,drop=Vector3.INF):
     if g.mode!="prep" or galley.shaping>.0 or k not in [0,1]: return
     if g.craft.pointer!=-1: return
+    if galley.handmade.active:
+        galley.handmade.choose(g,k)
+        return
     var placed=g.craft.placed
     g.craft.discard()
     g.craft.last_time=.0
@@ -922,7 +925,9 @@ func transaction(dt):
         elif crew.buyer_age>1.42: crew.where(key).talk=false
 func actions(dt):
     match g.mode:
-        "prep": galley.rolling.step(dt,hero,g.craft.moving)
+        "prep":
+            if galley.handmade.active: galley.handmade.step(g,dt)
+            else: galley.rolling.step(dt,hero,g.craft.moving)
         "counter":
             transaction(dt)
         "bake":

@@ -189,14 +189,88 @@ def bell():
     o.done()
 
 def fruit():
+    """A seam down one cheek, broken stipple on the sun-facing shoulder
+    and a short stalk. The same fruit rolls downhill and ends up in a pie."""
     o=Object("Apricotgold")
     m=o.Furnish
-    m.orb((0,0,0),(7.44,7.09,7.28),lemon,16,10,grad=lambda p,t,a:pigment('ffb127','ef6532',.3+.23*sin(t+.51)+.31*sin(a)))
-    m.tube([(0,0,5),(0,0,8.3),(2.51,0,11.73)],[.62,.59,.37],'68442b',6,2)
-    m.tube([(0,-5.1,5.06),(-.72,-7.,1.03),(-.4,-6.58,-3.11),(0,-4.31,-5.71)],[.08,.19,.12,.036],'d97029',5,3)
-    m.orb((-2.3,-5.43,4.02),(.96,.55,.56),'ffdd6b',9,4)
-    m.orb((-3.76,-5.97,1.82),(.37,.28,.52),'ffe554',7,3)
-    m.tube([(1.,0.,8.),(4.,1.21,9.5),(9.,1.21,9.1),(12.,2.16,7.)],[.33,2.46,2.16,.01],'7bb83e',8,2,axis=Y,ratio=.39)
+    shell=random.Random(4382)
+    def surface(t,a):
+        x=sin(t)
+        fat=max(.004,cos(a))**.844
+        g=sin(a)
+        seam=x+.068*cos(4.*a+.941)
+        fold=step(.171,.003,abs(seam))*step(.87,-.77,-cos(t))
+        cheek=.317*sin(2.021*t+.42)*sin(a*3.4)+.17*g
+        r=(7.157+.144*cos(3*t+.49)+.596*g-.638*fold+cheek)*fat
+        z=7.216*g-1.237*step(1.127,1.584,a)-.433*fold*step(.763,1.324,a)
+        z+=.664*step(-1.103,-1.569,a)
+        return V((x*r*1.046-.23*g,-cos(t)*r,z)),fold
+    prev=None
+    for j in range(23):
+        a=pi*(j/22.-.5)
+        row=[]
+        for i in range(44):
+            t=TAU*i/44.
+            v,fold=surface(t,a)
+            b=.48+.28*sin(a*1.367)+.081*cos(8.*t-2.*a)+.052*sin(15*a+t)
+            blush=.677*sin(t+.353)+.528*sin(2.08*a-.27)+.073*sin(9.*t+12.*a)+.074*cos(21*a-t)
+            color=pigment('f37725','ffce48',b)
+            color=pigment(color,'e74723',step(.134,1.01,blush))
+            color=pigment(color,'932211',.48*fold)
+            color=pigment(color,'b24414',.71*step(1.194,1.571,a))
+            row.append(m.pt(v,color))
+        if prev is None:m.close(row,True)
+        else: m.bridge(prev,row)
+        prev=row
+    m.close(prev)
+    # Amber freckles follow the local tangent plane of the fruit.
+    for i in range(38):
+        a=shell.uniform(-.54,1.073)
+        t=shell.uniform(.138,2.691) if i%4 else shell.uniform(-1.96,-.231)
+        p=surface(t,a)[0]
+        along=(surface(t+.024,a)[0]-p).normalized()
+        up=(surface(t,a+.023)[0]-p).normalized()
+        normal=along.cross(up).normalized()
+        side=normal.cross(along)
+        r=shell.uniform(.029,.115)
+        c=shell.choice(['cb3514','f79522','ffbf41','ffcf6a'])
+        face=[]
+        for j in range(6):
+            w=TAU*j/6.
+            f=p+normal*.039+(along*cos(w)+side*sin(w)*.733)*r
+            face.append(m.pt(f,c))
+        m.close(face)
+    m.paint(.42)
+    m.tube([(-.127,.11,5.63),(-.016,.192,7.16),(.52,.19,8.19),(1.251,.118,8.826)],
+           [.647,.482,.361,.326],'754124',8,2,paint=lambda p,t,k:pigment('66372a','ac7634',.516+.441*cos(t)))
+    m.orb((1.273,.133,8.817),(.336,.312,.178),'d69e57',8,4,(0,.87,.0))
+    # An irregular, slightly folded leaf with a bright midrib.
+    m.paint(.24)
+    def blade(t,s):
+        w=.071+2.634*max(.0,sin(t*pi))**.772*(1.17-.381*t)
+        tilt=sin(pi*t)
+        return V((.641+9.473*t,.094+1.371*t+1.439*tilt+s*w*.74,
+                  8.132+2.253*tilt-2.073*t+s*w*.654+abs(s)*.664*tilt+.24*sin(t*7.)*s))
+    prev=None
+    for i in range(17):
+        t=i/16.
+        row=[]
+        for j in range(7):
+            s=j/3.-1.
+            u=blade(t,s)
+            col=pigment('347438','aad739',.465+.284*s+.33*t+.07*cos(26*t))
+            row.append(m.pt(u,col))
+        if prev is not None:
+            m.bridge(prev,row,False)
+            m.reverse_strip(prev,row)
+        prev=row
+    m.tube([blade(t/12.,0.)+V((0.,-.032,.061)) for t in range(13)],
+           [.165-.011*i for i in range(13)],'d4dd60',6,axis=Y)
+    for i in range(4):
+        t=.117+i*.143
+        for s in [-1,1]:
+            m.tube([blade(t+.178*q,s*q*.891)+V((.0,-.052,.045)) for q in [.0,.41,1.]],
+                   [.044,.054,.009],'a3c342',4,axis=Z)
     o.done()
     kitchen.kneaded()
     kitchen.saltbread()

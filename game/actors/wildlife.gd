@@ -13,6 +13,7 @@ var cat:Node3D
 var runner:Node3D
 var back:Node3D
 var face:Node3D
+var forehead:ShaderMaterial
 var tail:Node3D
 var chime:Node3D
 var bell_swing=Vector2.ZERO
@@ -70,6 +71,9 @@ func setup(village,player,nav,ledger):
     back=kit.make("Wheat",cat,Vector3.UP*.207)
     chime=kit.make("Buckwheat",back,Vector3(.0,.065,.234))
     face=kit.make("Kitten",back,Vector3(0,.142,.188))
+    forehead=kit.paint("Marmalade").duplicate()
+    for piece in face.get_children():
+        if piece is MeshInstance3D:piece.material_override=forehead
     tail=kit.make("Plume",back,Vector3(.0,.033,-.152))
     stare=kit.make("Stare",face)
     sleepy=kit.make("Doze",face)
@@ -268,6 +272,7 @@ func collar(dt):
         bell_swing=bell_swing.clamp(Vector2(-.916,-.66),Vector2(.252,.66))
     chime.rotation=Vector3(bell_swing.x,.21*bell_swing.y,bell_swing.y)
 func tick(dt,point):
+    forehead.set_shader_parameter("flour_dab",1. if book.flour_dab==2 else .0)
     time+=dt
     perched=move_toward(perched,perch,dt*.977)
     if not hugged:paws(dt)

@@ -36,10 +36,11 @@ include bakery 'sales skip day=2' 'sales day=3 tea touch pull fps=10' 'sales day
         'sales day=4 fps=60' 'sales day=5 pies drag interrupt fps=10 --software'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
+include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --software' 'handmade apron pad' 'handmade sailor touch slow large reduced'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
 include outside breeze 'breeze touch apron large fps=10 reduced --software' 'breeze sailor pad fps=60'
-include outside 'paws angles' 'paws touch large angles reduced apron fps=10 --software' 'paws pad sailor angles fps=60'
+include outside 'paws flour' 'paws flour touch apron fps=10 reduced --software' 'paws angles' 'paws touch large angles reduced apron fps=10 --software' 'paws pad sailor angles fps=60'
 include outside 'torrent drag approach' 'torrent drag touch loaf approach fps=10 --software' 'torrent pad apron reduced' 'torrent tap touch large sailor' 'torrent approach fps=60'
 include outside flour 'flour fps=60' 'flour carry fps=10 --software'
 include outside hamper 'hamper sailor fps=60' 'hamper apron fps=10 --software'

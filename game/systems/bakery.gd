@@ -88,6 +88,8 @@ var opened_book=false
 # The shelf train belongs to the family. Its counters are play money.
 var departures=0
 var clothes=0
+# Fresh flour on a baker’s cheek, and perhaps a little on her cat.
+var flour_dab=0
 var quote=[0,0]
 var indoors=[]
 var ever_glide=false
@@ -132,7 +134,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -321,6 +323,7 @@ func dawn():
     if archive.size()>31: archive.pop_back()
     earnings+=projected()
     honey=morning_jar
+    flour_dab=0
     poured=0
     morning_jar=0
     day+=1
@@ -389,7 +392,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -414,6 +417,7 @@ func parse_ledger(saved)->bool:
         if (keepsakes&(1<<latest))==0: return false
         if (outing==day and phase!=CLOSED) or (outing<5 and (keepsakes>>latest)>1): return false
     if terminus>2 or (wind_car and (day<2 or not home)): return false
+    if flour_dab>2: return false
     if not integers(letters,0,11,12,true): return false
     if 10 in letters and not home:return false
     if 11 in letters and not soda:return false

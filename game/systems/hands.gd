@@ -41,6 +41,7 @@ func setup(parent):
     sound=g.sound
 func reset_press():
     g.craft.stop()
+    g.galley.handmade.clear_touch()
     g.chime.cancel_motion()
     quest.dial.clear(quest)
     g.film.porch.drop()
@@ -226,6 +227,16 @@ func down(i,p,alt,finger):
     if g.mode=="chime" and g.modal=="" and h=="" and not alt:
         g.chime.touch(i,p)
         return
+    if g.modal=="" and g.mode=="prep":
+        var handmade=g.galley.handmade
+        if h=="knead":
+            if alt or not handmade.enter(g):
+                contact.erase(i)
+                return
+        if handmade.active:
+            active=h
+            if not alt and h in ["","knead","push"]: handmade.press(g,i,p)
+            return
     if g.modal=="" and g.mode in ["prep","counter"]:
         if g.craft.pointer!=-1:
             contact.erase(i)
@@ -252,6 +263,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.galley.handmade.id==i:
+        g.galley.handmade.drag(g,i,p)
+        return
     if g.provisions.hands_id==i:
         g.provisions.sweep(i,p)
         return
@@ -311,6 +325,10 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.galley.handmade.id==i:
+        g.galley.handmade.clear_touch()
+        active=""
+        return
     if g.provisions.hands_id==i:
         active=""
         g.provisions.release(i,p,cancelled)
@@ -671,7 +689,12 @@ func press(code,shifted=false):
             elif code in [KEY_A,KEY_LEFT]: quest.shelf=posmod(quest.shelf-1,3)
             elif code in [KEY_D,KEY_RIGHT]: quest.shelf=posmod(quest.shelf+1,3)
         "prep":
-            if number in [0,1]: quest.mixing(number)
+            if g.galley.handmade.active:
+                if number in [0,1]: g.galley.handmade.choose(g,number)
+                elif code in [KEY_BACKSPACE,KEY_DELETE,KEY_X]: g.galley.handmade.leave(g)
+                elif confirm: g.galley.handmade.advance()
+            elif code==KEY_SPACE: g.galley.handmade.enter(g)
+            elif number in [0,1]: quest.mixing(number)
             elif code==KEY_R: g.craft.pair()
             elif code==KEY_B: g.panel("ledger")
             elif confirm: quest.quit_prep()
@@ -706,6 +729,16 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.mode=="prep" and g.modal=="":
+        var knead=g.galley.handmade
+        if knead.active and button!=JOY_BUTTON_START:
+            if button in [JOY_BUTTON_B,JOY_BUTTON_LEFT_SHOULDER]: knead.leave(g)
+            elif button==JOY_BUTTON_Y: knead.advance()
+            elif knead.state=="pick" and button in [JOY_BUTTON_A,JOY_BUTTON_X]:knead.choose(g,0 if button==JOY_BUTTON_A else 1)
+            return
+        if button==JOY_BUTTON_LEFT_STICK:
+            knead.enter(g)
+            return
     match button:
         JOY_BUTTON_B: g.back()
         JOY_BUTTON_START:
@@ -941,6 +974,8 @@ func invoke(h):
         "turn": card_shift(num)
         "start_day": g.start_day()
         "gate": quest.rotate_gate(num)
+        "knead":g.galley.handmade.enter(g)
+        "finishknead":g.galley.handmade.advance()
         "mix": quest.mixing(num)
         "pair": g.craft.pair()
         "undo": quest.remove_bun()

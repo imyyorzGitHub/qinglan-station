@@ -41,6 +41,10 @@ func run():
         g.book.clothes=2 if "sailor" in flags else 1
         g.loft.chest.restore(g)
     check(g.mode=="field","outside")
+    if "flour" in flags:
+        g.book.flour_dab=1
+        spend(.316)
+        check(x.portrait.get_shader_parameter("flour_dab")==1.,"flour stays on a change of costume")
     g.quest.seek("cat",true)
     for j in ceili(10./step):
         if g.mode=="act":break
@@ -97,6 +101,10 @@ func run():
     else:h.press(KEY_SPACE)
     advance(.616)
     check(c.nuzzles==1 and c.nestling>.94,"nose to cheek")
+    if "flour" in flags:
+        check(g.book.flour_dab==2 and pet.forehead.get_shader_parameter("flour_dab")==1.,"transfer flour to the kitten")
+        check(g.prints.where()=="两只小花猫","name the photograph")
+    else:check(g.book.flour_dab==0 and g.prints.where()=="我和麦粒","name the clean pair")
     scan("snooze")
     await shot("snooze")
     h.hidden=true

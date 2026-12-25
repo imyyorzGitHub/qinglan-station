@@ -334,7 +334,13 @@ func leap_down(dt):
 func curl(dt):
     nestle=maxf(.0,nestle-dt)
     var k=smoothstep(.12,.53,nestle)*(1.-smoothstep(1.17,1.73,nestle))
-    if k>.71 and nestling<=.71:signal_heart()
+    if k>.71 and nestling<=.71:
+        signal_heart()
+        if g.book.flour_dab==1:
+            g.book.flour_dab=2
+            g.sound.play("powder",-2.,1.19)
+            g.sound.play("mew",-3.,1.07,.292)
+            g.save_game(false)
     nestling=k
     child.smile_override=.119+k*.827
     var t=cat.time
