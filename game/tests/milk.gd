@@ -91,5 +91,8 @@ func run():
         check(rider.foot_error<.009 and rider.hand_error<.012,"grip "+str(i))
     rider.step_off()
     bicycle.unload()
+    g.sound.stop_all()
+    # Give the dummy mixer a chance to release the last Vorbis packets.
+    await create_timer(.111).timeout
     print("CYCLE ",count," passed ",errors," failed")
     quit(1 if errors else 0)
