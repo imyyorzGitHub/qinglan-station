@@ -413,8 +413,9 @@ func parse_ledger(saved)->bool:
         if (keepsakes&(1<<latest))==0: return false
         if (outing==day and phase!=CLOSED) or (outing<5 and (keepsakes>>latest)>1): return false
     if terminus>2 or (wind_car and (day<2 or not home)): return false
-    if not integers(letters,0,10,11,true): return false
+    if not integers(letters,0,11,12,true): return false
     if 10 in letters and not home:return false
+    if 11 in letters and not soda:return false
     if day<2 and 8 in letters: return false
     if 9 in letters and (not home or day<3): return false
     if promenade>3 or (promenade!=0 and (not home or season()!=2)): return false

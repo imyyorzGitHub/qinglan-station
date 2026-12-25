@@ -5,7 +5,7 @@ const Cargo=preload("res://systems/freight.gd")
 const Forage=preload("res://actors/forage.gd")
 const SITES=["lark","brine","lemon0","lemon1","lemon2","kiosk"]
 const NAMES=["回船上","取一罐盐花","摘一篮柠檬","摘一篮柠檬","摘一篮柠檬","撑开汽水铺"]
-const SERVICE=7.31
+const Fountain=preload("res://actors/soda.gd")
 var g
 var h
 var b
@@ -13,7 +13,7 @@ var shore
 var crew
 var lan
 var keep=[]
-var previous=Transform3D.IDENTITY
+var soda=Fountain.new()
 var path=PackedVector3Array()
 var index=0
 var elapsed=.0
@@ -43,7 +43,6 @@ func restore():
     for j in shore.stash.size():
         shore.stash[j].visible=j not in b.freight and Cargo.open(b)
         shore.stash[j].transform=Transform3D(Basis.IDENTITY,shore.gnarl[j])
-    for glass in shore.glasses:glass.hide()
 func start(p):
     var resumed=p==null
     var angle=.0
@@ -177,6 +176,7 @@ func head_for(key=""):
         g.lens.can_drift=not g.prefs.reduced
     else:g.tell("走近一点，再试试。")
 func touch(screen):
+    if action=="counter":soda.hit(screen);return
     if action!="":return
     if shelves:inventory(false);return
     var lens=g.lens.cam
@@ -234,14 +234,7 @@ func begin(key):
         action="counter"
         first=not b.soda
         index=path.size()
-        previous=lan.transform
-        g.fade=.423
-        x_transform(-.413)
-        lan.position=shore.at(2.571,2.718)
-        lan.rotation=Vector3(.0,.977,.0)
-        g.lens.staging(shore.at(6.547,.343)+Vector3.UP*3.737,shore.at(3.,3.284,1.362),36.,.0)
-        g.sound.play("hoist",-4.,.861,.486)
-        g.voyage.speech("妈妈","这小窗比我小时候矮了好多。" if first else "两杯。今天也要多一片柠檬？",2.829)
+        soda.begin(g,first)
         return
     slot=Cargo.brine(b) if key=="brine" else int(key[-1])
     if not Cargo.fits(b,slot):
@@ -251,10 +244,6 @@ func begin(key):
     action="pick"
     last_spot=h.body.position
     forage.begin(g,slot)
-func x_transform(angle):
-    var girl=h.body
-    girl.position=shore.at(3.656,2.826)
-    girl.rotation=Vector3(.0,angle,.0)
 func step(dt):
     elapsed+=dt
     hold_until=maxf(.0,hold_until-dt)
@@ -295,31 +284,9 @@ func take_container():
         g.reward("装上船  ·  "+("一篮柠檬" if slot<3 else "一罐盐花"))
         g.save_game(false)
 func open_stand(dt):
-    var girl=h.body
-    var k=smoothstep(.391,1.681,time)
-    shore.lid=k if first else 1.
-    girl.tea_lean=.067*sin(k*PI)
-    girl.target=shore.store.to_global(Vector3(.0,1.747,1.37))
-    lan.target=girl.to_global(Vector3(.0,1.33,.0))
-    if time>1.994:
-        girl.target=lan.to_global(Vector3(.0,1.384,.0))
-        girl.rotation.y=lerp_angle(girl.rotation.y,-1.428,1.-exp(-dt*3.62))
-    for who in [lan,girl]:
-        who.tick(dt,.0)
-        who.smile_override=.719
-    if time>=2.021 and not received:
-        received=true
-        b.soda=true
-        g.sound.play("china",-2.1)
-        for glass in shore.glasses:glass.show()
-        g.save_game(false)
-    if time>2.973 and not ready:
-        ready=true
-        g.voyage.speech("小满","是妈妈长高了呀。今天换我请你。" if first else "给外婆留一杯，咱们仨一人一杯。",3.631)
-    if time>=SERVICE:finish_action()
+    if soda.update(dt):finish_action()
 func release_props():
     if forage.root!=null:forage.done()
-    for glass in shore.glasses:glass.hide()
 func finish_action():
     var guy=h.body
     if action=="pick":
@@ -328,9 +295,10 @@ func finish_action():
     elif action=="counter":
         b.soda=true
         first=false
-        lan.transform=previous
-        lan.smile_override=.0
-        guy.smile_override=.0
+        soda.finish()
+        lan.position=shore.at(2.577,2.946)
+        h.warp(shore.at(3.803,2.946),-.469)
+        if 11 not in b.letters:g.quest.letter(11)
         g.fade=.37
     guy.tea_lean=.0
     guy.tea_reach=.0
@@ -338,7 +306,10 @@ func finish_action():
     h.hold_still(.129)
     release_props()
     restore()
-    g.lens.pursuit(.616,PI+guy.rotation.y)
+    if action=="counter":
+        g.lens.snap_angle(2.584,.249,4.171)
+        g.lens.pursuit(.0)
+    else:g.lens.pursuit(.616,PI+guy.rotation.y)
     g.voyage.hide_in=.0
     action=""
     time=.0
@@ -360,6 +331,13 @@ func back():
     elif g.hands.hidden:g.hands.hidden=false
     else:g.panel("pause")
 func key(code):
+    if action=="counter" and soda.waiting:
+        match code:
+            KEY_1:soda.tap(0)
+            KEY_2:soda.tap(1)
+            KEY_SPACE:soda.tap()
+            KEY_E,KEY_ENTER,KEY_KP_ENTER:soda.toast()
+        return
     if action!="":
         if code in [KEY_SPACE,KEY_E,KEY_ENTER,KEY_KP_ENTER] and time>.433:finish_action()
         return

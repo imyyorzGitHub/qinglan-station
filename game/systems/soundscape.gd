@@ -6,7 +6,7 @@ const FX={
     "walk1":-13.,"walk2":-12.,"walk3":-15.,"walk4":-14.,"pat":-12.,"knead":-9.5,
     "thud":-10.,"slide":-9.,"coin":-8.4,"paid":-8.7,"stamp":-12.,"letter":-14.,
     "oar1":-5.3,"oar2":-4.6,"oar3":-7.3,"oar4":-8.1,"oar5":-4.5,
-    "hoist":-7.3,"reef":-6.3,"lanyard":-7.2,
+    "fizz":-4.6,"hoist":-7.3,"reef":-6.3,"lanyard":-7.2,
     "bee":-7.2,"buzz":-13.4,"sprinkle":-6.3,"glug":-8.7,"drop":-6.5,"pop":-8.,
     "pulley":-5.74,"roller":-6.74,"catch":-9.,
     "oolong":-2.6,"ceramic":-8.3,"toast":-7.2,"china":-8.7,

@@ -382,6 +382,97 @@ def salt_beds():
     m.orb((.0,-8.,.0),7.,gold)
     o.done()
 
+def seltzer():
+    # Countertop siphon. The two necks fold in under the shutter at night.
+    o=Object("Tonic")
+    m=o.Frame
+    m.box((.0,1.6,3.39),(98.,29.,6.71),indigo,edge=1.32)
+    m.box((.0,1.6,6.4),(97.,28.,1.28),gold,edge=.4)
+    m.box((.0,1.6,17.73),(92.,27.,22.64),aqua,edge=5.91)
+    m.box((.0,1.6,28.4),(94.,27.4,2.),marine,edge=.77)
+    # Two metal-bound, glazed bottles with lemon-yellow syrup.
+    for s in [-1.,1.]:
+        with o.at((s*31.4,.0,28.96)):
+            o.Brass.line((.0,-1.,.0),(.0,-1.,6.77),8.42,gold,14)
+            o.Brass.line((.0,-1.,4.),(.0,-1.,8.),5.17,honey,14)
+            m.rings([(6.,5.,5.),(9.,6.,6.),(12.,11.,11.),(14.,12.71,12.71),(33.,12.67,12.67),(35.,12.,12.),(36.,9.,9.)],
+                    gold,21,paint=lambda p,t,k:pigment('f17018','ffe983',.13+k*.63+.21*sin(t*1.7)))
+            o.Brass.hoop((.0,.0,35.2),11.47,1.733,milk,21,5)
+            o.Brass.hoop((.0,.0,13.43),11.83,1.61,milk,21,5)
+            m.line((.0,.0,35.4),(.0,.0,37.),11.47,aqua,19)
+            m.orb((.0,.0,37.),(9.,9.,1.34),marine,16,4)
+            for i in range(8):
+                a=rnd(-2.76,-.231)
+                m.orb((cos(a)*12.59,sin(a)*12.59,rnd(15.,32.)),rnd(.447,1.19),sand,7,4)
+            m.line((-8.76,-9.51,17.),(-8.79,-9.46,28.),.466,cotton,7)
+            wheel(o,(2.,-12.73,23.15),sun,.937)
+            o.Brass.line((.0,.0,2.4),(.0,-12.,2.4),3.03,ginger,10)
+            m.line((.0,-11.,2.4),(.0,-13.,2.4),3.45,marine,10)
+            m.line((-.92,-10.,3.),(-3.,-9.,13.),1.26,gold,8)
+            m.orb((-3.,-9.,13.),3.36,coralred,10,6)
+    # A gauge and the maker's sunburst emblem between the two taps.
+    for d,r,c in [(11.3,9.,marine),(13.3,8.473,soft),(14.47,7.41,cotton)]:
+        m.line((.0,-d,18.1),(.0,-d-2.,18.1),r,c,24)
+    for j in range(13):
+        q=j*pi/12
+        u=V((cos(q),.0,sin(q)))
+        m.line(V((.0,-16.64,18.1))+u*5.,V((.0,-16.64,18.1))+u*6.7,.39,marine if j>1 else coralred,6)
+    m.line((.0,-16.98,18.1),(3.644,-16.98,22.29),.571,coralred,7)
+    m.orb((.0,-17.,18.1),1.46,marine,8,5)
+    for s in [-1.,1.]:
+        for i in range(7):
+            x=s*(14.+i*4.33)
+            m.box((x,-11.37,15.973),(1.177,2.843,10.98),marine,edge=.426)
+    o.done()
+    o=Object("Nozzle")
+    m=o.Frame
+    # The spouts pivot out towards the waiting glasses.
+    m.tube([(.0,.0,.0),(.0,-2.,1.),(.0,-6.,1.),(.0,-10.69,.87),(.0,-12.6,-1.13),(.0,-12.7,-4.683)],
+            1.436,gold,10,2)
+    m.line((.0,-12.7,-3.),(.0,-12.7,-5.43),1.658,marine,10)
+    m.hoop((.0,-12.7,-5.12),1.57,.236,gold,11,4)
+    m.orb((.0,.0,.0),2.37,honey,10,6)
+    o.done()
+    o=Object("Tumbler")
+    m=o.Frame
+    m.line((.0,.0,.0),(.0,.0,1.14),4.36,shallow,18)
+    m.hoop((.0,.0,1.2),4.327,.423,cotton,18,5)
+    m.hoop((.0,.0,14.74),5.312,.447,cotton,18,5)
+    m.hoop((.0,.0,13.66),5.214,.231,celadon,18,4)
+    for i in range(5):
+        a=TAU*i/5.-.061
+        m.line((4.39*sin(a),-4.39*cos(a),1.03),(5.369*sin(a),-5.369*cos(a),14.56),.161,'fff6de',4)
+    o.done()
+    o=Object("TonicFill")
+    m=o.Frame
+    m.rings([(.0,4.212,4.212),(3.01,4.451,4.451),(10.38,5.179,5.179),(12.9,5.307,5.307)],
+            sun,21,paint=lambda p,t,k:pigment('ef7620','ffde43',k+.136*sin(t)))
+    m.line((0.,.0,12.46),(.0,.0,13.),5.16,cotton,21)
+    for i in range(21):
+        a=rnd(.0,TAU)
+        r=rnd(1.,4.33)
+        m.orb((cos(a)*r,sin(a)*r,12.96),rnd(.381,.91),milk,6,4)
+    o.done()
+    o=Object("Bendy")
+    m=o.Frame
+    m.line((1.6,1.43,1.4),(1.6,1.43,14.32),.437,coralred,8)
+    m.line((1.6,1.43,14.),(5.37,1.47,24.7),.437,coralred,8)
+    for j in range(3):
+        m.line((2.01+j*.988,1.431,15.358+j*2.805),(2.313+j*.988,1.434,16.214+j*2.805),.457,cotton,6)
+        m.line((1.6,1.43,4.361+j*3.147),(1.6,1.43,5.467+j*3.147),.457,cotton,6)
+        twig(m,(-4.,.0,14.),(-4.+cos(j*1.01)*5.,-1.79+sin(j*1.21)*3.,18.+j*.931),1.19,'5f9b35')
+    o.done()
+    o=Object("Rind")
+    wheel(o,(.0,.0,.0),sun,.594,-.16)
+    o.done()
+    o=Object("Jet")
+    o.Frame.line((.0,.0,.0),(.0,.0,-10.),.666,sun,10)
+    o.Frame.line((-.431,-.431,.0),(-.431,-.431,-10.),.183,cotton,5)
+    o.done()
+    o=Object("Fizz")
+    o.Frame.orb((.0,.0,.0),.513,cotton,7,5)
+    o.done()
+
 def picking():
     # A bent spur of last year's wood carries one ripe fruit. It has its
     # own origin at the plucking point so a tug can lift the outer leaves.
@@ -499,4 +590,5 @@ lemon_tree()
 salt_beds()
 keep()
 picking()
+seltzer()
 finish("town/lemon")

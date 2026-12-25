@@ -174,10 +174,17 @@ func run():
     await photograph("hold")
     keys.press(KEY_M)
     if to_action(KEY_F,"counter","lemons"):
-        for j in 6:
+        for j in 5:
             step(1.096)
             await photograph("soda"+str(j))
-        step(1.252)
+        check(a.soda.waiting,"cups filled")
+        keys.press(KEY_SPACE)
+        step(.641)
+        check(a.soda.selected(1),"extra lemon")
+        keys.press(KEY_E)
+        for j in 6:
+            step(1.197)
+            await photograph("soda"+str(j+5))
     check(b.soda and a.action=="","kiosk")
     await inspect(KEY_N,"brine")
     await inspect(KEY_N,"extra")
@@ -211,4 +218,6 @@ func run():
 func delivery():pass
 func end_trip():
     print("Journey complete ",checks," checks ",failures," errors")
+    g.sound.stop_all()
+    await create_timer(.137).timeout
     quit(0 if failures==0 else 1)

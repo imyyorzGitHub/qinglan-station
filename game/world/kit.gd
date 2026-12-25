@@ -134,8 +134,10 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.material_override=paint("Joinery")
         elif key=="Flour" and surface=="Wicker" and parent and parent.name=="Sling":
             piece.material_override=paint("StandingSack")
-        elif key=="Apricotgold":
+        elif key in ["Apricotgold","Bendy","Rind","TonicFill","Pomona","Jet","Fizz","Citronade"]:
             piece.material_override=paint("Blush")
+        elif key in ["Tonic","Nozzle","Tumbler","LittleCreel","Lemonbasket","Flake","PotMouth","PotTop"]:
+            piece.material_override=paint("Joinery")
         elif key=="Streetlight" and surface=="Glow":
             piece.material_override=paint("Lamp")
         elif key=="Ridge" and surface=="Far":

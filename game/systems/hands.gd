@@ -786,6 +786,7 @@ func invoke(h):
             g.panel("")
             if g.mode=="field": quest.seek("platform"+param,true)
         "canal": g.voyage.visit()
+        "squeeze":g.voyage.walk.soda.tap(num)
         "stroke":g.voyage.sea.row()
         "skipper":g.voyage.key(KEY_T)
         "east":g.voyage.key(KEY_R)

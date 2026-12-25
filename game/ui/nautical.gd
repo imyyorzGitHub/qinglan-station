@@ -25,6 +25,9 @@ func boating():
     var island=v.walk
     var underway=not walking and v.stage=="helm"
     var waiting=walking and island.action==""
+    if walking and island.action=="counter" and island.soda.waiting:
+        one_more(island.soda)
+        return
     if waiting and island.shelves:
         manifest(island)
         return
@@ -315,3 +318,26 @@ func manifest(a):
         middle("今天可以在岛上慢慢逛。",x+266.,y+569.,22,GREEN,SONG)
     button("grove@5","汽水铺"+shortcut("F"),x+143.,y+656.,211.,65.,1,"",22+large)
     button("grove@0","回船上"+shortcut("R","LB"),x+377.,y+656.,223.,65.,3,"",22+large)
+func one_more(fountain):
+    var count=fountain.turns
+    var prompt="一人一杯。"
+    if count==0:prompt="给谁多放一片柠檬？"
+    elif count==1:prompt="再往另一杯里放一片吗？"
+    else:prompt="两片柠檬，两根吸管。"
+    middle(prompt,cx,76.,31+large,IVORY,SONG,6,UNDER)
+    for j in 2:
+        var x=cx+(2.*j-1.)*326.
+        var ready=fountain.selected(j)
+        var name="小满" if not j else "妈妈"
+        var action="已加一片" if ready else "多放一片"
+        var hotkey="" if ready or pad else shortcut(str(j+1))
+        var id="squeeze@"+str(j)
+        var width=248.+24.*large/4.
+        var y=H-152.
+        var bg=SUNNY if hover(id) else PARCH
+        box(x-width*.5,y-31.,width,62.,NAVY if ready else bg,31,LINE,2,6)
+        shipping_mark(0,x-width*.5+36.,y,18.)
+        middle(name+" · "+action+hotkey,x+20.,y,20+large,IVORY if ready else INK,BOLD,0,UNDER,width-61.)
+        if not ready:register(id,Rect2(x-width*.5,y-31.,width,62.))
+    button("cross","碰杯"+shortcut("E","A"),cx,H-71.,215.,63.,0,"",24+large)
+    if pad and count<2:middle("X  加一片",cx,H-144.,22+large,IVORY,BOLD,4,UNDER)

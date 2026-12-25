@@ -22,7 +22,7 @@ var twigs=[]
 var stem=[]
 var stands=[]
 var following=-1
-var glasses=[]
+var taps=[]
 var gnarl=[]
 var active=true
 var lid=.0
@@ -78,9 +78,9 @@ func setup(place):
     vane=kit.make("Minnow",store,Vector3(.0,4.216,.932))
     var name=town.sign_text(store,"柠 檬 汽 水",Vector3(0.,2.467,1.666),.289)
     name.visibility_range_end=40.
-    for j in 2:
-        glasses.append(kit.make("Citronade",store,Vector3(-.316+.544*j,.953,1.524),.08-.16*j,1.29,18.))
-        glasses[-1].visible=false
+    var fountain=kit.make("Tonic",store,Vector3(.0,.953,1.206))
+    for s in [-1.,1.]:
+        taps.append(kit.make("Nozzle",fountain,Vector3(.314*s,.3136,.126),-s*PI*.5))
     quay=kit.make("Saltquay",root,Vector3(20.45,.893,104.28),PI)
     salt=kit.make("Brine",root,at(4.216,-4.71),PI)
     wheel=kit.make("Sunpump",salt,Vector3(-1.66,2.42,-.44))
