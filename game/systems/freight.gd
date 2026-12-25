@@ -2,6 +2,30 @@ extends RefCounted
 ## A bounded, whole-item packing problem. The orders are independent
 ## of that day's four pieces of dough. A fare is locked on return.
 const ROOM=7
+const OVEN=7.782
+const TURNS=2.
+const FULL=.999999
+# [plated kinds, amount pressed, lid closed, seconds in oven,
+#  active preparation time, seconds of squeezing during a bake].
+static func ticket(b):
+    if b.catering.is_empty() and not b.crates.is_empty():
+        b.catering=[[],.0,.0,.0,.0,.0]
+    return b.catering
+static func valid_shift(b):
+    if b.catering.is_empty():return true
+    var slip=b.catering
+    if b.crates.is_empty() or slip.size()!=6 or not slip[0] is Array:return false
+    if not b.integers(slip[0],0,1,b.crates.size()):return false
+    var want=quantity(b.crates)
+    var left=Vector2i(want.x-slip[0].count(0),want.y-slip[0].count(1))
+    if left.x<0 or left.y<0:return false
+    for j in range(1,6):
+        if not b.real_value(slip[j]) or slip[j]<.0:return false
+        slip[j]=float(slip[j])
+    if maxf(slip[1],slip[2])>1. or slip[3]>OVEN or slip[5]>slip[4]+.001:return false
+    if (left.x==0 and slip[1]!=.0) or (left.y==0 and slip[2]!=.0):return false
+    if slip[2]<1. and slip[3]>.0:return false
+    return slip[5]<=want.y*OVEN+.001
 const BASKET=2
 const JAR=3
 const GOODS=["柠檬","盐花"]
@@ -61,10 +85,12 @@ static func dock(b):
     b.cargo_day=b.day
     return true
 static func finish(b):
-    if b.cargo_day<1 or b.crates.is_empty():return 0
+    if b.cargo_day<1 or b.crates.is_empty() or b.catering.is_empty():return 0
+    if not valid_shift(b) or b.catering[0].size()!=b.crates.size():return 0
     var items=quantity(b.crates)
     var cash=price(items,b.cargo_day)
     b.crates.clear()
+    b.catering.clear()
     b.last_run=[b.cargo_day,items.x,items.y]
     b.shipments+=1
     b.island_income+=cash
@@ -72,7 +98,7 @@ static func finish(b):
     return cash
 static func valid(b):
     if not b.home:
-        return b.deck.is_empty() and b.freight.is_empty() and b.crates.is_empty() and b.last_run.is_empty() and not b.soda and b.cargo_day==0 and b.shipments==0 and b.island_income==0
+        return b.catering.is_empty() and b.deck.is_empty() and b.freight.is_empty() and b.crates.is_empty() and b.last_run.is_empty() and not b.soda and b.cargo_day==0 and b.shipments==0 and b.island_income==0
     if b.deck.size()>0:
         if b.deck.size()!=6 or b.indoors.size()>0 or b.phase not in [b.WAIT,b.CLOSED]:return false
         for j in b.deck:
@@ -89,6 +115,9 @@ static func valid(b):
     if not b.freight.is_empty() and (b.deck.is_empty() or not open(b)):return false
     for pile in [b.freight,b.crates]:
         if not b.integers(pile,0,4,3,true) or weight(pile)>ROOM:return false
+    # JSON numbers arrive as floats. Normalize both lists before looking
+    # for item IDs with Array.has and counting the plated portions.
+    if not valid_shift(b):return false
     if b.cargo_day>b.day or b.shipments>b.cargo_day:return false
     if b.cargo_day==0 and not b.crates.is_empty():return false
     if b.shipments==0:

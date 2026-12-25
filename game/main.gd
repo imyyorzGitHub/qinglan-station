@@ -60,6 +60,7 @@ var quest=Journey.new()
 var hands=Hands.new()
 var loft=Loft.new()
 var tram=Tram.new()
+var provisions=preload("res://systems/provisions.gd").new()
 var voyage=preload("res://systems/voyage.gd").new()
 var fairs=Fairs.new()
 var tea=preload("res://systems/teatime.gd").new()
@@ -210,6 +211,7 @@ func load_harbor():
     moments.setup(self)
     prints.setup(self)
     voyage.setup(self)
+    provisions.setup(self)
     town.race.restore(book.gates)
     land.daylight(hour)
     apply_prefs()
@@ -290,6 +292,10 @@ func save_game(visible=true):
         var place=town.line.deck(p.x,p.z)
         if place.x>.0 and absf(land.floor_y(p.x,p.z)-p.y)>.54:
             p=town.line.anchor[town.line.nearest(place.y)]
+    if mode=="cater":
+        roof=false
+        p=town.landmarks.table
+        provisions.stamp()
     voyage.pack()
     if voyage.logged():
         roof=false
@@ -347,6 +353,7 @@ func sync():
     update_hour(true)
     rain.reset()
     voyage.on_shift()
+    provisions.restock()
 func restore_cargo():
     hero.body.carry_object()
     if not book.delivered:
@@ -449,11 +456,11 @@ func panel(next):
         hands.clear()
         quest.auto_tag=""
     if next in ["options","help","reset"] and old=="pause": parent_menu="pause"
-    elif next in ["mail","tickets","honeybook"] and old=="ledger": parent_menu="ledger"
+    elif next in ["mail","tickets","honeybook","cargo"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":
         book.opened_book=true
-        if old not in ["mail","card","tickets","honeybook"]:
+        if old not in ["mail","card","tickets","honeybook","cargo"]:
             page=1 if mode=="prep" else 0
             memo=0
             ui.candidate=Vector2i(-1,-1)
@@ -475,6 +482,7 @@ func back():
         "field": panel("pause")
         "tram","depot": tram.cancel()
         "sail","isle": voyage.back()
+        "cater": provisions.back()
         "party": fairs.back()
         "parcel": courier.back()
         "chat","film": film.skip()
@@ -655,7 +663,7 @@ func advance(dt):
         if mode not in ["title","boot"]:
             book.seconds+=dt
             auto_save+=dt
-            if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active or voyage.logged()): save_game(false)
+            if auto_save>17. and ((mode in ["field","companion"] and hero.grounded) or loft.active or voyage.logged() or provisions.active()): save_game(false)
         simulation(dt)
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
@@ -693,6 +701,9 @@ func simulation(dt):
         galley.transfer.step(self,dt)
     elif mode=="film" and film.animation=="reunion":
         film.reunion.step(dt,film.timer)
+    elif mode=="cater":
+        provisions.step(dt)
+        RenderingServer.global_shader_parameter_set("girl_position",hero.body.position)
     elif mode in ["sail","isle"]:pass
     elif mode=="tram":
         RenderingServer.global_shader_parameter_set("girl_position",hero.body.global_position)
@@ -757,6 +768,7 @@ func simulation(dt):
     dress.glow()
     fairs.draw()
     if mode=="tea": tea.draw()
+    if mode=="cater":provisions.aroma()
     courier.draw()
     birds.draw()
     life.pool.visible_instance_count=life.used

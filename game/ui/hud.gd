@@ -1,4 +1,4 @@
-extends "res://ui/nautical.gd"
+extends "res://ui/catering.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -33,6 +33,7 @@ func _draw():
             "sit": seat()
             "tea": tea_service()
             "hive": honey_collect()
+            "cater": cater()
             "party": after_hours()
             "parcel": postroad()
             "tram","depot": riding()
@@ -40,6 +41,9 @@ func _draw():
             "garden": decorate()
             "facade": fittings()
             "loft","station","train","window","basket","trunk","shelf","album": home()
+    elif g.modal=="cargo":
+        box(.0,.0,W,H,Color("092c2aab"))
+        freight_book(false)
     else:
         menu_screen()
     flashes()
@@ -275,6 +279,8 @@ func roam():
         if not is_flying: marker()
         if not is_flying or pilot<0: signpost()
     statuses()
+    if g.provisions.useful() and not is_flying:
+        tagged("canal","早班船的点心"+shortcut("O","R3"),W-147.,152.,19+large/2)
     if g.hero.glide>.04:
         var flight=g.hero.body.position-g.hero.jump_at
         var length=Vector2(flight.x,flight.z).length()

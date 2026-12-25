@@ -11,7 +11,15 @@ include() {
         all|"$1") shift;tests+=("$@");;
     esac
 }
-include outside grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced apron fps=60' chart
+include sea freight 'catering hands'
+include sea 'crossing day=2' 'crossing middle sailor day=3 fps=10 touch large' \
+        'crossing apron day=4 sunset reduced --software' 'crossing day=5 pad fps=36'
+include sea 'order day=1 three' 'order day=2 serial two quit' 'order day=3 sleep pair' \
+        'order day=4 one reduced fps=10' 'order day=5 drink pad' 'order day=2 quit sailor fps=60'
+include sea passage 'passage reduced large fps=12 --software' packing 'packing mouse fps=30 reduced' 'packing large fps=12'
+include sea hands_at_sea 'hands_at_sea sailor touch large fps=10' 'hands_at_sea apron fps=60' \
+        'hands_at_sea stand' 'hands_at_sea stand sailor fps=10 reduced'
+include sea grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced apron fps=60' chart
 include basics paint portrait facades trade nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
@@ -54,7 +62,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

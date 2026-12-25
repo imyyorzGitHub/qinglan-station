@@ -46,6 +46,7 @@ func reset_press():
     g.film.porch.drop()
     g.fairs.reset_touch()
     g.tea.clear_touch()
+    g.provisions.clear_touch()
     g.glaze.clear_touch()
     g.dress.spin_id=-1
     g.galley.sash.release()
@@ -177,6 +178,13 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.mode=="cater" and g.modal=="" and not alt and hidden:
+        hidden=false
+        contact.erase(i)
+        return
+    if g.mode=="cater" and g.modal=="" and not alt and g.provisions.grab(i,p,h):
+        active=h
+        return
     if g.mode in ["act","companion"] and g.modal=="" and h=="" and not alt and g.pal.point(i,p):return
     if g.mode=="facade" and g.modal=="" and h=="" and g.dress.spin_id==-1:
         g.dress.spin_id=i
@@ -244,6 +252,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.provisions.hands_id==i:
+        g.provisions.sweep(i,p)
+        return
     if g.pal.pointer==i:
         g.pal.rub(v)
         return
@@ -300,6 +311,10 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.provisions.hands_id==i:
+        active=""
+        g.provisions.release(i,p,cancelled)
+        return
     if g.pal.pointer==i:
         g.pal.release()
         return
@@ -474,6 +489,14 @@ func press(code,shifted=false):
         if g.modal in ["","pause","help"]: g.panel("help")
         return
     if g.craft.pointer!=-1: return
+    if (g.modal=="cargo" or g.modal=="" and g.mode=="cater" and g.provisions.drawer) and code in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
+        var pair:Vector2i=ui.sample_pair if ui.sample_pair.x>=0 else Vector2i(book.last_run[1],book.last_run[2])
+        if code in [KEY_UP,KEY_W]:pair.y+=1
+        if code in [KEY_DOWN,KEY_S]:pair.y-=1
+        if code in [KEY_LEFT,KEY_A]:pair.x-=1
+        if code in [KEY_RIGHT,KEY_D]:pair.x+=1
+        ui.try_hold(pair)
+        return
     if code==KEY_TAB:
         advance_tab(-1 if shifted else 1)
         return
@@ -485,6 +508,7 @@ func press(code,shifted=false):
         elif code==KEY_B and g.modal in ["ledger","card","mail","tickets","honeybook"]: g.panel("")
         elif code==KEY_M and g.modal=="map": g.panel("")
         elif code==KEY_O and g.modal=="map":g.voyage.visit()
+        elif code==KEY_O and g.modal=="ledger":invoke("freightbook")
         elif code==KEY_R and g.modal=="map": invoke("station_walk@1")
         elif code==KEY_G and g.modal=="finish": invoke("teagarden")
         elif code==KEY_V and g.modal=="map" and g.fairs.announced(): invoke("invite")
@@ -516,6 +540,7 @@ func press(code,shifted=false):
         return
     match g.mode:
         "sail","isle":g.voyage.key(code)
+        "cater":g.provisions.key(code)
         "album":g.prints.key(code)
         "title":
             if confirm or code==KEY_SPACE: invoke("play")
@@ -719,11 +744,13 @@ func gamepad(button,pressed):
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:
             var step=-1 if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP] else 1
             if g.modal=="printing" or g.mode=="album" and g.modal=="":g.prints.choose(g.prints.selection+step)
+            elif g.modal=="cargo" or (g.mode=="cater" and g.provisions.drawer and g.modal==""):press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.modal!="" or g.mode in ["title","parcel"]: advance_tab(step)
             elif g.mode=="garden": yard.select(yard.selected+step)
             elif g.mode=="photo":g.moments.select(g.moments.chosen+step)
             elif g.mode=="party": g.fairs.key([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["station","trunk","shelf","facade"]: press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
+            elif g.mode=="cater": press(KEY_1 if step<0 else KEY_2)
             elif g.mode=="isle":press([KEY_1,KEY_2,KEY_3,KEY_N][button-JOY_BUTTON_DPAD_UP])
             elif g.mode=="sail":press([KEY_T,KEY_M,KEY_H,KEY_P][button-JOY_BUTTON_DPAD_UP])
             elif g.mode in ["sluice","counter","chime","depot"]: press(KEY_LEFT if step<0 else KEY_RIGHT)
@@ -787,6 +814,16 @@ func invoke(h):
             if g.mode=="field": quest.seek("platform"+param,true)
         "canal": g.voyage.visit()
         "squeeze":g.voyage.walk.soda.tap(num)
+        "bench":g.provisions.serve(num)
+        "packnow":g.provisions.key(KEY_E)
+        "press_tool":
+            if g.provisions.stage=="work":g.provisions.key(KEY_SPACE)
+        "tally":g.provisions.key(KEY_B)
+        "loadtest":ui.try_hold(Vector2i(num%4,num/4))
+        "freightbook":
+            if book.last_run:
+                ui.sample_pair=Vector2i(-1,-1)
+                g.panel("cargo")
         "stroke":g.voyage.sea.row()
         "skipper":g.voyage.key(KEY_T)
         "east":g.voyage.key(KEY_R)

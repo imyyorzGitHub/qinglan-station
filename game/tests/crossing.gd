@@ -215,9 +215,94 @@ func run():
     await photograph("harbor")
     if g.mode=="field" and b.crates.size()==3:await delivery()
     end_trip()
-func delivery():pass
+func delivery():
+    var before=b.tender
+    var today=b.earned
+    var fulfilled=b.shipments
+    var pay=Cargo.price(Cargo.quantity(b.crates),b.cargo_day)
+    var job=g.provisions
+    keys.press(KEY_O)
+    for j in ceili(24./dt):
+        if g.mode=="cater":break
+        step(dt)
+    if not check(g.mode=="cater","reach the table "+g.quest.auto_tag):return
+    step(.654)
+    await photo("order")
+    for j in 15:
+        if job.completed():break
+        var k=job.suggested()
+        if "serial" in flags and job.usable(0):k=0
+        if k<0 or k>1:
+            step(.331)
+            if job.cooking():step(job.Cargo.OVEN-job.ticket[3]+.923)
+            continue
+        keys.press(KEY_1 if k==0 else KEY_2)
+        if job.stage=="work":
+            step(.567)
+            keys.keys[KEY_SPACE]=true
+            step(.444)
+            await photo("press"+str(j))
+            if "quit" in flags and j==0:
+                var amount=job.ticket[k+1]
+                keys.keys.clear()
+                g.back()
+                step(.681)
+                g.back()
+                step(.911)
+                check(g.mode=="field","leave after starting")
+                resume("partial")
+                keys.press(KEY_O)
+                step(.743)
+                if not check(job.stage=="idle","return to bench"):return
+                check(job.ticket[k+1]==amount,"progress kept")
+                keys.press(KEY_1 if k==0 else KEY_2)
+                keys.keys[KEY_SPACE]=true
+            if k==0:
+                step(1.434)
+                await photo("squeeze"+str(j))
+            for ix in ceili(10./dt):
+                if job.stage!="work":break
+                step(dt)
+            keys.keys.clear()
+            await photo("latched"+str(j))
+            step(1.112)
+            if not check(job.stage=="idle","released tool "+str(j)):return
+            await photo("cooked"+str(j))
+        else:
+            step(.33)
+            await photo("dish"+str(j))
+            step(.611)
+        resume("prep"+str(j))
+    step(.717)
+    if not check(job.completed(),"tray full "+str(job.ticket)):return
+    await photo("meal")
+    check(before==b.tender and b.shipments==fulfilled,"no payment yet")
+    var most=job.cook.errors
+    keys.press(KEY_E)
+    for j in 8:
+        step(.506)
+        await photo("transfer"+str(j))
+    step(.853)
+    if not check(job.stage=="receipt","paid "+job.stage):return
+    check(b.tender==before+pay and b.shipments==fulfilled+1 and b.earned==today,"fair price")
+    check(job.cash==pay and b.catering.is_empty() and b.crates.is_empty(),"paid once")
+    check(Cargo.finish(b)==0 and b.tender==before+pay,"no double payout")
+    resume("after settling")
+    print("SERVICE: %.4fs, simultaneous %.4fs, %d coins, hands "%[job.sample,job.overlap,job.cash],most)
+    for k in most:check(most[k][0]<.024,"contact "+k)
+    await photo("bill")
+    keys.press(KEY_B)
+    step(.344)
+    await photo("analysis")
+    keys.press(KEY_E)
+    step(.696)
+    check(g.mode=="field" and b.tender==before+pay,"return to bakery")
+    resume("complete")
+    await photo("payday")
 func end_trip():
     print("Journey complete ",checks," checks ",failures," errors")
     g.sound.stop_all()
-    await create_timer(.137).timeout
+    await process_frame
+    await process_frame
+    await create_timer(.193).timeout
     quit(0 if failures==0 else 1)

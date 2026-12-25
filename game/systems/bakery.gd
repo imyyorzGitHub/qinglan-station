@@ -29,6 +29,7 @@ const Cargo=preload("res://systems/freight.gd")
 var deck=[]
 var freight=[]
 var crates=[]
+var catering=[]
 var last_run=[]
 var soda=false
 var shipments=0
@@ -131,7 +132,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","last_run","soda","shipments","cargo_day","island_income"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -388,7 +389,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","last_run","soda","shipments","cargo_day","island_income"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):

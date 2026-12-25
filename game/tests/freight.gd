@@ -100,6 +100,16 @@ func _initialize():
         if i%2==0:
             b.dawn()
             validate("morning stash")
+        check(Cargo.finish(b)==0,"no empty delivery")
+        for invalid in [[[]],[[1,1],0,0,0,7,0],[[0],0.1,0,2,2,0],[[0],0,1,Cargo.OVEN+.1,10,0],[[1],0.3,0.4,0,8,0],[[0,0],1.,0,0,7,0],[[0],0.9,1.,1,1,4],[[0],1.01,0,0,1,0],[[0],1,0,0,-1,0],[[0.25],0,0,0,0,0]]:
+            var corrupt=b.save_data()
+            corrupt.catering=invalid
+            check(not Book.new().restore(corrupt),"bad prep "+str(invalid))
+        b.catering=[[1,0],.7,0.,0.,11.,3.]
+        validate("partially done")
+        check(Cargo.finish(b)==0 and b.tender==before,"one portion short")
+        b.catering=[[1,0,0],0.,0.,0.,17.4,5.2]
+        validate("packed")
         check(Cargo.finish(b)==fare,"locked fare")
         check(b.tender==before+fare and Cargo.finish(b)==0,"pay only once")
         if i%2!=0:

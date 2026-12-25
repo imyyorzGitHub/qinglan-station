@@ -10,6 +10,8 @@ var cursors={}
 func boot(snapshot={}):
     if is_instance_valid(g):
         g.sound.stop_all()
+        await process_frame
+        await create_timer(.1).timeout
         g.queue_free()
         await process_frame
         await process_frame

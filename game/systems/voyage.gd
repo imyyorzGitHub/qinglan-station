@@ -60,7 +60,7 @@ func visit():
         elif g.rain.together():g.tell("先和妈妈打伞走完回家的小路吧。")
         else:g.tell("先忙完这一炉，再去码头吧。")
         return
-    g.quest.seek("sail",true)
+    g.quest.seek("order" if g.provisions.useful() else "sail",true)
 func change(next):
     stage=next
     age=.0
@@ -315,6 +315,7 @@ func release():
         g.field(.0,.0)
         g.sound.music(g.track_for_shift())
         if unloaded:
+            g.provisions.restock()
             g.banner("回到晴岚港","带货到面包房门前，做一份早班船的点心",3.167)
         else:g.banner("晴岚港","风正好，船也系好啦。",2.36)
         g.quest.cool=.31

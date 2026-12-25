@@ -4,8 +4,8 @@ extends RefCounted
 ## same conditions, including cash, inventory and the water connection.
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
-const BASE=["sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const BASE=["order","sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
+const RANGE={"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -95,6 +95,7 @@ func setup(parent):
     life=g.life
     dial.setup(self)
 func point(key):
+    if key=="order":return town.landmarks.table
     if key=="courier": return g.courier.van.position if is_instance_valid(g.courier.van) else g.courier.anchor
     if key=="shell":
         var j=yard.find_shell()
@@ -129,6 +130,7 @@ func goal_spot(key):
     if key=="home": return land.at(-4.57,-.37)
     return point(key)
 func station(key):
+    if key=="order":return galley.table_target+Vector3(.0,-.457,.391)
     if key=="sail":return Vector3(7.336,1.089,35.141)
     if key=="swallows": return g.rain.face_of_mobiles()
     if key.begins_with("platform"): return town.line.labels[int(key[-1])]+Vector3.UP*1.97
@@ -159,6 +161,7 @@ func marker(key):
     if key=="source": h=.88
     return station(key)+Vector3.UP*h
 func verb(key):
+    if key=="order":return "做早班船的点心"
     if key=="sail":return "和妈妈出海"
     if key=="swallows": return "逗逗小布燕"
     if key=="say_lan" and g.rain.offer(): return "和妈妈撑一把伞"
@@ -203,6 +206,7 @@ func verb(key):
             if not book.water: return "看看水轮"
     return HINTS.get(key,"走近")
 func available(key):
+    if key=="order":return g.provisions.useful()
     if key=="sail":return g.voyage.useful()
     if key.begins_with("apricot"): return not book.picked[int(key[-1])]
     if key=="mill": return not book.milled
@@ -214,6 +218,7 @@ func available(key):
     if key=="bell": return book.repaired or not book.delivered
     return true
 func priority(key,dist):
+    if key=="order":return 4.144
     if key=="sail":return 3.869
     if key==goal: return 6.
     if key=="swallows": return 1.67
@@ -438,6 +443,9 @@ func interact(key=""):
     cool=.21
     var dest=station(key)
     if not key.begins_with("apricot") and key not in ["mill","oven","source"]: hero.turn_to(dest,.0,true)
+    if key=="order":
+        g.provisions.begin()
+        return
     if key=="sail":
         g.voyage.board(0)
         return
