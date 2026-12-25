@@ -55,11 +55,24 @@ func can_stand(v):
         if box.has_point(v): return false
     return true
 func clear_segment(a,b):
+    # A line that just clips the corner of the worktable can have
+    # clear endpoints and even clear samples every 3 cm. Intersect
+    # the two coordinate intervals for the whole segment instead.
     var d=b-a
-    if d.length()<.0001: return true
-    var trials=ceili(d.length()/.036)
-    for n in range(1,trials):
-        if not can_stand(a+d*float(n)/trials): return false
+    for box in SOLIDS:
+        var enter=.0
+        var leave=1.
+        for j in 2:
+            if absf(d[j])<.000001:
+                if a[j]<box.position[j] or a[j]>=box.end[j]:
+                    enter=2.
+                    break
+            else:
+                var u=(box.position[j]-a[j])/d[j]
+                var v=(box.end[j]-a[j])/d[j]
+                enter=maxf(enter,minf(u,v))
+                leave=minf(leave,maxf(u,v))
+        if enter<leave:return false
     return true
 func route(start,end):
     if not can_stand(end): return []

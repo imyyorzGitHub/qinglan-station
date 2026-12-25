@@ -50,6 +50,22 @@ func _initialize():
                     if done!="": break
                 if done!=z or w.closest!=z: return fail("Missed "+z+" from "+str(a)+" at "+str(w.coord(h))+" close "+w.closest)
                 runs+=1
+    # Some accidental clips are only a few millimetres wide. Include
+    # irregular frame durations and starts along edges of the furniture.
+    var rng=RandomNumberGenerator.new()
+    rng.seed=541778
+    for j in 1200:
+        var start=w.AREA.position+w.AREA.size*Vector2(rng.randf(),rng.randf())
+        if not w.can_stand(start):continue
+        var key=w.HERE.keys()[j%w.HERE.size()]
+        if not w.go(start,w.HERE[key],key):return fail("Unreachable "+key+" from "+str(start))
+        h.position=Vector3(start.x,.014,start.y)
+        var result=""
+        for k in 370:
+            result=w.step(h,Vector2.ZERO,rng.randf_range(.012,.114))
+            if result!="":break
+        if result!=key or w.closest!=key:return fail("Stop before "+key+" from "+str(start)+" reached "+str(w.coord(h)))
+        runs+=1
     h.free()
     print("PASS ",counted," upper bounds across 5 market days, 245 price pairs, ",runs," paths and arrivals")
     quit()
