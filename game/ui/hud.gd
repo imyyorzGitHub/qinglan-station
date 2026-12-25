@@ -1,4 +1,4 @@
-extends "res://ui/airletter.gd"
+extends "res://ui/lamplight.gd"
 var camera
 var first_t=.0
 var focus=""
@@ -49,6 +49,7 @@ func _draw():
             "signet":printing_bench()
             "cycle":bicycle()
             "post":to_pu()
+            "parlour":lamplight()
             "study":sitting()
             "kite":shore_play()
             "lantern":lantern_play()
@@ -347,6 +348,9 @@ func roam():
     if not hands.hidden and not new_day:kitten_walk()
     if g.homing.boxes() and not is_flying:
         button("postal@yard","托白糖送信"+shortcut("F","L3"),W-166.,152.,241.,55.,3,"mail",21+large/2)
+    if g.salon.nearby() and not is_flying:
+        var below=g.homing.boxes() or g.provisions.useful()
+        button("parlour@guide","等船的小客厅"+shortcut("6"),W-166.,222. if below else 152.,241.,55.,2 if b.cupful else 3,"bell",21+large/2)
     if g.patio.offered() and not is_flying:
         button("luncheon","摆长桌 · 请客"+shortcut("F","L3"),W-179.,153.,274.,60.,3,"sun",22+large/2)
     if g.provisions.useful() and not is_flying:

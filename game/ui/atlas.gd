@@ -296,6 +296,13 @@ func badge(kind,p):
             box(x-17.,y+9.,34.,4.,MUD,2)
             box(x-16.,y-13.,32.,4.,HONEY,2)
             star(x,y,7.,SUNNY)
+        "lamp":
+            dot(x,y-7.,7.,TERRA,2.)
+            box(x-10.,y-6.,20.,16.,SUNNY,6,TERRA,2)
+            line(Vector2(x,y-4.),Vector2(x,y+7.),HONEY,2.5)
+            star(x,y+1.,5.3,IVORY)
+            box(x-10.,y-10.,20.,4.,TERRA,2)
+            box(x-13.,y+9.,26.,5.,TERRA,2)
         "mail":
             art("mail",x,y,16.,LAGOON,IVORY)
             box(x+5.,y+1.,8.,10.,TERRA,1,CARD,1)
@@ -318,7 +325,7 @@ func invitation_row(row,x,y):
         var k=maxf(29.,measure(key,17)+10.)
         box(x+219.-k*.5,y-13.,k,26.,Color("efdfbc") if not hot else GOLD_LINEN,7)
         middle(key,x+219.,y-1.,17,MUD)
-    register(id,Rect2(x,y-24.,242.,48.))
+    register(id,Rect2(x,y-23.,242.,46.))
 
 func map_footer(x):
     var y=cy+325.
@@ -404,8 +411,9 @@ func map_info(x):
     line(Vector2(x+151.,h+1.),Vector2(x+493.,h+1.),LINE,1.43)
     star(x+494.,h,6.,HARVEST)
     var j=0
+    var compact=folio.extra.size()>12
     for row in folio.extra:
-        invitation_row(row,x+256.*(j%2),cy+15.+51.*(j/2))
+        invitation_row(row,x+256.*(j%2),cy+(6. if compact else 15.)+(46. if compact else 51.)*(j/2))
         j+=1
     map_footer(x)
 

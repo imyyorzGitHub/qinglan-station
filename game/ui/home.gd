@@ -49,6 +49,7 @@ func home():
         if g.mode!="basket": button("back","起身" if touch else "起身  ·  "+("B" if pad else "Esc"),cx,H-47.,196.,49.,2,"",21)
         return
     button("back","下楼",95.,51.,128.,51.,2,"back",21)
+    if g.salon.available():button("parlour@guide","一楼客厅"+shortcut("6"),274.,51.,191.,51.,2,"bell",21)
     icon_button("pause","pause",W-51.,51.)
     icon_button("ledger","book",W-119.,51.)
     icon_button("capture","camera",W-187.,51.)

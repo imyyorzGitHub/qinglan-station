@@ -93,6 +93,8 @@ func index():
         add("order" if crates else "sail","早班船点心" if crates else "和妈妈出海","boat","O","X","给早班渡轮分装点心" if crates else "和妈妈划到对岸的柠檬屿","canal")
     if g.milk.offered():
         add("cycle","骑车送早餐" if g.milk.Mail.open(b) else "骑车逛小镇","bike","Y","Y","按响车铃，沿海岸骑一圈","cycle")
+    if g.salon.available():
+        add("parlour","等船的小客厅","lamp","6","","点三盏灯，等八只杯子里的花开")
     if g.homing.available():
         add("pigeon","给阿浦的信","mail","7","","写一张预订单，让白糖带回邮局")
     if g.blooms.offered():
@@ -130,7 +132,7 @@ func details(hot):
         tip="那里没法落脚，试试近一点的草地"
     mark=target
     if target=="ferry":mark="dock"
-    elif target in ["counter","table","oven","bell"]:mark="home"
+    elif target in ["counter","table","oven","bell","parlour"]:mark="home"
     elif target.begins_with("apricot"):mark="apricot1"
     var from=g.hero.body.position
     var target1=target_for(target)

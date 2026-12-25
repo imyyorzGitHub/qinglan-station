@@ -56,6 +56,7 @@ var cove=preload("res://systems/cove.gd").new()
 var scout=preload("res://actors/outrider.gd").new()
 var pal=preload("res://actors/companion.gd").new()
 var birds=Flock.new()
+var salon=preload("res://systems/parlour.gd").new()
 var homing=preload("res://systems/homing.gd").new()
 var posthouse=preload("res://actors/letterhouse.gd").new()
 var whistler=preload("res://actors/whistler.gd").new()
@@ -256,6 +257,7 @@ func load_harbor():
     prints.setup(self)
     study.setup(self)
     homing.setup(self)
+    salon.setup(self)
     voyage.setup(self)
     provisions.setup(self)
     sands.setup(self)
@@ -327,9 +329,10 @@ func save_game(visible=true):
     book.indoors=[]
     if loft.active:
         book.indoors=[hero.body.position.x,hero.body.position.z,hero.body.rotation.y]
-    var p=loft.previous.origin if loft.active else hero.safe
-    var roof=not loft.active and hero.grounded and nav.rooftop(hero.body.position)>0.
-    if not loft.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
+    book.downstairs=salon.active
+    var p=loft.previous.origin if loft.active else salon.previous.origin if salon.active else hero.safe
+    var roof=not loft.active and not salon.active and hero.grounded and nav.rooftop(hero.body.position)>0.
+    if not loft.active and not salon.active and hero.grounded and (roof or nav.navigable(hero.body.position,.26)) and mode not in ["prep","bake","counter","film","chat","sit","tea"]:
         p=hero.body.position
     if mode=="sit": p=yard.standing
     if mode=="kite":
@@ -368,6 +371,7 @@ func save_game(visible=true):
         p=town.landmarks.sail
     if not nav.navigable(p) and not roof: p=nav.snap(p)
     var angle=loft.previous.basis.get_euler().y if loft.active else hero.body.rotation.y
+    if salon.active:angle=salon.previous.basis.get_euler().y
     if mode=="tea": angle=tea.return_angle
     if mode=="lantern" and lantern.phase!="": angle=lantern.old_rotation
     if mode=="fountain" and fizz.attached(): angle=fizz.old_rotation
@@ -484,6 +488,7 @@ func play(resume=false):
         elif Book.Vouchers.onboard(book):supper.open(true)
         elif book.home and book.outdoor:patio.start(true)
         elif book.home and not book.deck.is_empty():voyage.resume()
+        elif book.downstairs:salon.enter(true)
         elif book.home and book.indoors.size()==3: loft.inside(true)
         else: banner("第 %d 天   ·   %s"%[book.day,book.fair()[0]],"欢迎回来，小满",2.31)
         fade=1.
@@ -594,6 +599,7 @@ func back():
         "title": pass
         "loft","station","train","window","basket","trunk","shelf","album","signet": loft.back()
         "field": panel("pause")
+        "parlour":salon.back()
         "post":homing.back()
         "study":study.back()
         "cycle":milk.back()
@@ -778,6 +784,7 @@ func start_day():
     if not book.home or book.phase!=Book.CLOSED: return
     panel("")
     if loft.active: loft.leave(true)
+    if salon.active:salon.leave(false)
     film.begin("rest",1.26)
     sound.play("letter",.0,.73)
 func _input(event):
@@ -807,7 +814,7 @@ func advance(dt):
         if mode not in ["title","boot"]:
             book.seconds+=dt
             auto_save+=dt
-            if auto_save>17. and ((mode in ["field","companion","cycle"] and hero.grounded) or loft.active or voyage.logged() or provisions.active()): save_game(false)
+            if auto_save>17. and ((mode in ["field","companion","cycle"] and hero.grounded) or loft.active or salon.active or voyage.logged() or provisions.active()): save_game(false)
         if mode=="photo":
             var finder=moments.finder
             finder.update(dt)
@@ -833,6 +840,10 @@ func simulation(dt):
         hour=lerpf(hour,goal_hour,1.-exp(-dt*.88))
         land.daylight(hour)
     if mode!="lantern":rain.tick(dt)
+    if salon.active:
+        salon.tick(dt)
+        blooms.wear()
+        return
     if loft.active:
         loft.tick(dt)
         blooms.wear()
@@ -855,7 +866,7 @@ func simulation(dt):
             quest.survey(dt)
             # Arriving on foot can reparent both characters halfway
             # through a town tick. The street must release them at once.
-            if loft.active:return
+            if loft.active or salon.active:return
     elif pal.phase!="":
         pal.prepare(dt)
     elif mode=="party" and fairs.season==2 and fairs.stage=="play":

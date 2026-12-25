@@ -120,6 +120,7 @@ func caption(i):
     return "空相框  "+str(i+1)
 
 func where():
+    if g.mode=="parlour":return "等船的小客厅"
     if g.mode=="counter" and g.skiff.active:return g.skiff.LABEL
     if g.mode=="counter" and g.taste.active:return g.crowd.ALIASES[g.taste.watching.name]+"的第一口"
     if g.mode=="study":return g.study.FONT_LABEL

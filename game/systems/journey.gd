@@ -4,8 +4,8 @@ extends RefCounted
 ## same conditions, including cash, inventory and the water connection.
 const Book=preload("res://systems/bakery.gd")
 const Tale=preload("res://systems/tale.gd")
-const BASE=["pigeon","postoffice","kite","lantern","fountain","petals","order","sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
-const RANGE={"pigeon":1.698,"postoffice":1.993,"kite":1.834,"zhu":1.63,"lantern":1.589,"fountain":1.619,"petals":1.516,"cycle":2.062,"tide":1.838,"lunch":1.681,"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
+const BASE=["parlour","pigeon","postoffice","kite","lantern","fountain","petals","order","sail","dock","source","mill","table","oven","counter","bell","home","apricot0","apricot1","apricot2","tower","light","platform0","platform1","platform2"]
+const RANGE={"parlour":1.71,"pigeon":1.698,"postoffice":1.993,"kite":1.834,"zhu":1.63,"lantern":1.589,"fountain":1.619,"petals":1.516,"cycle":2.062,"tide":1.838,"lunch":1.681,"order":1.94,"sail":1.766,"swallows":.941,"courier":1.87,"fair":1.98,"dock":2.27,"source":2.53,"mill":2.22,"table":1.82,"oven":1.44,"counter":1.95,"bell":1.57,"home":1.74,"cat":1.86,"ferry":4.09,"tower":2.16,"light":2.1,"platform0":2.84,"platform1":2.84,"platform2":2.84}
 const HINTS={"dock":"找陶叔","source":"转动木槽","mill":"取面粉","table":"在案板上做面包","oven":"送进石炉","counter":"开窗营业","bell":"装回铃舌","home":"回家","cat":"摸摸麦粒","ferry":"妈妈！","tower":"看看风车","light":"望向外海","recover":"收回摆件"}
 var g
 var town
@@ -96,6 +96,7 @@ func setup(parent):
     life=g.life
     dial.setup(self)
 func point(key):
+    if key=="parlour":return g.salon.door()
     if key=="pigeon":return land.at(g.posthouse.STREET.x,g.posthouse.STREET.y)
     if key=="postoffice":return g.posthouse.stay
     if key=="zhu":return g.sands.kid.position
@@ -126,6 +127,7 @@ func point(key):
     if key=="dock": return crew.where("tao").position
     return town.landmarks.get(key,hero.body.position)
 func goal_spot(key):
+    if key=="parlour":return g.salon.door()
     if key=="pigeon":return land.at(1.86,2.02)
     if key=="postoffice":return g.posthouse.stay+Vector3(.543,.0,.984)
     if key in ["zhu","kite"]:return g.sands.place()
@@ -144,6 +146,7 @@ func goal_spot(key):
     if key=="home": return land.at(-4.57,-.37)
     return point(key)
 func station(key):
+    if key=="parlour":return g.salon.door()+Vector3(.0,1.11,-1.23)
     if key=="pigeon":return g.posthouse.atop+Vector3.UP*.061
     if key=="postoffice":return g.posthouse.stay+Vector3.UP*1.164
     if key=="kite":return g.sands.head()
@@ -185,6 +188,7 @@ func marker(key):
     if key=="source": h=.88
     return station(key)+Vector3.UP*h
 func verb(key):
+    if key=="parlour":return "等船的小客厅"
     if key=="pigeon":return g.homing.verb()
     if key=="postoffice":return "看看南风邮局"
     if key in ["kite","zhu"]:return g.sands.mark() if key=="kite" else "跟阿珠放风筝"
@@ -240,6 +244,7 @@ func verb(key):
             if not book.water: return "看看水轮"
     return HINTS.get(key,"走近")
 func available(key):
+    if key=="parlour":return auto_tag=="parlour" and g.salon.available()
     if key=="pigeon":return g.homing.available()
     if key=="postoffice":return book.home and not hero.body.desired_load
     if key in ["kite","zhu"]:return g.sands.available()
@@ -500,6 +505,9 @@ func interact(key=""):
     cool=.21
     var dest=station(key)
     if not key.begins_with("apricot") and not key.begins_with("shell") and key not in ["mill","oven","source","pigeon"]: hero.turn_to(dest,.0,true)
+    if key=="parlour":
+        g.salon.enter()
+        return
     if key=="pigeon":
         g.homing.begin()
         return

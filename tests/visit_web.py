@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,74 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if parlour:
+        day=state()['day']
+        money=state()['tender']
+        press('m',.41)
+        capture('lamp-road')
+        press('6',.48)
+        until('the indoor room',lambda d:d.get('downstairs'),24)
+        wait(.92)
+        capture('lamp-welcome')
+        press('t',.95)
+        capture('lamp-start')
+        press('1',.213)
+        press('4',.332)
+        press('8',.237)
+        until('light at 3 stations',lambda d:d.get('tealights')==[0,3,7],32)
+        wait(2.349)
+        capture('lamp-guests')
+        press('b',.51)
+        capture('lamp-chart')
+        press('ArrowRight',.42)
+        capture('lamp-count')
+        press('b',.346)
+        press('r',.63)
+        press('3',.42)
+        press('s',.38)
+        press('4',.82)
+        capture('lamp-curtain')
+        press('e',.74)
+        assert state()['woven']==[2,3,0],state()
+        press('f',1.197)
+        capture('lamp-ring')
+        until('sitting',lambda d:d.get('cupful')==day,25)
+        wait(1.26)
+        capture('lamp-toast')
+        wait(6.99)
+        press('t',2.18)
+        capture('lamp-kitten')
+        wait(2.41)
+        press('t',1.27)
+        press('f',1.43)
+        capture('lamp-portrait')
+        press('e',3.53)
+        capture('lamp-hung')
+        # The separate image is saved only in the local IDBFS folder.
+        photo=page.evaluate(READ_LEDGER.replace('/windbell-1.json','/windbell-print-3.wbp')
+            .replace('new TextDecoder().decode(row.value.contents)','row.value.contents.byteLength'))
+        assert photo and int(photo)>8000,photo
+        d=state()
+        assert d['downstairs'] and d['lightbook']==1 and d['tender']==money,d
+        (out/'waiting.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        parlour()
+        wait(1.17)
+        capture('lamp-resume')
+        press('x',1.49)
+        capture('lamp-restored')
+        press('e',1.131)
+        press('g',1.37)
+        capture('lamp-loft')
+        p=state()
+        assert not p['downstairs'] and len(p['indoors'])==3 and p['woven']==[2,3,0] and p['cupful']==day and p['tender']==money,p
+        press('6',1.363)
+        capture('lamp-down')
+        press('Escape',1.22)
+        capture('lamp-street')
+        p=state()
+        assert not p['indoors'] and not p['downstairs'] and p['tealights']==[0,3,7] and p['day']==day,p
+        record('WEB PASS room, lamps, ledger, fabrics, tea, cat, print on disk',photo,'bytes, reload, loft and street')
+        return
     if airmail:
         current=state()
         day=current['day']

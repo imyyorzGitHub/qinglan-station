@@ -27,7 +27,7 @@ for preset in "$@"; do
   if [[ $preset == Web ]]; then
     python3 ../tools/serve.py --pack
     mkdir -p ../build/site/licenses
-    cp -p ../licenses/*.txt ../build/site/licenses/
+    cp -p ../licenses/*.[tT][xX][tT] ../build/site/licenses/
   fi
   if [[ $preset == Linux ]]; then chmod 755 "../build/$out"; fi
 done

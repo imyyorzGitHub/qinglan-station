@@ -54,6 +54,7 @@ func reset_press():
     g.lantern.reset_input()
     g.fizz.reset_input()
     g.homing.reset_input()
+    g.salon.reset_input()
     g.study.reset_input()
     g.supper.reset_input()
     g.provisions.clear_touch()
@@ -88,7 +89,7 @@ func fanning():
     return key(KEY_SPACE) or key(KEY_E) or key(KEY_ENTER) or fan_id!=-1 or pad_confirm or pad_jump
 func mode_follows():
     if g.mode=="lantern":return g.modal=="" and g.lantern.flight.active
-    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle","cycle"]
+    return g.modal=="" and g.mode in ["field","sit","photo","garden","tram","tea","patio","companion","sail","isle","cycle","parlour"]
 func mouse_look(v):
     if not mode_follows(): return
     lens.can_drift=false
@@ -99,6 +100,7 @@ func mouse_look(v):
     elif g.mode=="photo" and g.moments.finder.active:g.moments.finder.adjust(angle)
     elif g.mode=="tram": g.tram.adjust(angle)
     elif g.mode=="tea": g.tea.adjust(angle)
+    elif g.mode=="parlour":g.salon.adjust(angle)
     elif g.mode=="patio":g.patio.adjust(angle)
     else: lens.drift(angle.x,angle.y)
 func resize_view(distance):
@@ -108,6 +110,7 @@ func resize_view(distance):
     elif g.mode=="photo" and g.moments.finder.active:g.moments.finder.magnify(distance)
     elif g.mode=="tram": g.tram.enlarge(distance)
     elif g.mode=="tea": g.tea.zoom(distance)
+    elif g.mode=="parlour":g.salon.magnify(distance)
     elif g.mode=="patio":g.patio.magnify(distance)
     else: lens.zoom(distance)
 func looking():
@@ -206,6 +209,7 @@ func read(e):
         hovering=ui.hit_at(pointer)
         if g.mode=="signet" and g.modal=="":g.seal.hover(pointer)
         if g.mode=="petals" and g.modal=="":g.blooms.hover(pointer)
+        if g.mode=="parlour" and g.modal=="":g.salon.hover(pointer,hovering)
         if g.mode=="fountain" and g.modal=="":g.fizz.hover(pointer)
         if contact.is_empty() and g.mode=="garden" and g.modal=="" and hovering=="" and (yard.aim==Vector3.INF or yard.selected!=book.TABLE):
             yard.pointer=pointer
@@ -232,6 +236,14 @@ func down(i,p,alt,finger):
     if g.film.keepsake.reading and g.modal=="" and not alt and h=="":
         g.film.keepsake.book.begin(i,p)
         return
+    if g.mode=="parlour" and g.modal=="":
+        if hidden and not alt and (finger or g.salon.phase=="picture"):
+            hidden=false
+            contact.erase(i)
+            return
+        if g.salon.down(i,p,alt,h):
+            active=h
+            return
     if g.mode=="post" and g.modal=="":
         if hidden and finger:
             hidden=false
@@ -390,6 +402,9 @@ func drag(i,p,v):
     if g.taste.finger==i:
         g.taste.swipe(i,p)
         return
+    if i in [g.salon.finger,g.salon.turn,g.salon.virtual]:
+        g.salon.drag(i,p,record[2])
+        return
     if i in [g.homing.finger,g.homing.turn,g.homing.push]:
         g.homing.drag(i,p)
         return
@@ -487,6 +502,10 @@ func up(i,p,cancelled=false):
         active=""
         g.taste.finger=-1
         if cancelled:g.taste.clear_touch()
+        return
+    if i in [g.salon.finger,g.salon.turn,g.salon.virtual]:
+        active=""
+        g.salon.up(i,p,cancelled)
         return
     if i in [g.homing.finger,g.homing.turn,g.homing.push]:
         active=""
@@ -734,6 +753,9 @@ func press(code,shifted=false):
     if code in [KEY_0,KEY_KP_0] and g.modal in ["","map"] and g.mode=="field":
         g.sands.guide()
         return
+    if number==5 and g.modal in ["","map"] and g.mode in ["field","loft"]:
+        g.salon.guide()
+        return
     if number==6 and g.modal in ["","map"] and g.mode=="field":
         g.homing.guide()
         return
@@ -820,6 +842,7 @@ func press(code,shifted=false):
     match g.mode:
         "sail","isle":g.voyage.key(code)
         "shade":g.cove.press(code,number)
+        "parlour":g.salon.press(KEY_1+number if number>=0 else code)
         "post":g.homing.press(KEY_1+number if number>=0 else code)
         "study":g.study.press(code)
         "kite":g.sands.press(code)
@@ -1060,6 +1083,9 @@ func gamepad(button,pressed):
     if g.mode=="chat" and g.modal=="" and button in [JOY_BUTTON_X,JOY_BUTTON_Y]:
         press(KEY_R if button==JOY_BUTTON_X else KEY_T)
         return
+    if g.mode=="parlour" and g.modal=="" and button!=JOY_BUTTON_START:
+        g.salon.pad(button)
+        return
     if g.mode=="post" and g.modal=="" and button!=JOY_BUTTON_START:
         g.homing.pad(button)
         return
@@ -1232,6 +1258,7 @@ func invoke(h):
                 "pin":press(KEY_Q)
                 "shoot":press(KEY_P)
                 "hide":press(KEY_H)
+        "parlour":g.salon.command(param)
         "postal":g.homing.command(param)
         "aqua":g.study.command(param)
         "winder":g.lantern.command(param)
@@ -1374,7 +1401,8 @@ func invoke(h):
             guide()
         "place":
             g.panel("")
-            quest.seek(param,param in ["pigeon","postoffice","fair","say_lan","say_gu","tide","petals","fountain","lantern","kite"])
+            if param=="parlour":g.salon.guide()
+            else:quest.seek(param,param in ["pigeon","postoffice","fair","say_lan","say_gu","tide","petals","fountain","lantern","kite"])
         "wind":
             g.panel("")
             g.air.choose(num)
