@@ -15,9 +15,13 @@ varying vec3 face;
 varying vec3 additive;
 varying vec2 dabs;
 varying float haze;
+varying float lamp_visibility;
 void vertex() {
     vec3 q=VERTEX;
     point=(MODEL_MATRIX*vec4(q,1.)).xyz;
+    // On Compatibility, a MultiMesh has a common transform in fragment().
+    // Sample the instance origin while the vertex stage still has it.
+    lamp_visibility=street_lamp?lamppost_view(MODEL_MATRIX[3].xyz,CAMERA_POSITION_WORLD):1.;
     base=to_srgb(COLOR.rgb);
     face=normalize(MODEL_NORMAL_MATRIX*NORMAL);
     dabs=vec2(q.x-q.z,q.y+.382*q.x+.39*q.z)+vec2(.31,.73);
@@ -59,7 +63,7 @@ void fragment(){
         }
     }
     if(view_pass && (kind==7 || kind==8 || kind==13)){
-        float exposed=street_lamp?lamppost_view(MODEL_MATRIX[3].xyz,CAMERA_POSITION_WORLD):open_view(point,CAMERA_POSITION_WORLD);
+        float exposed=street_lamp?lamp_visibility:open_view(point,CAMERA_POSITION_WORLD);
         if(exposed<screen_dither(FRAGCOORD.xy)){discard;}
     }
     if(view_pass && counter_cut<.0 && follow_view>0. && (kind<15 || kind==18 || kind==23 || kind==24) && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){

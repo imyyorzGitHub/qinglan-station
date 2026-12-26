@@ -50,6 +50,25 @@ func probe():
                     if hit!=null:closest=minf(closest,eye.distance_to(v*hit))
                 if closest<5.4:print("  HIT ",child.name," ",closest," ",eye+ray*closest)
 
+func check_lane():
+    if DisplayServer.get_name()=="headless":return
+    await process_frame
+    await RenderingServer.frame_post_draw
+    # This strip of the pale road stays clear of the girl and the gull.
+    # A pole across the lower right corner leaves a dark bar here.
+    var picture=root.get_texture().get_image()
+    var w=picture.get_width()
+    var height=picture.get_height()
+    var blocked=0
+    var count=0
+    for y in range(int(height*.426),int(height*.617)):
+        for col in range(int(w*.696),int(w*.74)):
+            count+=1
+            if picture.get_pixel(col,y).get_luminance()<.26:blocked+=1
+    var ratio=float(blocked)/maxi(1,count)
+    print("Dark fraction on the pale road ",ratio)
+    check(ratio<.24,"streetlights fade per instance")
+
 func run():
     flags=OS.get_cmdline_user_args()
     prefix="entry"
@@ -75,6 +94,7 @@ func run():
     check(g.mode=="field" and g.book.introduced,"on the path")
     if "probe" in flags:probe()
     await shot("path")
+    if "veil" in flags:await check_lane()
     var q=g.whistler
     var callsign=g.pets.leaves
     var last=""
