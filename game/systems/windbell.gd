@@ -7,6 +7,7 @@ const ANSWER=2
 const HOME=Vector3(0.,-.304,0.)
 # Contact between the 91 mm copper rim and the inside of the bell.
 const LIMIT=.59568
+var breeze=preload("res://actors/second_breeze.gd").new()
 var palms=preload("res://actors/fastening.gd").new()
 var g
 var bell
@@ -45,7 +46,7 @@ func setup(scene):
 func begin():
     if g.book.rang or not g.book.repaired: return
     g.state("chime")
-    g.film.rolling=.0
+    breeze.reset()
     g.hero.body.carry_object()
     # A close first-person insert. Keep the brim outside the lens.
     g.hero.body.visible=false
@@ -195,6 +196,7 @@ func strike():
     strike_at=elapsed
     drag_id=-1
     count+=1
+    g.hands.controller.feel("glass",.57+.158*count)
     g.sound.play("strike",[-5.,-2.,.0][count-1])
     g.life.fire(tongue.global_position+Vector3(.169*d,-.146,.0),9+count*5,.29+.061*count)
     if count==3:
@@ -284,6 +286,5 @@ func reply():
     g.hero.body.visible=true
     tongue.visible=true
     tongue.position=HOME
-    tongue.rotation.z=.0
-    g.film.rolling=4.873
+    breeze.coast(self)
     g.film.start_chat("bell",g.Tale.finish_bell(g.book),"lin")

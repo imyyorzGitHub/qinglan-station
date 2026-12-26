@@ -153,7 +153,7 @@ func motion(dt):
             yard.aim=Vector3.INF
         g.flag("walk")
     if g.mode=="photo": v=Vector2.ZERO
-    hero.tick(dt,v,lens.yaw,run and g.mode in ["field","isle"],g.mode in ["field","isle"] and (key(KEY_SPACE) or pad_jump or (pad and controller.jumping) or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo",g.crowd if g.mode in ["field","garden"] else null)
+    hero.tick(dt,v,lens.yaw,run and g.mode in ["field","isle"],g.mode in ["field","isle"] and g.chime.breeze.age<.0 and (key(KEY_SPACE) or pad_jump or (pad and controller.jumping) or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo",g.crowd if g.mode in ["field","garden"] else null)
 func read(e):
     if e is InputEventKey:
         if e.echo: return

@@ -452,6 +452,9 @@ func sync():
     yard.restore()
     cove.reset()
     seal.restore()
+    if chime.breeze.age>=.0:hero.body.crouch=.0
+    pets.listen=.0
+    chime.breeze.reset()
     chime.palms.stow()
     moments.iris.release()
     chime.palms.imprint(chime)
@@ -1008,6 +1011,7 @@ func simulation(dt):
     else:
         hero.tick(dt,Vector2.ZERO,lens.yaw,false,false,false)
         quest.actions(dt)
+    chime.breeze.tick(chime,dt)
     quest.pluck.tick(self,dt)
     var take=fruit.tick(dt,(mode=="field" or (mode=="parcel" and fruit.returning>=0)) and hero.grounded)
     if take>=0: quest.got_one(take)

@@ -37,7 +37,6 @@ var tight=false
 var zoom=43.
 var drift=.007
 var follow=.0
-var rolling=.0
 var frame=""
 var intake=Vector3.ZERO
 var last_view=""
@@ -563,10 +562,6 @@ func skip():
 func tick(dt):
     timer+=dt
     age+=dt
-    if rolling>.0:
-        rolling=maxf(.0,rolling-dt)
-        town.bell.rotation.z=.34*sin((5.8-rolling)*7.64)*smoothstep(.02,5.81,rolling)
-        town.clapper.rotation.z=-.51*sin((5.8-rolling)*7.64)*smoothstep(.02,4.97,rolling)
     match g.mode:
         "title": title(false)
         "chat": chat(dt)

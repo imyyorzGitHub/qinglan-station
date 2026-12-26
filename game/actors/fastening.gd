@@ -124,7 +124,7 @@ func start(r):
 func stow():
     if pair:pair.hide()
     if slip:
-        for key in ["pressed","swing","hinge"]:slip.set_shader_parameter(key,.0)
+        for key in ["pressed","swing","hinge","brush"]:slip.set_shader_parameter(key,.0)
 
 func lock(r):
     at_lock=r.tongue.transform

@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
 uniform float hinge=0.;
 uniform float pressed=0.;
+uniform float brush=0.;
 uniform float swing=0.;
 uniform bool printed=false;
 uniform sampler2D print_image : filter_linear, repeat_disable;
@@ -17,6 +18,7 @@ void vertex(){
     // A crease just below the attachment. The part pinched between
     // forefinger and thumb remains flat. The free end catches the wind.
     float free=mix(1.,1.-smoothstep(.31,.559,v)*(1.-smoothstep(.692,.927,v)),pressed);
+    free*=1.-brush*smoothstep(.61,.819,v);
     float lift=.019*breeze*(.46+v)+.027*sin(5.62*v-.37)*swing;
     p.z+=smoothstep(.0,.238,v)*free*(lift+.239*p.x*cos(v*8.07+TIME*2.126)*wind_power);
     p.x+=.014*breeze*free*v*v;

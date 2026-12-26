@@ -47,6 +47,8 @@ var next=0
 var checking=.0
 var together=false
 var waiting=false
+var listen=.0
+var source=Vector3.ZERO
 var hugged=false
 var avoid=false
 var comfort=.0
@@ -198,7 +200,7 @@ func paws(dt):
         cat.position=land.at(pos.x,pos.z)
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(delta.x,delta.z),1.-exp(-dt*11.))
         if delta.length()<.112: next+=1
-    elif not playing and near and not waiting and not avoid and not leading:
+    elif not playing and near and not waiting and not avoid and not leading and listen<.19:
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*5.7))
     if is_instance_valid(runner) and runner.visible and not waiting and not avoid and watch<=.0 and not at_seat:
         var gap_runner=cat.position-runner.position
@@ -216,6 +218,10 @@ func paws(dt):
     var p=time
     var free=watch<=.0 and pat<.001 and not waiting and (not playing or leaves.state in ["run","stalk"])
     var lift=Vector3.ZERO
+    listen=maxf(.0,listen-dt)
+    var alert=.0
+    if free and not playing and not leading and listen>.0 and speed<.31:
+        alert=smoothstep(.0,.41,listen)*(1.-smoothstep(.84,1.16,listen))
     if free:lift=soles.follow(speed,dt)
     else:soles.rest()
     var gait=soles.gait if free else .0
@@ -225,14 +231,20 @@ func paws(dt):
     back.rotation=Vector3(lift.y-.23*pat,.039*gait*sin(stride),lift.z+.037*sin(p*3.11)*pat)
     var wanted=-.438 if look else -.054
     if speed>.28: wanted=.03
+    if alert>.0:
+        var ray=source-face.global_position
+        var tilt=-atan2(ray.y,Vector2(ray.x,ray.z).length())
+        wanted=lerpf(wanted,clampf(tilt,-.79,.11),alert)
+        cat.rotation.y=lerp_angle(cat.rotation.y,atan2(ray.x,ray.z),1.-exp(-dt*6.8*alert))
     face.rotation.x=lerp_angle(face.rotation.x,wanted+lead_nod+pat*.24+.087*sin(p*2.7),1.-exp(-dt*6.))
-    face.rotation.z=.055*sin(p*2.12)+.152*pat*cos(p*8.4)
+    face.rotation.z=.055*sin(p*2.12)+.152*pat*cos(p*8.4)+.187*alert
     face.rotation.y=.16*sin(p*.937)*(1.-pat)+.068*sin(p*7.84)*pat
     tail.rotation=Vector3(.194+.153*cos(p*3.31)-.86*gait,.62*sin(p*2.6),.369*cos(p*2.83))
     for j in ears.size():
-        ears[j].rotation.z=(1 if j==0 else -1)*(.03+.29*pat+.14*pow(maxf(0.,sin(p*4.63+j*2.)),9.))
+        ears[j].rotation.z=(1 if j==0 else -1)*(.03+.29*pat-.13*alert+.14*pow(maxf(0.,sin(p*4.63+j*2.)),9.))
     mien.desire=smoothstep(.067,.489,pat)
     mien.attention=hero.body.to_global(Vector3(.0,1.219,.096)) if look else Vector3.INF
+    if alert>.31:mien.attention=source
     mien.love=maxf(pat,.481 if together else .0)
     mien.fleck=maxf(gallop*.44,.671 if leading else .0)
     for j in feet.size():

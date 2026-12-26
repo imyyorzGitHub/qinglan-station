@@ -262,7 +262,9 @@ func available(key):
     if key=="table": return book.phase<=Book.PACKED
     if key=="counter": return book.home or book.phase!=Book.CLOSED
     if key=="home": return book.phase in [Book.CLOSED,Book.WAIT] if book.home else not crew.waiting
-    if key=="bell": return book.repaired or not book.delivered
+    if key=="bell":
+        if book.rang:return not hero.body.desired_load
+        return book.repaired or not book.delivered
     return true
 func priority(key,dist):
     if key=="pigeon":return 1.07 if dist>1.116 else 1.78
@@ -291,7 +293,9 @@ func priority(key,dist):
     if key=="cat": return 1.31 if dist<1.1 and not book.pet_today else -.81
     if not book.delivered and key in ["oven","table","counter"]: return -.93
     if key.begins_with("apricot") and book.water: return 2.31
-    if key=="bell" and not book.repaired: return -.63
+    if key=="bell":
+        if not book.repaired:return -.63
+        if book.rang and dist<.63:return 1.957
     return .0
 func reach(k,fallback):
     if k=="cat" and pets.leaves and pets.leaves.state=="run":return 2.237
@@ -624,10 +628,7 @@ func interact(key=""):
                 g.tell("屋檐下只有一个空空的铜壳。")
             elif not book.rang:
                 g.chime.begin()
-            else:
-                hero.body.pose("bell",1.22)
-                g.film.rolling=4.31
-                sound.play("chime",-5.,1.,.39)
+            else:g.chime.breeze.ask(g.chime)
     update_goal()
 func letter(i):
     if book.letters.has(i): return
