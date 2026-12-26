@@ -39,9 +39,11 @@ func build():
     g.crowd.on_deck=true
     g.crowd.where("lan").visible=true
     g.crowd.where("lan").pose("wave",1.896)
-    g.lens.staging(Vector3(5.48,2.923,30.5),Vector3(.21,2.46,36.93),41.4,0.)
+    g.lens.staging(Vector3(4.836,2.87,32.424),Vector3(.522,2.816,37.13),42.8,0.)
+    g.hero.body.pose("wave",1.85)
     for i in 20: g.advance(.042)
     await picture("sea")
+    g.hero.body.pose("",.1)
     g.crowd.on_deck=false
     g.crowd.where("lan").visible=false
     g.hour=.43
