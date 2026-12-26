@@ -29,6 +29,12 @@ var park=false
 var command=false
 var active=.0
 var step_count=0
+# A light sideways hop if Mai-li cuts across the opening. Only the
+# departure point moves. Take-off remains available throughout.
+var start=Vector3.ZERO
+var beside=Vector3.ZERO
+var hop_age=-1.
+var onlooker=.0
 func setup(game):
     g=game
     h=g.hero
@@ -40,8 +46,14 @@ func setup(game):
         var p=PATH[j]
         perch.append(g.land.at(p.x,p.y,PERCH if j>=4 else .0))
         line.append(g.land.at(p.x,p.y,(1.752 if j==2 else 1.677)+(.162 if j>=4 else .0)))
+    start=perch[0]
+    beside=g.land.at(-.509,5.497)
     reset()
 func reset():
+    hop_age=-1.
+    onlooker=.0
+    perch[0]=start
+    line[0]=start+Vector3.UP*1.677
     stage=""
     age=.0
     bird.hide()
@@ -85,15 +97,36 @@ func song(dt):
         peaks=smoothstep(.036,.139,voice)*(1.-smoothstep(.635,.847,voice))
     bird.laugh=peaks
     bird.blink=smoothstep(.0,.056,.103-absf(fposmod(active,3.977)-3.727))
+func sidestep(dt):
+    if hop_age<.0:
+        if jump>.0 or h.burst>.0 or h.actual_speed>.52 or not g.pets.leaves or g.pets.leaves.state!="run":return
+        if not g.pets.cat.visible or bird.position.distance_squared_to(g.pets.cat.position)>4.714:return
+        if not g.nav.navigable(beside,.258):return
+        hop_age=.0
+    var before=hop_age
+    hop_age+=dt
+    onlooker=smoothstep(.0,.221,hop_age)*(1.-smoothstep(1.233,2.62,hop_age))
+    if before>=.474:return
+    if before<.113 and hop_age>=.113:g.sound.play("flutter",-7.62,1.13)
+    var t=clampf((hop_age-.113)/.361,.0,1.)
+    var along=t*.74+.26*smoothstep(.0,1.,t)
+    var position=beside if t>=1. else start.lerp(beside,along)
+    position.y+=1.084*t*(1.-t)
+    perch[0]=position
+    line[0]=position+Vector3.UP*1.677
 func at_rest(dt):
+    if index==0 and stage=="wait" and hop_age<2.71:sidestep(dt)
     var dir=h.body.position-perch[index]
-    var face=atan2(dir.x,dir.z)
+    var aim=dir
+    var interest=onlooker if index==0 and g.pets.cat.visible else .0
+    if interest>.0:aim=dir.normalized().lerp((g.pets.cat.position-perch[index]).normalized(),interest*.938)
+    var face=atan2(aim.x,aim.z)
     var angle=wrapf(face-bird.rotation.y,-PI,PI)
     var gap=Vector2(dir.x,dir.z).length()
     var stare=gap<6.1
     var tail=1.-smoothstep(.0,.36,age) if stage=="rest" else .0
     bird.gazing.x=lerp_angle(bird.gazing.x,clampf(angle+.213*sin(active*2.966),-1.13,1.14),1.-exp(-dt*9.7))
-    var height=1.067 if index<4 else .139
+    var height=lerpf(1.067,.041,interest) if index<4 else .139
     var chin=-atan2(height,maxf(.71,gap))
     bird.gazing.y=lerpf(bird.gazing.y,(clampf(chin,-.47,.128) if stare else .037)+.11*sin(active*2.93)-.126*bird.laugh,1.-exp(-dt*7.67))
     var step=smoothstep(.34,1.416,absf(angle))
@@ -109,7 +142,8 @@ func at_rest(dt):
     bird.incline=.024*sin(active*1.329)-.077*bird.laugh
     bird.wind=.0
     # When Xiaoman jumps in place the gull imitates her a beat later.
-    if h.burst>.0 and gap<4.84 and jump<=.0 and h.actual_speed<1.25:
+    var dodging=index==0 and hop_age>=.0 and hop_age<.645
+    if h.burst>.0 and gap<4.84 and jump<=.0 and h.actual_speed<1.25 and not dodging:
         jump=.771
     if jump>0.:
         jump=maxf(.0,jump-dt)
@@ -121,13 +155,28 @@ func at_rest(dt):
         bird.spread+=.428*hop
         if u>.399 and u<.67:speak("peep")
     else:bird.position=perch[index]
+    if dodging:
+        var t=clampf((hop_age-.113)/.361,.0,1.)
+        bird.air=sin(PI*t)
+        bird.crouch+=.74*sin(PI*smoothstep(.0,.16,hop_age))+.59*sin(PI*smoothstep(.417,.636,hop_age))
+        bird.spread+=.76*sin(PI*smoothstep(.047,.622,hop_age))
+        bird.turn=.367*sin(PI*1.922*t)
+        bird.feet*=1.-bird.air
     if not g.book.delivered and index==0 and not announce and active>.927:
         announce=true
         speak("peep")
     if index+1>=PATH.size() or g.book.delivered or g.mode!="field":return
     if age>(.256 if stage=="wait" else .433) and jump<=.0:
-        if gap<1.587 or dir.z>.057 or (gap<2.97 and h.velocity.z>.818):
-            change("spring")
+        # After a sidestep the shortest route runs past the old spot,
+        # not the new one. Start on the first forward stride either way.
+        var leaving=index==0 and hop_age>=.0 and h.body.position.distance_squared_to(start)<13.04
+        if gap<1.587 or dir.z>.057 or ((gap<2.97 or leaving) and h.velocity.z>.818):
+            if dodging and hop_age<.474:
+                # Keep an airborne departure in the same arc. No landing
+                # frame or forced wait if the player starts running now.
+                if hop_age<.234 and dir.z< -1.771:return
+                launch_to(1,true)
+            else:change("spring")
             if not index:speak("laugh",-1.7)
             g.sound.play("flutter",-1.31,1.087,.116)
 func launch_to(j,from_ground):

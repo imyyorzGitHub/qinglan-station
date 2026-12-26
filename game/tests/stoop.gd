@@ -68,6 +68,9 @@ func observe():
             start=c
     var seen=0
     var call=0
+    var space=1.
+    var flap=.0
+    var gull=g.whistler
     var separated=10.
     for j in ceili(16.4/step):
         var previous=s.error
@@ -100,7 +103,14 @@ func observe():
                 separated=minf(separated,gap)
                 var in_front=g.lens.cam.is_position_in_frustum(g.pets.cat.position+Vector3.UP*.24)
                 if g.pets.cat.position.z>x.position.z+.26 and in_front:seen+=1
-                if a.breeze.turning>.724 and in_front and g.quest.current=="cat":call+=1
+                if g.mode=="field" and gull.stage=="wait":
+                    flap=maxf(flap,gull.bird.position.y-gull.start.y)
+                if a.breeze.turning>.724 and in_front and g.quest.current=="cat":
+                    call+=1
+                    var camera=g.lens.cam
+                    var kg=camera.unproject_position(g.pets.cat.position+Vector3.UP*.232)
+                    var tip=camera.unproject_position(gull.bird.position+Vector3.UP*.186)
+                    space=minf(space,absf(kg.x-tip.x)/root.get_visible_rect().size.y)
                 var idx=roundi(a.streak*2.)
                 if not snaps.has("stray"+str(idx)):
                     snaps["stray"+str(idx)]=true
@@ -135,6 +145,11 @@ func observe():
     print("Visible ",seen*step," closest ",separated," petal ",a.stuck)
     check(a.found and seen*step>1. and separated>.631,"visible from path")
     check(call*step>.296,"reachable on turning "+str(call*step))
+    if "old" not in flags and "photo" not in flags:
+        print("Whistler rises ",flap," separation ",space)
+        check(space>.075 and flap>.231,"hop clear of the kitten")
+        check(gull.index==0 and gull.stage=="wait" and gull.perch[0].is_equal_approx(gull.beside),"still leads down the lane")
+        check(absf(gull.onlooker)<.001 and gull.jump<=.0,"watching the player")
     check(not a.breeze.active and a.stuck>.495 and not a.flower,"tickles her nose")
     check(s.grips>16 and s.count>=5,"sweep cadence")
     check(s.high<.001,"grip error")

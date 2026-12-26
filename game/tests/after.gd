@@ -18,7 +18,7 @@ func _initialize():
 func check(ok,label):
     if not ok:
         failures+=1
-        printerr("FAIL ",label," state ",g.mode," ",f.stage,"  ",g.hero.body.position," ",g.quest.current," ",g.toast)
+        printerr("FAIL ",label," state ",g.mode," ",f.stage if f else "","  ",g.hero.body.position," ",g.quest.current," ",g.toast)
     checks+=1
     return ok
 func step(sec):
