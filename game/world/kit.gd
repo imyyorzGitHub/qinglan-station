@@ -9,7 +9,7 @@ const GREEN=preload("res://assets/textures/canopy.png")
 const SURFACE=preload("res://shaders/plaster.gdshader")
 const A=preload("res://assets/textures/ochre.png")
 const B=preload("res://assets/textures/meadow.png")
-const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19,"Orchard":20,"Blush":21,"Wicker":22,"Joinery":23,"StandingSack":24,"Pennon":25,"Turned":26}
+const KINDS={"Glass":1,"Cloth":2,"Leaves":3,"Glow":4,"Far":5,"Brass":6,"Bark":7,"Standard":7,"Crown":7,"Streamer":8,"Held":9,"Worktop":10,"Path":11,"Windscreen":12,"Lamp":13,"Mountain":14,"Feather":15,"Lotus":16,"Rush":17,"Pantry":18,"Rainwear":19,"Orchard":20,"Blush":21,"Wicker":22,"Joinery":23,"StandingSack":24,"Pennon":25,"Turned":26}
 const FIRED={"Hearth":0,"HearthBrass":6,"HearthGlow":4}
 var oven_mask=.0
 func shade_oven(amount):
@@ -18,6 +18,7 @@ func shade_oven(amount):
         if key in materials:materials[key].set_shader_parameter("hearth_mask",amount)
 func finish_surface(mat,key):
     mat.set_shader_parameter("kind",FIRED.get(key,KINDS.get(key,0)))
+    if key in ["Standard","Lamp"]:mat.set_shader_parameter("street_lamp",true)
     if key in FIRED:mat.set_shader_parameter("hearth_mask",oven_mask)
 
 var parts={}
@@ -181,12 +182,12 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         # as a unit. Town.read_signs controls the whole Node3D, so the
         # tree aperture in the material mustn't remove just the wood.
         elif key in ["Marker","Crossing","Letterstand"]:piece.material_override=paint("Worktop")
-        elif key=="Streetlight" and surface=="Glow":
-            piece.material_override=paint("Lamp")
+        elif key=="Streetlight":
+            piece.material_override=paint("Lamp" if surface=="Glow" else "Standard")
         elif key=="Ridge" and surface=="Far":
             piece.material_override=paint("Mountain")
         elif key=="Apricot" and surface in ["Frame","Detail"]: piece.material_override=paint("Orchard")
-        elif surface in ["Frame","Detail","Furnish","Brass","Cloth"] and key in ["Lime","Oak","Italian","Fir","Golden","Apricot","Streetlight","Fruit","Fence","Sails"]:
+        elif surface in ["Frame","Detail","Furnish","Brass","Cloth"] and key in ["Lime","Oak","Italian","Fir","Golden","Apricot","Fruit","Fence","Sails"]:
             piece.material_override=paint("Bark")
         elif key.begins_with("Cotton") or key.begins_with("Quill") or key=="Crust":
             piece.material_override=paint("Worktop")

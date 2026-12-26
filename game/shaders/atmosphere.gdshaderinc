@@ -62,6 +62,16 @@ float open_view(vec3 p,vec3 camera){
     }
     return fade;
 }
+// Choose a point on the post nearest the viewer's sightline in plan.
+// Evaluate the whole lamp there, including its glass and evening halo.
+// A clipped pole should never leave a lantern floating against a roof.
+float lamppost_view(vec3 foot,vec3 eye){
+    vec3 axis=(clear_stage.w>.01?clear_stage.xyz:girl_position+vec3(0.,1.,0.))-eye;
+    float t=clamp(dot(foot.xz-eye.xz,axis.xz)/max(.0001,dot(axis.xz,axis.xz)),0.,1.);
+    vec3 near_side=foot;
+    near_side.y=clamp(eye.y+axis.y*t,foot.y,foot.y+3.33);
+    return open_view(near_side,eye);
+}
 float screen_dither(vec2 p){
     return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));
 }

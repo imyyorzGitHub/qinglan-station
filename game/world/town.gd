@@ -21,6 +21,7 @@ var ferry:Node3D
 var boats=[]
 var mills=[]
 var tops=[]
+var lamp_bases=PackedVector2Array()
 var floats=[]
 var sacks=[]
 var mill_lift=preload("res://actors/hoist.gd").new()
@@ -242,6 +243,7 @@ func monuments():
        [13.6,11.93,-1.23],[21.05,16.79,.62],[.67,-11.7,.63],[-22.98,-5.,.9]]:
         prop("Streetlight",p[0],p[1],p[2])
         post(p[0],p[1],.138,3.02)
+        lamp_bases.append(Vector2(p[0],p[1]))
         tops.append(land.at(p[0]+.47*sin(p[2]),p[1]+.47*cos(p[2]),2.37))
     # Split rails leave small paths and low jump shortcuts between yards.
     for row in [[-11.3,5.38,3,.42],[-18.16,-3.12,3,.21],

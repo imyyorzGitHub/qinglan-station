@@ -110,11 +110,11 @@ func updraft(p):
     var flags=[]
     for j in 8: flags.append(town.kit.make("Breeze",col,Vector3.ZERO,0.,1.,28.))
     drafts.append([col,flags])
-func mote(pos:Vector3,size:float,color:Color,alpha:float,type:float=.0,spin:float=.0):
+func mote(pos:Vector3,size:float,color:Color,alpha:float,type:float=.0,spin:float=.0,lamp=Vector2.ZERO):
     if used>=MAX or alpha<.012: return
     pool.set_instance_transform(used,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),pos))
     pool.set_instance_color(used,Color(color,minf(1.,alpha)))
-    pool.set_instance_custom_data(used,Color(type,spin,0.,0.))
+    pool.set_instance_custom_data(used,Color(type,spin,lamp.x,lamp.y))
     used+=1
 # Soft, terrain-aligned contact beneath moving props and shoes. Reuse
 # the mote buffer, also on computers without real-time sun shadows.
@@ -277,10 +277,12 @@ func living():
         for g in galley.bread_slots:
             if g.visible: steam(g.global_position+Vector3.UP*.09,time*.86+g.position.x,5,.27)
     if morning>.2:
-        for top in town.tops:
+        for i in town.tops.size():
+            var top=town.tops[i]
             if top.distance_squared_to(point)>1369.: continue
-            mote(top,2.1,Color(1.,.67,.21),morning*.66)
-            mote(top,.84,WARM,morning*.53)
+            var base=town.lamp_bases[i]
+            mote(top,2.1,Color(1.,.67,.21),morning*.66,-1.,.0,base)
+            mote(top,.84,WARM,morning*.53,-1.,.0,base)
     if town.race.drive>.22:
         var centre=town.wheel.global_position
         if centre.distance_squared_to(point)<391.:

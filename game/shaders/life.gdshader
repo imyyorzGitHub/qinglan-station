@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, skip_vertex_transform, depth_draw_never;
+#include "res://shaders/atmosphere.gdshaderinc"
 varying vec4 tint;
 varying vec2 effect;
 void vertex() {
@@ -10,6 +11,10 @@ void vertex() {
     vec2 local=vec2(dot(VERTEX.xy,vec2(axis.x,-axis.y)),dot(VERTEX.xy,axis.yx))*r;
     effect=INSTANCE_CUSTOM.xy;
     tint=vec4(COLOR.rgb,COLOR.a);
+    if(effect.x<-.5){
+        vec3 foot=vec3(INSTANCE_CUSTOM.z,MODEL_MATRIX[3].y-2.37,INSTANCE_CUSTOM.w);
+        tint.a*=lamppost_view(foot,CAMERA_POSITION_WORLD);
+    }
     VERTEX=origin+vec3(local,0.);
     if (effect.x>6.5 && effect.x<7.5) {
         VERTEX=origin+mat3(MODELVIEW_MATRIX)*vec3(corner,0.);

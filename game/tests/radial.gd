@@ -9,11 +9,13 @@ render_mode unshaded;
 void fragment() {
     vec2 xz=(UV-vec2(.5))*vec2(24.,64.);
     float amount=open_view(vec3(xz.x,0.,xz.y),vec3(0.));
-    COLOR=vec4(vec3(amount),1.);
+    float lamp=lamppost_view(vec3(xz.x,-2.14,xz.y),vec3(0.));
+    float high=lamppost_view(vec3(xz.x,3.11,xz.y),vec3(0.));
+    COLOR=vec4(amount,lamp,high,1.);
 }
 """
 var failed=0
-var checked=[0,0,0,0]
+var checked=[0,0,0,0,0,0]
 func _initialize():
     call_deferred("run")
 
@@ -49,7 +51,10 @@ func run():
         var z=(j+.5)*.2-32.
         for i in capture.get_width():
             var x=(i+.5)*.2-12.
-            var value=capture.get_pixel(i,j).r
+            var pixel=capture.get_pixel(i,j)
+            var value=pixel.r
+            if pixel.r<.03 or pixel.r>.97:expect(pixel.r>.5,4,x,z,pixel.g)
+            expect(true,5,x,z,pixel.b)
             if z<.0 and Vector2(x,z).length()>2.32:expect(true,0,x,z,value)
             elif z>4.17:expect(true,1,x,z,value)
             elif absf(x)>2.41:expect(true,2,x,z,value)

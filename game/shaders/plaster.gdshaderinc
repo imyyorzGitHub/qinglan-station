@@ -6,6 +6,7 @@ uniform sampler2D texture_b : source_color,filter_linear_mipmap,repeat_enable;
 #include "res://shaders/sightline.gdshaderinc"
 uniform int kind = 0; // stucco, glass, banners, leaves, light, distant, copper
 uniform float dry=0.;
+uniform bool street_lamp=false;
 uniform float hearth_mask=-1.;
 global uniform vec4 oven_glow;
 varying vec3 point;
@@ -57,7 +58,10 @@ void fragment(){
             if(smoothstep(.378,.653,mask)<screen_dither(FRAGCOORD.xy)){discard;}
         }
     }
-    if(view_pass && (kind==7 || kind==8 || kind==13) && open_view(point,CAMERA_POSITION_WORLD)<screen_dither(FRAGCOORD.xy)){discard;}
+    if(view_pass && (kind==7 || kind==8 || kind==13)){
+        float exposed=street_lamp?lamppost_view(MODEL_MATRIX[3].xyz,CAMERA_POSITION_WORLD):open_view(point,CAMERA_POSITION_WORLD);
+        if(exposed<screen_dither(FRAGCOORD.xy)){discard;}
+    }
     if(view_pass && counter_cut<.0 && follow_view>0. && (kind<15 || kind==18 || kind==23 || kind==24) && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
         if(hearth_mask>=.0){
             if(hearth_mask>screen_dither(FRAGCOORD.xy)){discard;}
