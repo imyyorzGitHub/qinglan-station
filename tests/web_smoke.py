@@ -7,7 +7,7 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer
 from threading import Thread
 from playwright.sync_api import sync_playwright
-import argparse,functools,shutil,sys,time,traceback
+import argparse,functools,json,shutil,sys,time,traceback
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'tools'))
 from serve import Handler
@@ -26,6 +26,7 @@ parser.add_argument('--prints',action='store_true',help='Mount a portrait and ch
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
 parser.add_argument('--stroll',type=Path,help='Walk the evening road to tea with Mum from a previous closed shop')
 parser.add_argument('--parlour',type=Path,help='Visit the downstairs room, share tea, pin the portrait and return from a previous save')
+parser.add_argument('--bonnet',action='store_true',help='Hop with the harbour gull and carry on to the repair shop')
 parser.add_argument('--loaf',type=Path,help='Check the original No. 03 invitation, walk right to Pu and hand him his roll')
 parser.add_argument('--meadow',type=Path,help='Start a copy of an outdoor save at the verge, jump in the flowers, walk down the slope and resume')
 parser.add_argument('--skylens',type=Path,help='Catch a portrait in a thermal, download it and fly on to the roof')
@@ -107,7 +108,6 @@ def run(browser,url):
         record('ready',page.title())
     try:
         if args.loaf:
-            import json
             from return_ticket import unpack_ticket
             # The opening snapshot of this original guest pass still has
             # the old spot by the oven. Load it as a regular save, so the
@@ -117,7 +117,6 @@ def run(browser,url):
             assert seed['sold']==[] and abs(seed['player_pos'][1]-.745)<.001
             page.add_init_script("if (location.protocol==='http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(json.dumps(seed))+");")
         if args.meadow:
-            import json
             # Seed a new, isolated profile with the walking camera from
             # brush_past.gd. The original file and the town are untouched.
             seed=json.loads(args.meadow.read_text(encoding='utf8'))
@@ -125,11 +124,9 @@ def run(browser,url):
             seed['player_pos']=[6.71,12.60,-0.392699,2.748893,.253,3.03]
             page.add_init_script("if (location.protocol==='http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(json.dumps(seed))+");")
         if args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming or args.musicbox:
-            import json
             raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
         if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
-            import json
             prev=(args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft).read_text(encoding='utf8')
             player=json.loads(prev)
             if args.updraft:
@@ -217,7 +214,7 @@ def run(browser,url):
             assert not errors,errors[:4]
             return
         click(382,572)
-        if args.meadow or args.loaf:
+        if args.meadow or args.loaf or args.bonnet:
             def stride(s):
                 page.evaluate("""seconds=>new Promise(resolve=>{
                     let last=performance.now();
@@ -231,6 +228,63 @@ def run(browser,url):
                 })""",s)
             def read():
                 return json.loads(page.evaluate("localStorage.getItem('qinglan-windbell-1')"))
+            def read_card():
+                from visit_web import READ_LEDGER
+                meta="""(() => {
+                    const a=row.value.contents;
+                    const v=new DataView(a.buffer,a.byteOffset,a.byteLength);
+                    const end=8+v.getUint32(4,true);
+                    const card=JSON.parse(new TextDecoder().decode(a.subarray(8,end)));
+                    return [card.day,card.place,v.getUint16(end),a.length-end];
+                })()"""
+                frame=page.evaluate(READ_LEDGER.replace('/windbell-1.json','/windbell-print-0.wbp')
+                    .replace('new TextDecoder().decode(row.value.contents)',meta))
+                return frame
+            if args.bonnet:
+                def choose(action,x,y):
+                    if args.touch:click(x,y)
+                    else:key(action)
+                stride(1.149)
+                choose('Escape',1353,60)
+                stride(3.747)
+                capture('gull-waiting')
+                choose('Space',1353,709)
+                stride(1.469)
+                capture('first-echo')
+                choose('Space',1353,709)
+                stride(2.885)
+                choose('p',63,279)
+                stride(.42)
+                capture('gull-perched')
+                choose('f',916,725)
+                stride(.492)
+                capture('gull-close')
+                choose('q',166,725)
+                stride(1.279)
+                capture('gull-frame')
+                choose('e',1069,640)
+                stride(1.137)
+                choose('c',1283,78)
+                stride(.516)
+                capture('on-the-hat')
+                choose('t',113,59)
+                stride(3.621)
+                capture('gull-guide')
+                stride(9.779)
+                capture('first-parcel')
+                choose('Escape',1353,70)
+                stride(1.521)
+                capture('gull-dock')
+                for i in range(100):
+                    if (read() or {}).get('delivered'):break
+                    wait(129)
+                data=read()
+                assert data['delivered'] and data['tender']==0 and data['day']==1,data
+                frame=read_card()
+                assert frame and frame[:3]==[1,'借我停一会儿',0xffd8] and frame[3]>8000,frame
+                assert not errors,errors[:4]
+                record('WEB PASS two jumps, a visitor on the hat, photo print and delivery at the quay',frame)
+                return
             if args.loaf:
                 stride(1.673)
                 capture('at-rack')
@@ -278,16 +332,7 @@ def run(browser,url):
                 for k in ('sold','tender','tray','day','phase','first_bake'):
                     assert other[k]==receipt[k],k
                 assert not errors,errors[:4]
-                from visit_web import READ_LEDGER
-                meta="""(() => {
-                    const a=row.value.contents;
-                    const v=new DataView(a.buffer,a.byteOffset,a.byteLength);
-                    const end=8+v.getUint32(4,true);
-                    const card=JSON.parse(new TextDecoder().decode(a.subarray(8,end)));
-                    return [card.day,card.place,v.getUint16(end),a.length-end];
-                })()"""
-                frame=page.evaluate(READ_LEDGER.replace('/windbell-1.json','/windbell-print-0.wbp')
-                    .replace('new TextDecoder().decode(row.value.contents)',meta))
+                frame=read_card()
                 assert frame and frame[:3]==[1,'趁热吃的甜卷',0xffd8] and frame[3]>8000,frame
                 record('WEB PASS from original No. 03 to Pu with D, portrait, first sale and reload',frame,other['sold'],other['tender'])
                 return

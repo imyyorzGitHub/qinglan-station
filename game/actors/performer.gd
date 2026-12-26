@@ -30,6 +30,7 @@ var flower_glance=Vector3.ZERO
 # Local pitch, yaw, attention and smile. Arrival in the kitchen cancels
 # the outdoor glance without disturbing the ordinary focus system.
 var oven_glance=Vector4.ZERO
+var visitor
 var inhale=.0
 var jaw=0.
 var joy=0.
@@ -322,6 +323,9 @@ func _expression(delta, head_pose, wave, act):
     if meeting:wish=maxf(wish,meeting.smile)
     elif not talk and gesture=="" and target==Vector3.ZERO:wish=maxf(wish,flower_glance.z)
     if not talk and gesture=="":wish=maxf(wish,oven_glance.w)
+    if visitor and not talk:
+        wish=maxf(wish,visitor.laugh)
+        blink=maxf(blink,visitor.blink)
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -340,6 +344,7 @@ func _expression(delta, head_pose, wave, act):
     var nod=tick_speech.z if voicing and talk else .0
     phrase_beat=lerpf(phrase_beat,nod,1.-exp(-delta*12.8))
     var surprise=1. if mood=="surprise" else .0
+    if visitor and not talk:surprise=maxf(surprise,visitor.flinch)
     var concentration=maxf(at_pin*.718,smoothstep(.23,.456,head_x)*.612)
     concentration=maxf(concentration,.39*smoothstep(2.6,4.32,gait_speed))
     if mood=="decided":concentration=maxf(concentration,.971)
@@ -557,6 +562,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     bias-=(.188-.66*stoop_grade)*stoop
     bias-=passing*(.027+(scale.x-1.)*.19)
     var weight=.013*sin(p*1.19)*quiet+.032*moving*sway+.017*act
+    if visitor:bias-=visitor.sink
     var pelvis=Vector3(weight+ease.x,bias,-.045*kneel-.042*dip+.068*passing+tea_reach)
     if stepping:
         pelvis.x+=aside.sway
@@ -611,6 +617,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     if oven_glance.z>.001 and not talk and gesture=="":
         look_x=lerpf(look_x,oven_glance.x,oven_glance.z)
         look_y=lerpf(look_y,oven_glance.y,oven_glance.z)
+    if visitor and not talk:
+        look_x=lerpf(look_x,visitor.chin,visitor.weight)
+        look_y=lerpf(look_y,.14*visitor.side+.388*visitor.lean,visitor.weight)
     if meeting and meeting.attention>.001:
         var to_friend=to_local(meeting.eye)-Vector3.UP*1.34
         var gaze_x=clampf(-atan2(to_friend.y,Vector2(to_friend.x,to_friend.z).length()),-.389,.437)
@@ -635,6 +644,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
     head_pose.x-=.083*inhale
     head_pose.z-=.064*oven_glance.z
+    if visitor and not talk:
+        head_pose.z+=visitor.lean
+        eyes_y=clampf(eyes_y+.00237*visitor.weight,-.00328,.00328)
     if corner:
         var lead_eye=corner.glance
         head_pose.y+=.339*lead_eye

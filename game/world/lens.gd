@@ -105,6 +105,7 @@ func pursuit(duration=.44,bearing=null):
     if bearing!=null: snap_angle(bearing)
     blend(duration)
     shoulder=.0
+    guest=.0
     focus=hero.body.position+Vector3.UP*1.024
     arc_around(focus)
     inertia=Vector3.ZERO
@@ -131,6 +132,7 @@ func arc_around(pivot:Vector3):
             entry_pitch=asin(clampf(out.y,-1.,1.))
             orbit_yaw=entry_yaw
 var feeding=.0
+var guest=.0
 var portrait=.0
 const PAIR=Vector3(-.093,1.073,.137)
 var portrait_at=PAIR
@@ -247,6 +249,15 @@ func tick(delta:float):
         target+=Vector3(.0,.081,-.162)*window_focus
         var quiet=.0 if stop_motion or not hero.body.seated else hero.body.sharing
         feeding=lerpf(feeding,quiet,1.-exp(-dt*(2.11 if quiet>feeding else 5.62)))
+        # Let a visitor on her bonnet fill a little more of the view.
+        # Free orbit always wins. No yaw animation or input changes.
+        var friend=hero.body.visitor
+        var interest=.0
+        if friend and not stop_motion and hero.grounded and not hero.moving_to:
+            interest=friend.weight*smoothstep(2.94,4.24,clear_radius)
+        guest=lerpf(guest,interest,1.-exp(-dt*(2.972 if interest>guest else 5.17)))
+        if guest<.0001:guest=.0
+        if guest>.0:target.y+=guest*.199
         if feeding>.001:
             var seat=a+hero.body.basis*Vector3(-.112,.999,.168)
             target=target.lerp(seat,feeding)
@@ -297,6 +308,7 @@ func tick(delta:float):
         var goal_fov=49.7+close*(6.11 if stop_motion else 8.917)
         if not stop_motion:
             goal_fov+=smoothstep(2.76,5.513,speed)*2.91+hero.glide*2.843
+        if guest>.0:goal_fov=lerpf(goal_fov,36.182,guest)
         if strolling:goal_fov=lerpf(goal_fov,42.1,stroll_focus)
         var push=(1.-exp(-dt*6.3))*(goal_fov-desired_field)
         var frame_speed=14.734 if stop_motion else 26.719

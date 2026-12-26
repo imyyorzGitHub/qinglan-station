@@ -20,6 +20,7 @@ var full=Vector3.ZERO
 var extent=1.
 var rail=4.
 var opening=false
+var visitor=false
 var inherited=false
 var original=Vector2.ZERO
 var saved_stop=0
@@ -28,7 +29,8 @@ var lens_index=-1
 
 static func available(g):
     var h=g.hero
-    return g.mode=="field" and not h.grounded and g.lens.style=="follow" and g.chime.breeze.age<.0 and h.body.visible and not h.splash
+    if g.mode!="field" or g.lens.style!="follow" or g.chime.breeze.age>=.0 or not h.body.visible or h.splash:return false
+    return not h.grounded or (g.whistler.cap.on_camera() and g.whistler.bird.visible)
 
 func enter(f):
     var g=f.g
@@ -62,8 +64,10 @@ func enter(f):
     name="风从伞下过" if opening else "离地的一瞬"
     if opening and h.updraft>.0:name="被风托起来了"
     if v.desired_load and v.vessel in ["Pan","Saltbread"]:name="面包也飞起来了"
-    landmarks(h)
-    frame(f,0,-1.,false)
+    visitor=g.whistler.cap.on_camera() and g.whistler.bird.visible
+    if visitor:name="一起飞啦" if g.whistler.cap.phase=="leave" else "借我停一会儿"
+    landmarks(h,g)
+    frame(f,0,g.whistler.cap.side if visitor else -1.,false)
 
 func leave(f):
     var g=f.g
@@ -87,7 +91,7 @@ func leave(f):
     g.crowd.draw_crowd(c)
     g.contacts.tick(g)
 
-func landmarks(h):
+func landmarks(h,g):
     # The canopy is unfolded by a vertex shader. Its original mesh
     # bounds would miss the open edge and exaggerate the folded one.
     var v=h.body
@@ -101,6 +105,14 @@ func landmarks(h):
         for z in [-.104,.216]:outline.append(v.to_global(shoe*Vector3(.0,-.096,z)))
         outline.append(v.to_global(v.bone("Hand"+suffix)*Vector3(.0,-.068,.0)))
         if v.desired_load:outline.append(v.to_global(Vector3(k*.493,.884,.753)))
+    if visitor:
+        var bird=g.whistler.bird
+        outline.append(bird.to_global(bird.joint("Brow")*Vector3(.0,.067,.0)))
+        outline.append(bird.to_global(bird.joint("Brow")*Vector3(.0,.032,.139)))
+        if bird.spread>.21:
+            var hinge=bird.joint("Keel")
+            for tip in [bird.left_tip,bird.right_tip]:
+                outline.append(bird.to_global(hinge*tip))
     if opening:
         var hook=h.skyhook
         var scale=.279+.721*hook.extension
@@ -124,6 +136,9 @@ func face(v):
 func subject(f,z):
     var v=f.g.hero.body
     var portrait=face(v)-UP*.098
+    if visitor:
+        var bird=f.g.whistler.bird
+        portrait=face(v).lerp(bird.to_global(bird.joint("Brow").origin),.41)-UP*.075
     if setting==1:return portrait.lerp(full,.47*smoothstep(1.,2.,z))
     if inherited:return f.pivot
     var centre=full
@@ -154,7 +169,7 @@ func frame(f,index,which,turn):
     # Prefer her free hand. When the stick changes direction, account
     # for the real shaft passing between the lens and the cheek.
     for s in [which,-which]:
-        var penalty=.0 if s==which else (4.63 if turn else .293)
+        var penalty=.0 if s==which else (4.63 if turn else (1.29 if visitor else .293))
         for slant in ([.817,.419,1.235,.172,1.932,2.562] if setting<2 else [2.691,2.007,1.39,.627]):
             var bearing=gaze+s*slant
             var tilts=[.134,-.047,.283,.456,.818] if setting<2 else [.392,.189,.611,.864]
@@ -168,6 +183,16 @@ func frame(f,index,which,turn):
                 if cost>=best:continue
                 var span=view(f,aim,out,room) if setting!=1 else 1.239
                 if setting==2:span=maxf(span,6.983)
+                if visitor and setting<2:
+                    var beak=f.g.whistler.bird
+                    var brow=beak.to_global(beak.joint("Brow").origin)
+                    cost+=f.pair.backdrop(f,face(v),brow,aim,out,room)
+                    var cheek=beak.global_basis*beak.joint("Brow").basis.z
+                    cost+=.519*(1.-smoothstep(-.478,.015,out.dot(cheek)))
+                if setting==1 and visitor:
+                    span=1.843 if f.g.whistler.bird.spread>.412 else 1.684
+                    if f.g.whistler.cap.phase=="leave":span+=1.57*maxf(.0,extent-2.024)
+                    cost+=absf(t-.177)*1.79+absf(slant-.499)*.743
                 if opening and setting<2:
                     var eye=aim+out*room
                     var watch=face(v)

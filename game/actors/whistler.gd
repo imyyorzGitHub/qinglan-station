@@ -29,6 +29,7 @@ var park=false
 var command=false
 var active=.0
 var step_count=0
+var cap=preload("res://actors/feather_cap.gd").new()
 # A light sideways hop if Mai-li cuts across the opening. Only the
 # departure point moves. Take-off remains available throughout.
 var start=Vector3.ZERO
@@ -50,6 +51,7 @@ func setup(game):
     beside=g.land.at(-.509,5.497)
     reset()
 func reset():
+    cap.reset(self)
     hop_age=-1.
     onlooker=.0
     perch[0]=start
@@ -66,6 +68,7 @@ func change(s):
     stage=s
     age=.0
 func appear():
+    cap.reset(self)
     index=0
     for i in PATH.size():
         if h.body.position.z>PATH[i].y-.417:index=mini(i+1,PATH.size()-1)
@@ -142,8 +145,9 @@ func at_rest(dt):
     bird.incline=.024*sin(active*1.329)-.077*bird.laugh
     bird.wind=.0
     # When Xiaoman jumps in place the gull imitates her a beat later.
+    if index==0 and cap.watch(self,gap,dt):return
     var dodging=index==0 and hop_age>=.0 and hop_age<.645
-    if h.burst>.0 and gap<4.84 and jump<=.0 and h.actual_speed<1.25 and not dodging:
+    if h.burst>.0 and not cap.repeat and gap<4.84 and jump<=.0 and h.actual_speed<1.25 and not dodging:
         jump=.771
     if jump>0.:
         jump=maxf(.0,jump-dt)
@@ -180,6 +184,7 @@ func at_rest(dt):
             if not index:speak("laugh",-1.7)
             g.sound.play("flutter",-1.31,1.087,.116)
 func launch_to(j,from_ground):
+    if index==0 and cap.invitation>.0:cap.clear(self)
     index=j-1
     target=j
     line_age=.0
@@ -311,8 +316,11 @@ func tick(dt,point):
     song(dt)
     if stage=="spring":spring(dt)
     elif stage=="fly":travel_on(dt)
+    elif stage=="cap":cap.tick(self,dt)
     else:at_rest(dt)
-    if bird.visible:bird.pose(dt)
+    if bird.visible:
+        bird.pose(dt)
+        if stage=="cap":cap.plant(bird)
     if not g.book.delivered and g.mode=="field" and g.quest.current=="":
         var dir=bird.position-h.body.position
         if dir.length_squared()<33. and dir.dot(h.body.basis.z)>.27:

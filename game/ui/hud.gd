@@ -6,7 +6,9 @@ var last_mode=""
 var display_marker=Vector2.ZERO
 var mode_height=0.
 var shot_delay=.0
+var speech_area=Rect2()
 func _draw():
+    speech_area=Rect2()
     if g==null: return
     begin()
     if not g.loaded:
@@ -338,7 +340,7 @@ func signpost():
         word(q.hint,x+9.,y+119.,19+int(large/2),PARCH,BOLD,LEFT,5,UNDER)
 func marker():
     if q.goal=="" or q.current==q.goal or q.distance<1.76 or not g.prefs.hints: return
-    if g.hero.moving_to:return
+    if g.hero.moving_to or g.whistler.stage=="cap":return
     var point=q.marker(q.goal)
     if q.goal=="dock":
         # Leave Tao's hat clear of the star at the end of the jetty.
@@ -353,12 +355,14 @@ func marker():
         var dir=Vector2(sin(bearing),cos(bearing))
         var radius=minf((cx-54.)/maxf(.001,absf(dir.x)),(cy-145.)/maxf(.001,absf(dir.y)))
         pt=Vector2(cx,cy)+dir*radius
+        if speech_area.has_point(pt):return
         if pt.y<H-299. or absf(pt.x-cx)>445.:
             dot(pt.x,pt.y,23.,Color("183b33b6"))
             arrow(pt.x,pt.y,14.,SUNNY,dir.angle(),true)
             register("hint",Rect2(pt-Vector2.ONE*31,Vector2.ONE*62))
         return
     pt.y+=4.86*bob(now*3.67)
+    if speech_area.has_point(pt):return
     var r=clampf(27.-q.distance*.242,14.,24.)
     dot(pt.x,pt.y,r*.96,Color("142d27b3"))
     dot(pt.x,pt.y,r*.928,SUNNY,2.2)
@@ -404,7 +408,7 @@ func roam():
                 else: word1="按住跳跃，继续上升"
             toast_label(word1,cx,69.,22,true)
         else: toast_label("借风    %.1f 米"%length,cx,75.,22,true)
-    var first=g.prefs.hints and (not "walk" in b.tutorial or b.seconds<34. and not b.delivered)
+    var first=g.prefs.hints and g.whistler.stage!="cap" and (not "walk" in b.tutorial or b.seconds<34. and not b.delivered)
     var action=q.current
     if touch:
         var p=hands.base if hands.moving_id!=-1 else Vector2(162.,H-146.)
@@ -438,11 +442,13 @@ func roam():
             word(label,x-w*.5+75.,y-1.,25+large,PINE if hover("interact") else IVORY)
             arrow(x+w*.5-28.,y-1.,9.,DARK if hover("interact") else SUNNY)
             register("interact",Rect2(x-w*.5,y-36.,w,72.))
+        if first and action=="" and g.moments.finder.flight.available(g):
+            street_camera(W-64.,H-69.,26.,true)
         if not first or action!="":
             icon_button("garden","garden",W-53.,H-69.,26.,false,"布置")
             street_camera(W-121.,H-69.,26.,true)
             if b.cat_friend: icon_button("cat","cat",W-189.,H-69.,26.,false,"麦粒")
-            if g.prefs.hints and action=="":
+            if g.prefs.hints and action=="" and g.whistler.stage!="cap":
                 var s="按住跳跃，乘风而起" if q.wind_spot>=0 and g.hero.can_fly else ""
                 if s=="": s="按住空格撑伞    ·    M  地图    B  手记" if not pad and g.hero.can_fly else "M  地图    B  手记    F1  操作"
                 if pad: s="长按 X 撑伞     Y 带路     A 互动"
@@ -1165,6 +1171,7 @@ func aside():
     var x=clampf(at.x,width*.5+61.,W-width*.5-61.)
     var y=clampf(at.y-36.,134.,H-277.)
     if g.mode=="sit": y=H-63.
+    speech_area=Rect2(x-width*.5,y-29.,width,58.).grow(42.)
     var opacity=smoothstep(.0,.32,a.talk_time)
     box(x-width*.5,y-29.,width,58.,colour(IVORY,opacity),28,colour(LINE,opacity),2,5)
     middle(message,x,y-1.,n,colour(INK,opacity),BOLD)

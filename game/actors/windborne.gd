@@ -224,10 +224,10 @@ func hat():
     return a.to_global(a.bone("Hat")*HATS[b.clothes])
 
 func accept():
-    return g.mode=="field" and not h.moving_to and not g.loft.active and g.modal=="" and not b.windseed and fruit==null and b.nursery.size()<b.GROVE and h.body.visible and h.glide<.025
+    return g.mode=="field" and g.whistler.stage!="cap" and not h.moving_to and not g.loft.active and g.modal=="" and not b.windseed and fruit==null and b.nursery.size()<b.GROVE and h.body.visible and h.glide<.025
 
 func take():
-    if b.windseed or h.moving_to:
+    if b.windseed or h.moving_to or g.whistler.stage=="cap":
         fruit=null
         return
     b.windseed=true

@@ -116,6 +116,11 @@ include basics movement air_turn 'switchback batch more' 'switchback batch flat 
 include basics cumulus sunbreak exposure footway coast_batches contours paint portrait facades 'miniatures --software' 'miniatures high' trade placecards nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics hearth 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story 'inlet walk fps=10' 'inlet walk story run fps=20 after=.1 aim=-.047' 'inlet walk fps=19 after=4.83 aim=.046' 'inlet walk run fps=60'
+include story 'feather_cap wait=.046 next=.673 fps=10 route' 'feather_cap route portrait frame=1.441' 'feather_cap exit=rise fps=60 route'
+include story 'feather_cap exit=spring fps=10 route' 'feather_cap exit=roost route fps=48' 'feather_cap single fps=12' 'feather_cap wait=1.15 next=5.61 miss'
+include story 'feather_cap next=.817 fps=60' 'feather_cap wait=.48 next=3.74 fps=10 portrait pad --software frame=-.213'
+include story 'feather_cap x=-.527 turn=2.167 fps=60 next=2.262 portrait route' 'feather_cap x=1.051 turn=-.372 next=1.361 route portrait fps=14 --software reduced'
+include story 'feather_cap exit=roost third both fps=10' 'feather_cap exit=roost third both fps=60' 'feather_cap exit=roost third both wait=2.7 next=1.23 turn=2.17 x=.213 fps=30'
 include story 'entryway fps=19' 'inlet walk run fps=16 after=4.71' 'buoy stop run fps=29' flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy touch fps=13 reduced --software'
 include story 'sundrop roof reduced fps=10 --software' 'sundrop pad fast fps=15' 'sundrop trial roof fps=16' 'sundrop resume fps=15'
 include story foreground 'echo key action far pad fps=60' 'echo key leap fps=30' 'echo key leap fps=10 --software' 'echo key action far fps=13 reduced' 'echo key action fps=10 reduced --software'

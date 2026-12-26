@@ -778,6 +778,9 @@ func after_chat(tag):
             # only the initial composition, not steering or a camera rail.
             var downhill=.091
             hero.warp(land.at(FIRST_STEP.x,FIRST_STEP.y),downhill)
+            # Skip can cut the opening before the porch's longer
+            # movement lock has expired. Use the normal field delay.
+            hero.halt=.0
             field(downhill-PI,.0)
             fade=.84
             banner("第一章","等风铃响",3.15)

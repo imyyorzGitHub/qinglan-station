@@ -159,7 +159,9 @@ func clear():
 
 func idle(dt):
     var going=not h.grounded or h.moving_to or h.velocity.length()>.132 or h.jump_queue>.0 or g.hands.movement().length_squared()>.011
-    if going or body.gesture!="" or g.town.mill_lift.active or span<.0:
+    # With a guest on the straw hat, let the landing and the giggle
+    # finish before lifting the salt bun to her nose.
+    if going or g.whistler.stage=="cap" or body.gesture!="" or g.town.mill_lift.active or span<.0:
         rest_time=.0
         daydream=3.357
         if amount>0.:
