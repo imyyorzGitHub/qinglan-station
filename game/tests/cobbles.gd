@@ -143,6 +143,9 @@ func report():
     if "observe" not in flags:
         check(metric(error,100.,.99)<7.,"low stance")
         check(metric(data,100.,.01)>-6.7,"penetration")
+        if walk=="turn":
+            check(value<.16,"rolling support on bends")
+            check(metric(error,100.,.9)<4.,"no second hop in a curve")
         if walk.begins_with("pier") and step<.04:
             check(value<.071,"pinned")
         if "family" in flags or walk.begins_with("pier"):

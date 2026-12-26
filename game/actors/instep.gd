@@ -29,7 +29,11 @@ func reset():
 func advance(actor,side,suffix,u,duty,dt,corner):
     var motion=absf(corner.rate)
     var checking=corner.timer<.194 and corner.peak>.178
-    var stabilise=checking or motion>2.77
+    # Ordinary bends are already followed by the rolling sole. Only
+    # brace when the heading will turn by over ~67° during one support
+    # interval. A faster stride spends less time on the same boot.
+    var support=minf(.215,actor.footprint/maxf(.7,actor.gait_speed))
+    var stabilise=checking or motion*support>1.164
     if not held and not lifted and not stabilise:return
     var root=actor.global_transform
     var basis=root.basis.orthonormalized()
@@ -79,7 +83,10 @@ func advance(actor,side,suffix,u,duty,dt,corner):
             lifted=true
             t=.0
             duration=.177 if recover else .124
-            step_height=.049 if recover else .081
+            # A pivot a few cm off the new line needs a much smaller
+            # recovery arc than a full step across the old one.
+            var shift=flat.distance_to(natural.origin)/unit
+            step_height=.049 if recover else lerpf(.017,.051,smoothstep(.017,.311,shift))
         else:
             var angle=angle_difference(swivel,turn)
             swivel+=angle*(1.-exp(-dt*16.13))
@@ -104,7 +111,7 @@ func advance(actor,side,suffix,u,duty,dt,corner):
         var blend=smoothstep(.0,1.,x)
         stance=previous.slerp(base,blend)
         where=flat.lerp(natural.origin,blend)
-        where.y+=sin(PI*x)*step_height*unit
+        where.y+=sin(PI*blend)*step_height*unit
         toe=early*.713*(1.-blend)
     shoe.solve(actor,suffix,root.affine_inverse()*where,basis.transposed()*stance,1.)
     var ix=actor.index["Toe"+suffix]
