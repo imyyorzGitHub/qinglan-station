@@ -1,0 +1,204 @@
+"""Verify the prices, solutions in the course notes and saved guest trips together.
+
+No Godot import or third-party modules. Read the data tables (JSON-compatible
+constants), but neither call the game's optimizers nor use its saved scores as
+the reference. An affordable plan and a supporting raw-material valuation
+certify a continuous maximum. Count the discrete cases separately.
+"""
+from fractions import Fraction as Q
+from itertools import product
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = ROOT / 'game'
+
+
+def require(condition, *detail):
+    if not condition:
+        raise ValueError(detail)
+
+
+def read_data(script, name):
+    code = (GAME / 'systems' / f'{script}.gd').read_text(encoding='utf8')
+    tag = re.search(r'(?m)^const ' + name + r'\s*=\s*', code)
+    require(tag, script, name)
+    return json.JSONDecoder().raw_decode(code[tag.end():])[0]
+
+
+def read_rows(heading, expected):
+    lines = (ROOT / 'docs' / '小镇与课程.md').read_text(encoding='utf8').splitlines()
+    hit, = (i for i, s in enumerate(lines) if s.startswith('| ' + heading + ' |'))
+    rows = []
+    for line in lines[hit + 2:]:
+        if not line.startswith('|'):
+            break
+        rows.append(tuple(field.strip() for field in line.strip('|').split('|')))
+    require(len(rows) == expected, heading, len(rows), expected)
+    return rows
+
+
+def numbers(s):
+    return tuple(Q(v.strip()) for v in s.replace('未开', '0').split('，'))
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def certify(label, stock, recipes, prices, plan, value, quote):
+    """Check both feasibility conditions and exact equality, including half coins."""
+    require(min(*quote, *plan) >= 0, label, 'nonnegativity')
+    for ingredients, available in zip(zip(*recipes), stock, strict=True):
+        require(dot(ingredients, plan) <= available, label, 'overdrawn')
+    for costs, price in zip(recipes, prices, strict=True):
+        require(dot(costs, quote) >= price, label, 'underpriced input', costs)
+    require(dot(stock, quote) == value == dot(prices, plan), label, 'unproved optimum')
+
+
+def trays(fairs, passes):
+    require((read_data('bakery', 'PIE'), read_data('bakery', 'ROLL')) == (0, 1), 'tray keys')
+    possible = [(x, y) for x, y in product(range(5), repeat=2)
+                if x + y <= 4 and 2*x + y <= 6]
+    for (name, x, y, _), row in zip(fairs, read_rows('日子', 5), strict=True):
+        label, tags, top, plans, valuation = row
+        prices = x, y
+        require(name == label and numbers(tags) == prices, label, tags)
+        revenue = {plan: dot(plan, prices) for plan in possible}
+        actual = max(revenue.values())
+        winners = {plan for plan, z in revenue.items() if z == actual}
+        printed = {tuple(map(int, p.strip('()').split(','))) for p in plans.split('、')}
+        require(winners == printed and actual == int(top), label, winners, actual)
+        for plan in winners:
+            certify(label, (4, 6), [(1, 2), (1, 1)], prices, plan, actual, numbers(valuation))
+        print(f'{label}  {actual} 枚  {sorted(winners)}')
+
+    for name, expected in [('oneleft', 9), ('goodmorning', 10), ('shells', 8),
+                           ('tongue', 10), ('solstice', 14)]:
+        item = passes[name]
+        prices = fairs[item['day'] - 1][1:3]
+        plan = tuple(item['tray'].count(i) for i in (0, 1))
+        require(sum(plan) == len(item['tray']) and plan in possible, name, plan)
+        require(dot(plan, prices) == expected, name, 'inconsistent ticket')
+    require(passes['shells']['tender'] == 8 and passes['tongue']['tender'] == 10,
+            'money at the wharf')
+    # A reservation on the last day asks for one whole piece of each kind.
+    # At least one roll lowers the continuous bound by at least half a coin.
+    prices = fairs[-1][1:3]
+    require(max(dot(prices, p) for p in possible if min(p) >= 1) == 14, 'reservation')
+    require(dot(prices, (Q('2.5'), 1)) == 6 * Q('2.5') - Q('0.5') == Q('14.5'),
+            'fractional order')
+
+
+def sale_lists(rules, demand, seats):
+    supply, plain, fruit, majority, pair = rules
+    for slips in product((0, 1, 2), repeat=len(demand)):
+        if sum(slips) > supply or slips.count(1) > plain or slips.count(2) > fruit:
+            continue
+        hills = sum(bool(k) for k in slips[:3])
+        port = sum(bool(k) for k in slips[3:])
+        if not min(hills, port) or hills + port > seats:
+            continue
+        restricted = port if majority == 1 else hills
+        if majority and 2*restricted < hills + port:
+            continue
+        if pair and slips[5] and not slips[1]:
+            continue
+        orders = [demand[i][k-1] for i, k in enumerate(slips) if k]
+        if all(orders):
+            yield slips, sum(orders)
+
+
+def guests(assignments):
+    return {i for i, k in enumerate(assignments) if k}
+
+
+def trams(fairs, passes):
+    runs = read_data('vouchers', 'RUNS')
+    orders = read_data('vouchers', 'DEMAND')
+    seats = read_data('vouchers', 'SEATS')
+    unit = read_data('vouchers', 'COIN')
+    require(len(runs) == len(orders) == 5 and seats == 4, 'car size')
+    choices = []
+    for day, row in enumerate(read_rows('班次', 5), 1):
+        d = day % 5
+        name, stock, pair, street, buddy, count, three, four = row
+        r = runs[d]
+        require(name.endswith(fairs[d][0]), 'calendar', name)
+        require(len(orders[d]) == 6 and int(stock) == r[0] and numbers(pair) == tuple(r[1:3]),
+                name, 'stock')
+        require(r[3] in (-1, 0, 1), name, 'unknown rule')
+        require(street == {1: '港口', 0: '无', -1: '山坡'}[r[3]]
+                and buddy == ('是' if r[4] else '否'), name, 'commitments')
+        options = dict(sale_lists(r, orders[d], seats))
+        choices.append(options)
+        best = [max(n for s, n in options.items() if len(guests(s)) == k) for k in (3, 4)]
+        require([len(options), *best] == list(map(int, (count, three, four))), name, best)
+        print(f'{name}  {len(options)} 份名单  三人 {best[0]} 袋  四人 {best[1]} 袋')
+    a, b = choices[:2]
+    require(a[(1, 0, 2, 1, 0, 1)] == 17, 'before moving the two tickets')
+    first = tuple(passes['raincheck']['run_sheet'][0])
+    old = tuple(passes['wingpost']['tickets'][2])
+    new = tuple(passes['echo']['run_sheet'][0])
+    require(tuple(passes['wingpost']['run_sheet'][0]) == first, 'previous morning')
+    require(passes['wingpost']['vanes'] == sum(1 << i for i in guests(first)), 'initial colours')
+    require(passes['echo']['vanes'] == 63, 'complete pinwheel')
+    require(a[first] == 23 and b[old] == b[new] == 26, 'trial orders')
+    require(sum(z == 26 for z in b.values()) == 3, 'tied solutions')
+    require([i for i in range(6) if old[i] != new[i]] == [2, 4], 'one transfer')
+    require(len(guests(first) | guests(old)) == 5, 'one missing colour')
+    # Check every two-night combination, not just optimal single nights.
+    scores = {(u, v): (a[u] + b[v], len(guests(u) | guests(v))) for u, v in product(a, b)}
+    target = max(scores.values())
+    require(target == (49, 6) and [p for p in scores if scores[p] == target] == [(first, new)],
+            'two objectives', target)
+    require(passes['echo']['bags'] == target[0] and divmod(target[0], unit) == (12, 1),
+            'carry to the next day')
+    print(f'{len(scores):,} 种两晚搭配。最多 49 袋，只有一种还能走遍六户。')
+
+
+def drinks():
+    stock = read_data('bottler', 'STOCK')
+    prices = read_data('bottler', 'PRICES')
+    recipes = [(1, 1), (1, 0), (0, 1), (2, 1)]
+    for j, (entry, goods, tenths) in enumerate(zip(read_rows('船次', 7), stock, prices, strict=True)):
+        name, supplies, tags, formula, income, quote = entry
+        p = tuple(Q(v, 10) for v in tenths)
+        plan = numbers(formula)
+        require(tuple(goods) == numbers(supplies) and numbers(tags) == p, name, 'syrup')
+        if j == 0:
+            require(plan[-1] == 0 and tags.endswith('未开'), 'product not for sale')
+        certify(name, goods, recipes, p, plan, Q(income), numbers(quote))
+        print(f'{name}  配方收入和原料估值都是 {income} 枚')
+    # Check the optional honey purchase *net* of cost. Keeping the old
+    # resource price after the second jar would recommend buying too much.
+    special = read_data('honey_market', 'FAIR')
+    jars = read_data('honey_market', 'JARS')
+    cost = Q(read_data('honey_market', 'COST'), 100)
+    require(special == 2 and jars == 4 and cost == 2, 'honey purchase conditions')
+    require(read_data('honey_market', 'BASE') == [40, 0, 0, 20], 'initial jugs')
+    base = tuple(Q(v, 10) for v in prices[special])
+    gains = []
+    for extra in range(jars + 1):
+        n = max(2-extra, 0)
+        recipe = (8-2*n, 0, max(extra-2, 0), n)
+        y = (Q('2.5'), Q('2.5')) if extra <= 2 else (Q('3.5'), Q('1.5'))
+        top = dot(base, recipe)
+        certify('花船', (8, 6+extra), recipes, base, recipe, top, y)
+        gains.append(top - cost*extra)
+    require(gains == [35, Q('35.5'), 36, Q('35.5'), 35], 'honey net', gains)
+
+
+def main():
+    fairs = read_data('bakery', 'FAIRS')
+    archive = GAME / 'assets' / 'souvenirs' / 'excursions.field'
+    passes = json.loads(archive.read_text(encoding='utf8'))
+    trays(fairs, passes)
+    trams(fairs, passes)
+    drinks()
+    print('三张表的数字与游戏数据相符，相关试乘票复核通过。')
+
+
+if __name__ == '__main__':
+    main()
