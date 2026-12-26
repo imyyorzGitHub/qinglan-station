@@ -159,6 +159,17 @@ func step():
         if wing.touched:play("runner",.0,1.067)
         catch_ready=false
     if wing.progress<.247:wind_in_cloth=false
+    if hero.pivot.stance and hero.grounded and path_rate<.073:
+        var at=hero.pivot.landing
+        var boards=town.land.deck_height(at.x,at.z)>.0
+        if boards:
+            play("thud",-6.1,.958)
+            play("walk3",-3.,.89,.037)
+        elif at.y<.119:play("splash2",-8.6,1.077)
+        else:
+            play("sand" if at.y<1.1 else "brush2",-6.3,1.16)
+            play("walk2",-4.,.913)
+        path_rate=.126
     if hero.stepped==0 or path_rate>0.: return
     var p=hero.body.position
     var on_pier=town.land.deck_height(p.x,p.z)>0.

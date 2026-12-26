@@ -8,6 +8,8 @@ const RUN=5.71
 const UPDRAFTS=[Vector3(.53,5.4,-14.59),Vector3(22.78,4.1,18.65),Vector3(-24.36,6.14,-1.82)]
 var passing=preload("res://actors/walkaround.gd").new()
 var body
+var pivot=preload("res://actors/pivot.gd").new()
+var manual_pose=false
 var land
 var paths
 var velocity=Vector3.ZERO
@@ -80,6 +82,7 @@ func setup(parent,ground,nav,graphic=true):
     spawned=graphic
     warp(land.at(-4.46,.48),.37)
 func warp(p:Vector3,angle=0.):
+    pivot.reset()
     if spawned:skyhook.reset(self)
     body.position=p
     body.rotation.y=angle
@@ -116,6 +119,7 @@ func go(destination:Vector3,speed=4.21):
         return false
     return true
 func hold_still(seconds=.16):
+    pivot.reset()
     if spawned and grounded and skyhook.progress>.0:skyhook.reset(self)
     halt=maxf(halt,seconds)
     velocity=Vector3.ZERO
@@ -198,7 +202,13 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
         # has nearly constant speed, a free fall gains 19.3 m/s each second.
         var fall=-dy
         arrival=clearance/fall if do_glide else 2.*clearance/(fall+sqrt(fall*fall+38.6*clearance))
+    body.corner=pivot if manual_pose and grounded and not body.gesture and body.aside==null and not body.seated else null
     body.tick(dt,actual_speed,dy,not grounded,yaw_speed,arrival)
+    if body.corner:pivot.touch()
+    else:
+        pivot.landing=Vector3.INF
+        pivot.stance=0
+    body.corner=null
     skyhook.fit(self)
     if body.step_side!=0 and grounded: stepped=body.step_side
     RenderingServer.global_shader_parameter_set("girl_position",body.global_position)
@@ -219,12 +229,10 @@ func physics(dt,stick,angle,running,held_jump,can_move):
     var acceleration=32. if grounded else (13. if do_glide else 17.)
     if velocity.dot(wish)<-.7: acceleration=41.
     if wish==Vector3.ZERO: acceleration=32. if grounded else 8.3
+    var incoming=velocity
     velocity=velocity.move_toward(wish,acceleration*dt)
     var steering=velocity if passing.nearby.is_empty() else passing.curve(paths,p,velocity)
-    if steering.length_squared()>.021:
-        var target=atan2(steering.x,steering.z)
-        var turn=minf(1.,1.-exp(-dt*(10. if do_glide else 19.)))
-        body.rotation.y=lerp_angle(body.rotation.y,target,turn)
+    manual_pose=spawned and can_move and not moving_to and grounded and halt<=.0 and body.aside==null and not body.seated
     if grounded: after_edge=.125
     else: after_edge-=dt
     if jump_queue>.0 and after_edge>0. and can_move and halt<.01:
@@ -259,6 +267,12 @@ func physics(dt,stick,angle,running,held_jump,can_move):
             dy-=dt*(16.6 if dy>0. and held_jump else 19.3)
     else: time_off=0.
     p=paths.move(p,steering*dt,not grounded)
+    if manual_pose:manual_pose=pivot.input(dt,body,steering,wish,incoming,stick.length_squared()>.008,(p-old)/dt)
+    elif pivot.busy:pivot.reset()
+    if not manual_pose and steering.length_squared()>.021:
+        var target=atan2(steering.x,steering.z)
+        var turn=minf(1.,1.-exp(-dt*(10. if do_glide else 19.)))
+        body.rotation.y=lerp_angle(body.rotation.y,target,turn)
     var ground=paths.support(p)
     p.y+=dy*dt
     if p.y<-.083 or (p.y<.055 and ground<-.066) or absf(p.x)>45. or (absf(p.z)>45. and (p.z<99. or p.z>134.)):

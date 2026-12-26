@@ -367,6 +367,21 @@ func tick(dt,where):
     used=0
     time+=dt
     last_step-=dt
+    if hero.pivot.stance and hero.grounded:
+        var toe=hero.pivot.landing
+        var board=land.deck_height(toe.x,toe.z)
+        if board<.0 and absf(land.height(toe.x,toe.z)-toe.y)<.163:
+            var wet=toe.y<.142
+            var shore=toe.y<1.016
+            var dust=FOAM if wet else SAND if shore else Color("dfb170")
+            # A short fan of grains keeps travelling as her boot stops.
+            var origin=toe+Vector3.UP*.0223
+            for j in (10 if wet or shore else 6):
+                var fan=hero.pivot.impulse.rotated(Vector3.UP,rng.randf_range(-.91,.91))*rng.randf_range(.35,1.92)
+                fan.y=rng.randf_range(.27,1.19 if wet else .81)
+                var span=.116+fan.y*.271
+                effects.append([origin,fan,dust,.0,span,rng.randf_range(.031,.135),3. if wet or j%4==0 else .0,2.21])
+        last_step=.127
     if hero.stepped!=0 and hero.actual_speed>1.41 and last_step<0. and hero.grounded:
         var pos=hero.body.to_global(Vector3(-hero.stepped*.12,.04,-.064))
         if land.deck_height(pos.x,pos.z)<0.:

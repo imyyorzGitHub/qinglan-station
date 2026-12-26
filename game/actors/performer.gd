@@ -121,6 +121,7 @@ var walk_mode="free"
 var backwards=false
 var boots=[Sole.new(),Sole.new()]
 var aside=null
+var corner=null
 var pace_in=.0
 
 func dress(resource:PackedScene, outline=true, seed_value=0.):
@@ -508,6 +509,19 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     if stepping:
         pelvis.x+=aside.sway
         pelvis.y-=aside.depth
+    var brake=.0
+    var curve=.0
+    var launch=.0
+    var chest=.0
+    if corner:
+        brake=corner.check_step
+        curve=corner.banking
+        chest=corner.twist
+        launch=corner.push
+        pelvis.x+=.024*curve
+        pelvis.z-=.049*brake
+        bias-=.084*brake+.026*absf(curve)+.031*launch
+        pelvis.y=bias
     pelvis.y-=.148*sit_blend
     pelvis.z+=.097*stoop
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
@@ -521,14 +535,15 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
     if hang>.0:
         bend=lerpf(bend,.027+.149*suspended.w+.173*suspended.z,hang)
+    bend+=.075*brake+.143*launch
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     crouched+=(.509-.797*stoop_grade)*stoop
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
-    var counter=-yaw*1.93+ease.y
-    rot("Spine",crouched*.63+.011*breath,counter*.46,-.012*breath+.088*lean)
+    var counter=-yaw*1.93+ease.y+.251*chest
+    rot("Spine",crouched*.63+.011*breath,counter*.46,-.012*breath+.088*lean-.197*curve)
     rot("Chest",crouched*.37-.017*breath,counter*.54+.09*quiet*sin(p*.61)*.36+.2*waving,-tilt*.86-.07*waving)
-    rot("Neck",-.26*crouched,-.32*yaw,-.029*sin(p*1.14))
+    rot("Neck",-.26*crouched,-.32*yaw+.087*chest,-.029*sin(p*1.14)+.069*curve)
     var look_x=0.
     var look_y=sin(p*.89+diversity)*.108*quiet
     if target!=Vector3.ZERO:
@@ -552,6 +567,11 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     eyes_y=lerpf(eyes_y,clampf(-look_x*(.0039+.0016*reading)+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
+    if corner:
+        var lead_eye=corner.glance
+        head_pose.y+=.339*lead_eye
+        head_pose.z+=.087*curve
+        eyes=clampf(eyes+.00368*lead_eye*(1.-exp(-dt*23.)),-.00761,.00761)
     head_pose.z+=.152*cheek+ease.z
     if gesture=="tip":
         # Tuck the chin as the hand comes up. The eyes can keep
@@ -711,6 +731,8 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
             var lock=smoothstep(.194,.989,pace)*smoothstep(.122,1.268,gait_speed)*(1.-smoothstep(.026,.389,airborne))*(1.-.99*maxf(kneel,crouch))
             shoe.reach(self,suffix,side,u,contact,z*moving+idle_z,run,dt,lock)
         else:shoe.empty()
+        if corner and relying_on_floor:
+            corner.pads[0 if side>0 else 1].advance(self,side,suffix,u,contact,dt,corner)
         # Opposing arms. The elbow follows the shoulder by ~1/12 cycle.
         var jog=smoothstep(1.307,3.261,gait_speed)
         var arm_swing=sin(cycle+.119-.078*run)*side
@@ -733,6 +755,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         upper=lerpf(upper,-.35+side*.91-.48*jump_a,reach_air)
         fore=lerpf(fore,-.58+.23*side-.21*jump_a,reach_air)
         arm_z+=(.42+.21*side+.29*sin(PI*jump_a))*reach_air+.22*land
+        if corner:
+            arm_z+=.292*brake+.173*absf(chest)
+            fore-=.202*brake
+            upper+=.207*chest*side-.119*brake
         if sit_blend>.0:
             upper=lerpf(upper,-.1,sit_blend)
             fore=lerpf(fore,-1.26+.091*sin(p*1.9),sit_blend)

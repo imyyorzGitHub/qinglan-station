@@ -33,9 +33,18 @@ func studio():
             cam.look_at(pivot)
             h.phase=i/6.
             h.tick(.048,speed,(2-i)*1.31,kind=="jump")
+            if DisplayServer.get_name()=="headless":
+                for name1 in ["FootL","FootR","HandR","HandL","Hat","Pelvis"]:
+                    var pose=h.bone(name1)
+                    if not pose.is_finite() or absf(pose.basis.determinant())<.001:
+                        printerr("Invalid pose ",kind," ",i," ",name1)
+                        quit(1)
+                        return
+                continue
             await process_frame
             await RenderingServer.frame_post_draw
             var im=root.get_texture().get_image()
             im.save_png("res://../build/"+kind+str(i)+".png")
             if kind in ["run","walk","carry","pat","hand","rest"]: print(kind,i,"\t",h.bone("FootL").origin," ",h.socket("R")," ",h.socket("L"))
+    print("MOVEMENT ",boards.size()*6," poses")
     quit()

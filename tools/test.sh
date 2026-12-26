@@ -97,6 +97,7 @@ include lanes 'foottraffic long many rush detail fps=10' 'foottraffic many rush 
 include basics cobbles 'cobbles fps=12' 'cobbles fps=30' 'cobbles fps=120' 'cobbles family' 'cobbles family fps=30' \
         'cobbles brakes' 'cobbles brakes fps=30' 'cobbles brakes fps=120'
 include basics 'pendulum fps=10' 'pendulum fps=30 seed=1.28' 'pendulum fps=60 sailor seed=.399' 'pendulum fps=120 seed=.063'
+include basics movement 'switchback batch more' 'switchback batch flat more' 'tacking fps=60 part=both'
 include basics exposure footway coast_batches contours paint portrait facades 'miniatures --software' 'miniatures high' trade placecards nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics hearth 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy touch fps=13 reduced --software'

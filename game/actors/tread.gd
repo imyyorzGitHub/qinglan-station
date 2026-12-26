@@ -118,6 +118,8 @@ func soak(g,id,p):
 
 func boots(g,actor,who,landing=false):
     var side=actor.step_side
+    var braking=actor==g.hero.body and g.hero.pivot.stance!=0
+    if braking:side=g.hero.pivot.stance
     var wading=g.rain.damp>.16 or actor.position.y<.265
     if not wading and side==0 and not landing:return
     if not actor.is_visible_in_tree() or not actor.sk or not actor.sk.is_visible_in_tree():return
@@ -131,7 +133,13 @@ func boots(g,actor,who,landing=false):
         if not step and (not wading or (not shoe.planted and actor.gait_speed>.887)):continue
         var mid
         var forward
-        if shoe.planted and shoe.strength>.229 and shoe.floor_at.is_finite():
+        if actor==g.hero.body and g.hero.pivot.pads[j].held:
+            # This boot is swivelling around the ball. Use the contact
+            # in the corrected pose, not the next ordinary heel strike.
+            var ankle=pose*actor.bone("FootL" if j==0 else "FootR")
+            mid=ankle*Vector3(.0,-.079,.027)
+            forward=ankle.basis.z
+        elif shoe.planted and shoe.strength>.229 and shoe.floor_at.is_finite():
             mid=shoe.floor_at+shoe.level.z*.024*unit
             forward=shoe.level.z
         else:

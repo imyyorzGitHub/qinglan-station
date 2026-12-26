@@ -889,6 +889,7 @@ func advance(dt):
     sound.tick(dt,hero.body.global_position,modal!="" or mode=="chat")
     ui.queue_redraw()
 func simulation(dt):
+    hero.pivot.stance=0
     var start_mode=mode
     if absf(hour-goal_hour)>.00036:
         hour=lerpf(hour,goal_hour,1.-exp(-dt*.88))

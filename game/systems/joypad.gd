@@ -131,6 +131,7 @@ func field():
     var h=g.hero
     if h.splash:feel("surf")
     elif h.dipped and h.landing_speed>2.5:feel("landing",clampf(h.landing_speed/7.,.55,1.19))
+    elif h.pivot.stance and h.grounded and not g.prefs.reduced:feel("nut",.487)
     if h.glide>.64 and not open:
         open=true
         feel("silk")
