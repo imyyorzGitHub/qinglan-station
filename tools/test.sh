@@ -30,7 +30,7 @@ include post 'homing code=1 wall' 'homing code=2 touch second' 'homing code=3 pa
     'homing code=1 stop=choose' 'homing code=4 touch lift second again' 'homing code=3 pad again'
 include post promises 'post_sites proof wing' 'letterstand fps=30' 'letterstand fps=10 --software mid' roost 'perch run'
 include story 'last_order part=kitchen' 'last_order part=pond'
-include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo'
+include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo' 'stoop fps=21 old' 'stoop fps=12 old intercept'
 include voices 'voices repeat reveal fps=14' 'voices debt=1 pad repeat cut fps=12' \
     'voices debt=2 touch large quiet fps=16 --software' 'voices debt=0 muted fps=31'
 include quay 'peen debt=2 fps=60' 'peen debt=0 fps=10' 'peen debt=1 fps=21 reduced --software' 'peen debt=2 fps=17 cut'

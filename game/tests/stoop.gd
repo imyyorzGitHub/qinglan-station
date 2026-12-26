@@ -67,6 +67,7 @@ func observe():
             print("DOT ",c," ",g.nav.navigable(c,.282)," path ",g.nav.route(start,c))
             start=c
     var seen=0
+    var call=0
     var separated=10.
     for j in ceili(16.4/step):
         var previous=s.error
@@ -99,6 +100,7 @@ func observe():
                 separated=minf(separated,gap)
                 var in_front=g.lens.cam.is_position_in_frustum(g.pets.cat.position+Vector3.UP*.24)
                 if g.pets.cat.position.z>x.position.z+.26 and in_front:seen+=1
+                if a.breeze.turning>.724 and in_front and g.quest.current=="cat":call+=1
                 var idx=roundi(a.streak*2.)
                 if not snaps.has("stray"+str(idx)):
                     snaps["stray"+str(idx)]=true
@@ -132,6 +134,7 @@ func observe():
     print("Hands: ",s.grips,", worst miss ",s.high*1000.," mm, ",s.count," strokes, ",a.grass_hits," blades, ",a.leaps," pounces, ",a.paw_hits," paw contacts, ",a.top," m")
     print("Visible ",seen*step," closest ",separated," petal ",a.stuck)
     check(a.found and seen*step>1. and separated>.631,"visible from path")
+    check(call*step>.296,"reachable on turning "+str(call*step))
     check(not a.breeze.active and a.stuck>.495 and not a.flower,"tickles her nose")
     check(s.grips>16 and s.count>=5,"sweep cadence")
     check(s.high<.001,"grip error")
@@ -185,6 +188,7 @@ func run():
     g=Game.new()
     g.test_mode=true
     g.benchmark=true
+    g.saving_disabled=true
     g.no_input=true
     root.add_child(g)
     await g.booted
@@ -200,6 +204,9 @@ func run():
     spend(.371)
     g.play()
     f.skip()
+    if "old" in flags:
+        g.hero.warp(g.land.at(-1.22,2.14),.183)
+        g.field(-3.08,.0)
     if "intercept" in flags:await intercept()
     elif "away" in flags:await turn_away()
     else:

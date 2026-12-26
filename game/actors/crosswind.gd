@@ -4,6 +4,11 @@ extends RefCounted
 ## and lead you back to Granny. Player input and camera stay free.
 const WAYPOINTS=[Vector2(.11,.974),Vector2(.471,2.127),Vector2(.109,3.449),Vector2(-1.222,3.96),
     Vector2(-2.584,3.701),Vector2(-3.36,2.719)]
+# Follow the downwind side of the lane, crossing between the lampposts
+# before rounding her left boot. Leave a clear step for anyone setting out.
+const LANE=[Vector2(.233,.154),Vector2(1.657,.513),Vector2(2.753,1.517),
+    Vector2(2.823,2.924),Vector2(1.843,3.893),Vector2(.466,3.576),
+    Vector2(-1.222,3.96),Vector2(-2.584,3.701),Vector2(-3.36,2.719)]
 const GROUP=[2,24,38,5,23,11,17,51]
 var road=Curve3D.new()
 var length=.0
@@ -19,13 +24,15 @@ func blow(leaves):
     var h=g.hero
     var cat=leaves.thing.cat
     if h.moving_to or h.actual_speed>.398 or not h.grounded:return false
-    if Vector2(h.body.position.x+1.22,h.body.position.z-2.14).length()>.637:return false
+    var man=Vector2(h.body.position.x,h.body.position.z)
+    var down=man.distance_to(g.FIRST_STEP)<.598
+    if not down and man.distance_to(Vector2(-1.22,2.14))>.637:return false
     if Vector2(cat.position.x-.242,cat.position.z+.56).length()>.461:return false
     if h.body.basis.z.z<.321:return false
     # This route bends tightly around the lamp-post and away from the
     # player's landing. Do not attempt it if furniture intervenes.
     var way=[cat.position]
-    for w in WAYPOINTS:way.append(g.land.at(w.x,w.y))
+    for w in (LANE if down else WAYPOINTS):way.append(g.land.at(w.x,w.y))
     way.append(leaves.approach)
     road.clear_points()
     road.bake_interval=.067
@@ -38,7 +45,7 @@ func blow(leaves):
     for j in ceili(length/.112):
         var point=road.sample_baked(j*.112,true)
         if not g.nav.navigable(point,.161):return false
-    pause=road.get_closest_offset(way[5])
+    pause=road.get_closest_offset(way[6] if down else way[5])
     travel=.0
     active=true
     mewed=false

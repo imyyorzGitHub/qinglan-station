@@ -296,7 +296,9 @@ func lure(sh,range2):
         if chase:stop()
         return
     var distance=thing.cat.position.distance_squared_to(root.position)
-    if range2>53. or distance>46. or (thing.together and range2>10.4):
+    # The downwind loop takes Mai-li past the far lamppost and back.
+    # The shorter calling radius still applies to a free-roaming cat.
+    if range2>53. or (distance>46. and not breeze.active) or (thing.together and range2>10.4):
         if chase:stop()
         return
     if chase:return

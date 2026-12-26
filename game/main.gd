@@ -28,6 +28,7 @@ const Fairs=preload("res://systems/fairs.gd")
 const Hands=preload("res://systems/hands.gd")
 const Hud=preload("res://ui/hud.gd")
 const VERSION="0.1.0"
+const FIRST_STEP=Vector2(1.514,2.14)
 const PREF="user://settings-windbell.cfg"
 var prefs={"music":.81,"effects":.92,"dialogue":.9,"autoplay":false,"quality":2,"muted":false,"large":false,
     "speed":1.,"touch":false,"hints":true,"reduced":false,"invert":false,"running":false,
@@ -729,7 +730,7 @@ func after_chat(tag):
             # Walk straight down the pale lane between the posts. This is
             # only the initial composition, not steering or a camera rail.
             var downhill=.091
-            hero.warp(land.at(1.514,2.14),downhill)
+            hero.warp(land.at(FIRST_STEP.x,FIRST_STEP.y),downhill)
             field(downhill-PI,.0)
             fade=.84
             banner("第一章","等风铃响",3.15)
