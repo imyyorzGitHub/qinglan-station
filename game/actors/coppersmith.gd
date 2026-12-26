@@ -358,7 +358,9 @@ func strike():
     var index=(ring+1 if ring%3==2 else ring)%4
     ring+=1
     g.sound.play("peen"+str(index+1),damp,.966+.047*sin(ring*2.13))
-    if close:g.sound.play("pat",-9.,.879+.072*(ring%3))
+    if close:
+        g.sound.play("pat",-9.,.879+.072*(ring%3))
+        g.hands.controller.feel("hammer",.847+.09*(ring%3))
     # The flat catches a short reflection. Cold copper throws no sparks.
     if close or distance<8.86:
         var gleam=mallet.to_global(Vector3(.013,.012,.0297))

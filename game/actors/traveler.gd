@@ -16,6 +16,7 @@ var grounded=true
 var jump_queue=0.
 var after_edge=.0
 var time_off=.0
+var updraft=.0
 var glide=.0
 var can_fly=true
 var do_glide=false
@@ -236,6 +237,7 @@ func physics(dt,stick,angle,running,held_jump,can_move):
         burst=.12
     jump_queue=maxf(0.,jump_queue-dt)
     do_glide=can_fly and not grounded and held_jump and time_off>.162 and (dy<3.76 or do_glide) and can_move
+    updraft=.0
     glide=move_toward(glide,1. if do_glide else .0,dt*(6.4 if do_glide else 10.))
     if not grounded:
         time_off+=dt
@@ -251,6 +253,7 @@ func physics(dt,stick,angle,running,held_jump,can_move):
                 if hot<2.07:
                     var taper=1.-smoothstep(up.y+5.96,up.y+8.48,p.y)
                     lift=maxf(lift,7.28*taper*(1.-smoothstep(1.31,2.07,hot)))
+            updraft=lift
             dy=move_toward(dy,(-1.39+lift) if held_jump else -12.,dt*12.3)
         else:
             dy-=dt*(16.6 if dy>0. and held_jump else 19.3)

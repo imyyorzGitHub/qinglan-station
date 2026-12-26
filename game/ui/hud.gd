@@ -850,8 +850,14 @@ func furnace():
     word("温",x-30.,y+4.,20,IVORY,BOLD,RIGHT,4,SHADOW)
     word("旺",x+span+26.,y+4.,20,IVORY,BOLD,LEFT,4,SHADOW)
     var hint="划动扇风或按住这里，让火候留在金色区"
-    if not touch: hint="按住"+(" A " if pad else "空格")+"送风，松手降温，留在金色区"
-    button("fan",hint,mid,H-61.,581.,69.,3 if hands.fanning() or stove.draught.drag>.0 else 2,"wind",22+large)
+    if not touch:hint="按住空格送风，松手降温，留在金色区"
+    if pad:
+        var force=hands.controller.fire()
+        if force<=.0:hint="按住 A 或扣扳机扇风，松手降温"
+        elif hands.fanning() or force>.549:hint="扇风中    ·    扳机松到一半可以保温"
+        elif force>=.451:hint="正在保温    ·    让火候留在金色区"
+        else:hint="火在变小    ·    往下压一点就能升温"
+    button("fan",hint,mid,H-61.,581.,69.,3 if hands.fanning() or stove.draught.force>.0 else 2,"wind",22+large)
     if hot:
         for i in 3:
             var t=fposmod(now*.8+float(i)/3.,1.)

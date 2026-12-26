@@ -746,6 +746,7 @@ func shake(j,jumping=false):
 func got_one(i,treat=""):
     if not book.fruit_bits & (1<<i): return
     sound.play("coin",-4.,1.03+book.got_fruit()*.061,.16)
+    g.hands.controller.feel("nut")
     var title="麦粒叼来了杏子！" if fruit.helper else "熟杏  +1"
     if treat!="": title=treat
     g.reward(title+"   %d / 6"%book.got_fruit())
@@ -864,6 +865,7 @@ func mixing(k,drop=Vector3.INF):
         sound.play("thud",-6.,.91)
         return
     sound.play("knead",.0,.97+.07*k)
+    g.hands.controller.feel("flour")
     life.impact(galley.tray_point(book.tray.size()-1) if placed else galley.rolling.pin.global_position,8)
     g.save_game(false)
 func remove_bun(i=-1):
@@ -991,6 +993,7 @@ func serve(slot,hand_pos=null,glazed=false):
         else: g.fairs.program.purchases()
     galley.refresh()
     sound.play("paid",-1.7,1.+book.sold.size()*.021,.24)
+    g.hands.controller.feel("coin")
     var cash=crew.where(who).position+Vector3(.183,.913,-.151)
     galley.cash_register.charge(amount,cash,sound)
     if book.phase==Book.OPEN: selected_slot=book.remaining_slots()[0]
@@ -1044,7 +1047,11 @@ func actions(dt):
             var held_fire=galley.draught.stoke(g,dt,g.hands.fanning())
             if galley.draught.strokes>swings:
                 sound.play("gust"+str(1+swings%3),-1.3,.83+.083*sin(1.967*swings))
-            if galley.heating(dt,held_fire):
+                g.hands.controller.feel("warm",galley.draught.amount)
+            var good=galley.temp>=.437 and galley.temp<=.757
+            var finished=galley.heating(dt,held_fire,galley.draught.force)
+            if not good and galley.temp>=.437 and galley.temp<=.757:g.hands.controller.feel("gold")
+            if finished:
                 galley.transfer.retrieve(g)
             elif held_fire:
                 hot-=dt

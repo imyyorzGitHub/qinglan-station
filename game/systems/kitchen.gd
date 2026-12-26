@@ -253,11 +253,15 @@ func open_oven():
     in_zone=.0
     cooked=.0
     golden=.0
-func heating(dt,holding):
+func heating(dt,holding,lever=-1.):
     # Maintaining an amber glow shortens the bake and earns extra smiles.
     # Patience also works. Ingredients never burn or vanish.
     time_in_oven+=dt
     var net=.57 if holding else -.293
+    if lever>=.0:
+        # Keep the digital extremes exact. A short slack band in the
+        # centre lets someone hold a good oven without fighting jitter.
+        net=.57*clampf((lever-.549)/.451,.0,1.)-.293*clampf((.451-lever)/.451,.0,1.)
     temp=clampf(temp+dt*net,.124,1.)
     var good=temp>=.437 and temp<=.757
     in_zone=lerpf(in_zone,1. if good else 0.,1.-exp(-dt*12.))

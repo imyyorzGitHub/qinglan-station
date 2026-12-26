@@ -45,6 +45,7 @@ parser.add_argument('--tally',action='store_true',help='Read the ten shutters an
 parser.add_argument('--frills',action='store_true',help='Place four offcuts at the baking table and check the receipts')
 parser.add_argument('--weave',action='store_true',help='Play day one and use the rolling pin to make both recipes by hand')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
+parser.add_argument('--gamepad',action='store_true',help='Use standard gamepad events and analogue baking in the second day pass')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
 if args.dining:args.mark=True
@@ -114,6 +115,9 @@ def run(browser,url):
         # Hold a local PCK request once, leaving the curtain available
         # even on a warm machine. Subsequent page loads proceed normally.
         downloads=[]
+        if args.gamepad:
+            import gamepad
+            page.add_init_script(gamepad.INSTALL)
         if args.roof:
             page.route('**/index.pck*',lambda route:downloads.append(route),times=1)
         page.goto(url,wait_until='domcontentloaded')
@@ -135,6 +139,10 @@ def run(browser,url):
             record("A seed came down with the kitten")
         capture('title')
         next_frames(7)
+        if args.gamepad:
+            gamepad.run(page, out, capture, record)
+            assert not errors, errors[:4]
+            return
         if args.trial:
             from return_ticket import trial
             trial(args.trial,page,out,ready,capture,click,key,next_frames,record)

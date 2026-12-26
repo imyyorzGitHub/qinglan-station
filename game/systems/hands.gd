@@ -21,6 +21,7 @@ var active=""
 var pointer=Vector2(-100.,-100.)
 var pad=false
 var joy=-1
+var controller=preload("res://systems/joypad.gd").new()
 var pad_confirm=false
 var pad_sprint=false
 var pad_jump=false
@@ -39,6 +40,7 @@ func setup(parent):
     ui=g.ui
     book=g.book
     sound=g.sound
+    controller.setup(g)
 func reset_press():
     g.craft.stop()
     g.galley.handmade.clear_touch()
@@ -79,6 +81,7 @@ func reset_press():
     hidden=false
     sprint_touch=false
 func clear():
+    controller.reset()
     reset_press()
     keys.clear()
     pad_confirm=false
@@ -131,8 +134,7 @@ func camera_controls(dt):
 func axis(x,y):
     if joy<0: return Vector2.ZERO
     var v=Vector2(Input.get_joy_axis(joy,x),Input.get_joy_axis(joy,y))
-    var reach=clampf((v.length()-.161)/.839,0.,1.)
-    return v.normalized()*reach
+    return controller.stick(v,g.prefs.deadzone)
 func movement():
     var v=Vector2(float(key(KEY_D) or key(KEY_RIGHT))-float(key(KEY_A) or key(KEY_LEFT)),float(key(KEY_S) or key(KEY_DOWN))-float(key(KEY_W) or key(KEY_UP)))
     if joy>=0: v+=axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
@@ -151,7 +153,7 @@ func motion(dt):
             yard.aim=Vector3.INF
         g.flag("walk")
     if g.mode=="photo": v=Vector2.ZERO
-    hero.tick(dt,v,lens.yaw,run and g.mode in ["field","isle"],g.mode in ["field","isle"] and (key(KEY_SPACE) or pad_jump or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo",g.crowd if g.mode in ["field","garden"] else null)
+    hero.tick(dt,v,lens.yaw,run and g.mode in ["field","isle"],g.mode in ["field","isle"] and (key(KEY_SPACE) or pad_jump or (pad and controller.jumping) or jump_id!=-1 or g.tram.assisted>.0),g.mode!="photo",g.crowd if g.mode in ["field","garden"] else null)
 func read(e):
     if e is InputEventKey:
         if e.echo: return
@@ -166,14 +168,12 @@ func read(e):
         else: keys.erase(code)
         return
     if e is InputEventJoypadButton:
-        pad=true
-        joy=e.device
+        if not e.pressed and e.device!=joy:return
+        controller.select(e.device)
         gamepad(e.button_index,e.pressed)
         return
     if e is InputEventJoypadMotion:
-        if absf(e.axis_value)>.27:
-            pad=true
-            joy=e.device
+        controller.motion(e)
         return
     if e is InputEventScreenTouch:
         if not g.touch: g.touch=true
@@ -829,6 +829,7 @@ func press(code,shifted=false):
     if code==KEY_U and g.modal in ["","map"] and g.mode=="field":
         g.blooms.guide()
         return
+    if controller.digital(code):return
     if code==KEY_TAB and g.mode=="petals" and g.modal=="":
         g.blooms.press(code,-1,shifted)
         return
@@ -1126,6 +1127,7 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed:return
+    if controller.shortcut(button):return
     if g.modal==g.pocket.PANEL:
         tab=""
         g.pocket.pad(button)
@@ -1338,7 +1340,9 @@ func card_shift(by):
     g.card=list[posmod(list.find(g.card)+by,list.size())]
 func setting(name,by):
     match name:
-        "music","effects","dialogue":
+        "deadzone":
+            g.prefs[name]=clampf(snappedf(g.prefs[name]+.02*by,.02),.06,.38)
+        "music","effects","dialogue","rumble":
             g.prefs[name]=clampf(snappedf(g.prefs[name]+.1*by,.1),.0,1.)
         "quality":
             g.prefs.quality=posmod(g.prefs.quality+by,3)
@@ -1347,13 +1351,16 @@ func setting(name,by):
         _:
             g.prefs[name]=not g.prefs[name]
     g.apply_prefs(true)
+    if name=="rumble":
+        controller.stop()
+        controller.feel("try")
     sound.play("pat",-7.,1.17)
 func invoke(h):
     var raw=h.split("@")
     var cmd=raw[0]
     var param=raw[1] if raw.size()>1 else ""
     var num=int(param)
-    tab=""
+    if g.modal!="options" or h!=tab or cmd not in ["setting","decrease","full"]:tab=""
     match cmd:
         "guestpause":
             if g.trips.live>=0 and not g.modal and contact.is_empty():g.panel("pause")

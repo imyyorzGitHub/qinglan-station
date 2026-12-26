@@ -17,6 +17,7 @@ var impulse=.0
 var phase=.0
 var amount=.0
 var current=.0
+var force=.0
 var aim=.0
 var string=.0
 var velocity=.0
@@ -96,6 +97,7 @@ func gloves(body,hot=true):
         body.fingers(1. if i==0 else -1.,side,-.09,.011)
         mitts[i].transform=body.bone("Hand"+side)
 func enter():
+    force=.0
     lit=true
     clock=.0
     drag=.0
@@ -132,7 +134,7 @@ func stroke(v,pixels):
         impulse=minf(1.,impulse+.661)
         drag=minf(.732,drag+.234)
         drag_vector=Vector2.ZERO
-func move(dt,holding,reduced):
+func move(dt,holding,reduced,lever=.0):
     clock+=dt
     # Complete the downstroke gently after the player lets go.
     var n=maxi(1,ceili(dt/.011))
@@ -140,9 +142,8 @@ func move(dt,holding,reduced):
     for i in n:
         impulse=move_toward(impulse,.0,slice*2.48)
         drag=move_toward(drag,.0,slice)
-        var active=holding or drag>.0
-        var target=1. if active else .0
-        amount=lerpf(amount,target,1.-exp(-slice*(15.7 if active else 6.119)))
+        force=1. if holding or drag>.0 else lever
+        amount=lerpf(amount,force,1.-exp(-slice*(15.7 if force>.0 else 6.119)))
         var cycle=TAU*(.861+.839*amount+.257*impulse)
         var before=phase
         phase=wrapf(phase+cycle*slice,-PI,PI)
@@ -165,7 +166,7 @@ func move(dt,holding,reduced):
         turn_rate=speed
         velocity+=(276.*(-angle+.0041*accel+.111*aim-string)-velocity*17.1)*slice
         string=clampf(string+velocity*slice,-1.45,.861)
-    return holding or drag>.0
+    return force>.0
 func act(h,k):
     var body=h.body
     var pivot=Vector3(.192+.032*amount,.852+.039*amount,.318)
@@ -203,8 +204,10 @@ func light(kitchen):
     current=kitchen.cooked*(.181+.442*kitchen.temp+.263*breeze+.049*sin(clock*6.87))
     RenderingServer.global_shader_parameter_set("oven_glow",Vector4(centre.x,centre.y,centre.z,current))
 func stoke(g,dt,held):
-    if not lit: return held
-    var pushing=move(dt,held,g.prefs.reduced)
+    if not lit:
+        force=1. if held else .0
+        return held
+    var pushing=move(dt,held,g.prefs.reduced,g.hands.controller.fire())
     act(g.hero,1.)
     light(g.galley)
     return pushing

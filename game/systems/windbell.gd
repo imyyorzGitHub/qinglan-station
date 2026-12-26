@@ -143,6 +143,7 @@ func lock():
     speed=-.59
     tongue.position=HOME
     g.sound.play("stamp",-7.,1.15)
+    g.hands.controller.feel("tap")
     g.life.fire(tongue.global_position-Vector3.UP*.103,12,.297)
     g.fade=.0
     pulse=.0

@@ -465,6 +465,7 @@ func animate(dt):
         if q.line and t>=TOUCH:
             q.lift()
             g.sound.play("impress",.0,.952+.022*die[2])
+            g.hands.controller.feel("die")
         if t>=END:
             action=""
             pressing_key=false

@@ -86,7 +86,7 @@ include sea grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced
 include picnic 'picnic day=3 flowers little large touch reverse resume --software' 'picnic day=5 flowers slow touch resume rethink'
 include picnic fitting 'aisles all' 'aisles quick all' 'aisles fuzz all' picnic 'picnic day=2 seats=0123 pad rethink slow' 'picnic day=3 little large touch reverse resume --software'
 include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow touch resume rethink' 'picnic day=6 little reverse slow reduced'
-include basics crossings upswing thermals
+include basics directions 'directions large --software' crossings upswing thermals
 include basics 'wing_fit sweep' 'springboard all' 'springboard all brake' \
     'bellows fps=10 apron lemon' 'bellows fps=60 blue again sailor' 'bellows fps=24 hill' 'bellows fps=13 grove reduced'
 include lanes 'hello fps=10' hello 'goodmorning angles fps=10' 'goodmorning angles fps=60'
@@ -114,6 +114,7 @@ include bakery wafer tasting 'tasting skip touch' 'tasting day=2 pad rolls --sof
 include bakery 'thumbs sweep' 'lifter fps=10' 'lifter target=2 fps=60' 'lifter target=3' 'lifter target=4 request=1.232' \
     'lifter target=4 request=.317 fps=60 short' 'lifter reduced'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
+include bakery 'analogue left fps=60' 'analogue fps=10 --software reduced' 'analogue fps=30 mute'
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'

@@ -557,6 +557,7 @@ func seal():
     base=q.duplicate()
     g.save_game(false)
     g.sound.play("pop",-2.,1.187)
+    g.hands.controller.feel("glass")
     g.sound.play("fizz",-3.3,1.19,.104)
     switch("release",.0)
 func collect():

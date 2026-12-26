@@ -394,7 +394,9 @@ func step(g,dt):
         leave(g)
         return
     var roller=j.pin
-    if elapsed-dt<.336 and elapsed>=.336:g.sound.play("thump",.26,.943)
+    if elapsed-dt<.336 and elapsed>=.336:
+        g.sound.play("thump",.26,.943)
+        g.hands.controller.feel("flour")
     var focus=WORK
     var high=.003*cos(elapsed*1.83)
     if state=="press":

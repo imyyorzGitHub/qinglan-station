@@ -30,7 +30,8 @@ const Hud=preload("res://ui/hud.gd")
 const VERSION="0.1.0"
 const PREF="user://settings-windbell.cfg"
 var prefs={"music":.81,"effects":.92,"dialogue":.9,"autoplay":false,"quality":2,"muted":false,"large":false,
-    "speed":1.,"touch":false,"hints":true,"reduced":false,"invert":false,"running":false}
+    "speed":1.,"touch":false,"hints":true,"reduced":false,"invert":false,"running":false,
+    "rumble":.6,"deadzone":.16}
 var land=Land.new()
 var town=Town.new()
 var nav=Paths.new()
@@ -192,6 +193,8 @@ func _ready():
     prefs.quality=clampi(prefs.quality,0,2)
     prefs.speed=clampf(prefs.speed,.4,2.)
     for k in ["music","effects","dialogue"]: prefs[k]=clampf(prefs[k],.0,1.)
+    prefs.deadzone=clampf(prefs.deadzone,.06,.38)
+    prefs.rumble=clampf(prefs.rumble,.0,1.)
     initial_quality=prefs.quality
     touch=DisplayServer.is_touchscreen_available() or prefs.touch
     var layer=CanvasLayer.new()
@@ -324,6 +327,7 @@ func apply_prefs(save_pref=false):
         for k in prefs: config.set_value("settings",k,prefs[k])
         config.save(PREF)
 func _exit_tree():
+    hands.controller.detach()
     passage.detach()
     homeward.lamps.stop()
     skiff.reset()
@@ -619,6 +623,7 @@ func panel(next):
     if next=="breakfast" and book.breakfast:supper.note.open(book)
     if next=="pause": save_game(false)
     modal=next
+    hands.controller.enter(old,next)
     if next=="map":ui.open_map()
     ui.appear=.0
     sound.play("letter",-4.,1.03 if next!="" else .94)
@@ -846,6 +851,7 @@ func _process(delta):
         JavaScriptBridge.eval("window.windbellReady && window.windbellReady()")
 func advance(dt):
     clock+=dt
+    hands.controller.navigate(dt)
     fade=move_toward(fade,.0,dt*1.91)
     ui.appear=minf(1.,ui.appear+5.34*dt)
     ui.shot_delay=maxf(.0,ui.shot_delay-dt)
@@ -1046,6 +1052,7 @@ func simulation(dt):
     blooms.wear()
     life.tick(dt,lens.cam.position)
     tread.tick(self,dt)
+    hands.controller.field()
     taste.vapour()
     if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)

@@ -57,14 +57,18 @@ func options():
     line(Vector2(cx,y+63.),Vector2(cx,y+515.),LINE,1.37)
     var t=0
     var sections=[
-        ["音乐","music"],["环境与动作","effects"],["剧情配音","dialogue"],["画面质量","quality"],["镜头灵敏","speed"],["全屏显示","full"],["全部静音","muted"],
-        ["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减弱运镜","reduced"],["反转俯仰","invert"],["自动对话","autoplay"]]
+        ["音乐","music"],["环境与动作","effects"],["剧情配音","dialogue"],["画面质量","quality"],["镜头灵敏","speed"],["手柄振动","rumble"],["摇杆死区","deadzone"],["全屏显示","full"],
+        ["全部静音","muted"],["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减弱运镜","reduced"],["反转俯仰","invert"],["自动对话","autoplay"]]
     for row in sections:
         var key=row[1]
-        var x=left if t<7 else right
-        var yy=y+89.+(t%7)*65.7
-        word(row[0],x,yy,22+large/2,INK)
-        var bool_opt=t>=6
+        var x=left if t<8 else right
+        var yy=y+84.+(t%8)*57.3
+        var chosen=hands.tab in ["setting@"+key,"decrease@"+key] or (key=="full" and hands.tab=="full")
+        if chosen:
+            box(x-18.,yy-26.5,481.,53.,Color("ffe4a3"),26)
+            arrow(x-8.,yy,5.,RUST)
+        word(row[0],x+5.,yy,22+large/2,PINE if chosen else INK)
+        var bool_opt=t>=8
         var button_x=x+321.
         var gap=110.
         var value=g.prefs.get(key)
@@ -81,7 +85,7 @@ func options():
             box(button_x-bw*.5,yy-21.,bw,42.,bg,21)
             dot(button_x+dx*29.,yy,16.6,IVORY)
             middle("开" if set_to else "关",button_x-dx*16.,yy-1.,19,PARCH)
-            register(k,Rect2(button_x-65.,yy-29.,130.,58.))
+            register(k,Rect2(button_x-65.,yy-26.,130.,52.))
         else:
             button("decrease@"+key,"−",button_x-gap,yy,50.,45.,1,"",25)
             if key=="quality":
@@ -91,7 +95,11 @@ func options():
             button("setting@"+key,"+",button_x+gap,yy,50.,45.,1,"",25)
         t+=1
     var caption="设置会自动保存。若转身时不流畅，试试「轻快」画质。"
+    if pad:caption="摇杆或方向键移动，A 确认，左右肩键微调数值，B 返回。"
     if g.initial_quality!=g.prefs.quality: caption="画质已保存。光影立即生效，草木密度在下次启动时更新。"
+    var selected=hands.tab if hands.tab!="" else over
+    if selected.ends_with("@deadzone"):caption="松手还在走，就调高摇杆死区。要推很远才动，就调低一点。"
+    if selected.ends_with("@rumble"):caption="调到 0% 关闭手柄振动。部分手柄或浏览器不支持振动。"
     middle(caption,cx,cy+284.,20+large/2,MUD,REG)
 func help():
     leaf(1085.,689.)
@@ -105,13 +113,13 @@ func help():
     var two=[["M  /  B","地图，小满手记"],["G  /  C","布置，呼唤麦粒"],["P  /  H","拍照模式，隐藏提示"],["1  /  2","做杏派，做甜卷"],
         ["退格  /  E","退回一份，端起烤盘"],["空格","添火，松开降温"],["1 至 4","递出对应的点心"]]
     var tail="点地面或人物能走过去。摸摸麦粒，空手时按 X，让它带你散步。"
-    if touch:
+    if touch and not pad:
         one=[["左边拖动","走路，推远些就会跑"],["右边拖动","环顾四周"],["跳跃","双手空着时长按撑伞"],["点地面","走到那里"],["点人或物","走过去，互动"],["点左上任务","带路，再点就停"],["点右上地图","挑想去的地方"]]
         two=[["菜篮","布置小院"],["相机","拍照，点画面藏起按钮"],["猫脸","呼唤麦粒"],["木槽","直接点木槽来旋转"],["烤盘","点做好的点心可撤回"],["石炉","长按添火，松开降温"],["柜台","把客人喜欢的点心递给他"]]
         tail="摸摸麦粒，选「你带路」一起散步。点案板两边的样品，能直接做点心。"
     elif pad:
-        one=[["左摇杆","走路"],["右肩键","按住跑步"],["X","跳跃，空手时长按撑伞"],["右摇杆","转动镜头"],["A","互动，推进对话"],["Y","跟着路线走"],["左肩键 / B","镜头回正，返回"]]
-        two=[["选择键","小镇地图"],["方向键","手记、麦粒、布置、拍照"],["A  /  X","做杏派，做甜卷"],["左肩键  /  Y","撤一份，端起烤盘"],["A","添火，松开降温"],["左右键","选择商品，按 A 递出"],["开始键","暂停"]]
+        one=[["左摇杆","走路"],["右肩键","按住跑步"],["X  /  右扳机","跳跃，空手时长按撑伞"],["右摇杆","转动镜头"],["A","互动，推进对话"],["Y","跟着路线走"],["左肩键 / B","镜头回正，返回"]]
+        two=[["选择键","小镇地图"],["方向键","手记、麦粒、布置、拍照"],["A  /  X","做杏派，做甜卷"],["左肩键  /  Y","撤一份，端起烤盘"],["A  /  扳机","添火，扳机半按保温"],["左右键","选择商品，按 A 递出"],["开始键","暂停"]]
         tail="方向键切换，按 A 确认。摸麦粒时按 Y，让它带你散步。"
     for j in 2:
         var left=x if j==0 else z

@@ -455,6 +455,7 @@ func at_sea(dt):
     g.sound.spooling=rate
     if absf(rate)<.111 and absf(last_spool)>=.111:
         g.sound.play("notch",-8.17,1.143)
+        g.hands.controller.feel("reel")
     last_spool=rate
     if h.splash:
         slips+=1

@@ -73,7 +73,11 @@ func available():
     for row in hits:
         if row[1] not in a and row[1] not in ["fan","jump","block"]: a.append(row[1])
     return a
+var drawn_page=""
+var drawn_scene=""
 func begin():
+    drawn_page=g.modal
+    drawn_scene=g.mode
     hits.clear()
     W=width()
     H=height()
@@ -500,3 +504,37 @@ func rosette(x,y,r,tint=SCARLET):
             p+Vector2(.309*side,1.464)*r],RUST)
     flower(x,y-.086*r,r,tint,SUNNY)
     dot(x,y-.086*r,.51*r,colour(PARCH,.934),maxf(1.,.087*r))
+
+# Pick a neighbour by where it was actually drawn. A big button across
+# both columns can be reached from either side. When the close icon and
+# a full-sized Back button coexist, use the latter for the focus path.
+func across(id,dir):
+    var areas={}
+    for row in hits:
+        var key=row[1]
+        if key in ["fan","jump","block",""]:continue
+        if not key in areas or row[0].get_area()>areas[key].get_area():
+            areas[key]=row[0]
+    if id not in areas:return ""
+    var src=areas[id]
+    var over_axis=Vector2(absf(dir.y),absf(dir.x))
+    var best=""
+    var score=INF
+    for key in areas:
+        if key==id:continue
+        var dst=areas[key]
+        var diff=dst.get_center()-src.get_center()
+        var along=diff.dot(dir)
+        if along<10.:continue
+        var offset=absf(diff.dot(over_axis))
+        var slack=(dst.size+src.size).dot(over_axis)*.5
+        var shift=maxf(.0,offset-slack)
+        var gap=maxf(.0,along-(dst.size+src.size).dot(dir.abs())*.5)
+        var cost=along*.011+gap+.151*offset+2.7*shift+shift*shift/(16.+along)
+        # Prefer the button on this row before jumping to a wide one
+        # straddling the next two columns.
+        if shift>2.:cost+=109.
+        if cost<score:
+            score=cost
+            best=key
+    return best
