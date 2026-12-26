@@ -114,11 +114,65 @@ func perform():
             g.advance(dt)
             if g.quest.current=="counter" and h.body.position.x>until:break
         key(KEY_D,false)
-        for t in ceili(3.466/dt):
+        var at=Vector3.ZERO
+        var peak_spin=.0
+        var peak_tilt=.0
+        var yaw=h.body.rotation.y
+        var arc=.0
+        var labels=0
+        var stamps=0
+        var slip=.0
+        var footprint=[Vector3.INF,Vector3.INF]
+        for t in ceili(4.327/dt):
             g.advance(dt)
+            var spin=absf(angle_difference(yaw,h.body.rotation.y))
+            yaw=h.body.rotation.y
+            var step=h.show_tray
+            if step.active():
+                if at==Vector3.ZERO:at=h.body.position
+                if not check(h.body.position==at,"turn on the spot"):return
+                peak_spin=maxf(peak_spin,spin/dt)
+                arc+=spin
+                var normal=h.body.carry.global_basis.y.normalized()
+                peak_tilt=maxf(peak_tilt,rad_to_deg(normal.angle_to(Vector3.UP)))
+                if step.elapsed>.0:
+                    for j in 2:
+                        var suffix="L" if j==0 else "R"
+                        var spot=h.body.to_global(h.body.bone("Foot"+suffix).origin)
+                        if step.lifted[j]>.003:
+                            footprint[j]=Vector3.INF
+                            continue
+                        if footprint[j].is_finite():
+                            slip=maxf(slip,spot.distance_to(footprint[j]))
+                            stamps+=1
+                        else:footprint[j]=spot
+                if "pivot" in opt and labels<5 and step.elapsed>=labels*step.duration*.246:
+                    await shoot("offer"+str(labels))
+                    labels+=1
+                if "break" in opt and step.elapsed>.231:
+                    var start=h.body.position
+                    key(KEY_S,true)
+                    g.advance(dt)
+                    if not check(not h.show_tray.active() and h.body.aside==null and h.body.position.distance_to(start)>.001,"return control"):return
+                    skip_ahead(.22)
+                    key(KEY_S,false)
+                    check(g.mode=="field" and h.body.desired_load and book.sold.is_empty(),"kept the tray")
+                    print("PASS interrupt chef")
+                    return
             if "details" in opt and fmod(t*dt,.103)<dt:
                 print("STOP %.3f pos %s speed %.2f pu %s pace %.2f stepped %s cover %s age %.3f turn %.3f voice %.3f point %.3f / cat %.2f "%[t*dt,h.body.position,h.actual_speed,post.actor.position,post.speed,post.scent.stepped,post.screened,post.scent.age,post.scent.turn,post.scent.voice,post.scent.pointing,cat.bakery.clock])
             if post.scent.pointing>.41 and post.scent.voice<=moment:break
+        if "break" in opt:
+            check(false,"never turned")
+            return
+        if at!=Vector3.ZERO:
+            var aim=(post.actor.position-h.body.position).normalized().dot(h.body.basis.z)
+            print("PIVOT at ",at," through ",snappedf(rad_to_deg(arc),.01)," spin ",snappedf(peak_spin,.01)," tilt ",snappedf(peak_tilt,.01)," stamps ",stamps," slip ",slip," aim ",aim)
+            if not check(aim>.868 and arc>1.031 and peak_spin<7.46 and peak_tilt<7.832,"face the customer"):return
+            if not check(stamps>3 and slip<.021,"steady heel"):return
+        elif "pivot" in opt:
+            check(false,"missed the turn")
+            return
         print("Kitten at ",cat.cat.position," kitten distance ",cat.cat.position.distance_to(post.actor.position))
         print("Queue ",h.body.position," Pu ",post.actor.position," side step ",post.scent.stepped," age ",post.scent.age," voice ",post.scent.voice," screen ",post.screened)
         if not check(not post.screened and post.actor.item_spot.visible,"speaker on screen"):return

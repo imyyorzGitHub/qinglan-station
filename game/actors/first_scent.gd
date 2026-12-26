@@ -159,6 +159,10 @@ func glimpse(c,p,dt,free):
     if not steady:stepped=false
     if want and sight and steady:
         if make_room(c,p,x.position):return
+        if h.show_tray.active():return
+        if not p.screened and x.oven_glance.z<.076 and x.pace_in<.28 and not x.gesture and h.show_tray.present(x,v.position):
+            rest=.0
+            return
         if not p.screened:rest+=dt
     elif not asked:
         rest=.0

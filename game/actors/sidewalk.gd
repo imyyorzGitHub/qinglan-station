@@ -108,6 +108,34 @@ func begin(c,p):
     if is_zero_approx(lead):lead=1.
     return true
 
+# Offer a tray to the person behind a shoulder. A pair of short
+# steps about one point uses the same shoe targets as the queue.
+func present(actor,point):
+    var to=point-actor.position
+    var amount=angle_difference(actor.rotation.y,atan2(to.x,to.z))
+    if absf(amount)<1.359 or to.length_squared()<1.078:return false
+    start=actor.position
+    where=start
+    length=.0
+    yaw=actor.rotation.y
+    turn=amount-.137*signf(amount)
+    lead=signf(turn)
+    var across=yaw+.5*turn
+    direction=Vector3(cos(across),.0,-sin(across))*lead
+    steps=2 if absf(turn)>1.373 else 1
+    duration=.15+.174*steps+.144*absf(turn)
+    elapsed=.0
+    return true
+
+func showing(h,dt,free):
+    var v=h.body
+    if not free or not h.grounded or h.moving_to or v.gesture or v.vessel!="Pan" or not v.desired_load or elapsed>=duration or v.position.distance_squared_to(start)>.0003:
+        cancel()
+        return false
+    elapsed=minf(duration,elapsed+dt)
+    v.rotation.y=yaw+turn*smoothstep(.0,.714,elapsed/duration)
+    return true
+
 # A small step in the queue starts from the standing pose. Both heels
 # take their own marks instead of walking a route through the next buyer.
 func beside(c,p,delta):

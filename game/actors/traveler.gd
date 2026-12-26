@@ -10,6 +10,7 @@ var passing=preload("res://actors/walkaround.gd").new()
 var body
 var pivot=preload("res://actors/pivot.gd").new()
 var steady=preload("res://actors/level_hands.gd").new()
+var show_tray=preload("res://actors/sidewalk.gd").new()
 var manual_pose=false
 var land
 var paths
@@ -83,6 +84,7 @@ func setup(parent,ground,nav,graphic=true):
     spawned=graphic
     warp(land.at(-4.46,.48),.37)
 func warp(p:Vector3,angle=0.):
+    show_tray.cancel()
     pivot.reset()
     steady.reset()
     if spawned:skyhook.reset(self)
@@ -121,6 +123,7 @@ func go(destination:Vector3,speed=4.21):
         return false
     return true
 func hold_still(seconds=.16):
+    show_tray.cancel()
     pivot.reset()
     if spawned and grounded and skyhook.progress>.0:skyhook.reset(self)
     halt=maxf(halt,seconds)
@@ -194,8 +197,10 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
     walk.y=.0
     actual_speed=minf(6.3,walk.length()/maxf(.001,dt))
     gone+=walk.length()
+    if not spawned:return
+    var turning=show_tray.active() and show_tray.showing(self,dt,can_move and stick.length_squared()<.002 and actual_speed<.031)
+    if turning:body.aside=show_tray
     var yaw_speed=wrapf(body.rotation.y-last_yaw,-PI,PI)/maxf(.001,dt)
-    if not spawned: return
     body.target=focus
     skyhook.advance(self,dt,held_jump and can_move,yaw_speed)
     var arrival=INF
@@ -208,6 +213,7 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
     if body.desired_load:body.steady=steady
     else:steady.reset()
     body.tick(dt,actual_speed,dy,not grounded,yaw_speed,arrival)
+    if turning:body.aside=null
     body.steady=null
     if body.corner and grounded:pivot.touch()
     else:

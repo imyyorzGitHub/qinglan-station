@@ -170,6 +170,8 @@ include outside 'air_portrait hop shop fps=30 pad' 'air_portrait hop bread fps=6
 include outside 'air_portrait hop fps=12 red reduced again pad aperture' 'iris fps=12 --software touch' 'iris pad fps=60 large'
 include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --software' 'closeups others orbit' 'closeups pad fps=46'
 include bakery 'anticipation close'
+include outside 'two_shot part=morning x=-1.33 pivot fps=60 resume' 'two_shot part=morning x=-1.33 fps=10 pivot --software pad resume' 'two_shot part=picnic x=-1.221 pivot touch resume'
+include outside 'two_shot part=morning x=-1.117 pivot fps=10 break' 'two_shot part=morning x=-1.33 break' 'two_shot part=morning x=-1.131 pivot fps=60 resume'
 include outside 'two_shot part=cat angle=2.76 ordinary touch' 'two_shot part=cat angle=-.437 slope ordinary pad' 'two_shot part=cat angle=1.57 bread resume other'
 include outside 'two_shot part=cat when=.431 fps=12 --software pad' 'two_shot part=cat when=2.14 touch reduced' 'two_shot part=morning x=-1.33 resume pad'
 include outside 'two_shot part=morning x=-1.79 fps=10 --software resume touch' 'two_shot part=picnic x=-2.141 resume other' 'two_shot part=morning x=-2.571 large resume'
