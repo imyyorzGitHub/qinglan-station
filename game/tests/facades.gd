@@ -124,6 +124,14 @@ func run():
     verify(kit.jetty_skin.mesh==kit.scenery["Breakwater"],"outer pier")
     kit.distance_models(Vector3(3.,3.,15.),0)
     verify(kit.jetty_skin.mesh==kit.scenery["Jetty"],"pier ropes")
+    for level in ["Breakwater","Jetty"]:
+        var faces3=kit.scenery[level].get_faces()
+        var deck=TriangleMesh.new()
+        deck.create_from_faces(faces3)
+        for xz in [Vector2(.14,3.14),Vector2(-2.59,5.921),Vector2(2.33,5.88)]:
+            var spot=Vector3(xz.x,.0,xz.y)
+            var surface=deck.intersect_segment(spot+Vector3.UP*.14,spot-Vector3.UP*.11)
+            verify(surface and absf(surface.position.y-.065)<.002,"quay height "+level+" "+str(xz))
     jetty.hide()
     print("Six cottages and ten waterside assemblies, ",faces," cottage triangles, ",bad," failures")
     quit(int(bad>0))

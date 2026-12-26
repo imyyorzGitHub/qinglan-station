@@ -43,6 +43,7 @@ var flower_round=preload("res://actors/flower_round.gd").new()
 var stoop=preload("res://actors/stoop.gd").new()
 var smith=preload("res://actors/coppersmith.gd").new()
 var pets=Wildlife.new()
+var contacts=preload("res://actors/contacts.gd").new()
 const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
@@ -216,6 +217,7 @@ func load_harbor():
     crowd.setup(town,nav,hero,book)
     crowd.smith=smith
     pets.setup(town,hero,nav,book)
+    if DisplayServer.get_name()!="headless":contacts.setup(town)
     stoop.build(self)
     crowd.stoop=stoop
     pets.leaves=stoop.leaves
@@ -869,6 +871,7 @@ func advance(dt):
             else:simulation(dt*finder.pace())
             moments.iris.measure(self)
         else:simulation(dt*(.382 if mode=="sail" and voyage.shoal.close_up else 1.))
+        contacts.tick(self)
     sound.embers=galley.cooked
     sound.heat=galley.temp+.61*galley.draught.breeze
     sound.tick(dt,hero.body.global_position,modal!="" or mode=="chat")

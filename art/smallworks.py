@@ -77,9 +77,11 @@ def pier():
     # The intermediate jetty is kept to show the individual ropes,
     # floats and treads from the water. Only a distant view uses this one.
     m=Object('Breakwater').Frame
-    m.box((0,0,-6.5),(319,1580,13),wood)
+    # Match the mean level of the solid treads in landmarks.docks.
+    # The pier rests 1.008 m above the water, the soles at 1.073 m.
+    m.box((0,0,0),(319,1580,13),wood)
     for s in (-1,1):
-        m.box((s*242,-584,-6.5),(166,413,13),wood)
+        m.box((s*242,-584,0),(166,413,13),wood)
         m.box((s*320,-584,-7),(21,420,22),oak)
         for k in range(6):
             y=753-k*222
