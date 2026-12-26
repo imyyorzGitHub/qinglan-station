@@ -157,7 +157,45 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         capture('roof-reload')
         current=state()
         assert current['day']==day and current['tender']==money and 6 in current['letters']
-        record('WEB PASS lighthouse flight, letter and roof reload')
+        # A real letter in an existing game, after the roof gesture is
+        # over. Go through the diary and save a detail of the paper. The
+        # normal user save must survive the entire trip to the camera.
+        assert current['letters'][0]==6
+        press('b',.57)
+        capture('post-ledger')
+        press('p',.71)
+        capture('post-read')
+        press('p',1.01)
+        capture('post-front')
+        dim=page.viewport_size
+        tap=page.touchscreen.tap if page.evaluate('navigator.maxTouchPoints > 0') else page.mouse.click
+        tap(1055*dim['width']/1440,293*dim['height']/810)
+        wait(.39)
+        capture('post-stamp')
+        wait(1.337)
+        with page.expect_download(timeout=95000) as result:
+            page.keyboard.press('e')
+        import struct
+        shot=out/'light-on-paper.png'
+        result.value.save_as(str(shot))
+        with shot.open('rb') as f:
+            assert f.read(8)==bytes.fromhex('89504e470d0a1a0a')
+            f.seek(16)
+            size=struct.unpack('>II',f.read(8))
+        assert max(size)>=1920 and shot.stat().st_size>84000
+        wait(.7)
+        press('r',.65)
+        capture('post-seal')
+        press('v',1.48)
+        capture('post-smile')
+        press('p',.63)
+        capture('post-return')
+        press('Escape',.43)
+        press('Escape',.55)
+        capture('post-home')
+        now=state()
+        assert now['day']==day and now['tender']==money and now['letters']==current['letters']
+        record('WEB PASS lighthouse flight, letter, roof reload and photo',size,shot.stat().st_size)
         return
     if stroll:
         day=state()['day']

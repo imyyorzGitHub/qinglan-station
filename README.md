@@ -2,7 +2,7 @@
 
 第一章　等风铃响　|　中文单人 3D 经营冒险　|　Blender 与 Godot
 
-[下载 v0.1.0](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)　·　[实机预告下载 · 1 分 51 秒](https://github.com/imyyorzGitHub/qinglan-station/releases/download/v0.1.0/Windbell-Trailer.mp4)　·　[操作和存档](docs/开始游戏.txt)　·　[小镇与课程](docs/小镇与课程.md)　·　[打开工程](docs/制作与测试.md)
+[下载 v0.1.0](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)　·　[实机预告 · 1 分 51 秒](https://raw.githubusercontent.com/imyyorzGitHub/qinglan-station/refs/tags/play-0.1.0-Extras/Windbell-Trailer-720p.mp4)　·　[操作和存档](docs/开始游戏.txt)　·　[小镇与课程](docs/小镇与课程.md)　·　[打开工程](docs/制作与测试.md)
 
 ![小满踮脚去够屋檐下的风铃](docs/stills/opening.png)
 
@@ -16,7 +16,9 @@
 
 ## 走进晴岚
 
-完整解压[游戏包](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)，选「走进晴岚」。按住风铃，轻轻拖动，再松开。也可以按 **E**。出门后不用赶时间，船会等你。
+下载 [Windows](https://github.com/imyyorzGitHub/qinglan-station/archive/refs/tags/play-0.1.0-Windows.zip)、[macOS](https://github.com/imyyorzGitHub/qinglan-station/archive/refs/tags/play-0.1.0-macOS.zip)、[Linux](https://github.com/imyyorzGitHub/qinglan-station/archive/refs/tags/play-0.1.0-Linux.zip) 或[本机网页版](https://github.com/imyyorzGitHub/qinglan-station/archive/refs/tags/play-0.1.0-Web.zip)，完整解压，按里面的《打开晴岚》启动。[发行页](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)列出了各平台的操作和校验方法。
+
+第一次来，选「走进晴岚」。按住风铃，轻轻拖动，再松开。也可以按 **E**。出门后不用赶时间，船会等你。
 
 - **走街串巷**　WASD 走，Shift 跑，空格跳。空手时长按空格撑伞。拖动鼠标转镜头，滚轮缩放。按 E 和人打招呼。
 - **想知道去哪儿**　按 Q 看金色的路标，M 打开地图。按 T 或点左上角的目标，小满会自己走过去。碰一下方向键就能随时绕路。
@@ -53,6 +55,14 @@
 
 ![风力电车沿海岸线开过，试吃餐车跟在后面](docs/stills/car.png)
 
+### 妈妈的信
+
+屋顶上有三封长着翅膀的信。去灯塔岬的花丛里站一会儿。长按空格，等伞高过屋脊，再按住 W。快碰到信时松开两键，落在屋瓦上。
+
+![小满握着一封信，抬头望向海湾](docs/stills/rooftop.png)
+
+认出信封上的字了吗？按 **B** 翻手记，点开妈妈的信。读完点「看邮票」，再轻点画里的灯塔。
+
 ### 谁没听见第二声车铃
 
 修好风车坡站的旧车，就可以挂上试吃餐车。只有四个座位，山上和海边却有六位街坊想来。小满把券从一个人手上递给另一个人时，看看车上多订了几袋早餐。有时，预订量一袋没少，第二天走的路却不同了。
@@ -73,6 +83,7 @@
 | 和阿浦击掌 | T → V → 5 → E | 一点没擦干净的面粉 |
 | 给街坊送早餐 | T → V → 7 → E | 昨天订的二十三袋早餐 |
 | 让两只纸蝶找到人 | T → V → 8 → E | 一份已经订满二十六袋的名单 |
+| 赶集日留一张空椅子 | T → V → 9 → E | E 下车，按 M、R 去风车坡站，到站按 F 发券 |
 
 试乘使用临时进度。按 F2 可以换站。想留住这趟旅程，先在暂停页导出一张「回程票」。桌面版和网页版可以在标题按 **J** 读入同一张 PNG 原图。截图或转发时压缩过的图片可能丢失进度。阁楼里的三张照片留在本机。
 
