@@ -45,6 +45,7 @@ var aside=false
 var sender
 var recipient
 var exchange_age=.0
+var doorstep=preload("res://actors/windowsill.gd").new()
 var porch=preload("res://actors/first_breeze.gd").new()
 var reunion=preload("res://actors/reunion.gd").new()
 var keepsake=preload("res://actors/keepsake.gd").new()
@@ -86,7 +87,9 @@ func title(reset=true):
         lens.track(from+Vector3(.082*l,.024*sin(t*.51),.077*cos(t*.31)),target+Vector3(.0,.022*cos(t*.43),.03*l),zoom+.31*l)
         hero.focus=x.position+Vector3(.31+1.28*absf(sin(t*.387+1.84)),1.37+.24*sin(t*.64),2.64)
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
+        doorstep.look(g,t)
 func clear():
+    doorstep.leave(g)
     g.sound.readings.fade()
     readout=[]
     g.smith.finish()

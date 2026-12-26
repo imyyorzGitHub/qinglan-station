@@ -95,6 +95,7 @@ include basics 'pendulum fps=10' 'pendulum fps=30 seed=1.28' 'pendulum fps=60 sa
 include basics exposure footway coast_batches contours paint portrait facades 'miniatures --software' 'miniatures high' trade placecards nectar offer cogwork rounds travel coast gait 'flow fps=10' 'flow fps=60' garden
 include basics hearth 'framing fps=10' 'framing fps=60' 'framing reduced'
 include story flight_feathers 'buoy opening stop fps=23' 'buoy run fps=45' 'buoy touch fps=13 reduced --software'
+include story 'sundrop roof reduced fps=10 --software' 'sundrop pad fast fps=15' 'sundrop trial roof fps=16' 'sundrop resume fps=15'
 include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
 include story 'reactions fps=10' 'reactions rapid reduced' 'reactions fps=60'
 include story reunion 'reunion near reduced --software fps=10' 'reunion other touch fps=60' 'reunion left skip'

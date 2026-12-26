@@ -138,6 +138,11 @@ func cover():
     tagged("ticketcase","回程票" if touch or pad else "J   回程票",W-246.,54.,21+large/2)
     icon_button("options","settings",W-59.,54.,28.)
     icon_button("setting@muted","mute" if g.prefs.muted else "audio",W-132.,54.,28.)
+    var nose=camera.unproject_position(g.pets.face.global_position)
+    register("doorstep",Rect2(nose-Vector2(64.,77.),Vector2(134.,165.)))
+    if hover("doorstep") and not touch and g.film.doorstep.clock>3.2:
+        var key="X" if pad else "C"
+        toast_label("麦粒   "+key,nose.x,nose.y-93.,21+large)
     word("v"+g.VERSION,36.,H-29.,17,colour(IVORY,.87),REG,LEFT,3,SHADOW)
 func bob(n):
     return .0 if g.prefs.reduced else sin(n)

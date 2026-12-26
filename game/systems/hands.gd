@@ -897,6 +897,7 @@ func press(code,shifted=false):
         "album":g.prints.key(code)
         "title":
             if code==KEY_T:g.trips.open()
+            elif code==KEY_C:g.film.doorstep.enter(g)
             elif confirm or code==KEY_SPACE: invoke("play")
             if code in [KEY_UP,KEY_DOWN]: advance_tab(1 if code==KEY_DOWN else -1)
         "loft":
@@ -1247,7 +1248,8 @@ func gamepad(button,pressed):
             if g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(0)
             else: press(KEY_E)
         JOY_BUTTON_X:
-            if g.mode=="photo" and g.modal=="":press(KEY_F)
+            if g.mode=="title" and g.modal=="":press(KEY_C)
+            elif g.mode=="photo" and g.modal=="":press(KEY_F)
             elif g.mode=="party" and g.fairs.season==3 and g.modal=="": g.fairs.key(KEY_X)
             elif g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(1)
             else: press(KEY_SPACE)
@@ -1326,6 +1328,7 @@ func invoke(h):
         "guestpause":
             if g.trips.live>=0 and not g.modal and contact.is_empty():g.panel("pause")
         "daypass":g.trips.open()
+        "doorstep":g.film.doorstep.enter(g)
         "stop":g.trips.select(num)
         "depart":g.trips.depart()
         "ticketcase":g.passage.open()

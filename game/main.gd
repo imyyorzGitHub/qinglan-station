@@ -476,6 +476,7 @@ func play(resume=false):
     if mode!="title": return
     sound.start()
     sound.play("letter",-1.)
+    if not resume:film.doorstep.accept_new(self)
     film.clear()
     if resume and not saved.is_empty() and book.restore(saved):
         var at=book.player_pos
@@ -825,6 +826,8 @@ func _process(delta):
     advance(minf(.115,delta))
     if OS.has_feature("web") and not ready_sent and fade<.045:
         ready_sent=true
+        var greeted=JavaScriptBridge.eval("window.WindbellRoof?.hello?.() || 0")
+        if greeted:film.doorstep.enter(self,int(greeted))
         JavaScriptBridge.eval("window.windbellReady && window.windbellReady()")
 func advance(dt):
     clock+=dt
@@ -984,6 +987,8 @@ func simulation(dt):
     cove.town_step(dt)
     if mode!="kite":sands.town_step(dt)
     fizz.art.set_air(clock)
+    if mode=="title":film.doorstep.pose(self,film.timer,dt)
+    if film.doorstep.hint:film.doorstep.notify(self)
     if film.porch.active: film.porch.cats()
     if pal.phase!="":pal.advance(dt)
     if tram.cat_on: tram.keep_cat()
