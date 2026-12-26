@@ -2,7 +2,7 @@
 
 第一章　等风铃响　|　中文单人 3D 经营冒险　|　Blender 与 Godot
 
-[下载 v0.1.0](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)　·　[操作和存档](docs/开始游戏.txt)　·　[小镇与课程](docs/小镇与课程.md)　·　[打开工程](docs/制作与测试.md)
+[下载 v0.1.0](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)　·　[实机预告下载 · 1 分 51 秒](https://github.com/imyyorzGitHub/qinglan-station/releases/download/v0.1.0/Windbell-Trailer.mp4)　·　[操作和存档](docs/开始游戏.txt)　·　[小镇与课程](docs/小镇与课程.md)　·　[打开工程](docs/制作与测试.md)
 
 ![小满踮脚去够屋檐下的风铃](docs/stills/opening.png)
 
@@ -32,7 +32,12 @@
 
 进炉前，试试把多出的一份面团放在一只派上。要是已经开窗卖了，就把当班的客人招呼完。去海滩走走，退潮时还有别的办法。
 
-![小满和第一位客人阿浦在店门口击掌](docs/stills/palms.png)
+卖光最后一只，先在店门口等一小会儿。阿浦要回来给小满盖个开张的戳。跟他打声招呼，等他举起手，碰一下他的掌心，或按 E 击掌。
+
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/stills/first-customer.webp">
+  <img src="docs/stills/palms.png" alt="小满和第一位客人阿浦在店门口击掌">
+</picture>
 
 ### 明天也开店
 
@@ -65,6 +70,7 @@
 | 乘风越过灯塔 | T → 1 → E | 一把伞 |
 | 换一份配方 | T → 2 → E | 三只杏派，最后一团面 |
 | 发试吃券，开餐车 | T → 8 → E | 两种券，四个座 |
+| 和阿浦击掌 | T → V → 5 → E | 一点没擦干净的面粉 |
 | 给街坊送早餐 | T → V → 7 → E | 昨天订的二十三袋早餐 |
 | 让两只纸蝶找到人 | T → V → 8 → E | 一份已经订满二十六袋的名单 |
 
