@@ -78,7 +78,6 @@ def check_wake(page,kib,size,capture,record):
     capture('on-the-way')
     record('Carrying the rooms past the harbour',page.locator('#msg').inner_text())
     page.wait_for_function('WindbellStock.state===2',timeout=round(duration*1000)+85000)
-    measured=page.evaluate('''() => performance.getEntriesByType('resource')
-      .filter(e=>e.name.includes('/supper.pck?')).pop().duration''')/1000
+    measured=page.evaluate('WindbellStock.elapsed')/1000
     record('Second shipment took %.1fs, expected at least %.1fs'%(measured,duration))
     assert measured>duration*.97

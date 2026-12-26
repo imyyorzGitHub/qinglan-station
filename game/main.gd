@@ -187,7 +187,8 @@ func _ready():
         # small synchronous copy in this game's Web shell is verified
         # exactly like a disk save, then compared by commit sequence.
         if OS.has_feature("web"):
-            shipment=JavaScriptBridge.get_interface("WindbellStock")
+            if JavaScriptBridge.eval("!!window.WindbellStock"):
+                shipment=JavaScriptBridge.get_interface("WindbellStock")
             browser_saves=JavaScriptBridge.get_interface("WindbellSave")
             if browser_saves!=null: candidate=Book.newest(candidate,browser_saves.read())
         latest_write=candidate.get("sequence",0)

@@ -4,6 +4,88 @@
     const info=/*SHIPMENT*/null;
     if(!info)return;
     const side=window.WindbellStock={state:0};
+    // Receives an absolute URL. This function also runs inside a
+    // dedicated worker, so it must not close over the page or the DOM.
+    async function unload(parcel,step){
+        const begin=performance.now();
+        const signal=new AbortController();
+        // Count active ticks. A long synchronous frame on the fallback
+        // path, or a suspended tab, is not evidence of a broken download.
+        let idle=0;
+        const timer=setInterval(()=>{if(++idle>=55)signal.abort();},1000);
+        try{
+            const response=await fetch(parcel.url,{signal:signal.signal,cache:parcel.fresh?'reload':'default'});
+            if(!response.ok)throw new Error('Shipment HTTP '+response.status);
+            let bytes,carried=0;
+            if(response.body && typeof response.body.getReader==='function'){
+                const reader=response.body.getReader();
+                bytes=new Uint8Array(parcel.size);
+                let previous=-1;
+                for(;;){
+                    const {done,value}=await reader.read();
+                    if(done)break;
+                    idle=0;
+                    if(carried+value.byteLength>bytes.length)throw new Error('Extra shipment data');
+                    bytes.set(value,carried);
+                    carried+=value.byteLength;
+                    const amount=Math.floor(100*carried/parcel.size);
+                    if(previous!==amount){step(carried);previous=amount;}
+                }
+            }else{
+                clearInterval(timer);
+                bytes=new Uint8Array(await response.arrayBuffer());
+                carried=bytes.byteLength;
+            }
+            if(carried!==parcel.size)throw new Error('Short shipment');
+            clearInterval(timer);
+            if(globalThis.crypto?.subtle){
+                const sum=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+                const tag=Array.from(new Uint8Array(sum),v=>v.toString(16).padStart(2,'0')).join('');
+                if(tag!==parcel.sha256)throw new Error('The shipment has changed');
+            }
+            return {bytes,elapsed:performance.now()-begin};
+        }catch(e){
+            signal.abort();
+            throw e;
+        }finally{
+            clearInterval(timer);
+        }
+    }
+    function receive(spec,step){
+        // Without a worker, WebGL shader compilation can keep the page
+        // from reading the socket until after the first frame.
+        let thread,url;
+        function release(){
+            thread?.terminate();
+            if(url)URL.revokeObjectURL(url);
+        }
+        try{
+            const body=unload.toString()+
+                '\nonmessage=e=>unload(e.data,n=>postMessage({n})).then('+
+                'result=>postMessage(result,[result.bytes.buffer]),'+
+                'error=>postMessage({error:String(error)}));';
+            url=URL.createObjectURL(new Blob([body],{type:'application/javascript'}));
+            thread=new Worker(url);
+        }catch(_){
+            release();
+            return unload(spec,step);
+        }
+        return new Promise((resolve,reject)=>{
+            thread.onerror=e=>{
+                // Some content security policies forbid blob workers.
+                e.preventDefault();
+                release();
+                unload(spec,step).then(resolve,reject);
+            };
+            thread.onmessage=({data})=>{
+                if('n' in data){step(data.n);return;}
+                release();
+                if(data.error)reject(new Error(data.error));
+                else resolve(data);
+            };
+            thread.postMessage(spec);
+        });
+    }
     window.windbellShipment=(engine,show,retry,fatal)=>{
         let main=0, start=false, loading=false, retrying=false;
         let carried=0, parcel=null;
@@ -41,48 +123,17 @@
             carried=0;
             loading=true;
             meter();
-            const signal=new AbortController();
-            let timer;
-            function arm(){
-                clearTimeout(timer);
-                timer=setTimeout(()=>signal.abort(),55000);
-            }
             try{
-                arm();
-                const response=await fetch(info.url,{signal:signal.signal,cache:side.tries?'reload':'default'});
-                if(!response.ok)throw new Error('Shipment HTTP '+response.status);
-                let bytes;
-                if(response.body && typeof response.body.getReader==='function'){
-                    const reader=response.body.getReader();
-                    bytes=new Uint8Array(info.size);
-                    let previous=-1;
-                    for(;;){
-                        const {done,value}=await reader.read();
-                        if(done)break;
-                        arm();
-                        if(carried+value.byteLength>bytes.length)throw new Error('Extra shipment data');
-                        bytes.set(value,carried);
-                        carried+=value.byteLength;
-                        const step=Math.floor(100*carried/info.size);
-                        if(previous!==step){meter();previous=step;}
-                    }
-                }else{
-                    bytes=new Uint8Array(await response.arrayBuffer());
-                    carried=bytes.byteLength;
-                }
-                if(carried!==info.size)throw new Error('Short shipment');
-                clearTimeout(timer);
-                // HTTPS and localhost expose the built-in digest API.
-                if(window.crypto?.subtle){
-                    const sum=await window.crypto.subtle.digest('SHA-256',bytes);
-                    const tag=Array.from(new Uint8Array(sum),v=>v.toString(16).padStart(2,'0')).join('');
-                    if(tag!==info.sha256)throw new Error('The shipment has changed');
-                }
-                parcel=bytes;
+                const delivery=await receive({
+                    url:new URL(info.url,document.baseURI).href,
+                    fresh:!!side.tries,size:info.size,sha256:info.sha256
+                },bytes=>{carried=bytes;meter();});
+                parcel=delivery.bytes;
+                side.elapsed=delivery.elapsed;
+                carried=parcel.byteLength;
                 meter();
                 stage();
             }catch(e){
-                signal.abort();
                 console.warn('Windbell shipment interrupted',String(e));
                 side.tries=(side.tries||0)+1;
                 retrying=true;
@@ -92,7 +143,6 @@
                 retry.onclick=()=>{if(!loading&&side.state===0)load();};
             }finally{
                 loading=false;
-                clearTimeout(timer);
             }
         }
         const onMain=p=>{
