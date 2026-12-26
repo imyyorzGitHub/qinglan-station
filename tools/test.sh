@@ -75,6 +75,7 @@ include sea 'crossing day=2' 'crossing middle sailor day=3 fps=10 touch large' \
         'crossing apron day=4 sunset reduced --software' 'crossing day=5 pad fps=36'
 include sea 'order day=1 three' 'order day=2 serial two quit' 'order day=3 sleep pair' \
         'order day=4 one reduced fps=10' 'order day=5 drink pad' 'order day=2 quit sailor fps=60'
+include trips punch 'itinerary --software' 'itinerary reduced pad fps=10 --software' 'itinerary touch large tickets fps=27'
 include sea passage 'passage reduced large fps=12 --software' packing 'packing mouse fps=30 reduced' 'packing large fps=12'
 include sea hands_at_sea 'hands_at_sea sailor touch large fps=10' 'hands_at_sea apron fps=60' \
         'hands_at_sea stand' 'hands_at_sea stand sailor fps=10 reduced'

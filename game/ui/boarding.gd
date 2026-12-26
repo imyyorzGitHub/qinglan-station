@@ -47,6 +47,14 @@ func ticket_desk():
             star(t.x,t.y,10.27*(1.-prop*prop),SUNNY,1.342*prop)
     var info=f.text
     if not waiting:
+        if f.invitation>=0:
+            if not info:
+                info="试乘不改自己的旅程。选「留作进度」会先备份当前旅程，再从票上的地方开始。" if f.before else "试乘不会自动保存。选「留作进度」，这趟旅程会保存在本机。"
+            middle(info,cx,top+height_card+48.,22+large,SUNNY if f.error else IVORY,BOLD,0,UNDER,W-145.)
+            button("passage@cancel","先不坐",cx-330.,cy+314.,267.,63.,1,"back",23+large)
+            button("passage@visit",ticket_key("试乘这站","E","A"),cx,cy+314.,341.,63.,3,"play",23+large)
+            button("passage@adopt",ticket_key("留作进度","O","X"),cx+348.,cy+314.,306.,63.,1,"book",23+large)
+            return
         if not info:
             if f.before:
                 var other=f.before

@@ -46,6 +46,7 @@ var pets=Wildlife.new()
 const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
+var trips=preload("res://systems/day_pass.gd").new()
 var passage=preload("res://systems/passage.gd").new()
 var moments=preload("res://actors/moments.gd").new()
 var sands=preload("res://systems/sandbank.gd").new()
@@ -257,6 +258,7 @@ func load_harbor():
     rain.setup(self)
     moments.setup(self)
     prints.setup(self)
+    trips.setup(self)
     passage.setup(self)
     study.setup(self)
     homing.setup(self)
@@ -272,6 +274,7 @@ func load_harbor():
     film.title()
     loaded=true
     fade=.92
+    trips.boarding()
     booted.emit()
     print("Windbell ",VERSION," ready in ",Time.get_ticks_msec()-launch_time," ms, quality ",prefs.quality," (software=",soft,")")
 func apply_prefs(save_pref=false):
@@ -390,7 +393,7 @@ func save_game(visible=true):
     latest_write+=1
     book.sequence=latest_write
     saved=book.save_data()
-    if test_mode: return
+    if test_mode or trips.live>=0: return
     var mirrored=false
     if browser_saves!=null: mirrored=browser_saves.write(JSON.stringify(saved))==true
     var success=book.save(slot)
@@ -493,6 +496,9 @@ func play(resume=false):
         state("field")
         lens.snap_angle(bearing,clampf(at[4],.06,.65) if at.size()>=5 else .24,clampf(at[5],3.,6.8) if at.size()>=6 else 4.43)
         lens.pursuit(.0)
+        # A route may be requested before the first field frame. Bind
+        # the contract now so the first survey keeps that new destination.
+        quest.update_goal()
         sound.music(track_for_shift())
         if milk.restore_ride():pass
         elif Book.Vouchers.onboard(book):supper.open(true)
@@ -582,7 +588,7 @@ func panel(next):
         if mode in ["field","garden"]: hero.hold_still(.11)
         hands.clear()
         quest.auto_tag=""
-    if next in ["options","help","reset",passage.PANEL] and old=="pause": parent_menu="pause"
+    if next in ["options","help","reset",passage.PANEL,trips.BOARD] and old=="pause": parent_menu="pause"
     elif next in ["mail","tickets","honeybook","cargo","banquet","breakfast"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":
@@ -836,6 +842,7 @@ func advance(dt):
             book.seconds+=dt
             auto_save+=dt
             if auto_save>17. and ((mode in ["field","companion","cycle","stroll"] and hero.grounded) or loft.active or salon.active or voyage.logged() or provisions.active()): save_game(false)
+        if trips.wait_car:trips.tick()
         if mode=="photo":
             var finder=moments.finder
             finder.update(dt)

@@ -2,6 +2,7 @@ extends "res://ui/ink.gd"
 ## Printed at full size even on a small phone. All three views are taken
 ## in the village, using the cameras in tests/mementos.gd. The shop's
 ## own block print is made a second time on the cancellation.
+const Pass=preload("res://systems/day_pass.gd")
 const DIM=Vector2i(1920,912)
 const Book=preload("res://systems/bakery.gd")
 const POST=preload("res://actors/inkstone.gd")
@@ -20,6 +21,8 @@ const BRASS=Color("b47a3a")
 const NAVY=Color("15453f")
 const COUNTER=1624.
 var record={}
+var guest=-1
+var custom_view
 var station=0
 var board:SubViewport
 var nameplate
@@ -49,7 +52,9 @@ func build(parent):
     nameplate.rotation=-.196
     nameplate.position=Vector2(1137.,735.)-Vector2(90.,90.).rotated(-.196)
 
-func print_face(info:Dictionary,which:int):
+func print_face(info:Dictionary,which:int,route=-1):
+    guest=route
+    custom_view=Pass.new().view(guest) if guest>=0 else null
     record=info
     station=which
     nameplate.marks=info.get("emblem",[])
@@ -123,7 +128,7 @@ func mark_row(y,kind,label,value,color):
 func _draw():
     if not board:return
     var b=record
-    var place=ROUTE[station]
+    var place=Pass.LABELS[guest][1] if guest>=0 else ROUTE[station]
     var spot=Vector2(1137.,735.)
     var accent=[Color("ad452d"),Color("207266"),Color("285379")][station]
     var trim=[Color("13584f"),Color("234c3b"),Color("18455b")][station]
@@ -138,7 +143,7 @@ func _draw():
         line(p,p+Vector2(rng.randf_range(2.,8.),-.6),Color("87532113"),1.134)
     rail(trim)
     box(52.,52.,1211.,686.,trim,4)
-    draw_texture_rect(STOCK[station],Rect2(59.,59.,1197.,672.),false)
+    draw_texture_rect(custom_view if custom_view else STOCK[station],Rect2(59.,59.,1197.,672.),false)
     # A narrow printed identification strip leaves the actual view clear.
     box(84.,84.,225.,63.,Color("143f39eb"),7,CREAM,2)
     art("pin",125.,116.,21.,SUNNY,trim)
@@ -151,7 +156,9 @@ func _draw():
     art("bell",107.,801.,37.,accent,CREAM)
     word("风铃面包房",160.,799.,66,trim,PEN)
     line(Vector2(514.,774.),Vector2(514.,841.),BRASS,2.37)
-    if b:
+    if guest>=0:
+        word("%02d    %s"%[guest+1,Pass.LABELS[guest][0]],550.,800.,35,accent,SONG,LEFT,0,UNDER,471.)
+    elif b:
         word(LETTERS[station],550.,800.,29,NAVY,SONG,LEFT,0,UNDER,485.)
     else:
         word("带上回程票，下一次接着走。",550.,800.,29,NAVY,SONG)
@@ -160,7 +167,7 @@ func _draw():
     ear(cx1-157.,105.,.984,BRASS,-1)
     ear(cx1+157.,105.,.984,BRASS,1)
     middle("晴  岚  小  站",cx1,93.,39,trim,SONG)
-    middle("回 程 票",cx1,210.,112,accent,PEN)
+    middle("回 程 票" if guest<0 else "试 乘 票",cx1,210.,112,accent,PEN)
     flourish(301.,BRASS)
     var day="第 %d 天   ·   %s"%[b.day,Book.FAIRS[(b.day-1)%5][0]] if b else "静候启程"
     middle(day,cx1,370.,47,trim,SONG,0,UNDER,458.)
@@ -170,4 +177,6 @@ func _draw():
     mark_row(628.,"shell","陶贝",str(b.earned) if b else "—",accent)
     mark_row(698.,"mail","收信",("%d 封"%b.letters.size()) if b else "—",accent)
     flourish(758.,BRASS)
-    middle("票内有旅程进度    请保留原图" if b else "选一张带进度的 PNG 原图",cx1,819.,27,trim,BOLD)
+    var tip="票内有旅程进度    请保留原图" if b else "选一张带进度的 PNG 原图"
+    if guest>=0:tip="在标题的「回程票」读入原图"
+    middle(tip,cx1,819.,27,trim,BOLD)

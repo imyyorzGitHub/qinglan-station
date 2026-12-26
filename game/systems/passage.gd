@@ -15,6 +15,7 @@ var pending={}
 var before={}
 var previous={}
 var recall=false
+var invitation=-1
 var error=false
 var text=""
 var index=0
@@ -102,7 +103,8 @@ func reprint():
     text=""
     error=false
     stamp=-1.
-    printer.print_face(slot(),index)
+    invitation=-1 if not pending or recall else g.trips.match_visit(pending)
+    printer.print_face(slot(),index,invitation)
 func flip(by):
     if pending:return
     index=posmod(index+by,3)
@@ -181,6 +183,9 @@ func store(data,backup:bool):
     if backup and bridge!=null:ok=bridge.keep(JSON.stringify(data))==true or ok
     if not backup and g.browser_saves!=null:ok=g.browser_saves.write(JSON.stringify(data))==true or ok
     return ok
+func visit():
+    if not standby() or not active or not pending or elapsed<.274 or invitation<0:return
+    g.trips.begin(invitation)
 func adopt():
     if pending.is_empty() or not standby() or not active or elapsed<.274:return
     if not before.is_empty():
@@ -264,6 +269,7 @@ func action(what):
         "load":request()
         "recall":check(previous,true)
         "adopt":adopt()
+        "visit":visit()
         "cancel":back()
 func key(code):
     if selecting:return
@@ -274,9 +280,12 @@ func key(code):
         KEY_W,KEY_UP:g.hands.advance_tab(-1)
         KEY_S,KEY_DOWN:g.hands.advance_tab(1)
         KEY_P:print_now()
-        KEY_O:request()
+        KEY_O:
+            if pending and invitation>=0:adopt()
+            else:request()
         KEY_R:check(previous,true)
         KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
-            if not pending.is_empty():adopt()
+            if pending and invitation>=0:visit()
+            elif not pending.is_empty():adopt()
             elif printable():print_now()
             else:request()

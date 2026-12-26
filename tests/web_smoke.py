@@ -38,6 +38,7 @@ parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs th
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--passage',nargs=2,type=Path,metavar=('SOURCE','DESTINATION'),help='Issue a PNG from one playthrough and exchange it for another')
+parser.add_argument('--trial',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Sample three excursions without overwriting the local traveller')
 parser.add_argument('--tally',action='store_true',help='Read the ten shutters and use the unspent sheaf to split the second pie')
 parser.add_argument('--frills',action='store_true',help='Place four offcuts at the baking table and check the receipts')
 parser.add_argument('--weave',action='store_true',help='Play day one and use the rolling pin to make both recipes by hand')
@@ -83,9 +84,9 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
-        if args.passage:
+        if args.passage or args.trial:
             import json
-            raw=args.passage[0].read_text(encoding='utf8')
+            raw=(args.passage or args.trial)[0].read_text(encoding='utf8')
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
         if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             import json
@@ -112,6 +113,11 @@ def run(browser,url):
         ready()
         capture('title')
         next_frames(7)
+        if args.trial:
+            from return_ticket import trial
+            trial(args.trial,page,out,ready,capture,click,key,next_frames,record)
+            assert not errors,errors[:4]
+            return
         if args.passage:
             from return_ticket import passage
             passage(args.passage,page,out,ready,capture,click,key,next_frames,record)

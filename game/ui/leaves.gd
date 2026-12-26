@@ -1,4 +1,4 @@
-extends "res://ui/boarding.gd"
+extends "res://ui/timetable.gd"
 func menu_screen():
     box(0.,0.,W,H,Color("092c2ab1"))
     match g.modal:
@@ -10,6 +10,7 @@ func menu_screen():
         "card": postcard()
         "printing":choose_bedside_frame()
         "pause": paused()
+        "timetable":timetable()
         "passage": ticket_desk()
         "options": options()
         "help": help()
@@ -22,7 +23,8 @@ func paused():
     var y=cy-253.
     ear(cx-126.,y+6.,.86,HONEY,-1)
     ear(cx+126.,y+6.,.86,HONEY,1)
-    middle("歇一会儿",cx,y,46,PINE,PEN)
+    var visiting=g.trips.live>=0
+    middle("正在试乘" if visiting else "歇一会儿",cx,y,46,PINE,PEN)
     var line1="第 %d 天    ·    %s    ·    %d 枚贝币"%[b.day,b.fair()[0],b.tender]
     if not b.introduced: line1="第一章    等风铃响"
     middle(line1,cx,y+65.,21+large/2,MUD,SONG)
@@ -30,14 +32,17 @@ func paused():
     button("back","回到晴岚",cx,body,490.,70.,0,"play",26+large)
     button("options","设置",cx-131.,body+81.,224.,60.,1,"settings",22+large)
     button("help","怎么玩",cx+131.,body+81.,224.,60.,1,"book",22+large)
-    button("save","保存进度",cx-131.,body+157.,224.,60.,1,"check",22+large)
+    if visiting:button("daypass","换一站",cx-131.,body+157.,224.,60.,3,"wind",22+large)
+    else:button("save","保存进度",cx-131.,body+157.,224.,60.,1,"check",22+large)
     button("full","切换全屏",cx+131.,body+157.,224.,60.,1,"",22+large)
     if b.introduced:
         button("ticketcase","带走回程票" if touch or pad else "J    带走回程票",cx,body+233.,490.,60.,1,"mail",22+large)
     var native=not OS.has_feature("web")
-    button("title","返回标题",cx-131. if native else cx,body+317.,224. if native else 490.,61.,6,"",22+large)
-    if native: button("exit","保存并退出",cx+131.,body+317.,224.,61.,6,"",22+large)
-    middle("由当前浏览器保存旅程" if not native else "已在这台设备上自动保存",cx,cy+264.,19+large/2,MUD,REG)
+    button("title","结束试乘" if visiting else "返回标题",cx-131. if native else cx,body+317.,224. if native else 490.,61.,6,"",22+large)
+    if native: button("exit","退出游戏" if visiting else "保存并退出",cx+131.,body+317.,224.,61.,6,"",22+large)
+    var how="由当前浏览器保存旅程" if not native else "已在这台设备上自动保存"
+    if visiting:how="结束或换站后不留进度。想接着玩，先带走回程票。"
+    middle(how,cx,cy+264.,19+large/2,MUD,REG)
 func heading(text,y):
     var len1=measure(text,42,PEN)
     middle(text,cx,y,42,PINE,PEN)

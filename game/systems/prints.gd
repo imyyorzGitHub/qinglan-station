@@ -194,7 +194,8 @@ func mount():
     g.hands.hidden=false
     g.sound.play("letter",-5.,1.27)
     var result="夹进床头第 %d 只相框啦！"%(selection+1)
-    if OS.has_feature("web") and not OS.is_userfs_persistent():result+="　浏览器关闭后可能丢失。"
+    if g.trips.live>=0:result+="　只在这趟试乘中展出。"
+    elif OS.has_feature("web") and not OS.is_userfs_persistent():result+="　浏览器关闭后可能丢失。"
     g.tell(result,3.61)
 
 func forget_pending():

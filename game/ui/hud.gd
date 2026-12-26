@@ -57,6 +57,7 @@ func _draw():
             "fountain":soda_counter()
             "petals":arrange_flowers()
             "supper":dining_car()
+        if g.trips.live>=0:trip_tab()
     elif g.modal=="breakfast":
         box(.0,.0,W,H,Color("092c2aab"))
         receipts()
@@ -127,11 +128,13 @@ func cover():
     middle(label,anchor,go-1.,33,Color("184d43"),SONG)
     arrow(anchor+121.+2.7*sin(now*3.72),go,12.,RUST)
     register("play",Rect2(anchor-rw*.5,go-42.,rw,87.))
+    var visit="一日试乘" if touch else "一日试乘    Y" if pad else "一日试乘    T"
+    tagged("daypass",visit,anchor-78. if resume else anchor,go+87.,22+large/2)
     if resume:
-        tagged("new","从头开始",anchor,go+83.,22)
-        middle("第 %d 天    ·    %s"%[int(g.saved.day),Book.FAIRS[(int(g.saved.day)-1)%5][0]],anchor,go+131,21,PARCH,BOLD,4,SHADOW)
+        tagged("new","从头开始",anchor+89.,go+87.,22)
+        middle("第 %d 天    ·    %s"%[int(g.saved.day),Book.FAIRS[(int(g.saved.day)-1)%5][0]],anchor,go+137,21,PARCH,BOLD,4,SHADOW)
     elif not touch:
-        middle("按回车开始" if not pad else "按  A  开始",anchor,go+79,20,PARCH,BOLD,4,UNDER)
+        middle("按回车开始" if not pad else "按  A  开始",anchor,go+138,20,PARCH,BOLD,4,UNDER)
     tagged("ticketcase","回程票" if touch or pad else "J   回程票",W-246.,54.,21+large/2)
     icon_button("options","settings",W-59.,54.,28.)
     icon_button("setting@muted","mute" if g.prefs.muted else "audio",W-132.,54.,28.)
@@ -236,7 +239,9 @@ func statuses():
         word(str(b.dough()),x-126,py-1.,22)
         art("fruit",x-79.,py,17.)
         word("%d/6"%b.fruit(),x-59.,py-1.,21,Color("ffde77") if g.fruit.flash>.0 else IVORY)
-    if g.saved_now>.0:
+    if g.trips.live>=0:
+        tagged("pause","试乘" if touch or pad else "试乘   F2",W-95.,103.,19+large/2)
+    elif g.saved_now>.0:
         var a=minf(1.,g.saved_now*2.67)
         art("check",W-122.,105.,13.8,colour(IVORY,a))
         word("已保存",W-35.,104.,17,colour(IVORY,a),BOLD,RIGHT,4,colour(UNDER,a))

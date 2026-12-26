@@ -116,3 +116,117 @@ def passage(paths, page, out, ready, capture, click, key, frames, record):
     expect(get(backup),source)
     capture('host-restored')
     record('WEB PASS ticket: PNG, picker, validation, cancel, recover and exchange back')
+
+def trial(paths, page, out, ready, capture, click, key, frames, record):
+    host, invitation = paths
+    original = host.read_text(encoding='utf8')
+    assert json.loads(original)['day'] > 1
+    assert unpack_ticket(invitation)['tender'] == 10  # no. 12, at Tao's
+    def check_host():
+        assert page.evaluate("localStorage.getItem('qinglan-windbell-1')") == original
+        assert page.evaluate("localStorage.getItem('qinglan-windbell-previous-1')") is None
+
+    def carry(name):
+        click(718, 505)
+        frames(13)
+        capture(name+'-print')
+        with page.expect_download(timeout=48000) as result:
+            click(718, 714)
+        ticket = out/(name+'.png')
+        result.value.save_as(str(ticket))
+        check_host()
+        click(54, 54)
+        frames(6)
+        return unpack_ticket(ticket)
+
+    check_host()
+    click(301, 657)
+    frames(7)
+    click(1072, 224)
+    frames(11)
+    capture('one-day')
+    click(1047, 685)
+    frames(34)
+    capture('a-spare')
+    click(643, 588)
+    frames(10)
+    click(671, 460)
+    frames(22)
+    capture('ten-lit')
+    check_host()
+    click(1408, 229)
+    frames(8)
+    capture('pause-trial')
+    roll = carry('sweet')
+    assert roll['day'] == 1 and roll['tray'] == [0, 1, 0, 1] and roll['phase'] == 0, roll['tray']
+    # Change stations within a running game. This reloads the Godot root
+    # without a site reload. The old visit must not touch the next.
+    click(589, 429)
+    frames(6)
+    click(1082, 335)
+    frames(9)
+    capture('night-card')
+    click(1047, 685)
+    frames(39)
+    capture('night')
+    click(1408, 229)
+    frames(7)
+    capture('night-pause')
+    linked = carry('lamps')
+    assert linked['home'] and linked['footpath'] and linked['day'] == 1
+    click(719, 591)
+    frames(31)
+    capture('after-visit')
+    check_host()
+    # Test an invitation in a real PNG as well. It has two distinct uses.
+    click(1194, 54)
+    frames(10)
+    with page.expect_file_chooser(timeout=35000) as dialog:
+        click(891, 714)
+    dialog.value.set_files(str(invitation))
+    frames(13)
+    capture('invitation')
+    click(718, 720)
+    frames(104)
+    capture('tao')
+    check_host()
+    key('F2')
+    frames(9)
+    capture('tao-pause')
+    copper = carry('hammer')
+    assert copper['tender'] == 10 and copper['day'] == 1 and not copper['repaired']
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(12)
+    capture('my-day')
+    check_host()
+    record('Three guest visits left the original and spare intact')
+    click(1194, 54)
+    frames(10)
+    with page.expect_file_chooser(timeout=35000) as dialog:
+        click(891, 714)
+    dialog.value.set_files(str(invitation))
+    frames(15)
+    click(1067, 720)
+    frames(18)
+    capture('kept')
+    current = page.evaluate("JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
+    prior = page.evaluate("JSON.parse(localStorage.getItem('qinglan-windbell-previous-1'))")
+    assert current['day'] == 1 and current['tender'] == 10
+    for field in ('day','phase','tray','tender','seconds'):
+        assert prior[field] == json.loads(original)[field]
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(8)
+    click(1194, 54)
+    frames(11)
+    click(1060, 714)
+    frames(11)
+    capture('restore-after-keep')
+    click(892, 720)
+    frames(20)
+    capture('at-home')
+    home = page.evaluate("JSON.parse(localStorage.getItem('qinglan-windbell-1'))")
+    for field in ('day','phase','tray','tender'):
+        assert home[field] == json.loads(original)[field]
+    record("WEB PASS visits: split a pie, hold hands, carry three tickets, keep and reverse Tao's invitation")

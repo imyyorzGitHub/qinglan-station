@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Recreate the timetable from three real, fresh starts. Keeps the
+# printed PNG souvenirs separate so they don't inflate the game upload.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${GODOT:=godot}"
+out=build/trips
+mkdir -p "$out"
+rides() {
+    recipe="$1"
+    shift
+    log="$out/run-$recipe.log"
+    "$GODOT" --path game --headless -s res://tests/waybills.gd -- prefix=trips/ride "recipe=$recipe" "$@" >"$log" 2>&1
+    grep '^Ticket ' "$log"
+    ! grep -E 'ERROR|^FAIL' "$log" && grep -q '^PASS' "$log" || { tail "$log" >&2;exit 1; }
+}
+if [[ ${1:-} != --pack ]];then
+    rides 0 days=2 cat flowers tea
+    rides 1
+    rides 2
+fi
+python3 - <<'PY'
+from pathlib import Path
+import json
+routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue".split()
+journey = {k: json.loads(Path(f"build/trips/ride-{k}.json").read_text()) for k in routes}
+assert all(x['introduced'] and x['revision'] == 1 for x in journey.values())
+assert journey['oneleft']['tray'] == [0, 0, 0]
+assert [journey[x]['tender'] for x in ('shells','tongue')] == [8,10]
+assert journey['night']['home'] and journey['attic']['indoors']
+assert journey['tram']['wind_car']
+# Each row stands alone, keeping changes in one route easy to review.
+lines = [json.dumps({k:v}, ensure_ascii=False, separators=(',',':'), sort_keys=True)[1:-1] for k,v in journey.items()]
+Path("game/assets/souvenirs/excursions.field").write_text("{\n"+",\n".join(lines)+"\n}\n")
+PY

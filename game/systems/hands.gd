@@ -224,6 +224,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if h=="guestpause" and g.modal=="":
+        if not alt:active=h
+        return
     if (g.mode in ["cater","cycle","kite","stroll"] or (g.mode=="field" and finger)) and g.modal=="" and not alt and hidden:
         hidden=false
         contact.erase(i)
@@ -406,6 +409,7 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if record[3]=="guestpause":return
     if record[3]=="wake_sheet" and g.skiff.finger!=i:
         if not record[2] or not g.skiff.active or g.modal!="":return
         g.skiff.down(i,record[0])
@@ -508,6 +512,10 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if record[3]=="guestpause":
+        active=""
+        if not record[4] and not cancelled and ui.hit_at(p)=="guestpause":invoke("guestpause")
+        return
     if g.skiff.finger==i:
         active=""
         g.skiff.up(i,p,cancelled)
@@ -758,6 +766,10 @@ func press(code,shifted=false):
     if code==KEY_F1:
         if g.modal in ["","pause","help"]: g.panel("help")
         return
+    if code==KEY_F2 and g.trips.live>=0 and not g.taking_picture:
+        if g.modal=="pause":g.back()
+        elif g.modal=="" and contact.is_empty():g.panel("pause")
+        return
     if code==KEY_J and ((g.mode=="title" and g.modal=="") or g.modal=="pause"):
         g.passage.open()
         return
@@ -804,7 +816,8 @@ func press(code,shifted=false):
         invoke(tab)
         return
     if g.modal!="":
-        if g.modal==g.passage.PANEL:g.passage.key(code)
+        if g.modal==g.trips.BOARD:g.trips.key(code,number)
+        elif g.modal==g.passage.PANEL:g.passage.key(code)
         elif g.modal=="breakfast":
             g.supper.note.key(code,number)
         elif g.modal=="ledger" and book.home and code==KEY_V:invoke("page@3")
@@ -883,7 +896,8 @@ func press(code,shifted=false):
         "cater":g.provisions.key(code)
         "album":g.prints.key(code)
         "title":
-            if confirm or code==KEY_SPACE: invoke("play")
+            if code==KEY_T:g.trips.open()
+            elif confirm or code==KEY_SPACE: invoke("play")
             if code in [KEY_UP,KEY_DOWN]: advance_tab(1 if code==KEY_DOWN else -1)
         "loft":
             if confirm or code in [KEY_SPACE,KEY_F]: g.loft.near()
@@ -1088,6 +1102,13 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.modal==g.trips.BOARD:
+        match button:
+            JOY_BUTTON_B,JOY_BUTTON_START:g.back()
+            JOY_BUTTON_A:press(KEY_E)
+            JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_LEFT:press(KEY_UP)
+            JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_RIGHT:press(KEY_DOWN)
+        return
     if g.modal==g.passage.PANEL:
         match button:
             JOY_BUTTON_B,JOY_BUTTON_START:g.back()
@@ -1231,7 +1252,8 @@ func gamepad(button,pressed):
             elif g.mode=="prep" and g.modal=="" and tab=="": quest.mixing(1)
             else: press(KEY_SPACE)
         JOY_BUTTON_Y:
-            if g.mode=="depot" and g.modal=="" and book.wind_car:press(KEY_F)
+            if g.mode=="title" and g.modal=="":g.trips.open()
+            elif g.mode=="depot" and g.modal=="" and book.wind_car:press(KEY_F)
             elif g.mode=="prep" and g.modal=="": quest.quit_prep()
             elif g.mode=="field" and g.modal=="": guide()
             elif g.mode in ["loft","sail","isle"] and g.modal=="": press(KEY_T)
@@ -1301,6 +1323,11 @@ func invoke(h):
     var num=int(param)
     tab=""
     match cmd:
+        "guestpause":
+            if g.trips.live>=0 and not g.modal and contact.is_empty():g.panel("pause")
+        "daypass":g.trips.open()
+        "stop":g.trips.select(num)
+        "depart":g.trips.depart()
         "ticketcase":g.passage.open()
         "passage":g.passage.action(param)
         "play": g.play(not g.saved.is_empty())
@@ -1460,6 +1487,9 @@ func invoke(h):
         "decrease": setting(param,-1)
         "full": full_screen()
         "save":
+            if g.trips.live>=0:
+                g.trips.open()
+                return
             g.save_game()
             if not g.saved_error: g.tell("今天的事，都写进日记了。",1.76)
         "map_clean":ui.folio.toggle()
