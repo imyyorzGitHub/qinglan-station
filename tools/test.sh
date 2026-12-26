@@ -4,9 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${GODOT:=godot}" "${LIMIT:=600}"
+listing=0
+if [[ ${1:-} == --list ]]; then listing=1; shift; fi
 suite="${1:-all}"
+suites=()
 tests=()
 include() {
+    if [[ " ${suites[*]} " != *" $1 "* ]]; then suites+=("$1"); fi
     case "$suite" in
         all|"$1") shift;tests+=("$@");;
     esac
@@ -183,8 +187,16 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices|post|parlour|stroll|trips]' >&2
+    echo "Usage: tools/test.sh [--list] [all or one of ${suites[*]}]" >&2
     exit 2
+fi
+if ((listing)); then
+    for spec in "${tests[@]}"; do
+        file="game/tests/${spec%% *}.gd"
+        if [[ ! -f "$file" ]]; then echo "Missing scene $file" >&2; exit 1; fi
+        printf '%s\n' "$spec"
+    done
+    exit 0
 fi
 logs="$PWD/build/logs/tests"
 mkdir -p "$logs"
