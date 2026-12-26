@@ -108,10 +108,31 @@ func begin(c,p):
     if is_zero_approx(lead):lead=1.
     return true
 
-func advance(c,p,dt):
+# A small step in the queue starts from the standing pose. Both heels
+# take their own marks instead of walking a route through the next buyer.
+func beside(c,p,delta):
+    var v=p.actor
+    var d=delta.length()
+    if d<.081 or path_space(c.nav,v.position,delta/d,d,c.people)<d-.001:return false
+    start=v.position
+    where=start
+    length=d
+    direction=delta/d
+    elapsed=.0
+    steps=maxi(1,ceili(d/(.506*v.scale.x)))
+    duration=.196+.21*steps+.153*d
+    yaw=v.rotation.y
+    var aim=Vector3(-direction.z,.0,direction.x)
+    if aim.dot(v.basis.z)<.0:aim=-aim
+    turn=clampf(angle_difference(yaw,atan2(aim.x,aim.z)),-.785,.785)
+    var axis=Vector3(cos(yaw+turn),.0,-sin(yaw+turn))
+    lead=1. if axis.dot(direction)>=.0 else -1.
+    return true
+
+func advance(c,p,dt,queue=false):
     var v=p.actor
     if active() and (elapsed>=duration or where.distance_squared_to(v.position)>.0026):cancel()
-    if not active() and not begin(c,p):return false
+    if not active() and (queue or not begin(c,p)):return false
     elapsed=minf(duration,elapsed+dt)
     var u=elapsed/duration
     # A short push from the planted shoe, even pace through the
@@ -132,7 +153,7 @@ func advance(c,p,dt):
     v.rotation.y=yaw+turn*smoothstep(.0,.714,u)
     v.target=head
     p.speed=Vector2(next.x-at.x,next.z-at.z).length()/maxf(.001,dt)
-    c.greet(p)
+    if not queue:c.greet(p)
     return true
 
 # The shoe on the open side takes the first step. The other follows

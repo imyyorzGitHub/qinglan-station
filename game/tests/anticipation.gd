@@ -198,7 +198,13 @@ func run():
         check(quickest<7.64,"index speed")
         check(b.set_out() and b.order()==b.tray[selected],"same order at first sale")
         check(b.sell(selected)>0 and b.tender==credit+b.price(b.tray[selected]),"purchased the same bun")
-    check(g.mode=="field" and pu.position.distance_to(first)<.133,"stays in line")
+    var offset=pu.position-first
+    check(g.mode=="field" and crew.people.pu.line==0 and not crew.people.pu.aside.active(),"stays first in line")
+    if "close" in flags:
+        check(look.stepped and offset.length()>.234 and offset.length()<1.366,"one short step")
+        check(absf(offset.dot(cam.global_basis.x))>.99*offset.length(),"sidestep along the window")
+        check(absf((pu.position-x.position).dot(cam.global_basis.x))>.81 and not crew.people.pu.screened,"revealed the speaker")
+    else:check(offset.length()<.133,"stationary")
     print("ANTICIPATION ",calls," checks ",bad," failures")
     g.sound.stop_all()
     g.queue_free()

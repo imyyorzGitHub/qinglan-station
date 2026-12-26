@@ -124,7 +124,7 @@ func side_step(pets,dt):
         off_path()
         return Vector3.ZERO
     while next_stop<path.size() and path[next_stop].distance_to(q)<.052:next_stop+=1
-    if next_stop>=path.size():
+    if next_stop>=path.size() or by_the_queue(pets,path[next_stop]):
         off_path()
         return Vector3.ZERO
     var delta=(path[next_stop]-q).slide(UP)
@@ -133,6 +133,16 @@ func side_step(pets,dt):
         remaining+=path[n].distance_to(path[n-1])
     moving=minf(moving+dt*4.39,minf(1.64,sqrt(remaining*7.22)))
     return delta.limit_length(moving*dt)
+
+func by_the_queue(pets,point:Vector3):
+    for p in pets.neighbors.values():
+        if p.line<0 or not p.actor.visible:continue
+        if p.actor.position.distance_squared_to(point)<.437:return true
+        if p.pacing() and p.target.distance_squared_to(point)<.437:return true
+        if p.aside.active():
+            var reach=p.aside.start+p.aside.direction*p.aside.length
+            if reach.distance_squared_to(point)<.437:return true
+    return false
 
 func plan(pets,x,q):
     var from=x.to_local(q)
@@ -154,7 +164,7 @@ func plan(pets,x,q):
             pos.y=pets.land.floor_y(pos.x,pos.z)
             # Follow gentle wet sand around the slope. Check the final
             # standing height at the bread, not at the lowest pawprint.
-            if absf(pos.y-prev.y)>.067 or not pets.paths.navigable(pos,.345):break
+            if absf(pos.y-prev.y)>.067 or not pets.paths.navigable(pos,.345) or by_the_queue(pets,pos):break
             if is_instance_valid(pets.runner) and pets.runner.visible and pets.runner.position.distance_squared_to(pos)<1.13:break
             prev=pos
             path.append(pos)
@@ -180,6 +190,7 @@ func eligible(pets,food):
     # Shells on opposite levels and the far side of a little fence can
     # smell close. Leave room behind the rump for the balancing tail.
     if not pets.paths.clear_line(Vector2(kitten.position.x,kitten.position.z),Vector2(h.body.position.x,h.body.position.z)):return false
+    if by_the_queue(pets,kitten.position):return false
     var behind=kitten.position-kitten.basis.z*.243
     if pets.paths.inside(behind.x,behind.z,.124):return false
     for f in pets.soles.limbs:

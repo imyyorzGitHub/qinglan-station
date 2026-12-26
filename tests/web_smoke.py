@@ -26,6 +26,7 @@ parser.add_argument('--prints',action='store_true',help='Mount a portrait and ch
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
 parser.add_argument('--stroll',type=Path,help='Walk the evening road to tea with Mum from a previous closed shop')
 parser.add_argument('--parlour',type=Path,help='Visit the downstairs room, share tea, pin the portrait and return from a previous save')
+parser.add_argument('--loaf',type=Path,help='Check the original No. 03 invitation, walk right to Pu and hand him his roll')
 parser.add_argument('--meadow',type=Path,help='Start a copy of an outdoor save at the verge, jump in the flowers, walk down the slope and resume')
 parser.add_argument('--updraft',type=Path,help='Fly the lighthouse updraft from a day-two save, land and reopen the letter')
 parser.add_argument('--airmail',type=Path,help='Invite Pu from a day-two save, fly a detour, then reopen the book on disk')
@@ -103,6 +104,16 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
+        if args.loaf:
+            import json
+            from return_ticket import unpack_ticket
+            # The opening snapshot of this original guest pass still has
+            # the old spot by the oven. Load it as a regular save, so the
+            # walk over to Pu is entirely under the player's control.
+            seed=unpack_ticket(args.loaf)
+            assert seed['day']==1 and seed['phase']==2 and seed['tray']==[0,1,0,1]
+            assert seed['sold']==[] and abs(seed['player_pos'][1]-.745)<.001
+            page.add_init_script("if (location.protocol==='http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(json.dumps(seed))+");")
         if args.meadow:
             import json
             # Seed a new, isolated profile with the walking camera from
@@ -204,7 +215,7 @@ def run(browser,url):
             assert not errors,errors[:4]
             return
         click(382,572)
-        if args.meadow:
+        if args.meadow or args.loaf:
             def stride(s):
                 page.evaluate("""seconds=>new Promise(resolve=>{
                     let last=performance.now();
@@ -218,6 +229,66 @@ def run(browser,url):
                 })""",s)
             def read():
                 return json.loads(page.evaluate("localStorage.getItem('qinglan-windbell-1')"))
+            if args.loaf:
+                stride(1.673)
+                capture('at-rack')
+                page.keyboard.down('d')
+                try:
+                    stride(1.917)
+                finally:
+                    page.keyboard.up('d')
+                stride(1.569)
+                capture('point')
+                stride(.24)
+                key('p')
+                stride(.51)
+                capture('candid')
+                key('r')
+                stride(.48)
+                capture('candid-reverse')
+                key('q')
+                next_frames(9)
+                capture('place-in-frame')
+                key('e')
+                stride(1.63)
+                capture('mounted')
+                key('p')
+                stride(.6)
+                before=read()
+                assert before['phase']==2 and not before['sold'] and before['tender']==0
+                key('e')
+                stride(1.49)
+                capture('lifting')
+                stride(6.314)
+                capture('first-order')
+                assert read()['phase']==3 and not read()['sold']
+                key('3')
+                stride(1.939)
+                receipt=read()
+                capture('first-roll')
+                assert receipt['sold']==[1] and receipt['tender']==2, (receipt['sold'],receipt['tender'])
+                page.reload(wait_until='domcontentloaded')
+                ready()
+                click(382,572)
+                stride(1.94)
+                capture('same-tray')
+                other=read()
+                for k in ('sold','tender','tray','day','phase','first_bake'):
+                    assert other[k]==receipt[k],k
+                assert not errors,errors[:4]
+                from visit_web import READ_LEDGER
+                meta="""(() => {
+                    const a=row.value.contents;
+                    const v=new DataView(a.buffer,a.byteOffset,a.byteLength);
+                    const end=8+v.getUint32(4,true);
+                    const card=JSON.parse(new TextDecoder().decode(a.subarray(8,end)));
+                    return [card.day,card.place,v.getUint16(end),a.length-end];
+                })()"""
+                frame=page.evaluate(READ_LEDGER.replace('/windbell-1.json','/windbell-print-0.wbp')
+                    .replace('new TextDecoder().decode(row.value.contents)',meta))
+                assert frame and frame[:3]==[1,'趁热吃的甜卷',0xffd8] and frame[3]>8000,frame
+                record('WEB PASS from original No. 03 to Pu with D, portrait, first sale and reload',frame,other['sold'],other['tender'])
+                return
             stride(1.49)
             capture('flowers')
             key('Space')

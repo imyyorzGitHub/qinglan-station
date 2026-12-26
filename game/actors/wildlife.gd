@@ -11,6 +11,7 @@ var kit
 var book
 var cat:Node3D
 var runner:Node3D
+var neighbors={}
 var boots=preload("res://actors/passing_boots.gd").new()
 var outside=false
 var bakery=preload("res://actors/baker_cat.gd").new()

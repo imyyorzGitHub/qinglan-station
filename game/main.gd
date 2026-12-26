@@ -228,6 +228,7 @@ func load_harbor():
     crowd.setup(town,nav,hero,book)
     crowd.smith=smith
     pets.setup(town,hero,nav,book)
+    pets.neighbors=crowd.people
     if DisplayServer.get_name()!="headless":
         contacts.setup(town)
         tread.setup(town)
@@ -241,6 +242,7 @@ func load_harbor():
     yard.setup(town,hero,nav,book,lens,life,pets,crowd)
     visits.setup(self)
     crowd.trays=galley.SLOTS
+    crowd.lens_ref=lens
     posthouse.setup(self)
     flower_round.setup(self)
     crowd.flowers=flower_round
@@ -1054,7 +1056,11 @@ func simulation(dt):
     voyage.step(dt)
     smith.step()
     taste.tick(dt)
-    crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null,mode=="field",quest.auto_tag)
+    # Continue the same greeting after the photographer unfreezes the
+    # frame. Only an interaction already under way can finish this way.
+    var candid=moments.finder.pair
+    var watching=mode=="photo" and candid.timing and moments.chosen==moments.FREE
+    crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null,mode=="field" or (watching and candid.key=="pu"),quest.auto_tag)
     crowd.people.pu.scent.mention(crowd,crowd.people.pu,visits)
     taste.stage()
     skiff.delivery(dt)
@@ -1063,7 +1069,7 @@ func simulation(dt):
     scout.prepare(dt)
     pets.bakery.waving=not scout.hint.is_empty()
     stoop.leaves.update(dt,stoop)
-    pets.outside=mode=="field"
+    pets.outside=mode=="field" or (watching and candid.key=="cat")
     pets.tick(dt,lens.cam.position)
     crowd.people.pu.scent.acknowledge(crowd)
     if pets.bakery.gesture:

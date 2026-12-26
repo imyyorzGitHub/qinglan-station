@@ -416,7 +416,7 @@ func roam():
         icon_button("jump","jump",W-87.,H-101.,47.,false,"跳跃")
         icon_button("centre","turn",W-65.,H-237.,29.)
         icon_button("garden","garden",63.,197.,31.)
-        icon_button("photo","camera",63.,279.,31.)
+        street_camera(63.,279.,31.,false)
         if b.cat_friend: icon_button("cat","cat",62.,361.,31.)
         if action!="":
             var t=q.verb(action)
@@ -440,7 +440,7 @@ func roam():
             register("interact",Rect2(x-w*.5,y-36.,w,72.))
         if not first or action!="":
             icon_button("garden","garden",W-53.,H-69.,26.,false,"布置")
-            icon_button("photo","camera",W-121.,H-69.,26.,false,"相机")
+            street_camera(W-121.,H-69.,26.,true)
             if b.cat_friend: icon_button("cat","cat",W-189.,H-69.,26.,false,"麦粒")
             if g.prefs.hints and action=="":
                 var s="按住跳跃，乘风而起" if q.wind_spot>=0 and g.hero.can_fly else ""
@@ -1154,6 +1154,7 @@ func water():
     toast_label(subtitle,cx,H-54.,23+large)
 func aside():
     var a=g.visits
+    if a.speaker in g.crowd.people and g.crowd.people[a.speaker].screened:return
     var who=g.crowd.eye(a.speaker)+Vector3.UP*.519
     if camera.is_position_behind(who): return
     var at=camera.unproject_position(who)
@@ -1180,6 +1181,16 @@ func seat():
     button("back","起身",W-131.,H-70.,157.,55.,2,"",23)
     icon_button("capture","camera",69.,H-70.,31.)
     hang_button(236.,H-70.)
+func street_camera(x,y,r,labels):
+    var now=g.moments.finder.pair.opportunity(g)!=""
+    if now:
+        var glow=.714 if g.prefs.reduced else .5+.5*sin(g.clock*7.38)
+        dot(x,y,r+3.9+2.6*glow,colour(SUNNY,.64+.192*glow))
+    var label=""
+    if labels:
+        label=("→ 抓拍" if pad else "P 抓拍") if now else "相机"
+    icon_button("photo","camera",x,y,r,now,label)
+
 func viewfinder():
     if hands.hidden:return
     var d=39.
@@ -1213,6 +1224,7 @@ func viewfinder():
                 stem([p-Vector2(.0,20.*j),p,p-Vector2(20.*i,.0)],colour(SUNNY,a),3.)
     var pose=("X    " if pad else ("F    " if not touch else ""))+(("换一位" if finder.options.size()>1 else "变焦") if close else m.NAMES[m.chosen])
     var shot=("Y    " if pad else ("R    " if not touch else ""))+("找正面" if close else ("看风景" if m.close else "拍正面"))
+    if finder.pair.framed:shot=("Y    " if pad else ("R    " if not touch else ""))+"换一侧"
     hang_button(166.,H-85.)
     icon_button("capture","camera",cx,H-86.,44.,true)
     button("portrait",shot,cx-196.,H-85.,203.,56.,1,"turn",20+large)

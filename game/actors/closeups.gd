@@ -8,6 +8,7 @@ const DUCK=2
 const TIT=3
 var g
 var c
+var pair=preload("res://actors/two_shot.gd").new()
 var focus={}
 var options=[]
 var preferred={}
@@ -39,8 +40,10 @@ func setup(game):
 func enter():
     clear()
     discover()
+    pair.catch(self)
 
 func clear():
+    pair.leave()
     frozen=false
     delay=.0
     blink=.0
@@ -50,6 +53,7 @@ func clear():
 
 func caption():
     if not focus:return ""
+    if pair.framed:return pair.caption
     match focus.family:
         KITTEN:
             var a=g.stoop.leaves
@@ -167,11 +171,13 @@ func hold():
 
 func pace():
     if not active:return 1.
+    if pair.framed and pair.alive(g):return .403
     if focus.family==KITTEN and g.stoop.leaves.state in ["spring","investigate"]:return .291
     return .63
 
 func back():
     if not active:return
+    pair.framed=false
     focus={}
     blink=.324
     g.sound.play("focus",-8.,.896)
@@ -180,6 +186,7 @@ func back():
     discover()
 
 func point_at(q):
+    pair.framed=false
     if not active:home=Vector3(c.goal_yaw,c.goal_pitch,c.goal_radius)
     focus=q
     elapsed=.0
@@ -212,6 +219,9 @@ func screen_cost(aim,dir,r):
     return cost
 
 func portrait():
+    if pair.framed:
+        pair.compose(self,true)
+        return
     var base=heading()
     manual=false
     var good=-1000.
@@ -255,6 +265,7 @@ func heading():
     return atan2(dir.x,dir.z)
 
 func subject(scale_factor):
+    if pair.framed:return pair.subject(self,scale_factor)
     var v=node()
     var near=1.-smoothstep(.442,1.058,scale_factor)
     match focus.family:
@@ -271,6 +282,7 @@ func subject(scale_factor):
     return v.global_position
 
 func distance_for(scale_factor):
+    if pair.framed:return (3.47 if pair.key=="cat" else 3.812)*(1.+maxf(.0,scale_factor-1.)*.421)
     return maxf(.884,focus.span*[1.39,1.796,1.631,2.31][focus.family])*(1.+maxf(.0,scale_factor-1.)*.421)
 
 func outward(bearing,up):
@@ -287,6 +299,7 @@ func magnify(steps):
 func update(dt):
     if g.mode!="photo":return
     dt_camera=dt
+    if pair.timing and not pair.alive(g):pair.timing=false
     delay-=dt
     blink=maxf(.0,blink-dt)
     if delay<=.0 and not frozen:discover()

@@ -460,6 +460,8 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
         var mobile=may_move(p)
         var waiting_for_child=k==hailed and p.line<0 and not p.visiting and not p.joining and not anchored
         var yielding=mobile and (not waiting_for_child or p.aside.active()) and bike==null and p.lead<=.0 and p.aside.advance(self,p,dt)
+        var beside=p.line==0 and not serving and not anchored and p.aside.active()
+        if beside:yielding=p.aside.advance(self,p,dt,true)
         if not yielding:p.aside.cancel()
         if yielding:
             moving=true
@@ -577,7 +579,7 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
                 gait=footstep.length()/dt
             if k in between.looks or k in between.lowering:v.meeting=between.pose_for(p)
             var smell=p.scent
-            smell.glimpse(self,p,p.simulate,not (yielding or sweeping or hammering or trays.is_empty()))
+            smell.glimpse(self,p,p.simulate,not ((yielding and not beside) or sweeping or hammering or trays.is_empty()))
             if not (yielding or sweeping or hammering) and p.line>0:smell.overhear(self,p)
             var was_talking=v.talk
             if smell.voice>.447:

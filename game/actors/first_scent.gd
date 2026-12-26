@@ -29,6 +29,7 @@ var word=""
 var asked_day=-1
 var pointing_at=Vector3.ZERO
 var nearby=.0
+var stepped=false
 
 static func beat(t,a,b,c,d):
     return smoothstep(a,b,t)*(1.-smoothstep(c,d,t))
@@ -45,6 +46,7 @@ func leave():
     voice=.0
     pointing=.0
     nearby=.0
+    stepped=false
     choice=-1
     slot=-1
 
@@ -70,6 +72,44 @@ func choose(c,p):
     var buns=a.carry
     var pos=c.trays[slot]+UP*.085
     return buns.to_global(pos)
+
+# Sometimes the player takes one more step along the counter. In that
+# case the postman's cap is between the player and the tray. Find enough
+# space to lean out beside it before asking. Only one move per stop.
+func make_room(c,p,at):
+    if stepped or not c.lens_ref or c.lens_ref.style!="follow":return false
+    var v=p.actor
+    var lens=c.lens_ref.cam
+    var right=lens.global_basis.x.slide(UP).normalized()
+    var offset=v.position-at
+    var shift=offset.dot(right)
+    if not p.screened and absf(shift)>.621:return false
+    var across=c.hero.body.basis.z.dot(right)
+    var first=signf(across) if absf(across)>.34 else 1. if shift>=.0 else -1.
+    for width in [.981,.816]:
+        for direction in [first,-first]:
+            var delta=right*(width*direction-shift)
+            if delta.length()>1.365:continue
+            var to=v.position+delta
+            if to.distance_to(at)>2.427:continue
+            # Walk beside the tray, never through the baker.
+            var pass_by=Geometry3D.get_closest_point_to_segment(at,v.position,to)
+            if pass_by.distance_to(at)<minf(.684,offset.length()-.007):continue
+            if not c.nav.navigable(to,.363):continue
+            var free=true
+            for other in c.people.values():
+                if other==p or not other.actor.visible:continue
+                var where=other.target if other.pacing() else other.actor.position
+                if where.distance_squared_to(to)<.693:
+                    free=false
+                    break
+            if not free or not c.nav.clear_line(Vector2(at.x,at.z),Vector2(to.x,to.z)):continue
+            if not c.nav.clear_line(Vector2(v.position.x,v.position.z),Vector2(to.x,to.z)):continue
+            if not p.aside.beside(c,p,delta):continue
+            stepped=true
+            rest=.0
+            return true
+    return false
 
 func glimpse(c,p,dt,free):
     var v=p.actor
@@ -103,6 +143,9 @@ func glimpse(c,p,dt,free):
         age=.0
         looked=true
     if age<.0:return
+    if p.aside.active():
+        age=minf(1.7,age+dt)
+        return
     var drift=0.
     if sight:drift=1.-smoothstep(2.247,3.924,distance)
     close=lerpf(close,drift,1.-exp(-dt*8.9))
@@ -113,8 +156,10 @@ func glimpse(c,p,dt,free):
         var delta=food-v.position
         angle=atan2(delta.x,delta.z)
     var want=choice>=0 and p.line==0 and not asked and not p.pacing() and distance<2.54
+    if not steady:stepped=false
     if want and sight and steady:
-        rest+=dt
+        if make_room(c,p,x.position):return
+        if not p.screened:rest+=dt
     elif not asked:
         rest=.0
     voice=maxf(.0,voice-dt)
@@ -151,7 +196,7 @@ func mention(c,p,visits):
         word=""
         voice=.0
         return
-    if not c.walking or asked or age<.661 or rest<.438 or close<.561 or choice<0 or p.line!=0 or p.actor.gesture:return
+    if not c.walking or p.screened or asked or age<.661 or rest<.438 or close<.561 or choice<0 or p.line!=0 or p.actor.gesture:return
     var b=c.book
     if b.phase!=b.BAKED or visits.talk_time>.0:return
     if b.Promise.invited(b,p.name):
