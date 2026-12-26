@@ -148,7 +148,8 @@ def run(browser,url):
         if crossing:crossing.restore(capture,args.touch)
         if args.boat>0:
             from shipment import check_wake
-            check_wake(page,args.boat,(site/prefix/'supper.pck').stat().st_size,capture,record)
+            size=page.evaluate("window.WindbellStock.rooms")
+            check_wake(page,args.boat,size,capture,record)
         ready()
         if crossing:crossing.verify()
         if args.roof:

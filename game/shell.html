@@ -166,15 +166,13 @@ try{
     if(absent.length)problem(absent.join(', '));
     else {
         const engine=new Engine(config);
-        const delivery=window.windbellShipment?.(engine,progress,$('retry'),problem);
-        engine.startGame({onProgress:(c,t)=>{
+        if(window.windbellShipment)windbellShipment(engine,config,progress,$('retry'),problem);
+        else engine.startGame({onProgress:(c,t)=>{
             if(failed||seen||!t)return;
-            if(delivery){delivery.progress(c/t);return;}
             const p=Math.min(95,Math.floor(c/t*95));
             progress(p,p<95?'正在载入晴岚岛　  '+Math.max(p,shown)+'%':'把烤箱烧热，打开小店的窗…');
         }}).then(()=>{
-            if(delivery)delivery.started();
-            else if(!seen&& !failed)progress(97,'清晨的雾就要散开了…');
+            if(!seen&& !failed)progress(97,'清晨的雾就要散开了…');
         },problem);
     }
 }catch(e){problem(e)}

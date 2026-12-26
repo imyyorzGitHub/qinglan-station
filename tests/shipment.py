@@ -53,16 +53,23 @@ class Crossing:
 
 def on_a_slow_boat(server,kib):
     """Throttle the rooms, independently of the primary engine requests."""
-    import time
+    import time, threading
     class Boat(server):
+        # Share one bandwidth budget across consecutive and parallel
+        # room-part requests. Keep it independent of the WASM and town.
+        lock=threading.Lock()
+        due=0.
         def copyfile(self,source,output):
-            if not urlparse(self.path).path.endswith('/supper.pck'):
+            path=urlparse(self.path).path
+            if not (path.endswith('/supper.pck') or '/goods/rooms-' in path):
                 return super().copyfile(source,output)
             start=time.monotonic()
             sent=0
             while chunk:=source.read(16384):
                 sent+=len(chunk)
-                delay=sent/(kib*1024)+start-time.monotonic()
+                with Boat.lock:
+                    Boat.due=max(Boat.due,time.monotonic())+len(chunk)/(kib*1024)
+                    delay=Boat.due-time.monotonic()
                 if delay>0:time.sleep(delay)
                 output.write(chunk)
             self.log_message("Shipped %d bytes in %.2fs at %d KiB/s",sent,time.monotonic()-start,kib)

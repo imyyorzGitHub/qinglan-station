@@ -29,7 +29,12 @@
 #gate.problem #invitation{display:none}
 #gate.problem #msg{bottom:37%;font-size:clamp(16px,3vh,24px);max-width:86%;line-height:1.66}
 #gate #retry{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:5}
+/* Give the retry button the invitation's place, safely above the cat. */
+#gate:not(.problem) #retry{bottom:auto;top:32%;white-space:nowrap;
+    padding:.47em 1.85em;box-shadow:0 .29em .96em #143a3680}
+#gate #retry:not([hidden])~#invitation{display:none}
 @media (max-height:490px){
+    #gate:not(.problem) #retry{top:34%;padding:.34em 1.72em;font-size:14px}
     #gate #track{bottom:8%;width:min(47vw,74vh)}
     #gate #msg{bottom:1.83%}
     #gate #invitation{top:34.5%}

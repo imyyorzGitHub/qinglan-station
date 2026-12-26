@@ -4,6 +4,11 @@
 Keep scene data and imported audio byte-for-byte. The second package is
 always mounted before player input. Godot can set up the town and compile
 its first frame while that last shipment is crossing the network.
+
+Transfer the two packs in small, individually verified parts. This keeps
+them within common HTTP cache limits. In a Web build index.pck and
+supper.pck hold the *first* parts. The browser restores both full PCKs
+in memory, so a static host needs the goods/ directory as well.
 """
 from __future__ import annotations
 
@@ -71,12 +76,17 @@ def selection(rows):
             f'Missing or ambiguous stock. Scenes {SCENES-mesh}, music {SCORES-audio}')
     return later
 
+def family(item):
+    # Keep script changes out of the blocks of Blender meshes and music.
+    return {'gdc':1,'field':2,'fontdata':3,'scn':4,'ctex':5,'oggvorbisstr':6}.get(
+        item.name.rsplit('.',1)[-1],0)
+
 def emit(raw,chosen,dest):
     _,_,_,_,_,_,anchor,_ = HEADER.unpack_from(raw)
     with dest.open("wb") as out:
         out.write(raw[:anchor])
         offsets = {}
-        for item in sorted(chosen,key=lambda r:r.start):
+        for item in sorted(chosen,key=lambda r:(family(r),r.name)):
             out.write(b'\0'*(-out.tell()%16))
             offsets[item.name] = out.tell()-anchor
             out.write(raw[item.start:item.start+item.size])
@@ -99,6 +109,58 @@ def emit(raw,chosen,dest):
             require(twin.digest==item.digest and copied[twin.start:twin.start+twin.size]==raw[item.start:item.start+item.size],
                     "Resource changed: "+item.name)
 
+
+# Drive HTTP transfers without relying on service workers, range requests,
+# a persistent player profile, or a writable IndexedDB. Cut only between
+# files, so the following block starts at a stable boundary after an edit.
+LIMIT = 6 * 1024 * 1024
+
+def boundaries(raw):
+    rows=sorted(index(raw).values(),key=lambda r:r.start)
+    cuts=[0]
+    last=0
+    for item in rows:
+        section=family(item)
+        if item.start>112 and (item.start+item.size-cuts[-1]>LIMIT or
+                                (section!=last and (last>=1 or section>=2))):
+            cuts.append(item.start)
+        require(item.start+item.size-cuts[-1]<=LIMIT,
+                'Oversized Web resource '+item.name)
+        last=section
+    # The directory contains offsets and stamps for the whole pack. A
+    # change to e.g. character animation must not invalidate a music file.
+    tail=HEADER.unpack_from(raw)[-1]
+    if tail-cuts[-1]>65536:
+        cuts.append(tail)
+    return cuts+[len(raw)]
+
+def boxes(src,first,family_name):
+    parts=[]
+    with src.open('rb') as f, mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as raw:
+        cuts=boundaries(raw)
+        for i,(a,b) in enumerate(zip(cuts,cuts[1:])):
+            require(0<b-a<=LIMIT,'Bad block size')
+            payload=raw[a:b]
+            tag=hashlib.sha256(payload).hexdigest()
+            path=first if i==0 else 'goods/'+family_name+'-%02d.bin'%i
+            parts.append([path+'?'+tag[:24],len(payload),tag])
+            dest=src.parent/path
+            stage=dest.with_suffix('.partial')
+            stage.write_bytes(payload)
+            os.replace(stage,dest)
+        verify(src.parent,parts,raw)
+    src.unlink()
+    return parts
+
+def verify(folder,parts,raw):
+    pos=0
+    for link,length,digest in parts:
+        data=(folder/link.split('?',1)[0]).read_bytes()
+        require(len(data)==length and hashlib.sha256(data).hexdigest()==digest and
+                raw[pos:pos+length]==data,'Transfer part does not match PCK')
+        pos+=length
+    require(pos==len(raw),'Incomplete Web shipment')
+
 def ship(folder):
     main = folder/'index.pck'
     first = folder/'first.part'
@@ -118,16 +180,17 @@ def ship(folder):
         emit(original,tail,second)
     after=first.stat().st_size
     length=second.stat().st_size
-    with second.open('rb') as f:
-        digest=hashlib.file_digest(f,'sha256').hexdigest()
-    manifest=dict(primary=after,size=length,sha256=digest,url="supper.pck?"+digest[:16])
+    (folder/'goods').mkdir(exist_ok=True)
+    quay=boxes(first,'index.pck','quay')
+    rooms=boxes(second,'supper.pck','rooms')
+    manifest=dict(primary=after,size=length,quay=quay,rooms=rooms)
+    print('Web delivery:',len(quay),'town parts,',len(rooms),'room parts,',
+          max(r[1] for r in quay+rooms),'bytes in the largest transfer')
     require(html.count('"index.pck":'+str(before))==1,'Missing engine preload size')
     html=html.replace('"index.pck":'+str(before),'"index.pck":'+str(after))
     require(loader.count('/*SHIPMENT*/null')==1,'Missing shipment slot')
     cargo=loader.replace('/*SHIPMENT*/null',json.dumps(manifest,separators=(',',':')))
     page.write_text(html.replace(marker,'<script>\n'+cargo+'\n</script>'),encoding='utf-8')
-    os.replace(second,folder/'supper.pck')
-    os.replace(first,main)
     print('PCK',before,'bytes,',len(rows),'verified entries,',after,'for the harbour,',length,'for rooms and outings')
 
 if __name__=='__main__':
