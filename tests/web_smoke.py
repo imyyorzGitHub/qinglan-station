@@ -26,6 +26,7 @@ parser.add_argument('--prints',action='store_true',help='Mount a portrait and ch
 parser.add_argument('--mark',action='store_true',help='Make a shop mark, sell a second batch and check the printed parcels')
 parser.add_argument('--stroll',type=Path,help='Walk the evening road to tea with Mum from a previous closed shop')
 parser.add_argument('--parlour',type=Path,help='Visit the downstairs room, share tea, pin the portrait and return from a previous save')
+parser.add_argument('--meadow',type=Path,help='Start a copy of an outdoor save at the verge, jump in the flowers, walk down the slope and resume')
 parser.add_argument('--updraft',type=Path,help='Fly the lighthouse updraft from a day-two save, land and reopen the letter')
 parser.add_argument('--airmail',type=Path,help='Invite Pu from a day-two save, fly a detour, then reopen the book on disk')
 parser.add_argument('--kite',type=Path,help='Resume on day two, fly the pair of kites, pick up shells and return')
@@ -102,6 +103,14 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
+        if args.meadow:
+            import json
+            # Seed a new, isolated profile with the walking camera from
+            # brush_past.gd. The original file and the town are untouched.
+            seed=json.loads(args.meadow.read_text(encoding='utf8'))
+            assert seed['home'] and seed['phase']==0 and not seed['indoors'] and seed['delivered']
+            seed['player_pos']=[6.71,12.60,-0.392699,2.748893,.253,3.03]
+            page.add_init_script("if (location.protocol==='http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(json.dumps(seed))+");")
         if args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming or args.musicbox:
             import json
             raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
@@ -195,6 +204,55 @@ def run(browser,url):
             assert not errors,errors[:4]
             return
         click(382,572)
+        if args.meadow:
+            def stride(s):
+                page.evaluate("""seconds=>new Promise(resolve=>{
+                    let last=performance.now();
+                    function frame(now) {
+                        seconds-=Math.min(.112,Math.max(0,(now-last)/1000));
+                        if(seconds<=.0) return resolve();
+                        last=now;
+                        requestAnimationFrame(frame);
+                    }
+                    requestAnimationFrame(frame);
+                })""",s)
+            def read():
+                return json.loads(page.evaluate("localStorage.getItem('qinglan-windbell-1')"))
+            stride(1.49)
+            capture('flowers')
+            key('Space')
+            stride(.20)
+            capture('jump')
+            stride(.45)
+            capture('landing')
+            page.keyboard.down('w')
+            try:
+                stride(.454)
+            finally:
+                page.keyboard.up('w')
+            stride(.323)
+            capture('along')
+            stride(.857)
+            capture('after')
+            key('Escape')
+            stride(.495)
+            walked=read()
+            assert walked['sequence']>seed['sequence'] and walked['player_pos'][1]>13.,walked['player_pos']
+            for k in ('archive','day','tender','phase','gates','tray'):
+                assert walked[k]==seed[k],k
+            page.reload(wait_until='domcontentloaded')
+            ready()
+            click(382,572)
+            stride(1.198)
+            capture('after-reload')
+            key('Escape')
+            stride(.47)
+            other=read()
+            assert other['sequence']>walked['sequence']
+            assert all(abs(a-b)<.25 for a,b in zip(walked['player_pos'][:2],other['player_pos'][:2]))
+            assert not errors,errors[:4]
+            record('WEB PASS jumped on turf, crossed the verge, paused and resumed at',other['player_pos'][:2])
+            return
         if args.musicbox:
             from miniature import play as clockwork
             clockwork(page,out,capture,click,key,next_frames,record,args.touch)
