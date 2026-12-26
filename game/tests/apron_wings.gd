@@ -104,18 +104,18 @@ func flutter():
             marker("比比看")
         # A gradual pan from the lane to her face. Keep enough sky
         # in the last two seconds for both full wing extensions.
-        var sweep=smoothstep(2.966,4.966,t)
+        var sweep=smoothstep(2.754,5.237,t)
         var close=smoothstep(3.525,5.32,t)*(1.-smoothstep(5.961,6.927,t))
         var last=smoothstep(5.689,7.311,t)
-        var angle=bearing+side*(1.225-.847*sweep+.339*last)
+        var angle=bearing+side*(1.812-.932*sweep-.111*last)
         var rise=model.position.y-start_pos.y
         peak=maxf(peak,rise)
         var lift=smoothstep(2.779,3.745,t)*(1.-smoothstep(3.819,4.695,t))
         var launch=smoothstep(6.24,6.873,t)*(1.-smoothstep(7.365,8.531,t))
         var at=start_pos+Vector3.UP*(1.09+.11*sweep+.203*close+.396*lift+.943*launch+.19*rise)
-        var lead=1.052+.471*smoothstep(.692,2.822,t)
+        var lead=1.218-.253*smoothstep(.692,2.822,t)
         at+=model.basis.z*(lerpf(lead,.181,sweep)+.692*launch)
-        var distance=4.439-.759*sweep-.902*close+.627*last
+        var distance=4.889-1.21*sweep-.869*close+.627*last
         var dir=Vector3(sin(angle),.024+.122*(1.-sweep)-.143*last,cos(angle)).normalized()
         var eye=at+dir*distance
         g.lens.staging(eye,at,38.15-3.14*close+2.38*last,.0)
