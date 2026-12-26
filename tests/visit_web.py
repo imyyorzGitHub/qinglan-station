@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None,tally=None,skylens=False):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None,tally=None,skylens=False,slips=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -501,6 +501,54 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         assert d['cellar']==[[60,20,0,0]]*2 and d['tender']==credit+6
         (out/'soda.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
         record('WEB PASS soda orders, no repeated payment and reload')
+        return
+    if slips:
+        from journey import excursion
+        touch,click=slips
+        def exchange(before,after):
+            finger=page.context.new_cdp_session(page) if touch else None
+            w,h=page.viewport_size.values()
+            def point(phase,x):
+                loc=[dict(x=x*w/1440,y=h*.408,id=0)]
+                if touch:
+                    if phase=='End':loc=[]
+                    finger.send('Input.dispatchTouchEvent',dict(type='touch'+phase,touchPoints=loc))
+                else:
+                    page.mouse.move(loc[0]['x'],loc[0]['y'])
+                    if phase=='Start':page.mouse.down()
+                    if phase=='End':page.mouse.up()
+            for withdraw in (True,False):
+                point('Start',618)
+                for x in (650,719,787,836):
+                    point('Move',x)
+                    wait(.05)
+                wait(.31)
+                capture('pull-back' if withdraw else 'wager')
+                assert state()['tickets']==before
+                if withdraw:
+                    for x in (753,680,618):
+                        point('Move',x)
+                        wait(.067)
+                point('End',618 if withdraw else 836)
+                wait(.95)
+                assert state()['tickets']==(before if withdraw else after)
+                capture('still-seventeen' if withdraw else 'six-bags-more')
+            click(1354,52)
+            wait(.72)
+            assert state()['tickets']==before
+            # An equivalent operation using individual taps only.
+            for x,y in ((1350,121),(618,343),(836,343)):
+                click(x,y)
+                wait(.43)
+            assert state()['tickets']==before
+            capture('confirm-the-exchange')
+            click(1287,741)
+            wait(.93)
+            assert state()['tickets']==after
+        d=excursion(press,capture,wait,until,press_until,state,exchange)
+        until('signed reservation',lambda _:json.loads(page.evaluate(READ_LEDGER) or '{}').get('breakfast')==d['breakfast'],13)
+        (out/'dining.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
+        record('WEB PASS declined exchange, simultaneous handover, undo, tap through, board and serve',d['breakfast'])
         return
     if morning:
         from journey import milkround

@@ -35,6 +35,7 @@ parser.add_argument('--airmail',type=Path,help='Invite Pu from a day-two save, f
 parser.add_argument('--kite',type=Path,help='Resume on day two, fly the pair of kites, pick up shells and return')
 parser.add_argument('--lantern',type=Path,help='Resume a day-two save, perform, fly, collect a mobile and return')
 parser.add_argument('--soda',type=Path,help='Resume a day-two playthrough.json, sell at the soda counter and reload')
+parser.add_argument('--slips',type=Path,help='Use a previous --mark parcels.json to exchange tickets, serve dinner and verify the reservation')
 parser.add_argument('--morning',type=Path,help='Resume an unmodified dining.json from a previous --dining run and deliver breakfast')
 parser.add_argument('--dining',action='store_true',help='After day two restore the tram, issue tickets and serve four passengers')
 parser.add_argument('--skiff',action='store_true',help='Change the wrapping paper, fold a boat for the captain, play at tea and check the next morning')
@@ -126,11 +127,14 @@ def run(browser,url):
         if args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming or args.musicbox:
             raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
-        if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
-            prev=(args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft).read_text(encoding='utf8')
+        if args.slips or args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
+            prev=(args.slips or args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft).read_text(encoding='utf8')
             player=json.loads(prev)
             if args.updraft:
                 assert player['home'] and player['delivered'] and 6 not in player['letters'] and player['phase']==0 and not player['indoors']
+            elif args.slips:
+                assert player['phase']==4 and player['day']==2 and player['tender']==8
+                assert not player['wind_car'] and not player['tickets'] and not player['breakfast']
             elif args.morning:
                 assert player['breakfast']==[2,[1,0,1,2,0,1]]
             elif args.stroll:
@@ -374,6 +378,11 @@ def run(browser,url):
         if args.musicbox:
             from miniature import play as clockwork
             clockwork(page,out,capture,click,key,next_frames,record,args.touch)
+            assert not errors,errors[:4]
+            return
+        if args.slips:
+            from visit_web import travel
+            travel(page,out,capture,record,slips=(args.touch,click))
             assert not errors,errors[:4]
             return
         if args.morning or args.florist or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:

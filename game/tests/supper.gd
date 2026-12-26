@@ -119,11 +119,32 @@ func run():
     check(not trip.pick(0,2),"no tart for grandma")
     h.press(KEY_Z)
     check(not b.tickets and trip.picks==Pass.EMPTY,"return tickets")
+    var initial=arrangement
+    if "exchange" in flags:
+        check(today==2 and arrangement==[1,0,1,2,0,1],"day two")
+        initial=[1,0,2,1,0,1]
     for i in 6:
-        if arrangement[i]:
-            swap(i,arrangement[i])
+        if initial[i]:
+            swap(i,initial[i])
             check(loaded(),"can quit after any ticket")
     advance(.765)
+    if "exchange" in flags:
+        check(trip.summary.ok and trip.summary.bags==17,"17 bags with five portions")
+        var from=pos(trip.people[2].body.to_global(Vector3(.0,.964,.344)))
+        var to=pos(trip.people[3].body.to_global(Vector3(.0,.964,.344)))
+        if real_taps:
+            h.down(pointer,from,false,true)
+            h.drag(pointer,to,to-from)
+        else:
+            trip.down(pointer,from,"supper@6")
+            trip.dragged(pointer,to)
+        advance(.45)
+        await snap("proposal")
+        check(trip.exchange.choice and trip.exchange.choice.delta==6 and b.tickets[2]==initial,"only a proposal")
+        if real_taps:h.up(pointer,to)
+        else:trip.release(pointer,to,false)
+        advance(.941)
+        check(trip.picks==arrangement and b.tickets[2]==arrangement and trip.summary.ok and trip.summary.bags==23 and loaded(),"23 bags with five portions")
     await snap("passes")
     advance(2.67)
     await snap("passbook")

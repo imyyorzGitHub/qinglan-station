@@ -86,6 +86,8 @@ func conduct(trip):
     var n=21+large/2
     var span=H-235.
     var report=trip.summary
+    var trade=trip.exchange
+    var swapping=trade.active()
     shade(.0,H-320.,W,320.,CLEAR,Color("092927f9"))
     for i in 6:
         var actor=trip.people[i].body
@@ -95,11 +97,23 @@ func conduct(trip):
         var who="supper@"+str(3*i)
         var pitch=clampf(W*.0673,66.,95.)
         var light=trip.focus==i or hover(who) or trip.offer==i
+        var sender=trade.source==i
+        var receiver=trade.target==i and not sender
+        if sender:light=true
         register(who,Rect2(x-pitch,132.,pitch*2.,span-123.))
         var tag=Tickets.NAMES[i]
         if not touch and not pad:tag=str(i+1)+"  "+tag
         var bg=SUNNY if light else UNDER
         var outline=SUNNY if row>0 else Color("ffe4a587")
+        if swapping and (sender or receiver):
+            var exchange_name="递出" if sender else "接过"
+            if receiver and row>0:exchange_name="交换"
+            var ink=DINNER if sender else TURQUOISE
+            if trade.choice and trade.choice.refuse==i:
+                exchange_name="不收"
+                ink=TERRACOTTA
+            box(x-36.,span-56.,72.,38.,ink,17,SUNNY,1.71,3.)
+            middle(exchange_name,x,span-38.,18+large/2,IVORY,BOLD)
         var width=2.*pitch-9.
         box(x-.5*width,span-18.,width,43.,bg,22,outline,1.52,3)
         var place="山" if i<3 else "港"
@@ -134,16 +148,48 @@ func conduct(trip):
     if W<=1231.:button("supper@clear","撤销"+shortcut("Z","Y"),94.,y,136.,56.,2,"",n)
     else:button("supper@camera","都收回"+shortcut("R","RB"),114.,y,186.,53.,2,"",n)
     var available=W-545.
-    middle(msg,label_x,y-25.,n+1,IVORY,BOLD,3,UNDER,available)
     if not report.ok and report.seats>0:label=report.why[0]
     else:
-        if report.seats>0:label="明早订 %d 袋，每凑齐四袋赚一枚贝币。"%report.bags
-    middle(label,label_x,y+17.,n,REDINK,BOLD,2,UNDER,available)
-    button("supper@ok",("再坐一趟" if trip.replay else "请上车")+shortcut("E","A"),W-153.,y,247.,64.,3 if report.ok else 2,"",24+large/2)
-    if trip.cue>.0:dinertalk(trip,117.)
-    elif g.prefs.hints:
-        toast_label("一份面团做甜卷，两份做杏派。"+("再坐一趟只兜风。" if trip.replay else "数字是客人想订的袋数。"),cx,121.,n)
-    if trip.drag!=-1 and trip.moved:
+        if report.seats>0:label="这次只兜风。明早按原先的单子烤。" if trip.replay else "明早订 %d 袋，每凑齐四袋赚一枚贝币。"%report.bags
+    var next=("再坐一趟" if trip.replay else "请上车")+shortcut("E","A")
+    var enabled=report.ok
+    if swapping:
+        var first="点一位手里有券的街坊。"
+        if trade.source>=0:
+            first="%s的%s，递给谁？"%[Tickets.NAMES[trade.source],Tickets.PASS[trade.original]]
+        if trade.choice:first=trade.changes(b.day)
+        var second=trade.reason()
+        if not second:
+            if trade.source<0:second="再点一位想接券的街坊。"
+            elif trip.drag!=-1:second="松手递券。拖回原处就放回手里。"
+            elif touch:second="点接券人，再点一次确认。"
+            elif pad:second="左右选人    A 递券    B 放回"
+            else:second="左右选人    E 递券    Esc 放回"
+        var mark=CORAL if trade.reason() else REDINK
+        middle(first,label_x,y-25.,n+1,IVORY,BOLD,3,UNDER,available)
+        middle(second,label_x,y+17.,n,mark,BOLD,2,UNDER,available)
+        enabled=not trade.choice.is_empty() and not trade.choice.list.is_empty()
+        next=("交换" if enabled and trade.choice.b else "递过去") if enabled else "放回去"
+        next+=shortcut("E","A")
+        if trade.source<0:next="选递券人"
+    else:
+        middle(msg,label_x,y-25.,n+1,IVORY,BOLD,3,UNDER,available)
+        middle(label,label_x,y+17.,n,REDINK,BOLD,2,UNDER,available)
+    button("supper@ok",next,W-153.,y,247.,64.,3 if enabled else 2,"",24+large/2)
+    if not swapping:
+        if trip.cue>.0:dinertalk(trip,117.)
+        elif g.prefs.hints:
+            if trade.available(trip) and not trip.replay:
+                toast_label("把手里的券拖给街坊，看看明早的预订。",cx,121.,n)
+            else:toast_label("一份面团做甜卷，两份做杏派。"+("再坐一趟只兜风。" if trip.replay else "数字是客人想订的袋数。"),cx,121.,n)
+    else:
+        var tally="%d 袋"%report.bags
+        if trade.choice and trade.choice.report:tally+="   →   %d 袋"%trade.choice.report.bags
+        toast_label(("试排    " if trip.replay else "预订    ")+tally,cx,123.,n+2,true)
+    if trade.available(trip):
+        var action="放回" if swapping else "递券"
+        button("supper@exchange",action+shortcut(("Esc" if swapping else "F"),("B" if swapping else "LB")),W-91.,121.,144.,51.,1 if swapping else 2,"",n)
+    if trip.drag!=-1 and trip.moved and trip.start_type>0:
         chip(trip.cursor.x,trip.cursor.y-42.,trip.start_type,139.,55.,Tickets.PASS[trip.start_type],true,n)
 
 func delivery_address(trip,index,x,y,w):

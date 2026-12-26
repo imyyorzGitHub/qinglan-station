@@ -10,6 +10,7 @@ const HOME=13.173
 var car=preload("res://actors/dining.gd").new()
 var service=preload("res://actors/bread_rail.gd").new()
 var driver=preload("res://systems/toy_driver.gd").new()
+var exchange=preload("res://systems/slip_swap.gd").new()
 var note=preload("res://systems/orders.gd").new()
 var g
 var b
@@ -119,6 +120,7 @@ func open(resume=false):
         people.append(person)
         person.take(g,car,index)
         if index<6:person.place(picks[index])
+    exchange.setup(self)
     service.setup(g,car,people.duplicate())
     driver.start(self)
     g.sound.play("clatter",-9.,1.08)
@@ -143,30 +145,44 @@ func notice(words,secs=2.033):
 func header():
     return "小满" if speaker==6 else Book.NAMES[speaker] if speaker>=0 else ""
 func reset_input():
+    if phase=="platform" and drag!=-1:
+        # Escape can precede the physical release by a frame or more.
+        # Suppress the old press so the release cannot cycle the ticket.
+        g.hands.contact.erase(drag)
+        g.hands.active=""
+    exchange.cancel(self)
     if driver.active():driver.drop(true)
     drag=-1
     start_type=0
     offer=-1
     moved=false
+var platform_height=.0
 func platform_lens():
-    var size=g.get_viewport().get_visible_rect().size
-    var ratio=size.x/maxf(size.y,1.)
-    var factor=maxf(.978,1.739/ratio)
-    var eye=car.windmill(Vector3(-.579,1.933,1.797-5.073*factor))
-    var at=car.windmill(Vector3(-.579,1.281,1.794))
+    # Lens already keeps the 16:9 frame visible on a narrower screen.
+    # Retreating a second time made neighbouring hit areas overlap.
+    # Keep the camera at a constant distance. Use part of the extra
+    # space on taller screens to show the windmill above the station.
+    platform_height=g.get_viewport().get_visible_rect().size.y
+    var lift=clampf((platform_height-810.)*.00133,.0,.57)
+    var eye=car.windmill(Vector3(-.579,1.933+lift,-3.16548))
+    var at=car.windmill(Vector3(-.579,1.281+lift,1.794))
     g.lens.staging(eye,at,38.9,.0)
 func busy():
     return frozen or g.modal!="" or gate>.0
+func remember():
+    if not exchange.active():exchange.paper.stow(self)
+    prior.append(picks.duplicate())
+    if prior.size()>48:prior.pop_front()
 func pick(i,k):
     if phase!="platform" or i<0 or i>=6 or busy() or k<0 or k>2:return false
+    if exchange.active() or drag!=-1:return false
     focus=i
     if k and not Book.quantity(b.day,i,k):
         say(i,"我只收"+Book.PASS[3-k]+"，另一张留给别人吧。")
         g.sound.play("pat",-2.9,.866)
         return false
     if picks[i]==k:k=0
-    prior.append(picks.duplicate())
-    if prior.size()>48:prior.pop_front()
+    remember()
     picks[i]=k
     people[i].place(k)
     changes()
@@ -187,9 +203,13 @@ func changes():
         g.save_game(false)
 func rewind(clear=false):
     if busy() or phase!="platform":return
+    if exchange.active():
+        reset_input()
+        return
+    exchange.paper.stow(self)
     if clear:
         if picks==Book.EMPTY:return
-        prior.append(picks.duplicate())
+        remember()
         picks=Book.EMPTY.duplicate()
     elif prior:picks=prior.pop_back()
     else:return
@@ -206,6 +226,7 @@ func depart(resume=false):
         return
     if not replay and not resume and not Book.board(b,picks):return
     reset_input()
+    exchange.paper.stow(self)
     row=Book.layout(picks)
     phase="boarding"
     car.pose(track.stations[1],.0,.0)
@@ -420,16 +441,13 @@ func switch_view():
     frame(which,true)
     g.sound.play("letter",-8.147,1.16)
 func framing(dt):
-    var size=g.get_viewport().get_visible_rect().size
-    var ratio=size.x/maxf(size.y,1.)
-    var wide=maxf(1.,1.724/ratio)
     var k=.0 if g.prefs.reduced else .061*sin(clock*.483)
-    var eye=Vector3(k,1.866,-4.857*wide)
+    var eye=Vector3(k,1.866,-4.857)
     var aim=Vector3(.0,1.42,.0)
     var fov=36.4
     if phase=="boarding":
         var bias=smoothstep(.0,4.517,age) if not g.prefs.reduced else 1.
-        eye=Vector3(lerpf(-1.168,.0,bias),1.886+.193*(1.-bias),-5.38*wide)
+        eye=Vector3(lerpf(-1.168,.0,bias),1.886+.193*(1.-bias),-5.38)
         aim=Vector3(.0,1.416,.134)
     elif view==0:
         # A gentle tracking shot, holding the camera on the guest while
@@ -453,15 +471,15 @@ func framing(dt):
         tilt=lerpf(tilt,dy,ease)
         eye.x=x+.032+k*.451
         eye.y+=crop*.118+tilt
-        eye.z=lerpf(eye.z,-2.134*maxf(1.,1.33/ratio),crop)
+        eye.z=lerpf(eye.z,-2.134,crop)
         aim=Vector3(x,1.418+.121*crop+tilt,-.154*crop)
         fov+=crop*1.88
     elif view==1:
-        eye=Vector3(.06+k,1.977,-4.839*wide)
+        eye=Vector3(.06+k,1.977,-4.839)
         aim=Vector3(.0,1.482,-.061)
         fov=35.14
     elif view==2:
-        eye=Vector3(-3.719-1.8*k,4.296,-8.09*wide)
+        eye=Vector3(-3.719-1.8*k,4.296,-8.09)
         aim=Vector3(2.746,1.286,.0)
         fov=38.6
     elif view==3:
@@ -484,7 +502,10 @@ func step(dt):
     gate=maxf(.0,gate-dt)
     mood=maxf(.0,mood-dt)
     if phase=="platform":
+        if absf(platform_height-g.get_viewport().get_visible_rect().size.y)>.5:platform_lens()
+        exchange.paper.prepare(self,dt)
         for j in people:j.attend(dt,j.i==focus,j.i==speaker and cue>.0)
+        exchange.paper.pose(self,dt)
         return
     if phase=="boarding":board(dt)
     else:live(dt)
@@ -504,6 +525,8 @@ func cut():
     frozen=false
     g.hands.hidden=false
     service.depart()
+    exchange.paper.stow(self)
+    exchange.paper.cards.clear()
     driver.clear()
     for j in people:j.leave()
     people.clear()
@@ -535,7 +558,7 @@ func arrive(complete=true):
         g.tell("试吃券还在。想好了就来风车坡找我吧。",2.991)
 func back():
     if not active():return
-    if drag!=-1 or driver.active():
+    if drag!=-1 or driver.active() or exchange.active():
         reset_input()
         return
     if g.hands.hidden:
@@ -557,6 +580,7 @@ func revisit():
     g.panel("breakfast")
 func confirm():
     if busy():return
+    if exchange.key(self,KEY_E,-1):return
     if phase=="platform":depart()
     elif phase=="ride":
         var target=focus if focus>=0 else first_free()
@@ -585,6 +609,7 @@ func press(key,number=-1,shift=false):
         if phase!="platform" and phase!="boarding":g.picture(true)
         else:g.picture()
         return
+    if exchange.key(self,key,number):return
     if ok:confirm();return
     if key==KEY_B and phase!="platform":revisit();return
     if busy():return
@@ -618,7 +643,8 @@ func pad(button):
     elif button==JOY_BUTTON_X:press(KEY_X if frozen else KEY_SPACE)
     elif button==JOY_BUTTON_Y:press(KEY_Z if phase=="platform" else KEY_F)
     elif button==JOY_BUTTON_RIGHT_SHOULDER:press(KEY_R)
-    elif button==JOY_BUTTON_LEFT_SHOULDER:press(KEY_B)
+    elif button==JOY_BUTTON_LEFT_SHOULDER:press(KEY_F if exchange.available(self) else KEY_B)
+    elif button==JOY_BUTTON_BACK:press(KEY_B)
     elif button==JOY_BUTTON_LEFT_STICK:press(KEY_H)
     elif button==JOY_BUTTON_RIGHT_STICK:press(KEY_Q)
     elif button in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
@@ -644,7 +670,11 @@ func down(id,p,h):
         if not driver.begin(driver.FINGER,p):return false
         drag=id
         return true
-    if phase!="platform" or not h.begins_with("sample@"):return false
+    if phase!="platform":return false
+    if exchange.down(self,id,h):
+        cursor=p
+        return true
+    if exchange.active() or not h.begins_with("sample@"):return false
     var k=int(h.get_slice("@",1))
     if k not in [1,2]:return false
     drag=id
@@ -660,6 +690,7 @@ func dragged(id,p):
     if driver.active():
         driver.drag(p)
         return
+    if exchange.dragged(self,p):return
     offer=hit_person(p)
     if offer>=0:focus=offer
 func release(id,p,cancel):
@@ -669,6 +700,7 @@ func release(id,p,cancel):
         driver.drop(cancel)
         reset_input()
         return
+    if exchange.released(self,p,cancel):return
     var k=start_type
     var guest=hit_person(p)
     var tap=not moved
@@ -684,6 +716,7 @@ func command(arg):
         "ok":
             if frozen:back()
             else:confirm()
+        "exchange":exchange.arm(self,true)
         "wave":press(KEY_SPACE)
         "clear":press(KEY_Z)
         "all":press(KEY_F)
@@ -696,6 +729,8 @@ func command(arg):
             if phase=="platform":
                 var i=value/3
                 var k=value%3
-                if k==0:turn(i)
+                if exchange.choosing:exchange.take(self,i)
+                elif exchange.source>=0:exchange.land(self,i)
+                elif k==0:turn(i)
                 else:pick(i,k)
             elif phase=="ride":order(value)

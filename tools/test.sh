@@ -67,6 +67,9 @@ include flowers 'florist reload' 'florist pad home sailor slow again quick' \
 include cycling milk 'milk pu' 'milk apron' 'milk sailor' manifest 'roads fps=10 bins convoy' 'roads fps=60 yaw=2.14 bins' \
         'biker free' 'biker day=4 lend pad reduced slow fps=10' 'biker print reload split slow' \
         'biker day=3 pad solo fps=24' 'biker day=5 touch print split --software large slow fps=10' 'biker day=4 split reload touch fps=30'
+include dinner 'hand_to_hand all_lists' 'hand_to_hand drag touch' 'hand_to_hand point touch slow --software large' \
+    'hand_to_hand fps=60 ride' 'hand_to_hand pad fps=10' 'hand_to_hand drag touch fps=12 reduced' \
+    'supper exchange cancel slow touch' 'supper exchange resume replay'
 include dinner passbook 'carriage riders 5 food' 'supper day=4 touch slow cancel' 'supper resume cancel emblem' \
     'supper pad queue slow --software reduced' 'supper day=3 reverse light slow' 'supper queue replay' \
     'supper steer day=5 resume slow reverse' 'supper steer keys morning' 'supper steer touch day=4 slow'

@@ -32,6 +32,9 @@ var contact=.0
 var platform_step=0
 var invite=.0
 var waved=.0
+var lent=false
+var lean_in=.0
+var attention=Vector3.ZERO
 func take(game,vehicle,who):
     g=game
     car=vehicle
@@ -81,10 +84,13 @@ func spot():
     var x=1.657-.903*i if i<MAN else -3.633
     var z=STAND+.067*cos(i*4.89) if i<MAN else 2.029
     return Vector3(x,.519,z)
-func place(next):
+func place(next,passing=false):
     if i==MAN:return
+    # Once a coupon leaves, only the free-standing mesh should show.
+    # Keep raised hands in place until the other coupon touches them.
+    lent=not next and passing
     if next and ticket!=next:
-        reach=.0
+        if not passing or not ticket:reach=.0
         ticket=next
         body.pose("listen",.613)
         cool=.68
@@ -103,13 +109,14 @@ func hold_card(dt,active=true):
     if i==MAN or ticket==0:return
     var up=selected and active
     reach=move_toward(reach,1. if up else .0,dt*(2.211 if up else 3.68))
-    for n in 2:slips[n].visible=ticket==n+1 and reach>.009
+    for n in 2:slips[n].visible=ticket==n+1 and not lent and reach>.009
     if reach<=.0:
         ticket=0
+        lent=false
         return
     var note=slips[ticket-1]
     var k=smoothstep(.0,1.,reach)
-    var rest=body.to_global(Vector3(.0,.964+.011*sin(sway),.344))
+    var rest=body.to_global(Vector3(.0,.964+.011*sin(sway)+.053*lean_in,.344+.053*lean_in))
     var basis=body.global_basis.orthonormalized()
     var where=rest+basis*Vector3(.034,.0,.41)*(1.-k)
     where.y-=.386*(1.-k)-.063*sin(PI*k)
@@ -133,9 +140,10 @@ func attend(dt,focus,saying):
     var point=lens if focus else eye+Vector3(.61*sin(sway),.24*sin(sway*.8),-2.77)
     if ready>.0 and cos(sway*.76)>.7 and not saying:
         point=body.to_global(Vector3(.0,.93,.422))
+    if attention!=Vector3.ZERO:point=attention
     body.target=point
     body.smile_override=.163+.34*pat+.246*ready
-    body.tea_lean=.072*pat+.052*ready
+    body.tea_lean=.072*pat+.052*ready+.072*lean_in
     body.talk=saying
     body.tick(dt,.0)
     hold_card(dt)

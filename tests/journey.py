@@ -484,7 +484,7 @@ def parcels(press,shot,wait,until,press_until,state):
     shot('takeaway')
     return d
 
-def excursion(press,shot,wait,until,press_until,state):
+def excursion(press,shot,wait,until,press_until,state,swap=None):
     """Drive the real input path from the bakery door to the overlook.
     Every step reads the app's own current save, with no injected fixtures.
     """
@@ -499,8 +499,14 @@ def excursion(press,shot,wait,until,press_until,state):
     press('f',1.42)
     shot('invitations')
     roster=[1,0,1,2,0,1]
-    for n in '13446':
+    for n in ('13346' if swap else '13446'):
         press(n,.389)
+    if swap:
+        before=[0,0,[1,0,2,1,0,1]]
+        until('seventeen bags',lambda d:d.get('tickets')==before,16)
+        wait(.64)
+        shot('initial-list')
+        swap(before,[0,0,roster])
     until('issued slips',lambda d:d.get('tickets')==[0,0,roster],16)
     wait(.53)
     shot('tickets')

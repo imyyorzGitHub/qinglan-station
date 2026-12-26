@@ -261,6 +261,9 @@ func down(i,p,alt,finger):
             hidden=false
             contact.erase(i)
             return
+        if not alt and g.supper.phase=="platform" and g.supper.drag!=-1:
+            contact.erase(i)
+            return
         if not alt and g.supper.down(i,p,h):
             active=h
             return
