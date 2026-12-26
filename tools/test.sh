@@ -123,6 +123,7 @@ include story 'porch street fps=30' 'porch street fps=14 touch --software' 'porc
 include story 'reactions fps=10' 'reactions rapid reduced' 'reactions fps=60'
 include story reunion 'reunion near reduced --software fps=10' 'reunion other touch fps=60' 'reunion left skip'
 include story evidence return_trip 'return_trip pad --software'
+include story 'long_summer days=5'
 include story 'first_day hand cat tea flowers' 'first_day flowers recipe=2 tea' 'first_day days=5 cat tea' 'first_day recipe=1' 'first_day recipe=2' day_on_film persistence
 include bakery 'sales skip day=2' 'sales day=3 tea touch pull fps=10' 'sales day=4 tea fps=60 pull' sales 'sales drag interrupt touch' 'sales day=2 pad rolls' 'sales day=3 drag touch large' \
         'sales day=4 fps=60' 'sales day=5 pies drag interrupt fps=10 --software'
@@ -137,6 +138,8 @@ include bakery 'analogue left fps=60' 'analogue fps=10 --software reduced' 'anal
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
+include bakery tariffs halves 'halves keys late' 'halves pad sailor' 'halves late touch drag --software' \
+    'halves late touch large pastry invite' 'halves late invite drag --software' 'halves late reduced drag slow' 'halves late early keys'
 include bakery twins 'twins loose tap right' 'twins loose left undo' 'twins loose undo nine' 'twins loose button fps=60' \
     'twins first early left fps=12 --software' 'twins reduced early first fps=15' 'twins right fps=60'
 include bakery ten 'ten keys' 'ten pad' 'ten touch large slow drag' 'ten slow drag --software' 'ten touch reduced --software' 'ten sailor'

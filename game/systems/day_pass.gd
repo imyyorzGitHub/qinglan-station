@@ -8,9 +8,9 @@ const NEXT=&"windbell_next_trip"
 const FILE="res://assets/souvenirs/excursions.field"
 const IMAGES="res://assets/souvenirs/stops/"
 const KEYS=["breeze","oneleft","goodmorning","night","attic","soda","picnic","tram","whale"]
-# Five punched transfers can also be brought in from the ticket booklet.
-const BONUSES=["table","shells","tongue","punt","postmark"]
-const NEAR=[1,1,2,5,2]
+# Six punched transfers can also be brought in from the ticket booklet.
+const BONUSES=["table","shells","tongue","punt","postmark","solstice"]
+const NEAR=[1,1,2,5,2,1]
 const ALL=KEYS+BONUSES
 const STOPS=[
     ["风从花里来","灯塔岬","风卷走了阿浦送的信。抬头看，蓝的那封！","长按跳跃撑开伞，高过屋顶再往前飞。","wind"],
@@ -22,7 +22,7 @@ const STOPS=[
     ["四把椅子的午饭","长桌","有人喜欢晒太阳，有人想坐在开花的伞下。","请四位客人入座，听完心愿再换换座位。","sun"],
     ["试吃餐车","风车坡","六位街坊，四张券。山上和海边都盼着呢。","掂量试吃的分量，选好乘客再拉响车铃。","mail"],
     ["第一百扇窗","戏箱","灯鲸游回家要五分钟，灯芯只够烧三分钟。","摇动顾先生的小戏箱，替它借两分钟的光。","iris"]]
-const SPECIAL=[["空空的烤盘","面包房"],["两枚陶贝","海滩"],["风铃的声音","修船铺"],["花船的灯","西海湾"],["开张邮戳","街角"]]
+const SPECIAL=[["空空的烤盘","面包房"],["两枚陶贝","海滩"],["风铃的声音","修船铺"],["花船的灯","西海湾"],["开张邮戳","街角"],["两枚半","面包房"]]
 const LABELS=STOPS+SPECIAL
 var g
 var live=-1
@@ -38,12 +38,12 @@ static func match_visit(data):
     # Check the entire normalised game save. A PNG cannot supply a file
     # name, a scene, or a custom action. The guest route always loads
     # from the game's own booklet, just like selecting it from the title.
-    if not data or data.day>2:return -1
+    if not data is Dictionary or not data.has_all(["day","sequence","seconds"]):return -1
     var bundle=JSON.parse_string(FileAccess.get_file_as_string(FILE))
     if not bundle is Dictionary:return -1
     for i in ALL.size():
         var raw=bundle.get(ALL[i],{})
-        if raw.get("sequence",0)!=data.sequence or not is_equal_approx(raw.get("seconds",.0),data.seconds):continue
+        if raw.get("day")!=data.day or raw.get("sequence",0)!=data.sequence or not is_equal_approx(raw.get("seconds",.0),data.seconds):continue
         if data==Book.parse_text(JSON.stringify(raw)):return i
     return -1
 static func nearest(n):
@@ -106,7 +106,7 @@ func begin(n):
     g.banner_time=.0
     match ALL[live]:
         "breeze":g.air.arrive(1)
-        "oneleft","goodmorning","table","tongue":g.quest.seek("",true)
+        "oneleft","goodmorning","table","tongue","solstice":g.quest.seek("",true)
         "shells":g.banner("两枚陶贝","还差两枚。去滩头的潮水里找找吧。",3.4)
         "night":g.homeward.open()
         "attic":g.loft.go("station")

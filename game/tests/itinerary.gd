@@ -4,7 +4,7 @@ extends SceneTree
 const Game=preload("res://main.gd")
 const Book=Game.Book
 const Pass=preload("res://systems/day_pass.gd")
-const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain","field"]
+const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain","field","prep"]
 var g
 var opt
 var h
@@ -106,7 +106,7 @@ func visit(i):
         g.advance(dt)
         if g.mode==Travel[i] and not g.hero.moving_to:break
     if not check(g.mode==Travel[i],"get to "+Pass.ALL[i]):return
-    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133,3.276][i])
+    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133,3.276,2.345][i])
     print("Stop ",i+1," ",Pass.ALL[i]," ",g.mode," ",b.day," ",b.tray," ",g.hero.body.position," ",g.toast)
     await snap("arrive"+str(i))
     match i:
@@ -165,8 +165,18 @@ func visit(i):
                 g.advance(dt)
                 if f.palms.stamped:break
             if not check(f.palms.stamped and f.palms.miss<.002 and f.palms.DUST in b.tutorial,"the high five"):return
+        14:
+            var tally=g.craft.tally
+            if not check(b.day==5 and b.projected()==14 and tally.rate.difference==2 and tally.mask==tally.WHOLE,"solstice"):return
+            if not check(tally.split_sun(6) and tally.split_sun(9),"blue halves"):return
     if failed:return
     await snap("photo"+str(i),i)
+    if i==14:
+        h.press(KEY_F)
+        spend(.482)
+        h.press(KEY_ENTER)
+        spend(1.057)
+        if not check(b.tray==[0,0,0] and b.projected()==15 and not g.craft.tally.rate.gap(),"summer fare"):return
     if i==13:
         spend(2.72)
         h.press(KEY_E)

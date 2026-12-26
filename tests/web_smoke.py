@@ -40,6 +40,7 @@ parser.add_argument('--voyage',action='store_true',help='Play through day one an
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--passage',nargs=2,type=Path,metavar=('SOURCE','DESTINATION'),help='Issue a PNG from one playthrough and exchange it for another')
 parser.add_argument('--postmark',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Give Pu a high five, export his stamp and return to the host')
+parser.add_argument('--solstice',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Load a fifth-day guest ticket, join two halves and print a new copy')
 parser.add_argument('--flowerboat',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Use a guest pass to light the evening float, sail and print')
 parser.add_argument('--homecoming',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Carry the repaired bell with a guest pass, drag the eye and ring it')
 parser.add_argument('--trial',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Sample three excursions without overwriting the local traveller')
@@ -99,9 +100,9 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
-        if args.passage or args.trial or args.postmark or args.flowerboat or args.homecoming or args.musicbox:
+        if args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming or args.musicbox:
             import json
-            raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
+            raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
         if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             import json
@@ -164,6 +165,11 @@ def run(browser,url):
         if args.postmark:
             from return_ticket import postmark
             postmark(args.postmark,page,out,ready,capture,click,key,next_frames,record,args.touch)
+            assert not errors,errors[:4]
+            return
+        if args.solstice:
+            from return_ticket import solstice
+            solstice(args.solstice,page,out,ready,capture,click,key,next_frames,record,args.touch)
             assert not errors,errors[:4]
             return
         if args.flowerboat:

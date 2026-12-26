@@ -460,3 +460,34 @@ def postmark(paths, page, out, ready, capture, click, key, frames, record, touch
     capture('unchanged')
     keep()
     record("WEB PASS reopened No.14, traded a high five, kept the nine-coin till, protected the host")
+
+
+def solstice(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """Two sweet rolls use a whole coin's worth of fruit more than they earn."""
+    before = unpack_ticket(paths[1])
+    assert before['day'] == 5 and int(before['departures']) & 16
+    assert before['tray'] == [0, 1, 0, 1]
+    keep, wait, drag = guest_controls(paths, page, capture, click, key, frames, touch)
+    wait(3.49)
+    capture('fare')
+    drag(797/1440, 588/810, 943/1440, 588/810)
+    wait(1.87)
+    capture('extra')
+    keep()
+    key('F2')
+    wait(.777)
+    key('j')
+    wait(1.03)
+    with page.expect_download(timeout=48000) as downloaded:
+        click(718, 714)
+    path = out/'15-sun.png'
+    downloaded.value.save_as(str(path))
+    after = unpack_ticket(path)
+    assert after['tray'] == [0, 0, 0], after['tray']
+    assert all(after[tag] == before[tag] for tag in ('day', 'phase', 'tender', 'earned', 'departures'))
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(12)
+    capture('unchanged')
+    keep()
+    record("WEB PASS No.15, joined a pair of halves on day five, printed the new tray, protected home save")
