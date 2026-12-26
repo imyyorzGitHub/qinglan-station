@@ -8,61 +8,161 @@ var rng=RandomNumberGenerator.new()
 var batch={}
 var mat
 var library={}
+# Flower coordinates belong to the geometry. The simulation only
+# queries cells at a boot or paw, never a second guessed planting map.
+var blossoms={}
+var crowns=[]
+
+class Blossom:
+    var base:Vector3
+    var head:Vector3
+    var shade:Color
+    var length:float
+    var patch:int
 var st
 var vertices=0
-var shade_a=Color("447b3a")
-var shade_b=Color("b6d851")
+var shade_a=Color("306235")
+var shade_b=Color("b6d65b")
 var palette=[
     ["fff9db","fff5d8","fffbed","fffffb"],
     ["fb583c","e43e2d","ff9838","ef4a2b"],
     ["ffbf26","ffdb49","ffd736","ffb936"],
     ["8f9aea","b892df","ba80c9","e6a4d1"],
     ["fb8e96","ffd8a4","fffddd","fc737d"]]
-func v(p:Vector3,c:Color,k:float):
+# Shared vertices for the drawing in front of the camera, the near bank
+# and the opposite shore. Each excludes its own unnecessary triangles.
+var detail=PackedInt32Array()
+var bank=PackedInt32Array()
+var sky=PackedInt32Array()
+func v(p:Vector3,c:Color,k:float)->int:
     st.set_color(Color(c.r,c.g,c.b,k))
     st.add_vertex(p)
     vertices+=1
+    return vertices-1
+func tri(i:int,j:int,k:int,level=7):
+    if level&1:
+        detail.append(i)
+        detail.append(j)
+        detail.append(k)
+    if level&2:
+        bank.append(i)
+        bank.append(j)
+        bank.append(k)
+    if level&4:
+        sky.append(i)
+        sky.append(j)
+        sky.append(k)
+
+func blade(p,q,off,tone,h):
+    st.set_uv(Vector2(p.x,p.z))
+    st.set_uv2(Vector2(p.y,h))
+    var bow=q-p
+    var depth=bow*Vector3(1.,0.,1.)
+    var rise=depth.length()
+    var mid=p+bow*.568-depth*.293+Vector3.UP*(rise*.227)
+    var tip=minf(1.,h*2.72)
+    var a=v(p-off,shade_a,0.)
+    var b=v(p+off,shade_a,0.)
+    var c=v(q,tone,tip)
+    var d=v(mid-off*.669,tone.darkened(.251),tip*.384)
+    var e=v(mid+off*.581,tone.darkened(.144),tip*.396)
+    tri(a,b,d,1)
+    tri(d,b,e,1)
+    tri(d,e,c,1)
+    tri(a,b,c,6)
+
 func leaf(p:Vector3,q:Vector3,r:float,tint:Color,start=.18,end=.94):
     var u=(q-p).cross(Vector3.UP).normalized()*r
     var mid=(p+q)*.5+Vector3.UP*.019
     var dark=tint.darkened(.36)
-    v(p,dark,start)
-    v(mid-u,tint,lerpf(start,end,.52))
-    v(mid+u,tint,lerpf(start,end,.52))
-    v(mid-u,tint,lerpf(start,end,.52))
-    v(mid+u,tint,lerpf(start,end,.52))
-    v(q,tint.lightened(.11),end)
-func flower(p:Vector3,h:float,direct:Vector3,r:float,tone:Color,petals:int):
+    var root=v(p,dark,start)
+    var a=v(mid-u,tint.darkened(.122),lerpf(start,end,.52))
+    var b=v(mid+u,tint,lerpf(start,end,.52))
+    var c=v(q,tint.lightened(.145),end)
+    var vein=v(mid+Vector3.UP*.005,tint.lightened(.19),lerpf(start,end,.52))
+    tri(root,a,vein,1)
+    tri(root,vein,b,1)
+    tri(a,vein,c,1)
+    tri(vein,b,c,1)
+    tri(root,a,b,6)
+    tri(a,b,c,6)
+
+func flower(p:Vector3,h:float,direct:Vector3,r:float,tone:Color,kind:int):
     var top=p+Vector3.UP*h+direct*.037
-    var off=Vector3(.006,0.,.004)
-    v(p-off,shade_a,0.)
-    v(p+off,shade_a,0.)
-    v(top,Color("82a333"),1.)
+    st.set_uv(Vector2(p.x,p.z))
+    st.set_uv2(Vector2(p.y,h))
+    crowns.back().append([p,top,tone,r])
+    var off=Vector3(.0041,0.,.0027)
+    var a=v(p-off,shade_a,0.)
+    var b=v(p+off,shade_a,0.)
+    var c=v(top,Color("82a333"),1.)
+    var d=v(top-off*.69,Color("719931"),1.)
+    var e=v(top+off*.69,Color("9fb742"),1.)
+    tri(a,b,c,4)
+    tri(a,b,d,3)
+    tri(d,b,e,3)
+    var crossbar=off.cross(Vector3.UP)
+    tri(v(p-crossbar,shade_a,0.),v(p+crossbar,shade_a,0.),c,1)
     leaf(p+Vector3.UP*.046,p+Vector3.UP*h*.58+direct*.087,.021,Color("719842"),.15,.64)
     leaf(p+Vector3.UP*.071,p+Vector3.UP*h*.69-direct*.094,.018,Color("678f37"),.24,.74)
     var face=(Vector3.UP+direct*rng.randf_range(.18,1.23)).normalized()
     var u=face.cross(Vector3.FORWARD).normalized()
     var z=face.cross(u)
-    var sides=TAU/petals
-    var warm=Color("ed9b22")
-    if tone.g<.57: warm=Color("753d29")
-    var heart=top+face*(r*.235)
+    var petals=8 if kind==3 else 6
+    var step=TAU/petals
+    var size=[.278,.313,.309,.26,.291][kind-3]
+    var warm=Color("ffb622")
+    if kind==4:warm=Color("602f32")
+    if kind==5:warm=Color("eb791e")
+    var heart=v(top+face*(r*.256),warm.lightened(.251),1.)
+    var disk=[]
+    var under=v(top,tone.darkened(.176),1.)
     for k in petals:
-        var a=k*sides
-        var stem=u*cos(a)+z*sin(a)
-        var edge=-u*sin(a)+z*cos(a)
-        var d=stem*r
-        var pt=top+d*rng.randf_range(.81,1.17)+face*r*.25
-        var tangent=edge*(r*2.48/petals)
-        var end1=pt-tangent
-        var end2=pt+tangent
-        v(top,tone.darkened(.091),1.)
-        v(end1,tone,1.)
-        v(end2,tone,1.)
-        v(heart,warm,1.)
-        v(top+d*.42+face*r*.138,warm,1.)
-        v(top+(u*cos(a+sides)+z*sin(a+sides))*r*.42+face*r*.138,warm,1.)
+        var t=k*step
+        var axis=u*cos(t)+z*sin(t)
+        var tangent=-u*sin(t)+z*cos(t)
+        # One draw from the original random stream per ray, so changing
+        # the number of edge loops never moves a patch or a path.
+        var reach=axis*r*rng.randf_range(.83,1.13)
+        var up=face*r
+        var rim=[.152,.481,.231,.391,.261][kind-3]
+        var high=rim+cos(5.*direct.x+k*3.717)*.113
+        var width=[.28,.474,.391,.359,.454][kind-3]
+        var across=tangent*r*width
+        var point=top+reach+up*high
+        var centre=top+reach*.704+up*(high*.446)
+        var cradle=top+reach*.153+up*.064
+        var side=cos(4.*direct.z+2.5*k)
+        var paper=tone.lightened(.033*side) if side>.0 else tone.darkened(-.091*side)
+        var left=v(centre+across+up*.126,paper,1.)
+        var right=v(centre-across+up*.104,paper.lightened(.038),1.)
+        var end=v(point,paper.lightened(.117),1.)
+        var l=v(point+across*.671-reach*.064+up*.068,paper.lightened(.094),1.)
+        var m=v(point-across*.591-reach*.052+up*.027,paper.lightened(.071),1.)
+        var trough=v(centre-up*.004,paper.darkened(.029),1.)
+        var start=v(cradle,paper.darkened(.191),1.)
+        tri(start,left,trough,1)
+        tri(start,trough,right,1)
+        tri(left,trough,l,1)
+        tri(l,trough,end,1)
+        tri(end,trough,m,1)
+        tri(m,trough,right,1)
+        tri(under,left,right,2)
+        tri(left,end,right,2)
+        tri(under,v(point+across*.93,paper,1.),v(point-across*.93,paper,1.),4)
+        var rim_id=v(top+axis*r*size+up*.111,warm.darkened(.109+.064*side),1.)
+        disk.append(rim_id)
+        if kind==4 or kind==3:
+            var bud=top+axis*r*(size*.751)+up*.19
+            tri(v(bud-up*.008,warm,1.),v(bud+tangent*.005,warm,1.),v(bud+up*.083,Color("ffe86f"),1.),1)
+    for k in petals:tri(heart,disk[k],disk[(k+1)%petals])
+
 func make_mesh(which:int):
+    crowns.append([])
+    vertices=0
+    detail.clear()
+    bank.clear()
+    sky.clear()
     st=SurfaceTool.new()
     st.begin(Mesh.PRIMITIVE_TRIANGLES)
     var tall=1. if which==0 else .62
@@ -81,9 +181,7 @@ func make_mesh(which:int):
         var q=p+d*rng.randf_range(.013,.111)+Vector3.UP*h
         var t=shade_b.lerp(Color("739e39"),rng.randf()*.91)
         var off=d.cross(Vector3.UP)*rng.randf_range(.009,.024)*minf(1.4,tall)
-        v(p-off,shade_a,0.)
-        v(p+off,shade_a,0.)
-        v(q,t,minf(1.,h*2.72))
+        blade(p,q,off,t,h)
     if which>2:
         for k in 5:
             var a=rng.randf()*TAU
@@ -92,9 +190,12 @@ func make_mesh(which:int):
             var h=rng.randf_range(.29,.46)
             var r=rng.randf_range(.038,.064)
             var tint=Color(palette[which-3][rng.randi()%4])
-            flower(p,h,dir,r,tint,6 if which!=3 else 8)
-    st.index()
-    var mesh=st.commit()
+            flower(p,h,dir,r,tint,which)
+    var data=st.commit_to_arrays()
+    var mesh=ArrayMesh.new()
+    data[Mesh.ARRAY_INDEX]=detail
+    var levels={.0038:bank,.0117:sky} if which>2 else {.0036:sky}
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],levels)
     library[which]=mesh
 func plant(type:int,x:float,z:float,scale_hint:float):
     var t=Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale_hint),land.at(x,z,.006))
@@ -106,16 +207,49 @@ func plant(type:int,x:float,z:float,scale_hint:float):
     var width=10.19 if town.kit.detail==0 else 13.
     var id=Vector3i(floori(x/width),type,floori(z/width))
     if not batch.has(id): batch[id]=[]
-    batch[id].append(t)
+    # Approximate the local tangent over the diameter of a clump.
+    # Each separate stalk then starts on that plane and grows upwards.
+    var normal
+    if type>=3 or z>48.:
+        var reach=.19*scale_hint
+        normal=Vector3(land.height(x-reach,z)-land.height(x+reach,z),reach*2.,
+            land.height(x,z-reach)-land.height(x,z+reach))
+    else:normal=land.normal[land.offset(x,z)]
+    var grade=Vector2(-normal.x,-normal.z)/maxf(.01,normal.y)
+    grade=grade.limit_length(.91)
+    var steep=Vector3(grade.x,.0,grade.y)
+    var slope=Vector2(steep.dot(t.basis.x),steep.dot(t.basis.z))/scale_hint
+    # The fourth channel varies how far two adjacent tufts can yield.
+    var pressure=.914+.083*cos(x*15.31+z*7.06)
+    batch[id].append([t,Color(slope.x,slope.y,0.,pressure)])
+    if type>=3:
+        for bloom in crowns[type]:
+            var stalk=Blossom.new()
+            var rise=Vector3.UP*slope.dot(Vector2(bloom[0].x,bloom[0].z))
+            stalk.base=t*(bloom[0]+rise)
+            stalk.head=t*(bloom[1]+rise)
+            stalk.shade=bloom[2]
+            stalk.length=bloom[3]*scale_hint
+            stalk.patch=type
+            var cell=Vector2i(floori(stalk.base.x),floori(stalk.base.z))
+            if not blossoms.has(cell):blossoms[cell]=[]
+            blossoms[cell].append(stalk)
 func spawn():
     for key in batch:
         var group=batch[key]
         if group.size()<1: continue
         var buf=MultiMesh.new()
         buf.transform_format=MultiMesh.TRANSFORM_3D
+        # Explicit white avoids an implicit black multiplier on vertex
+        # colours when packed instance data is enabled under OpenGL.
+        buf.use_colors=true
+        buf.use_custom_data=true
         buf.mesh=library[key.y]
         buf.instance_count=group.size()
-        for i in group.size(): buf.set_instance_transform(i,group[i])
+        for i in group.size():
+            buf.set_instance_transform(i,group[i][0])
+            buf.set_instance_color(i,Color.WHITE)
+            buf.set_instance_custom_data(i,group[i][1])
         var node=MultiMeshInstance3D.new()
         node.multimesh=buf
         node.material_override=mat
@@ -123,7 +257,8 @@ func spawn():
         node.visibility_range_end=26. if key.y<2 else 31.
         if town.kit.detail==0:
             node.visibility_range_end=13.74 if town.kit.software else 22.
-        node.extra_cull_margin=.35
+        node.extra_cull_margin=.584
+        if key.y>=3:node.lod_bias=1.31
         parent.add_child(node)
     batch.clear()
 func setup(village,quality=2):

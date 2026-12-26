@@ -24,6 +24,9 @@ var blow=.0
 var laughing=.0
 var eyes=0.
 var eyes_y=0.
+# Briefly follow a petal. Conversation, a prop or a deliberate
+# interaction will already have a target and take priority.
+var flower_glance=Vector3.ZERO
 var jaw=0.
 var joy=0.
 var head_y=0.
@@ -300,6 +303,7 @@ func _expression(delta, head_pose, wave, act):
     var wish=maxf(maxf(maxf(smile_override,delight),laughing),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
     if gesture in ["tip","salute"]:wish=maxf(wish,.364*act)
     if meeting:wish=maxf(wish,meeting.smile)
+    elif not talk and gesture=="" and target==Vector3.ZERO:wish=maxf(wish,flower_glance.z)
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -583,6 +587,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         if toward.length_squared()>.0001:
             look_y=clampf(atan2(toward.x,toward.z),-1.,1.)
             look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend+.195*reading)
+    elif not meeting and not talk and gesture=="":
+        look_x+=flower_glance.x
+        look_y+=flower_glance.y
     if meeting and meeting.attention>.001:
         var to_friend=to_local(meeting.eye)-Vector3.UP*1.34
         var gaze_x=clampf(-atan2(to_friend.y,Vector2(to_friend.x,to_friend.z).length()),-.389,.437)

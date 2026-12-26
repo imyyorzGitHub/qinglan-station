@@ -46,6 +46,7 @@ var stoop=preload("res://actors/stoop.gd").new()
 var smith=preload("res://actors/coppersmith.gd").new()
 var pets=Wildlife.new()
 var tread=preload("res://actors/tread.gd").new()
+var grass=preload("res://world/wild_grass.gd").new()
 var contacts=preload("res://actors/contacts.gd").new()
 const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
@@ -230,6 +231,7 @@ func load_harbor():
     if DisplayServer.get_name()!="headless":
         contacts.setup(town)
         tread.setup(town)
+        grass.setup(town.meadow)
     stoop.build(self)
     crowd.stoop=stoop
     pets.leaves=stoop.leaves
@@ -422,6 +424,8 @@ func save_game(visible=true):
 func sync():
     film.palms.imprint(self)
     tread.reset()
+    grass.reset()
+    hero.body.flower_glance=Vector3.ZERO
     skiff.reset()
     taste.reset()
     supper.discard()
@@ -1097,6 +1101,7 @@ func simulation(dt):
     blooms.wear()
     life.tick(dt,lens.cam.position)
     tread.tick(self,dt)
+    grass.tick(self,dt)
     hands.controller.field()
     taste.vapour()
     if mode=="sail":voyage.shoal.draw(life)
