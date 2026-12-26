@@ -13,7 +13,7 @@
     gate.appendChild(counter);
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const options=()=>({w:Math.max(1,innerWidth),h:Math.max(1,innerHeight),dpr:devicePixelRatio||1,still});
-    let worker=null, timer, last=0;
+    let worker=null, timer, pulse, last=0;
     let alive=true;
     function size(){
         worker?.postMessage({task:'size',options:options()});
@@ -29,6 +29,7 @@
     }
     function close(){
         alive=false;
+        clearInterval(pulse);
         clearTimeout(timer);
         window.removeEventListener('resize',size);
         gate.removeEventListener('pointerdown',point);
@@ -78,6 +79,12 @@
                     state.arrived=true;
                     gate.classList.add('view');
                     if(still)return;
+                    if(letter.software){
+                        // A missing beat tells the roof that Godot is
+                        // busy compiling its first frame. No input can
+                        // reach us until the browser comes back to it.
+                        pulse=setInterval(()=>worker?.postMessage({task:'awake'}),203);
+                    }
                     gate.classList.add('playful');
                     idle();
                     break;

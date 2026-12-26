@@ -83,6 +83,7 @@ void main(){
 }`];
 
 let board, gl, bodies, glass, width, height, slow=false, stopped=false;
+let awake=0, fence=null;
 let t0=0, period=1000/47, camera, opt, kit=new Companion(), frames=0;
 const tilt=.204, horizon=.777;
 function program(code){
@@ -131,7 +132,7 @@ function measure(initial=false){
     height=min(2.038,max(1.681,2.58/ratio));
     width=height*ratio;
     kit.confine(width,initial);
-    const maxH=slow&&!opt.still?624:1170;
+    const maxH=slow&&!opt.still?492:1170;
     const scale=min(opt.dpr,maxH/opt.h,2150/opt.w);
     board.width=Math.ceil(opt.w*scale);
     board.height=Math.ceil(opt.h*scale);
@@ -221,13 +222,25 @@ function present(){
     if(++frames===1){
         const err=gl.getError();
         if(err)throw new Error('first light '+err);
-        postMessage({event:'ready'});
+        awake=performance.now();
+        postMessage({event:'ready',software:slow});
     }
 }
 function frame(now){
     if(stopped)return;
-    if(frames===0||now-t0>=period-1.3){
-        const seconds=clamp((now-t0)*.001,.0,.077);
+    // Software WebGL shares a CPU with the 3D town. Keep just one
+    // pending roof frame, and let the cat idle during a long frame.
+    const busy=slow && now-awake>554;
+    if(frames===0||now-t0>=(busy?248:period)-1.3){
+        if(fence){
+            if(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED){
+                self.requestAnimationFrame(frame);
+                return;
+            }
+            gl.deleteSync(fence);
+            fence=null;
+        }
+        const seconds=clamp((now-t0)*.001,.0,busy ? .041 : .077);
         t0=now;
         let left=seconds;
         const before=kit.catches;
@@ -238,6 +251,10 @@ function frame(now){
         }
         if(before!==kit.catches)postMessage({event:'caught',playing:kit.won});
         present();
+        if(slow&&!opt.still){
+            fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+            gl.flush();
+        }
     }
     if(!opt.still)self.requestAnimationFrame(frame);
 }
@@ -269,9 +286,11 @@ onmessage=({data:m})=>{
         boot(m).catch(err=>postMessage({event:'fallback',reason:String(err)}));
     }else if(m.task==='leave'){
         stopped=true;
+        if(fence)gl.deleteSync(fence);
         if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext();
         self.close();
     }else if(!stopped){
+        awake=performance.now();
         if(m.task==='size'){
             opt=m.options;
             if(!glass)return;
