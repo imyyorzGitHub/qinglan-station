@@ -326,6 +326,7 @@ func passing(v,bike,dt):
     return Vector3.ZERO
 func may_move(p):
     return not serving and p.line<0 and not anchored and p.holding<=0. and (not p.visiting or p.pacing()) and not p.joining and not p.strolling and p.name not in ["tao","lin"]
+var between=preload("res://actors/neighbours.gd").new()
 var walking=false
 var reply=""
 var answer_delay=.0
@@ -340,6 +341,7 @@ func greet(p):
         else:a.pose("salute",1.392)
     else:
         a.pose("wave" if p.name!="tao" else "listen",1.42)
+    between.greet_child(p)
     p.greeting=10.2
     if walking and reply.is_empty() and answered<=.0 and p.name in ["pu","su","lan"]:
         reply=p.name
@@ -379,6 +381,7 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
     var girl=hero.body.position
     if can_serve(): buyer_age+=dt
     for n in people.values():n.traffic.track(n.actor.position,dt)
+    between.tick(dt,self,hailed,point)
     for k in people:
         var p=people[k]
         var v=p.actor
@@ -535,7 +538,9 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
                 var footstep=v.position-at_start
                 footstep.y=.0
                 gait=footstep.length()/dt
+            if k in between.looks or k in between.lowering:v.meeting=between.pose_for(p)
             v.tick(p.simulate,.0 if yielding else gait/v.scale.x)
+            v.meeting=null
             v.aside=null
             if p.snack:p.snack.direct()
             if k=="su" and flowers:flowers.direct(v)

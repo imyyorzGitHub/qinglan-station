@@ -90,6 +90,7 @@ include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow tou
 include basics directions 'directions large --software' crossings upswing thermals
 include basics 'wing_fit sweep' 'springboard all' 'springboard all brake' \
     'bellows fps=10 apron lemon' 'bellows fps=60 blue again sailor' 'bellows fps=24 hill' 'bellows fps=13 grove reduced'
+include lanes 'meetings fps=10 interrupt both town' 'meetings fps=30 town interrupt props real' 'meetings fps=60 props hill both'
 include lanes 'hello fps=10' hello 'goodmorning angles fps=10' 'goodmorning angles fps=60'
 include lanes oncoming 'sidestep turn' 'sidestep turn fps=10' 'sidestep turn fps=60'
 include lanes 'foottraffic trade market load rush fps=30' 'foottraffic trade market many rush fps=10' 'foottraffic trade market many rush fps=60'

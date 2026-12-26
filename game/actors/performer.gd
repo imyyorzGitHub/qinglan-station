@@ -122,6 +122,7 @@ var backwards=false
 var boots=[Sole.new(),Sole.new()]
 var aside=null
 var corner=null
+var meeting=null
 var pace_in=.0
 
 func dress(resource:PackedScene, outline=true, seed_value=0.):
@@ -273,6 +274,7 @@ func _expression(delta, head_pose, wave, act):
     var mood_wish=1. if mood=="laugh" else (.238 if mood=="happy" else .0)
     var wish=maxf(maxf(maxf(smile_override,delight),laughing),maxf(mood_wish,act if gesture in ["cheer","pat","taste"] else 0.))
     if gesture in ["tip","salute"]:wish=maxf(wish,.364*act)
+    if meeting:wish=maxf(wish,meeting.smile)
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -299,6 +301,7 @@ func _expression(delta, head_pose, wave, act):
     worry=lerpf(worry,1. if mood=="concern" else .0,1.-exp(-delta*(7.31 if worry<.5 else 5.163)))
     thoughtful=lerpf(thoughtful,1. if mood=="consider" else .0,1.-exp(-delta*8.7))
     alert=lerpf(alert,1. if mood=="hope" else .0,1.-exp(-delta*8.41))
+    if meeting:alert=maxf(alert,meeting.lift)
     var gap=.494*(1.-sharing)*(1.-hushed)*(1.-.947*sniff)
     var breath=.471*(1.-say)*startled
     jaw=lerpf(jaw,maxf(breath,maxf(vowel,joy*gap)),1.-exp(-33.*delta))
@@ -415,11 +418,13 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     var kneel=0.
     var passing=.0
     var stoop=.0
-    match gesture:
+    var sign_to=gesture if meeting==null else meeting.salute
+    var at_cap=t if meeting==null else meeting.phase
+    match sign_to:
         "wave": waving=act
         "tip","salute":
-            gaze=-Cap.nod(t)*(.221 if gesture=="tip" else .104)
-            hunch=Cap.nod(t)*.336
+            gaze=-Cap.nod(at_cap)*(.221 if sign_to=="tip" else .104)
+            hunch=Cap.nod(at_cap)*.336
         "shore":
             # Sink through the knees before taking weight on the front foot.
             # Keep the right knee back so the reaching hand has a clear path.
@@ -538,6 +543,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     bend+=.075*brake+.143*launch
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     crouched+=(.509-.797*stoop_grade)*stoop
+    if meeting:crouched+=meeting.lean
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
     var counter=-yaw*1.93+ease.y+.251*chest
@@ -551,6 +557,12 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         if toward.length_squared()>.0001:
             look_y=clampf(atan2(toward.x,toward.z),-1.,1.)
             look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend+.195*reading)
+    if meeting and meeting.attention>.001:
+        var to_friend=to_local(meeting.eye)-Vector3.UP*1.34
+        var gaze_x=clampf(-atan2(to_friend.y,Vector2(to_friend.x,to_friend.z).length()),-.389,.437)
+        var gaze_y=clampf(atan2(to_friend.x,to_friend.z),-1.,1.)
+        look_x=lerpf(look_x,gaze_x,meeting.attention)
+        look_y=lerpf(look_y,gaze_y,meeting.attention)
     if hang>.0:
         look_y=lerpf(look_y,.219*lean+.101*sin(p*2.14),hang)
         look_x=lerpf(look_x,(.108+.124*suspended.w)-.223*clampf(rising*.17,-1.,1.),hang)
@@ -573,15 +585,18 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         head_pose.z+=.087*curve
         eyes=clampf(eyes+.00368*lead_eye*(1.-exp(-dt*23.)),-.00761,.00761)
     head_pose.z+=.152*cheek+ease.z
-    if gesture=="tip":
+    if meeting:
+        head_pose.x+=meeting.nod
+        head_pose.z+=meeting.incline
+    if sign_to=="tip":
         # Tuck the chin as the hand comes up. The eyes can keep
         # following a friend crossing behind the raised forearm.
-        var hold_cap=Cap.timing(t)
-        var tilt_cap=maxf(.164+.117*Cap.nod(t),head_pose.x)
+        var hold_cap=Cap.timing(at_cap)
+        var tilt_cap=maxf(.164+.117*Cap.nod(at_cap),head_pose.x)
         head_pose.x=lerpf(head_pose.x,tilt_cap,hold_cap)
         head_pose.y=lerpf(head_pose.y,clampf(head_pose.y,-.16,.468),hold_cap)
-    elif gesture=="salute":
-        var attentive=Cap.timing(t)
+    elif sign_to=="salute":
+        var attentive=Cap.timing(at_cap)
         head_pose.y=lerpf(head_pose.y,clampf(head_pose.y,-.362,.438),attentive)
         head_pose.x=lerpf(head_pose.x,clampf(head_pose.x,-.26,.296),attentive)
     _expression(dt,head_pose,breath,act)
@@ -906,9 +921,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         rot("Bob",.02+.043*flap*wind+.105*lag*moving+.16*airborne+.13*land,.018*flap,.137*lean+.044*sway*moving)
     rot("Locks",-.022*lag*moving-.012*flap*wind,0.,.021*lean)
     rot("Hat",hat_angle+helm+.012*flap*wind+.019*lag*moving+.024*land,0.,.013*breath+.021*lean)
-    if gesture in ["tip","salute"]:
-        if gesture=="tip":rot("Hat",hat_angle+helm+.012*flap*wind+.019*lag*moving-.123*Cap.incline(t),.0,.013*breath+.021*lean)
-        Cap.greeting(self,t,gesture=="tip")
+    if sign_to in ["tip","salute"]:
+        if sign_to=="tip":rot("Hat",hat_angle+helm+.012*flap*wind+.019*lag*moving-.123*Cap.incline(at_cap),.0,.013*breath+.021*lean)
+        Cap.greeting(self,at_cap,sign_to=="tip")
     if not streamers: rot("Bows",.135+.41*run+.18*pace+.095*flap*wind+.12*lag*moving+.34*airborne,.16*lean+.16*flap*wind,.081*sin(p*3.9+.8)+.073*moving*sway)
     if streamers and is_inside_tree():
         # A second, analytic shadow for the flexible brim. Let sunlight

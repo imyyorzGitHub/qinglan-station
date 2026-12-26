@@ -428,6 +428,7 @@ func sync():
     pack.restore()
     town.mill_lift.reset(self)
     visits.reset()
+    crowd.between.reset()
     smith.reset()
     stoop.reset()
     flower_round.reset()
