@@ -43,6 +43,7 @@ var flower_round=preload("res://actors/flower_round.gd").new()
 var stoop=preload("res://actors/stoop.gd").new()
 var smith=preload("res://actors/coppersmith.gd").new()
 var pets=Wildlife.new()
+var tread=preload("res://actors/tread.gd").new()
 var contacts=preload("res://actors/contacts.gd").new()
 const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
@@ -217,7 +218,9 @@ func load_harbor():
     crowd.setup(town,nav,hero,book)
     crowd.smith=smith
     pets.setup(town,hero,nav,book)
-    if DisplayServer.get_name()!="headless":contacts.setup(town)
+    if DisplayServer.get_name()!="headless":
+        contacts.setup(town)
+        tread.setup(town)
     stoop.build(self)
     crowd.stoop=stoop
     pets.leaves=stoop.leaves
@@ -407,6 +410,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    tread.reset()
     skiff.reset()
     taste.reset()
     supper.discard()
@@ -1041,6 +1045,7 @@ func simulation(dt):
     if mode=="post":homing.hide_neighbours()
     blooms.wear()
     life.tick(dt,lens.cam.position)
+    tread.tick(self,dt)
     taste.vapour()
     if mode=="sail":voyage.shoal.draw(life)
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)

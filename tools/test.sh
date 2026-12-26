@@ -122,7 +122,7 @@ include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --so
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
 include outside 'stall_view sweep --software' 'stall_view sweep around slow'
-include outside contact_light 'contact_light slow --software'
+include outside contact_light 'contact_light slow --software' 'shoreprint fps=60' 'shoreprint fps=10 --software'
 include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --software' 'closeups others orbit' 'closeups pad fps=46'
 include outside 'footfall fps=10 --software' 'footfall fps=30' 'footfall fps=60'
 include outside 'seedflight fps=30 wait' 'seedflight day=2 pad sailor fps=24' 'seedflight day=2 touch apron fps=10 --software reduced'
