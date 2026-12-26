@@ -9,6 +9,7 @@ const UPDRAFTS=[Vector3(.53,5.4,-14.59),Vector3(22.78,4.1,18.65),Vector3(-24.36,
 var passing=preload("res://actors/walkaround.gd").new()
 var body
 var pivot=preload("res://actors/pivot.gd").new()
+var steady=preload("res://actors/level_hands.gd").new()
 var manual_pose=false
 var land
 var paths
@@ -83,6 +84,7 @@ func setup(parent,ground,nav,graphic=true):
     warp(land.at(-4.46,.48),.37)
 func warp(p:Vector3,angle=0.):
     pivot.reset()
+    steady.reset()
     if spawned:skyhook.reset(self)
     body.position=p
     body.rotation.y=angle
@@ -203,7 +205,10 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
         var fall=-dy
         arrival=clearance/fall if do_glide else 2.*clearance/(fall+sqrt(fall*fall+38.6*clearance))
     body.corner=pivot if manual_pose and not body.gesture and body.aside==null and not body.seated else null
+    if body.desired_load:body.steady=steady
+    else:steady.reset()
     body.tick(dt,actual_speed,dy,not grounded,yaw_speed,arrival)
+    body.steady=null
     if body.corner and grounded:pivot.touch()
     else:
         pivot.landing=Vector3.INF

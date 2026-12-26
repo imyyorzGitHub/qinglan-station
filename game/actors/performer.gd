@@ -128,6 +128,7 @@ var backwards=false
 var boots=[Sole.new(),Sole.new()]
 var aside=null
 var corner=null
+var steady=null
 var meeting=null
 var pace_in=.0
 
@@ -234,7 +235,7 @@ func place_wreath():
         origin.y=-.018
         k=1.042
     garland.transform=bone("Hat")*Transform3D(Basis.from_euler(tilt).scaled(Vector3.ONE*k),origin)
-func _move_carry(set_arms=true):
+func _move_carry(set_arms=true,dt=.0):
     if not desired_load and not is_instance_valid(carry): return
     var l=socket("L")
     var r=socket("R")
@@ -262,6 +263,7 @@ func _move_carry(set_arms=true):
             var fragrant=Vector3(.021*sin(clock*1.64),1.073+.012*sin(clock*5.),.273)
             item_spot.position=item_spot.position.lerp(fragrant,sniff)
             item_spot.rotation.x=lerpf(item_spot.rotation.x,-.221,sniff)
+        if steady and set_arms:steady.follow(self,dt)
         if set_arms: Cradle.put(self,item_spot.transform,vessel,vessel_size,smoothstep(.0,.84,hold))
     if sketch>.0:
         item_spot.position=item_spot.position.lerp(l+Vector3(-.135,.026,.019),sketch)
@@ -977,7 +979,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     place_wreath()
     rot("Strings",.044+.17*run+.071*flap*wind+.057*lag*moving+.348*airborne,.04*lean,.071*flap+.11*sway*moving)
     rot("Scarf",-.099-.201*run-.1*wind*flap-.069*lag*moving,0.,.166*lean+.088*flap)
-    _move_carry()
+    _move_carry(true,dt)
 
 func support_load(obj:Node3D,opposite:bool,progress:float,k:float):
     var board=global_transform.affine_inverse()*obj.global_transform
