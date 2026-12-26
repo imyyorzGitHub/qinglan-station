@@ -567,6 +567,7 @@ func state(next):
     elapsed=.0
     hands.reset_press()
     life.show_places=next in ["field","garden","sit","photo"]
+    life.all_directions=next=="photo"
     if next not in ["field","garden"]: life.stop_trail()
     if next=="field":
         hero.body.hat_angle=.0

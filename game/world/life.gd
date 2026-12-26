@@ -21,7 +21,22 @@ var lens
 var sky
 var pool:MultiMesh
 var used=0
-var floaters=[]
+# Stable seeds and fall rates. Sorting or deleting invisible grains here
+# would move the pollen when the player turns back to the same view.
+class Seed:
+    var offset:Vector3
+    var phase:float
+    var across:float
+    var down:float
+    var scale:float
+    func _init(p:Vector3,first:float,second:float,r:float,id:int):
+        offset=p
+        phase=first
+        across=second*7.62
+        down=.2+.13*sin(id)
+        scale=r
+var floaters:Array[Seed]=[]
+var all_directions=false
 var drafts=[]
 var rng=RandomNumberGenerator.new()
 var time=.0
@@ -82,7 +97,7 @@ func setup(village,player,ledger,camera,pets,kitchen):
     rng.seed=279888
     for j in 94:
         var p=Vector3(rng.randf_range(-10.,10.),rng.randf_range(-1.,6.),rng.randf_range(-10.,10.))
-        floaters.append([p,rng.randf_range(.0,TAU),rng.randf_range(.0,2.),rng.randf_range(.024,.069)])
+        floaters.append(Seed.new(p,rng.randf_range(.0,TAU),rng.randf_range(.0,2.),rng.randf_range(.024,.069),j))
     for v in hero.UPDRAFTS: updraft(v)
     for j in range(3): puffs.append([])
 func updraft(p):
@@ -346,24 +361,53 @@ func arrival():
             off.y=.067+speed*(.16+.173*sin(i*4.1))*sin(a*PI)
             mote(off,.093+.264*absf(sin(i*1.88)),FOAM,.83*sin(a*PI)*speed,4.)
 func pollen():
-    var light=land.time_color.y+land.time_color.z
+    # Before sampling terrain, clip the vertical column through (x,z)
+    # against the two sides of the view. At this distance from the eye
+    # the entire fade sphere fits within +/-dy of the eye's elevation.
+    # A 0.29 m margin includes the largest glowing quad, corner to centre.
+    # Keep all directions in photo mode, where time may be frozen while
+    # the player moves the viewfinder.
+    var clip=not all_directions and lens.cam.is_inside_tree()
+    var left=Plane()
+    var right=Plane()
+    var top=Plane()
+    var bottom=Plane()
+    if clip:
+        var sides=lens.cam.get_frustum()
+        left=sides[2]
+        top=sides[3]
+        right=sides[4]
+        bottom=sides[5]
+    var light:float=land.time_color.y+land.time_color.z
     var count=89 if quality>0 else 28
+    var drift=time*.55
+    var sway=time*1.41
+    var glare=time*3.71
     for j in count:
-        var f=floaters[j]
-        var dist=14.6
-        var offset=f[0]
-        var y=fposmod(f[1]*5.71-time*(.2+.13*sin(j))+.6*sin(time*.71+j),5.19)
-        var x=point.x+fposmod(offset.x+time*.55+.63*cos(f[2]*7.62+time)-point.x+dist*.5,dist)-dist*.5
-        var z=point.z+fposmod(offset.z+.46*sin(f[1]*6.64+time*1.41)-point.z+dist*.5,dist)-dist*.5
-        var p=land.at(x,z,y)
-        var fade=(1.-smoothstep(4.69,7.1,point.distance_to(p)))*smoothstep(.0,.76,y)*(1.-smoothstep(4.71,5.19,y))
-        var a=fade*(.66+.33*sin(time*3.71+f[1]))
+        var f:Seed=floaters[j]
+        var x=point.x+fposmod(f.offset.x+drift+.63*cos(f.across+time)-point.x+7.3,14.6)-7.3
+        var z=point.z+fposmod(f.offset.z+.46*sin(f.phase*6.64+sway)-point.z+7.3,14.6)-7.3
+        var base=Vector3(x,point.y,z)
+        var remaining=50.41-point.distance_squared_to(base)
+        if remaining<=.0:continue
+        if clip:
+            var dy=sqrt(remaining)
+            if left.distance_to(base)>.29+absf(left.normal.y)*dy:continue
+            if right.distance_to(base)>.29+absf(right.normal.y)*dy:continue
+        var y=fposmod(f.phase*5.71-time*f.down+.6*sin(time*.71+j),5.19)
+        var fade=smoothstep(.0,.76,y)*(1.-smoothstep(4.71,5.19,y))
+        if fade<.012:continue
+        var p:Vector3=land.at(x,z,y)
+        if clip:
+            if top.distance_to(p)>.29 or bottom.distance_to(p)>.29:continue
+            if left.distance_to(p)>.29 or right.distance_to(p)>.29:continue
+        var a=fade*(1.-smoothstep(4.69,7.1,point.distance_to(p)))*(.66+.33*sin(glare+f.phase))
         if j%5==0 and p.y>1.2 and light<.64:
-            mote(p,f[3]*1.37,Color(1.,.833,.677),a*.82,2.,time*2.66+j*.321)
+            mote(p,f.scale*1.37,Color(1.,.833,.677),a*.82,2.,time*2.66+j*.321)
         elif light>.41:
-            mote(p,f[3]*1.76,WARM,a*.92,4.)
-            mote(p,f[3]*4.6,WARM,a*.42)
-        else: mote(p,f[3],white,a*.69,4.)
+            mote(p,f.scale*1.76,WARM,a*.92,4.)
+            mote(p,f.scale*4.6,WARM,a*.42)
+        else: mote(p,f.scale,white,a*.69,4.)
 func tick(dt,where):
     point=where
     used=0
