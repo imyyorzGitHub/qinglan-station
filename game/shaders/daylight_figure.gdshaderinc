@@ -1,4 +1,5 @@
 #include "res://shaders/lamplight.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
 global uniform vec4 oven_glow;
@@ -199,6 +200,10 @@ void fragment(){
     vec3 under=mix(vec3(.793,.848,.943),vec3(.827,.784,.884),evening);
     if(fabric==1 || fabric==2) under=mix(under,vec3(1.),.37);
     lit=mix(lit,lit*under+vec3(.014,.015,.028),shade);
+    // Keep the eyes and cheeks bright. Tree shade already includes
+    // cool skylight and is less affected by a high cloud.
+    float shade_front=shade_in_breeze(CAMERA_POSITION_WORLD-sight,L);
+    lit*=change_of_light(shade_front*(.665-.436*shade));
     lit=mix(lit,lit*vec3(.851,.884,.941)+edge*vec3(.089,.092,.103),sunshower.x*.884);
     vec3 moon=base*vec3(.622,.679,.896)+.012;
     float lamp=smoothstep(-.62,.44,dot(N,normalize(vec3(-.91,-.31,.371))));

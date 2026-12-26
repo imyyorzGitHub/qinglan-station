@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 global uniform vec4 whale_signal;
 uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
 uniform float dry=0.;
@@ -30,5 +31,6 @@ void fragment(){
     ALPHA_SCISSOR_THRESHOLD=.39-.22*fade;
     vec3 c=g.rgb*dye*vec3(1.12,1.17,1.06);
     c=mix(c,vec3(.93,.663,.286)*(.17+g.g*.92),dry);
+    c*=change_of_light(shade_in_breeze(position,sun_v));
     ALBEDO=mix(c,mist_color(),haze);
 }

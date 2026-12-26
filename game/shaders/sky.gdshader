@@ -6,6 +6,7 @@ uniform float flight=.0;
 global uniform vec3 sun_v;
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
+global uniform vec4 trade_wind;
 // A 42-degree bow on the antisolar side of the clearing, lighter sky
 // inside, a second faint reversed band to the outside.
 vec3 bow(float k){
@@ -34,7 +35,7 @@ void sky(){
     vec3 d=normalize(EYEDIR);
     float az=atan(d.z,d.x)/6.28318530718+.5;
     float up=asin(clamp(d.y,-1.,1.));
-    float x=fract(az*2.+.148+TIME*.00053)*.889;
+    float x=fract(az*2.+.148+trade_wind.w)*.889;
     // Ease into the zenith before the top row of the painting.
     float arc=min(up,.525)+.207*(1.-exp(-max(.0,up-.525)/.207));
     float y=clamp(.977-1.32*arc,.001,.998);

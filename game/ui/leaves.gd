@@ -58,7 +58,7 @@ func options():
     var t=0
     var sections=[
         ["音乐","music"],["环境与动作","effects"],["剧情配音","dialogue"],["画面质量","quality"],["镜头灵敏","speed"],["手柄振动","rumble"],["摇杆死区","deadzone"],["全屏显示","full"],
-        ["全部静音","muted"],["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减弱运镜","reduced"],["反转俯仰","invert"],["自动对话","autoplay"]]
+        ["全部静音","muted"],["加大文字","large"],["路线提示","hints"],["总是奔跑","running"],["触屏按键","touch"],["减少动态效果","reduced"],["反转俯仰","invert"],["自动对话","autoplay"]]
     for row in sections:
         var key=row[1]
         var x=left if t<8 else right

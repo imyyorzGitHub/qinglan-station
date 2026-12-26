@@ -1,9 +1,10 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 #include "res://shaders/quay_light.gdshaderinc"
 #ifdef SOFTWARE
 #include "res://shaders/dayfield.gdshaderinc"
-varying vec3 tip_position;
 #endif
+varying vec3 tip_position;
 varying vec3 base;
 varying vec3 direct;
 varying float haze;
@@ -11,9 +12,7 @@ uniform bool parlour=false;
 void vertex(){
     vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     vec3 q=MODEL_MATRIX[3].xyz;
-#ifdef SOFTWARE
     tip_position=p;
-#endif
     float w=breeze(q,TIME);
     float tip=COLOR.a;
     vec2 push=p.xz-girl_position.xz;
@@ -43,7 +42,7 @@ void vertex(){
 }
 void fragment(){
     vec3 ambient=fill_color()*.968;
-    direct=sun_color()-ambient;
+    direct=(sun_color()-ambient)*(1.-.536*shade_in_breeze(tip_position,sun_v));
 #ifdef SOFTWARE
     ALBEDO=base*(1.-haze)*(ambient+direct*beneath(tip_position))+mist_color()*haze;
 #else

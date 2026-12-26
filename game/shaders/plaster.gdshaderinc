@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 #include "res://shaders/quay_light.gdshaderinc"
 #include "res://shaders/horizon.gdshaderinc"
 uniform sampler2D texture_a : source_color,filter_linear_mipmap,repeat_enable;
@@ -202,6 +203,7 @@ void fragment(){
     vec3 atten=vec3(.95,1.,.94)*min(.626,occlusion);
     ambient*=1.-atten*.749;
     additive*=1.-atten*.286;
+    additive*=1.-.536*shade_in_breeze(point,sun_v);
     float haze_here=haze;
     if(sunshower.y>.001 && (kind==0 || kind==7 || kind==11 || kind==20)){
         float wet=sunshower.y*smoothstep(.42,.88,n.y);

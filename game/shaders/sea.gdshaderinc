@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 uniform sampler2D citrus : filter_linear, repeat_disable;
 uniform sampler2D terrain : filter_linear, repeat_disable;
 uniform sampler2D brush : source_color,filter_linear_mipmap,repeat_enable;
@@ -147,7 +148,11 @@ void fragment(){
     // sun on the right shows where the cloud has just passed.
     float drift_light=sin(.103*p.x+.078*p.y-time*.054)+.431*cos(.149*p.y+.146*p.x+.16*curl-time*.217);
     float sun_patch=smoothstep(-.519,.482,drift_light+.413*broad);
-    c=mix(c,vec3(.044,.293,.609)+.31*c,(1.-sun_patch)*.33);
+    // Let the same patch continue over the shoreline. Ripples catch
+    // a little stray sunlight, even under the darkest part of a cloud.
+    float shade_front=clamp(shade_in_breeze(world,sun_v),.0,1.);
+    sun_patch=mix(sun_patch,1.,trade_wind.z*.65)*(1.-shade_front*.934);
+    c=mix(c,vec3(.044,.293,.609)+.31*c,(1.-sun_patch)*.402);
     c+=vec3(.029,.075,.066)*sun_patch*smoothstep(.0,41.,distance_m);
     c+=vec3(.076,.142,.104)*(broad-.5);
     c+=vec3(.031,.039,.047)*smoothstep(.561,.785,curl);
@@ -215,10 +220,12 @@ void fragment(){
     float light_mask=mix(shoals.b,shoals.a,day_phase.y)*(1.-smoothstep(92.,96.,p.y));
     float board=length((p-vec2(20.45,104.3))*vec2(.871,.237));
     light_mask=max(light_mask,1.-smoothstep(.77,1.26,board));
+    glints*=1.-.751*shade_front;
     c+=noise*.051+(ripples*.034+glints*vec3(.393,.354,.299)+streaks*vec3(.187,.165,.123))*fade;
     c*=vec3(1.)-light_mask*vec3(.51,.342,.229);
+    c*=1.-vec3(.171,.084,.069)*shade_front;
     float reflection=smoothstep(.982,.9998,dot(normalize(ray.xz),-normalize(sun_v.xz))+.018*noise);
-    c=mix(c,white,smoothstep(.244,.573,noise+.346*ripples)*reflection*(.83-.68*day_phase.z)*fade*(1.-mirror*.69));
+    c=mix(c,white,smoothstep(.244,.573,noise+.346*ripples)*reflection*(.83-.68*day_phase.z)*fade*(1.-mirror*.69)*(1.-.773*shade_front));
     float foam=1.-smoothstep(.06,.161,abs(depth+wave-.071));
     float breaker=(1.-smoothstep(.018,.063,abs(depth+wave-.413)))*smoothstep(-.47,.12,noise+wave);
     float tideline=(1.-smoothstep(.044,.287,edge_m+.133*noise-.172*wave))*(.416+.73*strokes);

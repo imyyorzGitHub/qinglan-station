@@ -900,6 +900,7 @@ func simulation(dt):
         hour=lerpf(hour,goal_hour,1.-exp(-dt*.88))
         land.daylight(hour)
     if mode!="lantern":rain.tick(dt)
+    land.wind(dt,prefs.reduced or loft.active or salon.active,rain.rain)
     if salon.active:
         salon.tick(dt)
         blooms.wear()

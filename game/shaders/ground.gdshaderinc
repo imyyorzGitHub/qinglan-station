@@ -1,4 +1,5 @@
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 #include "res://shaders/quay_light.gdshaderinc"
 #ifdef SOFTWARE
 #include "res://shaders/dayfield.gdshaderinc"
@@ -47,7 +48,8 @@ void fragment(){
     c*=vec3(.965,.978,1.)*(zones.a*.48+.47)*(.91+.09*normal.y);
     c*=1.-vec3(.836,.858,.739)*min(sheltering,.626);
     vec3 ambient=fill_color()*(.88+.13*normal.y);
-    additive=(sun_color()-ambient)*dapple_light(nd);
+    float cloud=shade_in_breeze(point,sun_v);
+    additive=(sun_color()-ambient)*dapple_light(nd)*(1.-.536*cloud);
     float rain=sunshower.y;
     if(rain>.005){
         vec3 view=normalize(CAMERA_POSITION_WORLD-point);

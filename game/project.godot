@@ -50,6 +50,15 @@ movie_writer/movie_file="res://capture.avi"
 
 [shader_globals]
 
+cloud_bank={
+"type": "sampler2D",
+"value": ""
+}
+trade_wind={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 window_light={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

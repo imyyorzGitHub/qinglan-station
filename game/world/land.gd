@@ -27,6 +27,9 @@ var sea_mat:ShaderMaterial
 var tidal:ImageTexture
 var vessels=PackedVector4Array()
 var sky_mat:ShaderMaterial
+var clouds:ImageTexture
+var cloud_time=.0
+var brightness=.0
 var decks=[]
 var soil_light:ImageTexture
 var horizon:ImageTexture
@@ -164,7 +167,31 @@ func road(x:float,z:float)->float:
 func good_grass(x:float,z:float,border=.25)->bool:
     var k=offset(x,z)
     return heights[k]>.48 and weights[k*4]<border*255. and weights[k*4+1]<80 and weights[k*4+2]<120 and weights[k*4+3]>164
+func cloud_at(time:float,amount:float):
+    cloud_time=time
+    var wind=Vector2(1.36,.59)*time
+    wind+=Vector2(1.51*sin(time*.164),1.072*sin(time*.096))
+    var dx=fposmod(.5-wind.x/108.,1.)
+    var dy=fposmod(.5-wind.y/108.,1.)
+    var dusk=1.-smoothstep(.0,.91,time_color.y)
+    var value=amount*dusk
+    var w=Vector4(dx,dy,value,fposmod(time*.000593,1.))
+    RenderingServer.global_shader_parameter_set("trade_wind",w)
+    return w
+
+func wind(dt:float,clear:bool,showers:float):
+    var strength=.0 if clear else (1.-showers*.938)
+    brightness=move_toward(brightness,strength,dt*.317)
+    cloud_at(cloud_time+dt*(.071 if clear else 1.),brightness)
+
 func _weather():
+    var data=FileAccess.get_file_as_bytes("res://assets/nature/cumulus.field")
+    assert(data.size()==320*320,"Missing cumulus field")
+    var cover=Image.create_from_data(320,320,false,Image.FORMAT_R8,data)
+    cover.generate_mipmaps()
+    clouds=ImageTexture.create_from_image(cover)
+    RenderingServer.global_shader_parameter_set("cloud_bank",clouds)
+    cloud_at(.0,.0)
     outside=WorldEnvironment.new()
     outside.name="Gouache"
     add_child(outside)

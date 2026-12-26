@@ -40,6 +40,7 @@ bake_walls() {
     OMP_NUM_THREADS="$THREADS" build/facades
 }
 bake_island() {
+    "$GODOT" --headless --path game --script res://tests/cumulus.gd -- save
     "$GODOT" --headless --path game --script res://tests/occlusion.gd
     "$CXX" -O3 -std=c++17 -fopenmp art/horizon.cpp -o build/horizon -lembree4
     OMP_NUM_THREADS="$THREADS" build/horizon

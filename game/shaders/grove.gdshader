@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
 #include "res://shaders/atmosphere.gdshaderinc"
+#include "res://shaders/trade_wind.gdshaderinc"
 uniform sampler2D trees : source_color, filter_linear_mipmap, repeat_disable;
 varying vec3 dye;
 varying vec3 object_position;
@@ -25,6 +26,7 @@ void fragment(){
     base+=sun_color()*.131*lit;
     base=mix(base,base*vec3(.441,.592,.8),day_phase.z);
     float haze=clamp(veil*.677+.034,.199,.806);
+    base*=change_of_light(.682*shade_in_breeze(object_position,sun_v));
     ALBEDO=mix(base,mist_color(),haze);
 }
 
