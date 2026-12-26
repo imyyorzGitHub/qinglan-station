@@ -1069,6 +1069,7 @@ func simulation(dt):
         for signpost in town.signs:signpost.hide()
     else:town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
+    if mode=="chat" and film.id=="small":speaker=crowd.people.get(film.partner)
     if mode=="tea":speaker=tea.mom
     if mode=="stroll":speaker=homeward.pair.p
     if mode=="post" and homing.postman:speaker=homing.p

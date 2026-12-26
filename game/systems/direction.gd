@@ -47,6 +47,7 @@ var exchange_age=.0
 var doorstep=preload("res://actors/windowsill.gd").new()
 var porch=preload("res://actors/first_breeze.gd").new()
 var reunion=preload("res://actors/reunion.gd").new()
+var lane=preload("res://actors/laneshot.gd").new()
 var keepsake=preload("res://actors/keepsake.gd").new()
 func setup(scene):
     g=scene
@@ -88,6 +89,7 @@ func title(reset=true):
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
         doorstep.look(g,t)
 func clear():
+    lane.stop(self)
     doorstep.leave(g)
     g.sound.readings.fade()
     readout=[]
@@ -219,6 +221,7 @@ func start_chat(key,words,friend):
         crew.where("lin").rotation.y=1.611
     if id=="return": welcome()
     crew.meet(friend)
+    if id=="small":lane.footing(self)
     var one=hero.body.position
     var two=crew.where(friend).position
     center=(one+two)*.5
@@ -338,6 +341,9 @@ func next():
     if id=="intro" and number==1: hero.turn_to(crew.where(partner).position+facing*.86,.0,false)
     if frame!="bell" and (old=="bell" or number==0):
         hero.focus=crew.eye(partner)+facing*.5
+    if id=="small":
+        lane.align(self,cue,old)
+        return
     var focal=(crew.eye("man")+crew.eye(partner))*.5-Vector3.UP*.145
     var gap=hero.body.position.distance_to(crew.where(partner).position)
     match frame:
@@ -473,6 +479,7 @@ func chat(dt):
         else:
             speaker_body.tick_speech=phrase.sample(spoken_time)
     reaction(a,active,t,speaker_body)
+    if id=="small":lane.respond(self,t,dt)
     if id=="intro" and number==4 and once("finder",1.943):
         var gull=g.whistler.call_back()
         stage_shot(gull+Vector3(-.841,.378,-.619),gull+Vector3(-.047,.182,.049),37.3)

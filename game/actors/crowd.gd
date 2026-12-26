@@ -180,7 +180,9 @@ func resume():
     for neighbor in people.values():
         neighbor.focus=Vector3.ZERO
         neighbor.actor.mood="calm"
+        neighbor.actor.reply_pose=Vector4.ZERO
     hero.body.mood="calm"
+    hero.body.reply_pose=Vector4.ZERO
 func settle_mother():
     var p=people.lan
     p.actor.visible=true

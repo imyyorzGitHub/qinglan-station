@@ -39,6 +39,8 @@ var gesture=""
 var gest_time=0.
 var gest_span=1.
 var mood="calm"
+# Short, shared movements of the chin, ear, trunk and eyes in conversation.
+var reply_pose=Vector4.ZERO
 var talk=false
 var bold=0.
 var hold=0.
@@ -544,6 +546,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     crouched+=(.509-.797*stoop_grade)*stoop
     if meeting:crouched+=meeting.lean
+    crouched+=reply_pose.w
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
     var counter=-yaw*1.93+ease.y+.251*chest
@@ -585,6 +588,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
         head_pose.z+=.087*curve
         eyes=clampf(eyes+.00368*lead_eye*(1.-exp(-dt*23.)),-.00761,.00761)
     head_pose.z+=.152*cheek+ease.z
+    if reply_pose!=Vector4.ZERO:
+        head_pose+=Vector3(reply_pose.x,reply_pose.y,reply_pose.z)
+        eyes_y=clampf(eyes_y+.0054*reply_pose.x,-.00333,.00333)
+        eyes=clampf(eyes-.009*reply_pose.y,-.00761,.00761)
     if meeting:
         head_pose.x+=meeting.nod
         head_pose.z+=meeting.incline

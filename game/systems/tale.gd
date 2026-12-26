@@ -1,6 +1,7 @@
 extends RefCounted
 ## Spoken lines are kept short enough to read in a single cut. The
 ## important teaching is in the cost of each thing made on the table.
+const Street=preload("res://systems/smalltalk.gd")
 const CAPTIONS={"intro":"第一章　等风铃响","dock":"送到晴岚港","water":"山泉流进了果园",
     "close":"今日售罄","bell":"等风铃响","return":"欢迎回家","tomorrow":"天亮了"}
 const OPENING=[
@@ -24,12 +25,12 @@ const LAST_SUMMER=[
     ["man","那……明天早上，船长想吃什么？","cheer","face"],
     ["lan","店长做什么，我就吃什么。","laugh","pair"]]
 const SHORT={
-    "lin":["今天听见风铃了吗？","今天的风真好。把窗子支起来吧。","麦粒从前怕人，躲在面粉袋子后头，只有尾巴尖露在外面。"],
-    "tao":["刚补完这条小船。来，站在船头望一望。","瞧那道白浪，信天翁也跟着船回来了。"],
+    "lin":["围裙口袋里找找，有时会掉进去一颗杏核。","今天的风真好。把窗子支起来吧。","麦粒从前怕人，躲在面粉袋子后头，只有尾巴尖露在外面。","有些日子，我光闻着炉子里的香味，就知道是谁揉的面。"],
+    "tao":["刚补完一条小船。闻见松脂味儿了吗？","瞧那道白浪，信天翁也跟着船回来了。","下回要量风，别看我那面小旗。它总爱在杆上打结。"],
     "gu":["我在画镇上的树。等我画完左边，右边已经冒了新叶子。","我借了两本书，一本自己读，一本垫在画板底下。"],
     "su":["你知道是哪一株杏树先结果吗？是桥东边最矮的那一株。","院里并排放张椅子和一盆花，麦粒就有地方躲太阳了。"],
-    "pu":["偷偷告诉你，风车坡上有股看不见的风。撑伞跳一下，能看见半座岛。","我给自己写过一封信。早上寄出去，下午又自己送回家。"],
-    "lan":["我最想念的，是家里那只烤得焦黄的小面包。","海图上，晴岚只有一小点。可我能指给你看，咱家的小店就在这里。"]}
+    "pu":["偷偷告诉你，风车坡上有股看不见的风。撑伞跳一下，能看见半座岛。","我给自己写过一封信。早上寄出去，下午又自己送回家。","寄到七号的包裹好重。里面是一双新雨靴，还有两块试水的小石头。"],
+    "lan":["真怪，一回到家，就总想顺着面包香转个弯。","海图上，晴岚只有一小点。可我能指给你看，咱家的小店就在这里。","衣服口袋里总有洗不干净的沙子。晒干了抖一抖，就听见潮水。"]}
 const LABELS=["归航的船","杏花邮戳","借风的伞"]
 const VIEW_LINES=[
     "越过灯塔就是外海。每天最后一束光落在这儿。",
@@ -68,17 +69,23 @@ static func reply_waiting(key,book):
 static func morning_mail(key,book):
     if not reply_waiting(key,book):return []
     var stamp="heard_%d_%s"%[book.day,key]
-    book.talk_log.append(stamp)
-    if book.talk_log.size()>46:book.talk_log.pop_front()
+    Street.remember(book,stamp)
     var text=POST_REPLY[key]
     return [[key,text[0],"wave","pair"],["man",text[1],"listen","face"],[key,text[2],"laugh","pair"]]
 static func hello(key,book):
     var reply=morning_mail(key,book)
     if reply:return reply
+    var scene=Street.stop(key,book)
+    if scene:return scene
     var groups=SHORT[key]
-    var line=groups[posmod(book.day+book.talk_log.count(key)-1,groups.size())]
+    var said=book.talk_log.count(key)
+    var line=groups[posmod(book.day+said-1,groups.size())]
     if key=="lin":
-        if not book.delivered: line="港口那条长长的木栈桥，陶叔就站在尽头。"
+        if book.home:
+            if book.phase==book.CLOSED and said%3==0:line="喂，店长，一起看晚霞吧。明早换我揉面。"
+            elif book.phase==book.WAIT and not book.milled and said%3==1:line="山上来水了。我把面袋晾在水车边，你替我带回来吧。"
+            elif book.phase==book.WAIT and book.ready() and said%3==1:line="今天，想从哪一团面开始揉呀？"
+        elif not book.delivered: line="港口那条长长的木栈桥，陶叔就站在尽头。"
         elif not book.water: line="沿磨坊右手边那条路爬上山。要是水能拐过两道弯，就到果园啦。"
         elif not book.ready(): line="面粉一袋，杏子六颗。老面已经发好，就等你来揉了。"
         elif book.phase==book.WAIT: line="先在盘里摆摆看。没进炉子，随时都能拆开重做。"
@@ -86,24 +93,22 @@ static func hello(key,book):
             if book.short_by()>0: line="小时候玩过寻宝吧？海滩上藏着杏花陶贝。拿去换点铜料吧。"
             elif book.repaired: line="把它挂上吧。说不定妈妈的船已经过了灯塔。"
             else: line="十枚贝币都凑齐了，趁着太阳还没下山，去找陶叔吧。"
-        elif book.home: line="喂，店长，一起看晚霞吧。明早换我揉面。"
     if key=="tao" and not book.repaired:
         if not book.water: line="转动木槽，先接住上游的水，再看它往哪边拐。"
         else: line="铜片在我兜里。你安心开店，十枚贝币就能换齐修铃的材料。"
-    if key=="pu" and book.purchases.size()>0:
+    if key=="pu" and book.purchases.size()>0 and said%2==1:
         line="门口竖起了红邮筒，那我以后可有活儿干啦！" if has_mailbox(book) else "我包里有给你的信。等你在院里装个邮筒，我就送过去。"
     if key=="pu" and book.delivered and book.wind_mail()<3 and book.talk_log.count("pu")%2==0:
         line="有三封你的信，刚从船上卸下就叫风吹跑啦！看到卷着羽毛的风了吗？飞上去试试。"
-    if key=="lan" and book.day>1 and not book.wind_car:
+    if key=="lan" and book.day>1 and not book.wind_car and said%3==0:
         line="以前，你外婆一听见车铃，就知道该把面包送去站台了。纸鸢号停了这么久，我都快忘了它的声音。"
-    if key=="tao" and book.day>1:
+    if key=="tao" and book.day>1 and said%3==0:
         if book.rides>0: line="我在这儿听见铃啦。麦粒没把爪子伸出车窗吧？" if book.cat_friend else "山坡上的车铃，海边的风铃。隔着一座岛，一问一答。"
         elif not book.wind_car: line="纸鸢号还停在风车坡站。我给你留了张条子，夹在手记里。"
-    if key=="su" and book.water and book.got_fruit()<6: line="我刚看见一只小橘猫在杏树下打滚。摸摸它，兴许它愿意帮你。"
-    if key=="su" and book.delivered and not book.home and not book.bouquet:
+    if key=="su" and book.water and book.got_fruit()<6 and said%3==0: line="我刚看见一只小橘猫在杏树下打滚。摸摸它，兴许它愿意帮你。"
+    if key=="su" and book.delivered and not book.home and not book.bouquet and said%2==0:
         line="咱们把面包房的蜡纸折成花了。来我家窗下挑几朵，给妈妈接风吧。"
-    book.talk_log.append(key)
-    if book.talk_log.size()>46: book.talk_log.pop_front()
+    Street.remember(book,key)
     return [[key,line,"wave","pair"]]
 static func has_mailbox(book):
     for row in book.purchases:
