@@ -51,6 +51,7 @@ parser.add_argument('--mould',action='store_true',help='In --solstice, clear the
 parser.add_argument('--solstice',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Load a fifth-day guest ticket, join two halves and print a new copy')
 parser.add_argument('--flowerboat',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Use a guest pass to light the evening float, sail and print')
 parser.add_argument('--homecoming',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Carry the repaired bell with a guest pass, drag the eye and ring it')
+parser.add_argument('--turn-page',action='store_true',help='With --letters, use the second page of the timetable instead of opening PNGs')
 parser.add_argument('--trial',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Sample three excursions without overwriting the local traveller')
 parser.add_argument('--musicbox',type=Path,help='Unwind the music box, save a photo, and follow its route')
 parser.add_argument('--tally',action='store_true',help='Read the ten shutters and use the unspent sheaf to split the second pie')
@@ -196,7 +197,7 @@ def run(browser,url):
             return
         if args.letters:
             from return_ticket import letters
-            letters(args.letters,page,out,ready,capture,click,key,next_frames,record,args.touch)
+            letters(args.letters,page,out,ready,capture,click,key,next_frames,record,args.touch,args.turn_page)
             assert not errors,errors[:4]
             return
         if args.raincheck:

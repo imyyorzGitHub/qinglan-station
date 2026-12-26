@@ -1,5 +1,5 @@
 extends RefCounted
-## All nine stops are recoverable saves from a single chapter. A visit uses
+## All eighteen stops are recoverable saves from a single chapter. A visit uses
 ## the normal simulation, a temporary book and its own in-memory picture wall.
 ## Reboarding goes through a fresh root so no minigame, NPC or input survives.
 const Book=preload("res://systems/bakery.gd")
@@ -8,9 +8,10 @@ const NEXT=&"windbell_next_trip"
 const FILE="res://assets/souvenirs/excursions.field"
 const IMAGES="res://assets/souvenirs/stops/"
 const KEYS=["breeze","oneleft","goodmorning","night","attic","soda","picnic","tram","whale"]
-# Nine punched transfers can also be brought in from the ticket booklet.
+# The reverse of the foldout has the same nine slots.
 const BONUSES=["table","shells","tongue","punt","postmark","solstice","raincheck","wingpost","echo"]
-const NEAR=[1,1,2,5,2,1,7,7,7]
+const PER_PAGE=9
+const DAYS=[1,1,1,1,1,2,2,2,2,1,1,1,2,1,5,3,3,4]
 const ALL=KEYS+BONUSES
 const STOPS=[
     ["风从花里来","灯塔岬","风卷走了阿浦送的信。抬头看，蓝的那封！","长按跳跃撑开伞，高过屋顶再往前飞。","wind"],
@@ -21,14 +22,25 @@ const STOPS=[
     ["海风汽水","渡口","第一班船要开了，今天的柠檬比花蜜多。","挑一挑配方，把最值钱的一车汽水送上船。","fruit"],
     ["四把椅子的午饭","长桌","有人喜欢晒太阳，有人想坐在开花的伞下。","请四位客人入座，听完心愿再换换座位。","sun"],
     ["试吃餐车","风车坡","六位街坊，四个座。山上和海边都盼着呢。","给街坊递券。想换一换，拖到另一人手里。","mail"],
-    ["第一百扇窗","戏箱","灯鲸游回家要五分钟，灯芯只够烧三分钟。","摇动顾先生的小戏箱，替它借两分钟的光。","iris"]]
-const SPECIAL=[["空空的烤盘","面包房"],["两枚陶贝","海滩"],["风铃的声音","修船铺"],["花船的灯","西海湾"],["开张邮戳","街角"],["两枚半","面包房"],["第二声车铃","蓝屋邮局"],["纸蝶找谁","风车坡"],["回家的汽笛","面包房"]]
-const LABELS=STOPS+SPECIAL
+    ["第一百扇窗","戏箱","灯鲸游回家要五分钟，灯芯只够烧三分钟。","摇动顾先生的小戏箱，替它借两分钟的光。","iris"],
+    ["空空的烤盘","面包房","四团面，六颗杏。第一炉就交给小满了。","把面团放进烤盘，再加一颗或两颗杏。","dough"],
+    ["两枚陶贝","海滩","钱匣里只有八枚。沙子底下还藏着什么？","退潮了。去水边找一找带着杏花的陶贝。","shell"],
+    ["风铃的声音","修船铺","攒够十枚了！陶叔手里攥着一小片铜。","等陶叔磨圆铜片，带回家试试声音。","flower"],
+    ["花船的灯","西海湾","阿穗的小蜜号，还差一枚贝币才能点灯。","把花蜜拖到木盘上，换个位置试试。","boatlamp"],
+    ["开张邮戳","街角","阿浦要给新店长盖个戳。可他两手空空呀？","和他击个掌，留心看他的鼻尖。","palmprint"],
+    ["两枚半","面包房","盘子装满了，小火车怎么还多给一枚？","长夏节的算钱盒里，有两块蓝色的小半圆。","halves"],
+    ["第二声车铃","蓝屋邮局","车篮里装着昨天餐车上订的二十三袋早餐。","选「带路」。停稳按铃送到，再按一声问早。","bicycle"],
+    ["纸蝶找谁","风车坡","有人又来排队了。谁还没等到第一声铃？","拨拨信箱上的风车。能换个人，订单一袋也不少吗？","paperwing"],
+    ["回家的汽笛","面包房","风车集齐六种颜色，麦粒也等在车篮里。","对着屋檐按一声车铃，听听谁会回应。","bell"]]
 var g
 var live=-1
 var pick=0
 var wait_car=false
 var stamps={}
+var previous=-1
+var turned=-1.
+var last_pick=-1.
+const FLIP=.508
 
 static func record(id):
     var booklets=JSON.parse_string(FileAccess.get_file_as_string(FILE))
@@ -46,9 +58,26 @@ static func match_visit(data):
         if raw.get("day")!=data.day or raw.get("sequence",0)!=data.sequence or not is_equal_approx(raw.get("seconds",.0),data.seconds):continue
         if data==Book.parse_text(JSON.stringify(raw)):return i
     return -1
-static func nearest(n):
-    if n<KEYS.size():return maxi(0,n)
-    return NEAR[n-KEYS.size()]
+func offset():
+    return pick-pick%PER_PAGE
+func open_page():
+    return 0 if pick<PER_PAGE else 1
+func flip():
+    if g.modal!=BOARD:return
+    previous=pick
+    turned=g.clock
+    var j=pick%PER_PAGE
+    pick=j+(PER_PAGE if open_page()==0 else 0)
+    last_pick=-1.
+    g.hands.hovering=""
+    g.hands.tab=""
+    g.sound.play("notepaper",-3.62,1.088 if open_page()==1 else .971)
+func progress():
+    if g.prefs.reduced or previous<0:return 1.
+    return clampf((g.clock-turned)/FLIP,.0,1.)
+func swipe(swipe_vector):
+    if absf(swipe_vector.x)<76. or absf(swipe_vector.y)>.675*absf(swipe_vector.x):return
+    flip()
 func view(n):
     if not stamps.has(n):
         var path=IMAGES+ALL[n]+".jpg"
@@ -68,16 +97,22 @@ func open():
         g.panel(BOARD)
         g.hands.tab=""
         g.hands.hovering=""
-        pick=nearest(live)
+        pick=maxi(0,live)
+        previous=-1
+        last_pick=-1.
 func select(n):
-    if g.modal!=BOARD or n<0 or n>=KEYS.size():return
-    if pick!=n:g.sound.play("letter",-6.,.97+.026*n)
+    if g.modal!=BOARD or n<offset() or n>=offset()+PER_PAGE:return
+    previous=-1
+    if pick!=n:
+        g.sound.play("letter",-6.,.97+.026*(n%PER_PAGE))
+        last_pick=g.clock
     pick=n
     g.hands.tab=""
 func key(code,n):
-    if n>=0:select(n)
-    elif code in [KEY_UP,KEY_A,KEY_W,KEY_LEFT]:select(posmod(pick-1,KEYS.size()))
-    elif code in [KEY_DOWN,KEY_S,KEY_D,KEY_RIGHT]:select(posmod(pick+1,KEYS.size()))
+    if n>=0:select(offset()+n)
+    elif code in [KEY_V,KEY_PAGEUP,KEY_PAGEDOWN,KEY_T]:flip()
+    elif code in [KEY_UP,KEY_A,KEY_W,KEY_LEFT]:select(offset()+posmod(pick-1,PER_PAGE))
+    elif code in [KEY_DOWN,KEY_S,KEY_D,KEY_RIGHT]:select(offset()+posmod(pick+1,PER_PAGE))
     elif code in [KEY_ENTER,KEY_KP_ENTER,KEY_E,KEY_SPACE]:depart()
 func depart():
     if g.modal!=BOARD:return
@@ -97,7 +132,9 @@ func begin(n):
     if not data.get("introduced",false):return
     if g.modal!="":g.panel("")
     live=n
-    pick=nearest(n)
+    pick=n
+    previous=-1
+    last_pick=-1.
     g.prints.disk=false
     g.saved=data
     g.hands.clear()

@@ -135,7 +135,7 @@ func mark_row(y,kind,label,value,color):
 func _draw():
     if not board:return
     var b=record
-    var place=Pass.LABELS[guest][1] if guest>=0 else ROUTE[station]
+    var place=Pass.STOPS[guest][1] if guest>=0 else ROUTE[station]
     var spot=Vector2(1137.,735.)
     var accent=[Color("ad452d"),Color("207266"),Color("285379")][station]
     var trim=[Color("13584f"),Color("234c3b"),Color("18455b")][station]
@@ -164,7 +164,7 @@ func _draw():
     word("风铃面包房",160.,799.,66,trim,PEN)
     line(Vector2(514.,774.),Vector2(514.,841.),BRASS,2.37)
     if guest>=0:
-        word("%02d    %s"%[guest+1,Pass.LABELS[guest][0]],550.,800.,35,accent,SONG,LEFT,0,UNDER,471.)
+        word("%02d    %s"%[guest+1,Pass.STOPS[guest][0]],550.,800.,35,accent,SONG,LEFT,0,UNDER,471.)
     elif b:
         word(LETTERS[station],550.,800.,29,NAVY,SONG,LEFT,0,UNDER,485.)
     else:

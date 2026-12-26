@@ -246,6 +246,10 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.modal==g.trips.BOARD:
+        if alt or contact.size()>1:contact.erase(i)
+        else:active=h
+        return
     if g.modal==g.pocket.PANEL:
         g.pocket.down(i,p,h)
         return
@@ -444,6 +448,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.modal==g.trips.BOARD:
+        if record[2]:active=""
+        return
     if g.modal==g.pocket.PANEL:
         g.pocket.drag(i,p,record[2])
         return
@@ -556,6 +563,13 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.modal==g.trips.BOARD:
+        active=""
+        if cancelled or record[4]:return
+        if record[2] or record[0].distance_to(p)>=76.:
+            g.trips.swipe(p-record[0])
+        elif record[3]!="" and record[3]==ui.hit_at(p):invoke(record[3])
+        return
     if g.modal==g.pocket.PANEL:
         g.pocket.up(i,p,cancelled)
         return
@@ -1186,6 +1200,7 @@ func gamepad(button,pressed):
         match button:
             JOY_BUTTON_B,JOY_BUTTON_START:g.back()
             JOY_BUTTON_A:press(KEY_E)
+            JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_Y:press(KEY_V)
             JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_LEFT:press(KEY_UP)
             JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_RIGHT:press(KEY_DOWN)
         return
@@ -1419,6 +1434,7 @@ func invoke(h):
             if g.trips.live>=0 and not g.modal and contact.is_empty():g.panel("pause")
         "daypass":g.trips.open()
         "doorstep":g.film.doorstep.enter(g)
+        "nextleaf":g.trips.flip()
         "stop":g.trips.select(num)
         "depart":g.trips.depart()
         "miniport":g.pocket.open()

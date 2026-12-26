@@ -10,7 +10,7 @@ func fail(n):
     print("FAIL ticket ",n)
     quit(1)
 func run():
-    if not [STOCK.size(),Press.CUTS.size(),Press.VISITS.size(),Trip.LABELS.size()].all(func(n):return n==Trip.ALL.size()):
+    if not [Trip.DAYS.size(),Trip.PER_PAGE*2,STOCK.size(),Press.CUTS.size(),Press.VISITS.size(),Trip.STOPS.size()].all(func(n):return n==Trip.ALL.size()):
         fail("check all captions")
         return
     var bare=DisplayServer.get_name()=="headless"
@@ -25,7 +25,7 @@ func run():
     for i in Trip.ALL.size():
         var id=Trip.ALL[i]
         var data=Trip.record(id)
-        if Trip.match_visit(data)!=i or not offset.view(i):
+        if data.get("day")!=Trip.DAYS[i] or Trip.match_visit(data)!=i or not offset.view(i):
             fail(id)
             return
         if bare or (just>=0 and just!=i):continue
@@ -41,7 +41,7 @@ func run():
         if data!=answer or Trip.match_visit(answer)!=i or extra.get("view")!=chosen:
             fail(id)
             return
-        var name1="%02d-%s.png"%[i+1,Trip.LABELS[i][0]]
+        var name1="%02d-%s.png"%[i+1,Trip.STOPS[i][0]]
         var file=FileAccess.open("res://../build/trips/"+name1,FileAccess.WRITE)
         if not file:
             fail(name1)

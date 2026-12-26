@@ -231,7 +231,7 @@ def trial(paths, page, out, ready, capture, click, key, frames, record):
         assert home[field] == json.loads(original)[field]
     record("WEB PASS visits: split a pie, hold hands, carry three tickets, keep and reverse Tao's invitation")
 
-def guest_controls(paths, page, capture, click, key, frames, touch):
+def guest_controls(paths, page, capture, click, key, frames, touch, stop=0):
     """Call the PNG picker from the title. Use normalized screen contacts."""
     host, invitation = paths
     original = host.read_text(encoding='utf8')
@@ -272,6 +272,34 @@ def guest_controls(paths, page, capture, click, key, frames, touch):
         move('End',u,v)
 
     check_host()
+    if stop:
+        if stop == 17:
+            click(301,657) if touch else key('t')
+            wait(.524)
+            capture('front')
+            click(1126,112) if touch else key('v')
+            wait(.768)
+            capture('reverse')
+        else:
+            # Leave the in-game printer. Re-enter on the same page.
+            click(54,54)
+            wait(.663)
+            click(589,429)
+            wait(.543)
+            capture('again')
+            if touch:
+                pull(.34,.48,.68,.43)
+                wait(.626)
+                capture('turn-out')
+                pull(.64,.46,.33,.48)
+                wait(.626)
+                capture('turn-back')
+        click(1040,173+54*(stop-10)) if touch else key(str(stop-9))
+        wait(.497)
+        capture('surface-'+str(stop))
+        click(1047,685) if touch else key('e')
+        frames(29)
+        return check_host, wait, pull
     key('j')
     wait(.51)
     with page.expect_file_chooser(timeout=35000) as dialog:
@@ -566,12 +594,12 @@ def raincheck(paths, page, out, ready, capture, click, key, frames, record, touc
     record('WEB PASS one parcel, a purple paper vane, exact fare and untouched host')
 
 
-def letters(paths, page, out, ready, capture, click, key, frames, record, touch):
+def letters(paths, page, out, ready, capture, click, key, frames, record, touch, turn_page=False):
     """Two stops from the same route. Use real finger or mouse movement."""
     host, station, home = paths
     before = unpack_ticket(station)
     assert before['vanes']==45 and before['tickets']==[0,0,[0,1,2,1,0,2]]
-    check, wait, pull = guest_controls([host,station],page,capture,click,key,frames,touch)
+    check, wait, pull = guest_controls([host,station],page,capture,click,key,frames,touch,17 if turn_page else 0)
     wait(3.74)
     capture('station')
     if touch:
@@ -598,14 +626,15 @@ def letters(paths, page, out, ready, capture, click, key, frames, record, touch)
     after = unpack_ticket(path)
     assert after['tickets']==[0,0,[0,1,0,1,2,2]]
     assert all(after[k]==before[k] for k in ('bags','tender','day','phase','vanes','run_sheet','doorbells'))
-    page.reload(wait_until='domcontentloaded')
-    ready()
-    frames(12)
-    check()
-    capture('second-title')
+    if not turn_page:
+        page.reload(wait_until='domcontentloaded')
+        ready()
+        frames(12)
+        check()
+        capture('second-title')
     before = unpack_ticket(home)
     assert before['wheels'][3] and before['vanes']==63 and before['bags']==49 and before['tender']==24
-    check, wait, pull = guest_controls([host,home],page,capture,click,key,frames,touch)
+    check, wait, pull = guest_controls([host,home],page,capture,click,key,frames,touch,18 if turn_page else 0)
     wait(2.288)
     capture('door')
     click(1289,733) if touch else key('Space')
@@ -629,4 +658,11 @@ def letters(paths, page, out, ready, capture, click, key, frames, record, touch)
     after = unpack_ticket(path)
     assert after['wheels'][3] and all(after[k]==before[k] for k in ('bags','tender','day','phase','vanes','run_sheet','doorbells'))
     check()
-    record('WEB PASS two equal orders, new contact, six letters, 49 bags and untouched local store')
+    if turn_page:
+        click(54,54)
+        wait(.773)
+        click(719,591)
+        frames(33)
+        capture('after-leaves')
+        check()
+    record('WEB PASS two equal orders, new contact, six letters, 49 bags and untouched local store', 'two pages' if turn_page else 'file picker')

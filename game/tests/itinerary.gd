@@ -78,7 +78,7 @@ func visit(i):
     if i>0:g.saved=Book.read_data(g.slot)
     spend(1.167)
     if i<2 or only>=0:await snap("title"+str(i))
-    var voucher=i>=Pass.KEYS.size() or "tickets" in opt
+    var voucher="tickets" in opt
     if voucher:
         var guest=Pass.record(Pass.ALL[i])
         if not check(Pass.match_visit(guest)==i,"our ticket"):return
@@ -90,10 +90,15 @@ func visit(i):
         if not check(g.passage.invitation==i and not g.passage.pending.is_empty(),"inspected ticket"):return
     elif "pad" in opt:
         h.gamepad(JOY_BUTTON_Y,true)
-        for j in i:h.gamepad(JOY_BUTTON_DPAD_DOWN,true)
+        h.gamepad(JOY_BUTTON_Y,false)
+        if i>=Pass.PER_PAGE:
+            h.gamepad(JOY_BUTTON_RIGHT_SHOULDER,true)
+            h.gamepad(JOY_BUTTON_RIGHT_SHOULDER,false)
+        for j in i%Pass.PER_PAGE:h.gamepad(JOY_BUTTON_DPAD_DOWN,true)
     else:
         h.press(KEY_T)
-        h.press(KEY_1+i)
+        if i>=Pass.PER_PAGE:h.press(KEY_V)
+        h.press(KEY_1+i%Pass.PER_PAGE)
     spend(.48)
     if not voucher and not check(g.modal==Pass.BOARD and g.trips.pick==i,"timetable "+str(i)):return
     await snap("table"+str(i))
@@ -250,9 +255,9 @@ func visit(i):
     if not check(not Book.parse_text(JSON.stringify(g.passage.before)).is_empty(),"valid ticket"):return
     h.press(KEY_ESCAPE)
     h.invoke("daypass")
-    if not check(g.modal==Pass.BOARD and g.trips.pick==Pass.nearest(i),"reboard"):return
+    if not check(g.modal==Pass.BOARD and g.trips.pick==i,"reboard"):return
     h.press(KEY_DOWN)
-    if not check(g.trips.pick==(Pass.nearest(i)+1)%9,"next stop"):return
+    if not check(g.trips.pick==i-i%Pass.PER_PAGE+(i+1)%Pass.PER_PAGE,"next stop"):return
     h.press(KEY_ESCAPE)
     check(g.modal=="pause","change mind")
     h.press(KEY_ESCAPE)
