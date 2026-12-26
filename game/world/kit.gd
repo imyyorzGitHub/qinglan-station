@@ -229,6 +229,12 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
             piece.lod_bias=2.21
         if key in ["Pie","Roll","Saltbread","Copper","Blossom","Clapper","Bell","Fruit","Marker","Daisies","Poppies","Lavender","Seat","Postbox","Camp","Parasol","Seabloom","Scarletmail","Indigomail","Dandelionmail","MailL","MailR","Breeze"]:
             piece.lod_bias=1.42
+        # These are choices at arm's length. Losing the wings can turn
+        # a swallow stamp into an empty socket at the lightest setting.
+        if key=="SwallowSeal":piece.lod_bias=7.65
+        if key in ["SwallowPin","SealWingLong","SealWingShort"] or key.begins_with("Floret"):piece.lod_bias=2.83
+        if key in ["PieRelief","TwirlRelief","WheatRelief","SwallowMould"]:piece.lod_bias=1.682
+        if key in ["MouldShoes","LoafSpring"]:piece.lod_bias=.893
         if distance>0.: piece.visibility_range_end=distance
         if surface in ["Brass","Detail","Furnish"]:
             var stop=25. if surface!="Furnish" else 37.

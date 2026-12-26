@@ -211,15 +211,32 @@ def swallow():
     m.line(Z*.449,Z*.674,3.121,blue,24)
     m.hoop(Z*.517,3.22,.234,sun,24,6)
     m.hoop(Z*.619,3.117,.092,lit,24,5)
-    with o.at((-.171,-.416,.867),0.,.283):
-        catkin(m)
+    # A six centimetre token calls for a cut silhouette, not a reduction
+    # of all three joints. Leave sky between the primaries and the fork.
+    def enamel(outline,z,c):
+        area=sum(x*y1-y*x1 for (x,y),(x1,y1) in zip(outline,outline[1:]+outline[:1]))
+        if area<0:outline=outline[::-1]
+        base=[m.pt((x,y,.637),gold) for x,y in outline]
+        top=[m.pt((x*.984,y*.984,z),c) for x,y in outline]
+        m.bridge(base,top)
+        m.close(top)
+    with o.at((-.134,.181,.0)):
         for s in [-1,1]:
-            with o.at((s*.99,.25,.0),.194*s):feather(m,s)
+            k=s*(.861 if s<0 else 1.)
+            enamel([(x*k,y) for x,y in [(.25,.397),(1.13,1.071),(2.161,1.328),
+                (2.724,1.335),(2.097,.581),(1.683,.394),(2.121,.327),(1.322,-.122),
+                (1.48,-.2),(.691,-.53),(.173,-.41)]],1.053,pearl)
+            enamel([(.16*s,-.15),(.674*s,-.741),(1.613*s,-1.951),
+                    (.84*s,-1.731),(-.114*s,-1.037)],1.082,cream)
+        enamel([(-.396,1.141),(.0,1.957),(.396,1.141)],1.164,sun)
+        m.orb((.0,.037,1.142),(.666,1.414,.296),pearl,12,6)
+        m.orb((.0,.789,1.362),(.568,.57,.342),ruby,10,5)
+        m.orb((-.191,.931,1.641),.124,rose,7,4)
     o.done()
     o=Object('PinSpark')
     m=o.Held
     for a in [0.,pi/2]:
-        with o.at((0.,0.,0.),(pi/2,0,a)):
+        with o.at((0.,0.,0.),(pi/2,-a,0.)):
             m.tube([(-1.,0,0),(.0,.0,.0),(1.,0,0)],[.011,.235,.011],lit,5,axis=Y)
     o.done()
 

@@ -140,7 +140,8 @@ include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'fril
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
 include bakery print_reel 'print_reel guide fps=11 --software' 'print_reel guide reduced fps=45' \
     'pinflight touch guide swap drag back large fps=29' 'pinflight first pad reduced --software back fps=11' \
-    'pinflight pad apron fps=60' 'pinflight guide swap drag mouse fps=10 sailor' 'pinflight first touch reduced guide fps=12'
+    'pinflight pad apron fps=60' 'pinflight guide swap drag mouse fps=10 sailor' 'pinflight first touch reduced guide fps=12' \
+    'pinflight --software touch picnic guide fps=19'
 include bakery reprint press_fit 'emboss first touch' 'emboss first pad reduced --software bare' \
     'emboss cancel touch drag large invite allrows swipe' 'emboss same pad fps=60 apron' 'emboss fps=12 sailor pad invite' \
     'emboss fps=11 drag cancel --software' 'emboss same reduced touch cancel drag'

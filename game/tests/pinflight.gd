@@ -55,6 +55,8 @@ func run():
         if j==1:await shot("flight",Vector3(.257,.178,.645),bird.bird.global_position-k.table_pos+Vector3(.045,.023,.0),36.)
     confirm(bird.bird.position.is_equal_approx(bird.HOME) and bird.medal.visible and bird.index==0,"back home")
     await shot("named")
+    await shot("seal",Vector3(.032,.081,.103),bird.medal.global_position-k.table_pos,42.)
+    if "report" in flags:print("After landing • ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)," primitives, ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," calls")
     for i in range(1,iron.cards.current().pieces.size()):
         next()
         confirm(bird.index==i,"choose next item")
@@ -62,6 +64,9 @@ func run():
     next()
     elapse(.913)
     confirm(bird.index<0 and not bird.medal.visible,"wrap removes the stamp")
+    if "picnic" in flags:
+        await cycle(1)
+        await cycle(1)
     if "swap" in flags:
         await cycle(-1)
         await guide(3)
@@ -95,6 +100,9 @@ func run():
         confirm(bird.index<0,"empty on return")
         for i in 3:next()
     await shot("gold")
+    if "picnic" in flags:
+        elapse(1.731)
+        await shot("picnic")
     if "drag" in flags:
         await pull("short")
         confirm(bird.index==2 and b.trimmings==[0,0,0,0],"almost")
