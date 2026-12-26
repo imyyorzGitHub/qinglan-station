@@ -33,7 +33,8 @@ bake_parlour() {
     OMP_NUM_THREADS="$THREADS" build/porcelain
 }
 bake_canopy() {
-    "$GODOT" --path game --audio-driver Dummy --disable-vsync --resolution 320x180 --script res://tests/bake_canopy.gd
+    # The wind also modulates leaf tint. Use the same clock on every bake.
+    "$GODOT" --path game --audio-driver Dummy --disable-vsync --fixed-fps 30 --resolution 320x180 --script res://tests/bake_canopy.gd
 }
 bake_walls() {
     make_prop facades
