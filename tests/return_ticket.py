@@ -230,3 +230,112 @@ def trial(paths, page, out, ready, capture, click, key, frames, record):
     for field in ('day','phase','tray','tender'):
         assert home[field] == json.loads(original)[field]
     record("WEB PASS visits: split a pie, hold hands, carry three tickets, keep and reverse Tao's invitation")
+
+def homecoming(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """No. 12, through the PNG picker just as a visitor gets it.
+    Use only visible controls to visit Tao, mount the eye and ring.
+    A second PNG can be carried home without replacing the host's day.
+    """
+    host, invitation = paths
+    original = host.read_text(encoding='utf8')
+    assert json.loads(original)['day'] > 1
+    assert unpack_ticket(invitation)['tender'] == 10
+    def check_host():
+        assert page.evaluate("localStorage.getItem('qinglan-windbell-1')") == original
+        assert page.evaluate("localStorage.getItem('qinglan-windbell-previous-1')") is None
+
+    def wait(seconds):
+        page.evaluate("""sec=>new Promise(done=>{
+            let last=performance.now();
+            function step(t){
+                sec-=Math.min(.101,Math.max(.0,(t-last)/1000));
+                last=t;
+                if(sec>0)requestAnimationFrame(step);
+                else done();
+            }
+            requestAnimationFrame(step);
+        })""",seconds)
+
+    w,h = page.viewport_size.values()
+    finger = page.context.new_cdp_session(page) if touch else None
+    def move(phase, x, y):
+        x,y = x*w,y*h
+        if touch:
+            p = [dict(x=x,y=y,id=0)] if phase!='End' else []
+            finger.send('Input.dispatchTouchEvent',dict(type='touch'+phase,touchPoints=p))
+        else:
+            page.mouse.move(x, y)
+            if phase=='Start':page.mouse.down()
+            if phase=='End':page.mouse.up()
+
+    def pull(x,y,u,v):
+        move('Start',x,y)
+        for i in range(1,10):
+            move('Move', x+(u-x)*i/9, y+(v-y)*i/9)
+            wait(.036)
+        move('End',u,v)
+
+    check_host()
+    key('j')
+    wait(.51)
+    with page.expect_file_chooser(timeout=35000) as dialog:
+        click(891, 714)
+    dialog.value.set_files(str(invitation))
+    frames(15)
+    capture('invitation')
+    click(718, 720)
+    wait(3.86)
+    capture('from-counter')
+    check_host()
+    # This is a trial. The journey on the printed repair invitation starts
+    # automatically. A second guide signal on the way would cancel it.
+    wait(10.6)
+    capture('to-tao')
+    key('e')
+    wait(2.81)
+    capture('workbench')
+    key('Escape')
+    wait(1.42)
+    key('t')
+    wait(13.4)
+    capture('hold')
+    pull(.336,.609,.513,.303)
+    wait(.94)
+    capture('attached')
+    for i in range(3):
+        direction=1 if i!=1 else -1
+        pull(.503,.763,.503+direction*.263,.759)
+        wait(.624 if i<2 else 1.824)
+        capture('strike'+str(i+1))
+    check_host()
+    key('Escape')
+    wait(1.89)
+    capture('sailing')
+    key('Enter')
+    wait(1.23)
+    key('t')
+    wait(18.91)
+    capture('welcome')
+    key('Escape')
+    wait(6.42)
+    capture('day')
+    key('Escape')
+    wait(.78)
+    key('F2')
+    wait(.72)
+    capture('stop')
+    key('j')
+    wait(1.21)
+    capture('print')
+    with page.expect_download(timeout=48000) as downloaded:
+        click(718,714)
+    path=out/'at-home.png'
+    downloaded.value.save_as(str(path))
+    got=unpack_ticket(path)
+    assert got['home'] and got['rang'] and got['repaired'] and got['tender']==0
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(11)
+    capture('unchanged')
+    check_host()
+    record("WEB PASS three strikes, reunion, a new ticket and the original day preserved")
