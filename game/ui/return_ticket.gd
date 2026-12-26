@@ -15,6 +15,11 @@ const LETTERS=[
     "从水车数到桥，今天有四只小鸭子。",
     "屋顶一片一片，像烤得刚好的酥皮。"]
 const ROUTE=["暮色港","水车湾","风车坡"]
+# A station mark is a souvenir of the stop, never a replacement for a
+# shop sign. All twelve woodblocks are also usable on the loft desk.
+const CUTS=[8,7,0,2,9,4,3,6,11,10,5,1]
+const VISITS=["撑伞接信","九枚，还是十枚","趁热尝第一口","给外婆回信号","开出小火车","配一车汽水",
+    "请街坊吃午饭","山坡与海港","替灯鲸借些光","烤盘里的四个位置","还差两枚","找陶叔做铃舌"]
 const VERMILION=Color("bc412c")
 const CREAM=Color("fff2cd")
 const BRASS=Color("b47a3a")
@@ -27,10 +32,11 @@ var station=0
 var board:SubViewport
 var nameplate
 class Sign extends "res://actors/inkstone.gd":
+    var symbol=0
     var marks=[]
     func _draw():
         if not marks:
-            draw_texture_rect_region(ATLAS,Rect2(77,79,358,358),region(0),Color("b63425"))
+            draw_texture_rect_region(ATLAS,Rect2(77,79,358,358),region(symbol),Color("b63425"))
         else:
             for m in marks:impression(m)
 
@@ -57,6 +63,7 @@ func print_face(info:Dictionary,which:int,route=-1):
     custom_view=Pass.new().view(guest) if guest>=0 else null
     record=info
     station=which
+    nameplate.symbol=CUTS[guest] if guest>=0 else 0
     nameplate.marks=info.get("emblem",[])
     nameplate.queue_redraw()
     board.render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -172,7 +179,7 @@ func _draw():
     var day="第 %d 天   ·   %s"%[b.day,Book.FAIRS[(b.day-1)%5][0]] if b else "静候启程"
     middle(day,cx1,370.,47,trim,SONG,0,UNDER,458.)
     box(COUNTER-207.,422.,414.,65.,trim,32)
-    middle(where(b),cx1,452.,34,CREAM,BOLD)
+    middle(VISITS[guest] if guest>=0 else where(b),cx1,452.,34,CREAM,BOLD,0,UNDER,385.)
     mark_row(558.,"coin","贝币",str(b.tender) if b else "—",accent)
     mark_row(628.,"shell","陶贝",str(b.earned) if b else "—",accent)
     mark_row(698.,"mail","收信",("%d 封"%b.letters.size()) if b else "—",accent)

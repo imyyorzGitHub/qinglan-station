@@ -25,9 +25,9 @@ func timetable():
         dot(edge,x,8.7,Color("684f30"))
         dot(edge,x+1.,6.,Color("223832"))
         line(Vector2(edge-1.,x+side*5.),Vector2(edge-1.,x+side*33.),Color("b37945"),3.)
-    ear(mid-179.,north-12.,.92,HONEY,-1.)
-    ear(mid+179.,north-12.,.92,HONEY,1.)
-    middle("晴岚一日试乘",mid,north-20.,47,PINE,PEN)
+    ear(mid-179.,north-27.,.92,HONEY,-1.)
+    ear(mid+179.,north-27.,.92,HONEY,1.)
+    middle("晴岚一日试乘",mid,north-36.,46,PINE,PEN)
     var dy=4.2*pow(1.-appear,2.) if not g.prefs.reduced else .0
     draw_set_transform(Vector2(mid,north+181.+dy),.0 if g.prefs.reduced else -.015,Vector2.ONE)
     box(-303.,-176.,606.,382.,Color("eee0bb"),8,LINE,1,6)
@@ -41,7 +41,7 @@ func timetable():
         for k in 4:
             var p=Vector2(256.*side,-188.+k*12.)
             line(p,p+Vector2(46.*side,44.),Color("d1ab6088"),15.)
-    var label="第%d天    /    %s"%[1 if n<5 else 2,trip[1]]
+    var label="第 %d 天    /    %s"%[1 if n<5 else 2,trip[1]]
     word(label,-275.,177.,19+large/2,RUST,SONG)
     word(trip[0],274.,176.,23+large/2,PINE,SONG,RIGHT)
     canvas_reset()
@@ -51,9 +51,9 @@ func timetable():
     if passbook.live>=0:rule="换站会结束这次试乘。想保留进度，先回去取票。"
     box(left-5.,low-23.,598.,49.,Color("f0e2bb"),23)
     middle(rule,mid,low,19+large/2,PINE,BOLD,0,UNDER,568.)
-    word("选一站",rail-17.,north-20.,29,PINE,SONG)
+    word("选一站",rail-17.,north-27.,29,PINE,SONG)
     var step_text="点站名看风景" if touch else "十字键  换站" if pad else "1 – 9   或   ↑ ↓   选站"
-    word(step_text,cx+527.,north-19.,19+large/2,MUD,REG,RIGHT)
+    word(step_text,cx+527.,north-26.,19+large/2,MUD,REG,RIGHT)
     var top=north+34.
     var gap=54.
     line(Vector2(rail,top),Vector2(rail,top+8.*gap),Color("a27b47"),4.)
