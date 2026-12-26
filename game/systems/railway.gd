@@ -272,6 +272,8 @@ func return_to_room():
     g.save_game(false)
 func receipt():
     var plain="%s 枚，正好是今天卖面包的上限。"%q.price(q.truck())
+    if g.book.phase==g.book.WAIT:
+        return "一车 %s 枚，楼下的小木盒也跟着换价啦。"%q.price(q.truck())
     if g.book.phase==g.book.CLOSED and g.book.projected()*2<q.truck():
         return "今天卖了 %d 枚，最多原来能卖 %s 枚。"%[g.book.projected(),q.price(q.truck())]
     return plain

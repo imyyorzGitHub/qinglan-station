@@ -1,13 +1,16 @@
 extends RefCounted
-## The brass shutters price a single resource in terms of the first
-## summer's recipes. Nothing in the case ever goes into the purse.
-## The red row has six apricots. The green row has four sheaves.
+## The red row has six apricots, the green one four sheaves. The
+## first morning each is worth a coin. A stamped railway ticket
+## changes the enamel backs. No money is minted at this bench.
 const STOCK="res://assets/props/tallybox.glb"
 const Book=preload("res://systems/bakery.gd")
 const MOUNT=Vector3(.0,.949,.414)
 const INCLINE=.84
 const EPS=.0013
 const WHOLE=1023
+const Rates=preload("res://systems/tray_fares.gd")
+var rate=Rates.new()
+var halves=preload("res://actors/split_coin.gd").new()
 var box
 var tokens=[]
 var owner=PackedInt32Array()
@@ -26,6 +29,8 @@ var pleased=false
 
 class Shutter:
     var face:Node3D
+    var stamp:Node3D
+    var finish=""
     var want=.0
     var offset=.0
     var velocity=.0
@@ -36,6 +41,16 @@ class Shutter:
     var echo=.0
     var nod=.0
     var final=.0
+    func enamel(k,kind):
+        if kind==finish:return false
+        finish=kind
+        if is_instance_valid(stamp):
+            stamp.free()
+            stamp=null
+        if kind!="":
+            stamp=k.kit.make(kind,face,Vector3.ZERO,.0,1.,10.71)
+            for item in stamp.get_children():item.lod_bias=1.83
+        return true
     func settle(turn):
         want=turn
         offset=want
@@ -139,8 +154,8 @@ func inspect(g):
     if not ready_to_use(g) or g.craft.pointer!=-1 or g.galley.shaping>.0 or board!=b.tray:return
     if arm>=0:
         cancel(g)
-    elif b.close_tray() and mask!=WHOLE:
-        select(g,owner.find(-1))
+    elif b.close_tray() and rate.gap()>0 and not rate.promised:
+        select(g,rate.focus(owner))
     elif not board.is_empty():
         select(g,posmod(watched+1,board.size()))
     else:
@@ -148,25 +163,30 @@ func inspect(g):
 
 func refit(g,first):
     var b=g.book
+    var previous=rate.complete
     var current=account(b.tray)
+    count=rate.count(b,owner)
     var change=current^mask
     var steps=0
     for i in 10:
         var t=1. if current&(1<<i) else .0
+        var changed_face=tokens[i].enamel(g.galley,rate.cap(i))
         if first or g.mode!="prep":tokens[i].settle(t)
         elif change&(1<<i):
             tokens[i].toggle(t,.03+steps*.057)
             steps+=1
-    if not first and current==WHOLE and mask!=WHOLE and g.mode=="prep":
+        elif changed_face and not g.prefs.reduced:
+            tokens[i].inspection=.783
+            tokens[i].echo=.072+steps*.063
+            steps+=1
+    if not first and rate.complete and not previous and g.mode=="prep":
         g.sound.play("tinkle",-2.61,1.179,.288)
     reaction=.0 if not first and g.mode=="prep" and b.close_tray() and current!=mask else -1.
     clear_selection()
     study=.0
     watched=-1
     mask=current
-    count=0
-    for i in 10:
-        if mask&(1<<i):count+=1
+    if rate.promised and not rate.complete:reaction=-1.
     board=b.tray.duplicate()
 func release_gaze(g):
     # Only touch the acting channels we borrowed. Closeups, photo poses
@@ -179,6 +199,7 @@ func release_gaze(g):
         g.crowd.where("lin").delight=.0
         pleased=false
 func reset(g):
+    halves.clear()
     release_gaze(g)
     reaction=-1.
     shown=false
@@ -202,21 +223,44 @@ func at(cam,p):
             nearest=i
             dist=d
     return nearest
+func split_sun(i):
+    return i>=4 and i<owner.size() and owner[i]>=0 and rate.missing[i]>0 and board.count(Book.ROLL)>1
+func first_roll():
+    return owner[arm] if split_sun(arm) else -1
+func warning(b):
+    if arm<0 or not rate.promised:return ""
+    var current=Rates.Mail.placed(b)
+    var change=Vector2i(1,-2) if first_roll()>=0 else Vector2i(-1,2) if arm<4 else Vector2i(1,-1)
+    return rate.warning(current.x+change.x,current.y+change.y)
 func eligible(b,j):
     if arm<0 or j<0 or j>=b.tray.size():return false
+    if first_roll()>=0:return b.tray[j]==Book.ROLL and j!=first_roll()
     return b.tray[j]==(Book.PIE if arm<4 else Book.ROLL)
+func join_suns(g,i,j):
+    if not ready_to_use(g) or i<0 or j<0 or maxi(i,j)>=rate.pieces.size():return
+    var start=rate.pieces[i]
+    var end=rate.pieces[j]
+    if split_sun(start) and split_sun(end):halves.merge(g,self,start,end)
 func select(g,i):
     var b=g.book
     if not ready_to_use(g) or board!=b.tray:return
     if arm>=0 and arm==i:
         cancel(g)
         return
+    if first_roll()>=0 and split_sun(i):
+        g.craft.apply_token(owner[i])
+        return
     clear_selection()
     study=.0
     watched=-1
     if i<0 or i>9:return
     reaction=-1.
-    if owner[i]>=0:
+    if split_sun(i):
+        arm=i
+        cursor=owner[i]
+        shift(g,1)
+        g.craft.last_time=.0
+    elif owner[i]>=0:
         study=1.493
         watched=owner[i]
         var n=0
@@ -228,12 +272,16 @@ func select(g,i):
             tokens[j].inspection=.81+delay
             tokens[j].echo=delay+.026
             n+=1
-        g.craft.label("杏派翻三格，一份面团、两颗杏子" if n==3 else "甜卷翻两格，一份面团、一颗杏子")
+        if rate.ticketed:g.craft.label(rate.peek(b,watched))
+        else:g.craft.label("杏派翻三格，一份面团、两颗杏子" if n==3 else "甜卷翻两格，一份面团、一颗杏子")
     elif b.close_tray():
         arm=i
         cursor=b.tray.find(Book.PIE if i<4 else Book.ROLL)
         g.craft.last_time=.0
         g.sound.play("switch",-1.87,1.11)
+    elif rate.ticketed:
+        g.craft.label(rate.sign()+"    ·    整车 %d 枚"%(rate.upper>>1))
+        g.sound.play("notch",-1.873,.894)
     elif not b.close_tray():
         g.sound.play("notch",-1.873,.894)
         g.craft.label("一格麦穗，一份面团。拖进烤盘试试" if i<4 else "一格果子，一颗杏。拖到面团上试试")
@@ -261,7 +309,7 @@ func glance(g,dt):
         var a=1.-smoothstep(.312,.945,study)
         h.focus=tokens[n].face.global_position.lerp(k.tray_point(n),a)
         h.body.mood="decided"
-    elif reaction>=.0 and mask==WHOLE:
+    elif reaction>=.0 and rate.complete:
         var look=smoothstep(.469,.826,reaction)*(1.-smoothstep(1.777,2.186,reaction))
         var lin=g.crowd.where("lin")
         var near=h.body.position.distance_squared_to(lin.position)<20.
@@ -272,11 +320,12 @@ func glance(g,dt):
         if near:lin.delight=.966*smoothstep(1.128,1.478,reaction)*(1.-smoothstep(1.766,2.128,reaction))
         pleased=true
     elif reaction>=.0:
-        var which=owner.find(-1)
+        var which=rate.focus(owner)
         var spare=k.ingredients[0 if which<4 else 4]
         var left=tokens[which].face.global_position
         var follow=smoothstep(.623,.997,reaction)*(1.-smoothstep(1.544,2.128,reaction))
-        h.focus=left.lerp(spare.global_position,follow)
+        var inspect_at=k.tray_point(owner[which]) if owner[which]>=0 else spare.global_position
+        h.focus=left.lerp(inspect_at,follow)
         h.body.mood="consider" if reaction>.66 and reaction<1.674 else "calm"
     else:return
     watching=true
@@ -284,25 +333,27 @@ func tick(g,dt):
     if watching or pleased:release_gaze(g)
     var b=g.book
     var k=g.galley
-    if b.day!=1 or not b.ready():
+    if not Rates.active(b):
         if shown:reset(g)
         return
     if not is_instance_valid(box):build(k)
     # In a hand-rolled closeup the front leaf slides under the board.
     box.visible=not k.handmade.active
-    if not shown or board!=b.tray:refit(g,not shown)
+    if not shown or board!=b.tray or b.day!=rate.day:refit(g,not shown or b.day!=rate.day)
     shown=true
     if not ready_to_use(g):
+        halves.clear()
         if arm>=0:clear_selection()
         if g.mode!="prep":reaction=-1.
         study=.0
         for item in tokens:
             if item.sound or item.final!=item.want:item.settle(item.want)
         return
+    halves.tick(g,dt)
     time+=dt
     study=maxf(.0,study-dt)
     glance(g,dt)
-    var available=b.close_tray() and mask!=WHOLE
+    var available=b.close_tray() and rate.gap()>0 and not rate.promised
     var pick=g.craft
     var hover=-1 if g.touch or g.hands.pad or pick.moving else at(g.lens.cam,g.hands.pointer)
     var proposed=mask
@@ -317,7 +368,7 @@ func tick(g,dt):
             pulse=.11 if g.prefs.reduced else .143+.031*cos(time*7.656)
         elif hover==i:
             pulse=-.103 if not extra else .111
-        elif available and extra and not g.prefs.reduced:
+        elif available and rate.missing[i]>0 and not g.prefs.reduced:
             pulse=.091*pow(maxf(.0,sin(time*3.879-i*.362)),4.)
         var changed=(proposed^mask)&(1<<i)
         var peek=(.314 if extra else -.314) if changed else .0

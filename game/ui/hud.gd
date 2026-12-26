@@ -632,16 +632,16 @@ func till_marks(t):
     if not t.ready_to_use(g) or g.craft.moving:return
     var choose=t.arm>=0
     var readback=t.study>.0 and not choose
-    var shortfall=b.close_tray() and t.mask!=t.WHOLE
+    var shortfall=b.close_tray() and t.rate.gap()>0 and not t.rate.promised
     var wave=.0 if g.prefs.reduced else sin(t.time*6.4)
     var scale=minf(H,W*9./16.)/810.
-    if shortfall or readback:
+    if shortfall or readback or choose:
         for j in 10:
-            var match_row=t.owner[j]==t.watched if readback else j==t.arm if choose else t.owner[j]==-1
+            var match_row=t.owner[j]==t.watched if readback else j==t.arm if choose else t.rate.missing[j]>0
             if not match_row:continue
             var p=t.center(camera,j)
             var cy=p.y-scale*(39.1+wave*2.6)
-            var accent=SUNNY if readback or choose else IVORY
+            var accent=SUNNY if readback or choose else Color("82eefa") if t.split_sun(j) else IVORY
             var r=8.14 if readback or choose else 6.14
             star(p.x,cy,r+3.,DARK)
             star(p.x,cy,r,accent)
@@ -674,13 +674,19 @@ func till_hint(t):
     var n=20+large/2
     var msg=""
     if t.arm>=0:
-        msg="挑只派，分成两个卷" if t.arm<4 else "挑个卷，加杏子做成派"
+        if t.first_roll()>=0:msg="找到另一半，把两只卷合成派"
+        elif t.arm<4:msg="挑只派，分成两个卷"
+        else:msg="挑个卷，加杏子做成派"
+        var missing=t.warning(b)
+        if missing!="":msg="这样做，"+missing
         if pad:msg+="   左右选    A 确认    B 放回"
-        elif touch:msg+="   再点木盒放回"
+        elif touch:msg+="   再点亮着的格子放回"
         else:msg+=("   1 – 3" if t.arm<4 else "   1 – 4")+"   Esc 放回"
     else:
         var lead="拨木盒" if touch else "↓   拨木盒" if pad else "F   拨木盒"
-        if t.mask==t.WHOLE:msg="十格十枚，都用上啦   ·   "+lead
+        if t.rate.ticketed:
+            msg=(t.rate.hint(b) if b.close_tray() else t.rate.sign())+"   ·   "+lead
+        elif t.mask==t.WHOLE:msg="十格十枚，都用上啦   ·   "+lead
         else:msg=("还剩一份面团" if b.dough()>0 else "还剩%d颗杏子"%b.fruit())+"   ·   "+lead
     button("shutters",msg,cx,130.,measure(msg,n)+70.,48.,2,"turn",n)
 func make_food():
@@ -790,10 +796,16 @@ func make_food():
     var good=b.close_tray()
     var t=g.craft.tally
     var ty=H-174. if t.shown else H-181.
+    if t.shown and t.rate.ticketed and not Mailbag.pending(b):
+        title="车票上的整车原料值 %d 枚"%(t.rate.upper>>1)
+        if good:
+            title="和整车原料卖得一样多" if not t.rate.gap() else "比整车原料少 %d 枚"%(t.rate.gap()>>1)
     if g.craft.last_dough():title="RB   分一只杏派" if pad else "点一只杏派，分成两卷"
     elif g.craft.placed:title="再加一颗杏，做成甜卷"
     if show_drop and rhs!=total: title="松手后多 %d 枚"%(rhs-total) if rhs>total else "松手后少 %d 枚"%(total-rhs)
-    middle(title,cx,ty,23+large,IVORY,BOLD,5,UNDER)
+    var warn=forecast.get("order","")!=""
+    if warn:title=forecast.order
+    middle(title,cx,ty,23+large,SUNNY if warn else IVORY,BOLD,5,UNDER)
     if not b.tray.is_empty() or g.craft.placed:
         var key="退格" if not pad else "LB"
         var redo="撤回上一个" if touch else key+"  撤回"
@@ -821,11 +833,15 @@ func make_food():
             toast_label(g.craft.subtitle,cx,136.,21,true)
         elif g.craft.last_time>0.:
             toast_label(g.craft.last,cx,136.,21,true)
-        elif good and t.ready_to_use(g) and (t.arm>=0 or t.mask!=t.WHOLE or pad or g.prefs.hints):
+        elif t.ready_to_use(g) and (t.arm>=0 or good and (t.rate.gap()>0 or pad or g.prefs.hints) or t.rate.ticketed and b.tray.is_empty() and g.prefs.hints):
             till_hint(t)
         elif g.craft.shortcut()!="" and (b.close_tray() or b.tray.size()>=2) and not g.craft.placed and (pad or not g.prefs.hints or b.fruit()==0):
             var split=g.craft.shortcut()=="split"
             var text="用剩下的面团，把杏派分成两卷" if split else "两卷合成一派，收回一份面团"
+            if Mailbag.pending(b):
+                var next=Mailbag.placed(b)+(Vector2i(-1,2) if split else Vector2i(1,-2))
+                var missing=Mailbag.warning(Mailbag.pending(b),next.x,next.y)
+                if missing!="":text=("分成卷，" if split else "合成派，")+missing
             var prefix="" if touch else "RB    " if pad else "R    "
             var n=20+large/2
             button("pair",prefix+text,cx,132.,measure(prefix+text,n)+87.,49.,2,"turn",n)
@@ -833,7 +849,8 @@ func make_food():
             var how="把面团和杏子拖进盘里，也可以点下方食谱"
             if Book.ROLL in b.tray and b.fruit()>0: how="往甜卷上再拖一颗杏，试试改成杏派"
             elif Book.PIE in b.tray: how="把杏派拖到杏篮退一颗杏，点一下则全部退回"
-            if g.craft.placed: how="把杏篮里的果子拖到面团上"
+            if g.craft.last_dough():how="把面团拖到一只派上，分到两颗杏子"
+            elif g.craft.placed: how="把杏篮里的果子拖到面团上"
             elif b.tray.count(Book.PIE)==2 and b.dough()>=1: how="把面团拖到杏派上，能分出两个甜卷"
             middle(how,cx,127.,20+large/2,IVORY,BOLD,5,UNDER)
 func furnace():

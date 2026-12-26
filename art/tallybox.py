@@ -100,8 +100,77 @@ def woodwork():
                        [.61,.713,.432,.053],pearl,n=6,axis=Z,ratio=.199)
     o.done()
 
+def sun(m,x,y,z,r,color=pearl):
+    hub=m.pt((x,y,z+.234),color)
+    rim=[]
+    for k in range(8):
+        a=k*pi*.25
+        reach=r if k%2==0 else .484*r
+        rim.append(m.pt((x+reach*cos(a),y+reach*sin(a),z),color))
+    for k in range(8):m.face(hub,rim[k],rim[(k+1)%8])
+
+def stamp(kind,c):
+    # A removable enamel cap over the reverse of a single shutter.
+    # These do not replace the original wheat or apricot faces.
+    o=Object(kind)
+    m=o.Held
+    with o.at((0,0,0),(pi,0,0)):
+        m.rings([(.93,3.36,3.36),(1.428,3.363,3.363),(1.659,3.209,3.209)],
+                '9ae1d7' if not c else sand,24)
+        m.line(Z*1.639,Z*1.788,3.198,'186667' if not c else 'cb5c22' if c==-1 else 'd96912',24)
+        if c==0:
+            # A used resource with a zero station price. A tick like a
+            # folded leaf, with two ridges and a pearl of morning dew.
+            m.tube([(-2.471,.353,1.873),(-1.021,-1.56,1.898),(-.411,-1.619,1.931),(2.469,1.729,1.918)],
+                   [.32,.596,.534,.342],'abebcb',7,axis=Z)
+            m.orb((-1.318,1.286,1.821),.427,pearl,9,5)
+        elif c==4:
+            sun(m,-1.328,.612,1.83,1.652)
+            sun(m,1.328,-.612,1.83,1.652)
+        else:
+            for s in (-1,1):sun(m,1.386*s,.992,1.824,1.422)
+            if c==6:sun(m,0,-1.37,1.824,1.452)
+            else:
+                # A tiny two-colour dial. A blue semicircle is a half
+                # still on the table. White means the half was earned.
+                x=V((0.,-1.29,1.823))
+                m.line(x,x+Z*.114,1.243,'512832' if c>0 else '073845',20)
+                m.hoop(x+Z*.156,1.296,.134,cream if c>0 else '89ecfb',20,5)
+                m.close([m.pt(x+V((1.193*cos(a),1.193*sin(a),.176)),pearl if c>0 else '57d4ef')
+                         for a in [pi*(.5+j/12.) for j in range(13)]])
+    o.done()
+
+def halved():
+    # A pair of matching split medallions. Both halves have the same
+    # origin on the cut, so their sunburst meets when the pair closes.
+    for k,name in enumerate(['Sunwest','Suneast']):
+        o=Object(name)
+        m=o.Held
+        a0=pi*(.5-k)
+        rows=[]
+        for z,r,c in [(-.274,1.713,ink),(-.12,1.932,'fbab26'),(.19,1.932,edge),(.288,1.744,sand)]:
+            row=[m.pt((r*cos(a),r*sin(a),z),c)
+                 for a in [a0+i*pi/18. for i in range(19)]]
+            if rows:m.bridge(rows[-1],row)
+            else:m.close(row,True)
+            rows.append(row)
+        m.close(row)
+        m.close([m.pt((1.661*cos(a),1.661*sin(a),.304),'e96b0d')
+                 for a in [a0+i*pi/18. for i in range(19)]])
+        rays=[]
+        for i in range(5):
+            a=a0+i*pi*.25
+            r=1.537 if i%2==0 else .715
+            rays.append(m.pt((r*cos(a),r*sin(a),.323),pearl))
+        hub=m.pt((.0,.0,.531),pearl)
+        for a,b in zip(rays,rays[1:]):m.face(hub,a,b)
+        o.done()
+
 begin()
 woodwork()
 button(0)
 button(1)
+for order,c in [('Lakechip',0),('Pairchip',4),('Summerchip',5),('Threechip',6),('Moonchip',-1)]:
+    stamp(order,c)
+halved()
 finish('props/tallybox')

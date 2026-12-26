@@ -37,7 +37,8 @@ func reset():
     stop()
     discard()
     last_time=.0
-func stop():
+func stop(keep_sun=false):
+    if not keep_sun and tally.halves.holding:tally.halves.clear()
     if moving and is_instance_valid(source):
         source.global_transform=original
     if moving:
@@ -118,7 +119,7 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
         var j=int(key.get_slice("@",1)) if key!="" else slot_at(p)
         if tile>=0:
             if tally.owner[tile]>=0 or (tile<4 and placed):
-                type="roundel"
+                type="crescent" if tally.split_sun(tile) else "roundel"
                 source=tally.tokens[tile].face
             else:
                 spot=0 if tile<4 else 1
@@ -163,6 +164,9 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
     original=source.global_transform
     return true
 func position_drag():
+    if type=="crescent":
+        tally.halves.grab(g,tally,tile,point)
+        return
     var depth=2.136 if type=="serve" else 1.931
     var pos=camera.project_position(point,depth)
     var lift=1.+.041*sin(g.clock*11.)
@@ -192,6 +196,8 @@ func idea(dx,dy):
     var y=stock.tray.count(Book.ROLL)+dy
     if x<0 or y<0 or x+y>4 or 2*x+y>6: return
     plan={"amount":x*stock.price(Book.PIE)+y*stock.price(Book.ROLL),"left":[4-x-y,6-2*x-y]}
+    var pending=Book.Promise.pending(stock)
+    if pending:plan["order"]=Book.Promise.warning(pending,x,y)
 func splitting(index):
     return stock.dough()>0 and index>=0 and index<stock.tray.size() and stock.tray[index]==Book.PIE
 func joining(i,j):
@@ -208,6 +214,14 @@ func drag(i:int,p:Vector2):
         if g.mode=="prep": g.hero.body.pose("hand",.78)
     point=p-(Vector2(0.,49.) if finger else Vector2.ZERO)
     position_drag()
+    if type=="crescent":
+        var other=tally.at(camera,p)
+        var roll=tally.owner[other] if tally.split_sun(other) else slot_at(point)
+        target=roll if joining(tally.owner[tile],roll) else -1
+        plan.clear()
+        if target>=0:idea(1,-2)
+        subtitle="松手，两半拼成一枚" if target>=0 else "把这半枚移到另一半或另一只卷上"
+        return
     target=slot_at(point)
     var existing=target>=0 and target<stock.tray.size()
     plan.clear()
@@ -292,12 +306,15 @@ func swap_pastry(i,held=null,fruit_in_hand=false):
 func apply_token(j):
     if g.mode!="prep" or not tally.ready_to_use(g) or pointer!=-1 or tray.shaping>.0:return
     if tally.arm<0:return
+    var from=tally.first_roll()
     if not tally.eligible(stock,j):
-        label("这只派已经有两颗杏啦" if tally.arm>=4 else "要找一只杏派，里面有两颗杏")
+        if from>=0:label("另一半在别的甜卷里")
+        else:label("这只派已经有两颗杏啦" if tally.arm>=4 else "要找一只杏派，里面有两颗杏")
         return
     var divide=tally.arm<4
     tally.clear_selection()
-    if divide:reshape(j)
+    if from>=0:reshape(from,j)
+    elif divide:reshape(j)
     else:swap_pastry(j)
 
 func shortcut():
@@ -313,6 +330,7 @@ func reshape(index,other=-1,held=null):
     var before=stock.projected()
     if not stock.reshape(index,other): return
     var split=other==-1
+    if not split:tally.join_suns(g,index,other)
     if split and held==null and placed:held=blank.global_transform
     discard()
     tray.exchange.pair(g,index,other,held)
@@ -344,6 +362,14 @@ func release(i:int,p:Vector2,cancelled=false):
             if tally.at(camera,p)==same:tally.select(g,same)
             return
         tally.clear_selection()
+        if type=="crescent":
+            drag(i,p)
+            var other=target
+            var from=tally.owner[tile]
+            stop(other>=0)
+            if other>=0:reshape(from,other)
+            if tally.halves.holding:tally.halves.clear()
+            return
     if moving: drag(i,p)
     var held=source.global_transform if moving else null
     var origin=source.global_position

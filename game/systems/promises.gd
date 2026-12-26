@@ -69,10 +69,19 @@ static func short(b):
     var need=STOCK[c-1]-placed(b)
     return Vector2i(maxi(need.x,0),maxi(need.y,0))
 
+static func warning(code,x,y):
+    if not code:return ""
+    # Only warn if another pastry cannot make up the shortfall.
+    var needs=STOCK[code-1]
+    var px=maxi(x,needs.x)
+    var py=maxi(y,needs.y)
+    if px+py<=4 and 2*px+py<=6:return ""
+    if px>x:return "预订会缺 %d 只派"%(px-x)
+    return "预订会缺 %d 只卷"%(py-y)
+
 static func can_finish(b):
-    var gap=short(b)
-    var target=placed(b)+gap
-    return target.x+target.y<=4 and target.x*2+target.y<=6
+    var here=placed(b)
+    return warning(pending(b),here.x,here.y).is_empty()
 
 static func bound(b,on=0,code=0):
     if not on:on=b.day
