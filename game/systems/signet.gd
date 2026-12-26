@@ -109,6 +109,7 @@ func finish(commit=false):
     art.fitting(false)
     art.use_design(q.marks.is_empty())
     g.sands.decorate()
+    g.chime.palms.imprint(g.chime)
     var outside=state=="proof"
     state="desk"
     a.resume(.0 if outside else .627)

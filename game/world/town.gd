@@ -137,7 +137,7 @@ func houses():
         awning=kit.make("Awning",bakery,Vector3(2.59,2.81,3.69))
         smoke_stacks.append(bakery.position+Vector3(-2.96,7.99,-1.02))
         clockpost=kit.make("Hook",bakery,Vector3(4.4,2.68,3.24))
-        bell=kit.make("Bell",clockpost,Vector3(0.,.074,.71))
+        bell=kit.make("Bell",clockpost,Vector3(.544,.074,.71))
         clapper=kit.make("Clapper",bell,Vector3(0.,-.304,.0))
         clapper.visible=false
         sign_text(bakery,"风铃面包房",Vector3(2.59,3.152,3.774),.434)

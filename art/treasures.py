@@ -91,9 +91,16 @@ def bell():
         gold=pigment('ac4a17','ffd463',.658+.129*streak+.141*sin(q.z*.628)+.072*spot)
         return pigment(gold,'863b1b',.4*step(-15.,-9.,q.z)+.226*step(-23.,-35.,q.z))
     m.rings([(z,r,r) for z,r in inner+outer],gold,48,cap=False,paint=patina)
-    m.line((0,0,-10.),(0,0,-27.42),1.49,'8a5332',9)
-    m.orb((0,0,-26.21),(2.2,2.2,2.6),'cd8e47',10,5)
-    m.hoop((0,0,-30.15),4.13,.911,'ffbd59',18,6,Y,Z)
+    # Open hook. Its bearing at -30.4 cm is also the pivot in Godot.
+    # A closed loop would trap the removable clapper inside the bell.
+    m.line((0,0,-10.),(0,0,-20.71),1.49,'8a5332',12)
+    m.orb((0,0,-20.27),(2.2,2.2,2.6),'cd8e47',14,7)
+    hook=[(0,0,-20.7),(0,1.91,-22.11),(0,3.41,-23.63),(0,3.86,-25.17)]
+    for i in range(-14,10):
+        a=i*pi/28.
+        hook.append((0,-3.86*sin(a),-26.54-3.86*cos(a)))
+    m.tube(hook,.88,'ffbd59',14,axis=X)
+    m.orb(hook[-1],.884,'ffcf68',15,8)
     # Enamel follows the flare. Swallows on the hem and apricot blossoms above.
     m.rings([(-39.24,22.99,22.99),(-37.13,21.53,21.53),(-34.42,20.14,20.14),
              (-33.23,19.84,19.84)],jade,48,cap=False,
@@ -121,9 +128,12 @@ def bell():
     m.orb((0,0,-7),4.4,gold,12,7)
     o.done()
     o=Object("Clapper")
-    o.Frame.line((0,0,0),(0,0,-29),1.38,chestnut,6)
+    # The tip of the shaft is crimped to the bottom of the eye.
+    o.Frame.line((0,0,-4.71),(0,0,-29),1.38,chestnut,12)
     petal_disk(o,(0,0,-23.26))
-    o.Brass.hoop((0,0,-5),3.75,.86,gold,14,6,X,Z)
+    o.Brass.hoop((0,0,-1.537),3.2,.775,gold,40,12,X,Z)
+    o.Brass.line((0,0,-4.58),(0,0,-5.81),1.65,brass,14)
+    o.Brass.hoop((0,0,-5.84),1.54,.19,gold,18,6,X,Y)
     o.Brass.hoop((0,0,-33),2.13,.71,gold,14,6,X,Z)
     o.Cloth.paint(.66)
     rows=[]
@@ -153,21 +163,26 @@ def bell():
     o=Object("Hook")
     m=o.Frame
     m.box((0,0,0),(16.3,15,65),oak,edge=1.14)
-    m.box((0,-39,16),(13,88,13),wood,edge=1)
-    timber(m,(0,0,-28),(0,-57,16),9,9,cedar,1)
-    o.Brass.hoop((0,-71,9),8.01,1.38,steel,20,7,X,Z)
-    # Carved bracket with a turned end and the old carpenter's pins.
-    for s in (-1,1):
-        o.Brass.line((6.22*s,-68,15),(6.74*s,-68,15),2.91,steel,12)
-        o.Brass.line((6.76*s,-68,15),(7.01*s,-68,15),1.48,straw,9)
-    o.Brass.box((0,-81,16),(13.88,2.49,13.72),pine,edge=.8)
-    o.Brass.orb((0,-83.19,16),(3.2,1.2,3.2),straw,14,5)
-    for i in range(8):
-        x=-5.+i*1.5
-        m.box((x,-36,9.45),(.323,24.+11.*sin(i*8.1),.138),shade(wood,1.27 if i%3==0 else .712))
+    # Keep the upright bolted to the jamb. Carry the bell around
+    # the corner, past both the open awning and the brass pulleys.
+    reach=sqrt(71.**2+54.4**2)
+    extension=reach-71.
+    with o.at(angle=atan2(54.4,71.)):
+        m.box((0,-39.-extension*.5,16),(13,88.+extension,13),wood,edge=1)
+        timber(m,(0,0,-28),(0,-57-extension,16),9,9,cedar,1)
+        o.Brass.hoop((0,-reach,9),8.01,1.38,steel,20,7,X,Z)
+        # Carved bracket with a turned end and the old carpenter's pins.
+        for s in (-1,1):
+            o.Brass.line((6.22*s,-68-extension,15),(6.74*s,-68-extension,15),2.91,steel,12)
+            o.Brass.line((6.76*s,-68-extension,15),(7.01*s,-68-extension,15),1.48,straw,9)
+        o.Brass.box((0,-81-extension,16),(13.88,2.49,13.72),pine,edge=.8)
+        o.Brass.orb((0,-83.19-extension,16),(3.2,1.2,3.2),straw,14,5)
+        for i in range(8):
+            x=-5.+i*1.5
+            m.box((x,-36-extension*.5,9.45),(.323,24.+11.*sin(i*8.1),.138),shade(wood,1.27 if i%3==0 else .712))
     # A small spray of climbing roses below the bracket.
     def stem(t):
-        return V((-10.7+3.48*sin(t*7.51),-43.-6.17*sin(t*9.82+t*t),-8.-86.*t))
+        return V((12.1+4.3*step(0.,.38,t)+4.76*sin(t*7.51),-16.2-13.7*step(0.,.28,t)-4.77*sin(t*9.82+t*t),-7.-86.*t))
     o.Frame.tube([stem(.05*j) for j in range(21)],.703,'406342',6)
     for i in range(11):
         t=.083*i+.09

@@ -5,7 +5,9 @@ const TIE=0
 const PULL=1
 const ANSWER=2
 const HOME=Vector3(0.,-.304,0.)
-const LIMIT=.834
+# Contact between the 91 mm copper rim and the inside of the bell.
+const LIMIT=.59568
+var palms=preload("res://actors/fastening.gd").new()
 var g
 var bell
 var tongue
@@ -76,8 +78,9 @@ func begin():
     tongue.visible=true
     g.toast_time=.0
     g.fade=.83
+    palms.start(self)
     var focus=bell.global_position
-    g.lens.staging(focus+Vector3(.481,-1.36,1.944),focus-Vector3.UP*.654,43.5,.0)
+    g.lens.staging(focus+Vector3(-.493,-1.213,1.198),focus+Vector3(-.039,-.731,.0),44.8,.0)
 func loose():
     return Vector3(-.346,-.706,.103)
 func at(p:Vector3)->Vector2:
@@ -90,6 +93,23 @@ func ribbon()->Vector2:
     return cam.unproject_position(tongue.to_global(Vector3(.0,-.529,.0)))
 func unit():
     return at(HOME+Vector3.RIGHT).distance_to(at(HOME))
+func focus():
+    if g.mode!="chime":return
+    var aim=tongue.to_global(Vector3(.0,-.237,.0))
+    g.moments.iris.focus_on(cam,aim,.0092 if g.prefs.quality>0 else .0)
+
+func in_plane(pixel:Vector2,depth:float):
+    var o=bell.to_local(cam.project_ray_origin(pixel))
+    var v=bell.global_basis.transposed()*cam.project_ray_normal(pixel)
+    return o+v*((depth-o.z)/minf(v.z,-.02))
+
+func inside_lip(p:Vector3):
+    # Let the little loop slide underneath the lip before it rises.
+    # Near the hook the upper part of the bell narrows further.
+    var u=Vector2(p.x,p.z).length()
+    p.y=minf(p.y,lerpf(-.272,-.516,smoothstep(.079,.161,u)))
+    return p
+
 func touch(id,pt):
     if step==ANSWER or drag_id!=-1 or elapsed<.211: return
     drag_id=id
@@ -106,8 +126,9 @@ func drag(id,pt):
     moved=true
     var r=maxf(unit(),11.)
     if step==TIE and not lifting:
-        var v=initial+Vector3(delta.x,-delta.y,.0)/r
-        tongue.position=Vector3(clampf(v.x,-.713,.589),clampf(v.y,-.86,HOME.y),.068)
+        var v=initial+in_plane(pt,initial.z)-in_plane(finger0,initial.z)
+        var place=Vector3(clampf(v.x,-.409,.428),clampf(v.y,-.818,HOME.y),.071)
+        tongue.position=inside_lip(place)
         if tongue.position.distance_to(HOME)<.163: tie()
     elif step==PULL and cooldown<=.0:
         pulling=true
@@ -116,7 +137,12 @@ func release(id,pt,cancelled):
     if id!=drag_id: return
     if not cancelled: drag(id,pt)
     drag_id=-1
-    if cancelled or step!=drag_step: return
+    if cancelled:
+        if step==PULL and pulling:
+            pulling=false
+            speed*=.237
+        return
+    if step!=drag_step: return
     if moved and step==TIE and tongue.position.distance_to(HOME)<.284:
         tie()
     elif not moved and held<.576:
@@ -130,6 +156,7 @@ func cancel_motion():
 func tie():
     if step!=TIE or lifting: return
     origin=tongue.position
+    angle0=tongue.rotation.z
     lifting=true
     auto_tie=.0
     g.hero.body.pose("bell",.949)
@@ -142,6 +169,7 @@ func lock():
     theta=.0
     speed=-.59
     tongue.position=HOME
+    palms.lock(self)
     g.sound.play("stamp",-7.,1.15)
     g.hands.controller.feel("tap")
     g.life.fire(tongue.global_position-Vector3.UP*.103,12,.297)
@@ -152,7 +180,7 @@ func action(direction=.0):
     if step==TIE:
         tie()
     elif step==PULL and cooldown<=.0:
-        goal=(side if absf(direction)<.1 else signf(direction))*1.15
+        goal=(side if absf(direction)<.1 else signf(direction))*.857
         pulling=true
 func strike():
     var d=signf(theta)
@@ -160,6 +188,7 @@ func strike():
     side=-d
     pulling=false
     theta=d*LIMIT
+    palms.strike(self)
     speed=-d*2.963
     wobble+=d*2.61
     pulse=1.
@@ -175,8 +204,8 @@ func strike():
         g.save_game(false)
         g.update_hour()
 func spring(t):
-    if pulling and cooldown<=.0:
-        speed+=((goal-theta)*176.-speed*17.6)*t
+    if pulling and cooldown<=.0 and age>=.35:
+        speed+=((goal-theta)*123.-speed*14.43)*t
     else:
         speed+=(-31.*sin(theta)-3.15*speed)*t
     theta+=t*speed
@@ -185,6 +214,7 @@ func spring(t):
         else:
             speed*=-.158
             theta=clampf(theta,-LIMIT,LIMIT)
+    palms.follow(self,t)
     wobble+=(-38.*sin(swash)-4.66*wobble)*t
     swash+=wobble*t
 func tick(dt):
@@ -201,13 +231,22 @@ func tick(dt):
     if step==TIE:
         bell.rotation.z=.024*sin(elapsed*2.83)
         if lifting:
-            auto_tie=minf(1.,auto_tie+dt*2.34)
-            var a=smoothstep(.0,1.,auto_tie)
-            tongue.position=origin.lerp(HOME,a)+Vector3(-.062,.023,.07)*sin(PI*a)
-            tongue.rotation.z=.081*sin(a*TAU)
+            auto_tie=minf(1.,auto_tie+dt*1.869)
+            # Lift in front of the hook, slide the eye over its open
+            # end, then let the eye drop onto the bearing.
+            var u=auto_tie
+            var path=origin.lerp(Vector3(.0,-.274,.066),smoothstep(.0,.647,u))
+            path.y=lerpf(origin.y,-.274,smoothstep(.112,.692,u))
+            path.z=lerpf(path.z,.0,smoothstep(.628,.928,u))
+            path.y=lerpf(path.y,HOME.y,smoothstep(.869,1.,u))
+            tongue.position=inside_lip(path)
+            var turn=smoothstep(.0,.63,u)
+            tongue.rotation.z=angle0*(1.-turn)+.046*sin(turn*TAU)
+            var glance=smoothstep(.169,1.,auto_tie) if not g.lens.stop_motion else .0
+            g.lens.track(focus+Vector3(-.493,-1.213,1.198-.139*glance),focus+Vector3(-.039*(1.-glance),-.731+.169*glance,.0),44.8-8.29*glance)
             if auto_tie>=1.: lock()
         elif drag_id==-1:
-            tongue.position=tongue.position.lerp(loose()+.019*sin(elapsed*2.63)*Vector3.UP,1.-exp(-dt*6.1))
+            tongue.position=inside_lip(tongue.position.lerp(loose()+.019*sin(elapsed*2.63)*Vector3.UP,1.-exp(-dt*6.1)))
             tongue.rotation.z=-.048+.066*sin(elapsed*3.77)
     else:
         var left=dt
@@ -220,10 +259,16 @@ func tick(dt):
         tongue.rotation.z=theta
         var push=smoothstep(.0,1.18,elapsed-.41)*smoothstep(.0,.76,age) if step==PULL else 1.
         var finish=smoothstep(.0,1.28,age) if step==ANSWER else .0
-        g.lens.track(focus+Vector3(.481-.177*push,-1.36+.268*push,1.944-.346*push+.213*finish),
-                     focus-Vector3.UP*(.654-.119*push),43.5)
-        if step==ANSWER and age>1.47: reply()
+        var glance=(1.-smoothstep(.0,.613,age)) if step==PULL and not g.lens.stop_motion else .0
+        g.lens.track(focus+Vector3(-.493-.067*push,-1.213+.148*push,1.198-.174*push-.139*glance+.273*finish),
+                     focus+Vector3(-.039*(1.-push)*(1.-glance),-.731+.107*push+.169*glance,.0),44.8-8.29*glance)
+        if step==ANSWER and age>1.47:
+            reply()
+            return
+    palms.tick(self)
 func leave():
+    palms.stow()
+    g.moments.iris.release()
     if step==ANSWER: reply();return
     tongue.visible=false
     tongue.position=HOME
@@ -234,6 +279,8 @@ func leave():
     g.field(.14,.03)
     g.fade=.66
 func reply():
+    palms.stow()
+    g.moments.iris.release()
     g.hero.body.visible=true
     tongue.visible=true
     tongue.position=HOME

@@ -452,6 +452,9 @@ func sync():
     yard.restore()
     cove.reset()
     seal.restore()
+    chime.palms.stow()
+    moments.iris.release()
+    chime.palms.imprint(chime)
     blooms.reset()
     fizz.reset()
     lantern.reset()
@@ -1053,9 +1056,12 @@ func simulation(dt):
     if mode=="photo":moments.finder.frame(moments.finder.dt_camera)
     lens.tick(moments.finder.dt_camera if mode=="photo" else dt)
     taste.focus()
+    if mode=="chime":chime.focus()
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
-    town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
+    if mode=="chime":
+        for signpost in town.signs:signpost.hide()
+    else:town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)
     var speaker=fairs.guest if mode=="party" or (mode=="chat" and film.id=="outing") else null
     if mode=="tea":speaker=tea.mom
     if mode=="stroll":speaker=homeward.pair.p
