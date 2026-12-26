@@ -10,7 +10,10 @@ from pathlib import Path
 import shutil
 
 def prepare(folder):
-    for filename in ['index.wasm', 'index.pck', 'index.js']:
+    files = ['index.wasm', 'index.pck', 'index.js']
+    if (folder / 'firstlight.js').is_file():
+        files += ['firstlight.js', 'sill.bin']
+    for filename in files:
         src = folder / filename
         dst = folder / (filename + '.gz')
         with src.open('rb') as plain, gzip.GzipFile(str(dst), 'wb', compresslevel=7, mtime=0) as raw:

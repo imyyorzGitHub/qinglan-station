@@ -1,0 +1,47 @@
+@font-face{font-family:Morning;src:url(morning.ttf?EDITION) format('truetype');font-display:swap}
+#gate{
+    display:block;isolation:isolate;overflow:hidden;user-select:none;
+    -webkit-user-select:none;touch-action:none;
+    background:#86c4e5 url(harbour.jpg?EDITION) center 50% / cover no-repeat;
+}
+#gate:before,#gate:after{display:block;inset:0;border:0;border-radius:0;pointer-events:none;opacity:1}
+#gate:before{background:linear-gradient(180deg,#14539d4d,#2f868508 43%,transparent 60%,#0b37344f 100%);z-index:-3}
+#gate:after{background:linear-gradient(transparent 78%,#331b183b 85%,#33191cba 100%);z-index:-1}
+#sill{position:absolute;inset:0;z-index:-2;opacity:0;pointer-events:none;transition:opacity .26s ease}
+#gate.view #sill{opacity:1}
+#gate.playful{cursor:pointer}
+#gate #bell{position:absolute;left:calc(50% - 4.1vh);top:3.1vh;width:8.2vh;filter:drop-shadow(0 2px 2px #60321d6b);pointer-events:none}
+#gate .sub,#gate h1,#gate #msg,#gate #track,#gate #invitation,#gate #light{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+#gate .sub{top:12.2%;white-space:nowrap;font-size:clamp(14px,3vh,29px);font-family:Morning,serif;letter-spacing:.31em;text-indent:.31em;color:#184438;text-shadow:0 1px 2px #fffcdbbf}
+#gate .sub:before,#gate .sub:after{content:"";display:inline-block;width:5vh;vertical-align:.34em;margin:0 1.7vh;border-top:1px solid #235247c4}
+#gate h1{top:16.1%;font-family:Morning,'Kaiti SC',serif;font-size:min(11.7vh,15vw);font-weight:400;
+    color:#fff4c7;line-height:1.25;white-space:nowrap;margin:0;letter-spacing:.011em;
+    text-shadow:0 .55vh 0 #254535,0 .12vh 1.6vh #103e3d9e;
+    -webkit-text-stroke:.45vh #183f35;paint-order:stroke fill}
+#gate #msg{bottom:2.2%;width:92%;max-width:92%;font-size:clamp(13px,2.19vh,20px);font-weight:600;color:#fffae5;line-height:1.33;text-shadow:0 1px 4px #38191b}
+#gate #track{margin:0;bottom:6.71%;height:clamp(5px,1.02vh,10px);width:min(39vw,68vh);box-shadow:0 1px 4px #231515db,0 0 0 1.5px #fff7ccbf}
+#gate #ink{background:linear-gradient(90deg,#ffac3f,#ffe898)}
+#gate #invitation{display:none;top:32.45%;font-size:clamp(12px,2.24vh,20px);padding:.26em 1.21em .32em;
+    background:#173b35c7;box-shadow:0 1px 0 1px #ffdd9e73;
+    letter-spacing:.09em;border-radius:12em;white-space:nowrap;color:#fff9d6}
+#gate.playful #invitation{display:block}
+#gate.problem:after{background:#112e31aa}
+#gate.problem #invitation{display:none}
+#gate.problem #msg{bottom:37%;font-size:clamp(16px,3vh,24px);max-width:86%;line-height:1.66}
+#gate.problem #retry{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:5}
+@media (max-height:490px){
+    #gate #track{bottom:8%;width:min(47vw,74vh)}
+    #gate #msg{bottom:1.83%}
+    #gate #invitation{top:34.5%}
+    #gate .sub{top:11%}
+    #gate h1{top:17.8%}
+}
+@media (orientation:portrait){
+    #gate #bell{top:7.1%}
+    #gate .sub{top:16.6%;font-size:clamp(14px,5vw,24px)}
+    #gate h1{top:20%;text-indent:0}
+    #gate #invitation{top:31.4%;font-size:clamp(12px,4vw,19px)}
+    #gate #track{width:73vw;bottom:8.3%}
+    #gate #msg{font-size:clamp(12px,3.5vw,18px);bottom:3%}
+}
+@media (prefers-reduced-motion:reduce){#sill{transition:none}}

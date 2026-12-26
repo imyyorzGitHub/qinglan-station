@@ -18,6 +18,7 @@ parser.add_argument('--out',type=Path,default=root/'build/qa/web')
 parser.add_argument('--chromium',default=shutil.which('chromium') or None)
 parser.add_argument('--path',default='',help='Local preview path from server root')
 parser.add_argument('--touch',action='store_true')
+parser.add_argument('--roof',action='store_true',help='Play on the ridge before the Web download completes')
 parser.add_argument('--size',default='960x540')
 parser.add_argument('--short',action='store_true')
 parser.add_argument('--watercolour',action='store_true',help="Sit for a watercolour, paint on the box, download it and hang it by the bakery")
@@ -109,8 +110,28 @@ def run(browser,url):
             elif args.soda:
                 assert player['home'] and not player.get('cellar') and player['phase']==0 and not player['indoors']
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(prev)+");")
+        # Hold a local PCK request once, leaving the curtain available
+        # even on a warm machine. Subsequent page loads proceed normally.
+        downloads=[]
+        if args.roof:
+            page.route('**/index.pck*',lambda route:downloads.append(route),times=1)
         page.goto(url,wait_until='domcontentloaded')
+        if args.roof:
+            page.wait_for_function("WindbellRoof.arrived",timeout=27000)
+            page.evaluate('''() => {
+                let hello=WindbellRoof.hello;
+                window.delivered=0;
+                WindbellRoof.hello=()=>window.delivered=hello();
+            }''')
+            click(1042,507)
+            page.wait_for_function("WindbellRoof.pet>0",timeout=12000)
+            assert len(downloads)==1,downloads
+            capture('roof')
+            downloads[0].continue_()
         ready()
+        if args.roof:
+            assert page.evaluate('window.delivered')==1
+            record("A seed came down with the kitten")
         capture('title')
         next_frames(7)
         if args.trial:

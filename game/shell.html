@@ -30,6 +30,7 @@ button:focus-visible{outline:3px solid #fff}
 @media(max-height:438px){#gate{gap:5px}}
 @media(prefers-reduced-motion:reduce){#chime{animation:none}#gate,#ink{transition:none}}
 </style>
+<!-- WIND:TOP -->
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
@@ -43,7 +44,6 @@ $GODOT_HEAD_INCLUDE
 <path d="M48 152q13-12 16-42a56 56 0 0 1 112 0q1 26 17 42q9 17-73 18q-78-1-72-18Z" fill="#ffd176" stroke="#7a472a" stroke-width="3"/>
 <path d="M64 112q55-13 112 0l4 15q-57-13-120 0Z" fill="#3d9480"/>
 <ellipse cx="120" cy="155" rx="68" ry="12" fill="#a9602e" stroke="#ffed9e" stroke-width="4"/>
-<circle cx="112" cy="161" r="14" fill="#ffe186" stroke="#8e5534" stroke-width="3"/>
 <path d="M82 94q1-13 23-21" stroke="#fff1c0" stroke-width="7" stroke-linecap="round"/>
 <path d="M120 99q0-15 14-15q0 13-14 15M120 99q0-15-14-15q0 13 14 15" fill="#fff9e3"/>
 </g></svg>
@@ -60,6 +60,7 @@ $GODOT_HEAD_INCLUDE
 </div>
 <input id="return-ticket" type="file" accept="image/png,.png" aria-label="选择晴岚小站回程票原图" hidden>
 <noscript>这座小镇需要 JavaScript 和 WebGL 2。</noscript>
+<!-- WIND:START -->
 <script src="$GODOT_URL"></script>
 <script>
 'use strict';
@@ -134,6 +135,8 @@ function problem(err){
     if(seen||failed)return;
     console.error(err);
     failed=true;
+    window.WindbellRoof?.close();
+    $('gate').classList.add('problem');
     $('track').hidden=true;
     $('retry').hidden=false;
     $('msg').innerText=location.protocol==='file:'?'网页版要通过本地服务器运行。请按随附的启动说明打开。':'暂时进不去小镇。请检查网络，用支持 WebGL 2 的新版浏览器打开，并启用硬件加速。';
@@ -145,7 +148,7 @@ window.windbellReady=()=>{
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
         $('gate').classList.add('out');
         $('canvas').focus();
-        setTimeout(()=>$('gate')?.remove(),450);
+        setTimeout(()=>{window.WindbellRoof?.close();$('gate')?.remove();},450);
     }));
 };
 try{

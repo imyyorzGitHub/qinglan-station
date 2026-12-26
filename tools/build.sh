@@ -25,6 +25,7 @@ for preset in "$@"; do
   if grep -qE '^(SCRIPT ERROR|ERROR):' "$log"; then exit 1; fi
   test -s "../build/$out"
   if [[ $preset == Web ]]; then
+    python3 ../tools/windowseat.py ../build/site
     python3 ../tools/serve.py --pack
     mkdir -p ../build/site/licenses
     cp -p ../licenses/*.[tT][xX][tT] ../build/site/licenses/

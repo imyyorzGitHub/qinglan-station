@@ -29,3 +29,10 @@ for source,target,text in [(Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.tt
     f.save(FONT/target)
     print(target, len(f.getBestCmap()), (FONT/target).stat().st_size)
 
+
+# A tiny face for the prologue, independently of the Web pack.
+import subprocess
+morning=ROOT/'web'/'morning.ttf'
+morning.parent.mkdir(exist_ok=True)
+subprocess.run([sys.executable,'-m','fontTools.subset',str(FONT/'brush.ttf'),'--text=晴岚小站风铃面包房清晨港麦粒',
+    '--name-IDs=0,1,2,3,4,5,6,13,14','--output-file='+str(morning)],check=True)
