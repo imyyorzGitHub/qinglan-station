@@ -214,6 +214,9 @@ func quiet(dt):
             wake=.0
             delay=24.
         return
+    if k.bakery.interested():
+        idle=.0
+        return
     if not can or not g.prefs.hints or not k.together or delay>.0:return
     if gap>3.1 or man.velocity.length_squared()>.095 or g.toast_time>.0 or g.banner_time>.0:
         idle=.0

@@ -144,7 +144,9 @@ func houses():
     prop("Applecross",-16.55,2.36)
     prop("Millcross",-16.55,-5.59)
     landmarks["home"]=land.at(-5.15,-.85)
-    landmarks["oven"]=land.at(-8.212,.581)
+    # Meeting point shared by insertion, a change of mind and the
+    # return from baking. Keep it in the lane outside the workbench.
+    landmarks["oven"]=land.at(-8.201,1.107)
     landmarks["table"]=land.at(-6.47,1.37)
     landmarks["counter"]=land.at(-1.67,-.48)
     landmarks["bell"]=land.at(.68,-.99)

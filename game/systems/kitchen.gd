@@ -284,8 +284,13 @@ func finish_bake(cancelled=false):
             Floret.tint(good,kit.paint("Pastry"))
             for child in good.get_children():
                 if child is MeshInstance3D: child.material_override=kit.paint("Pastry")
+    # Both palms are on the rim on this frame. Attaching a new prop
+    # normally estimates a board from the empty palms. Here it would
+    # move the very same pan a second time at the end of the reach.
+    var seat=hero.body.item_spot.transform
     pan.get_parent().remove_child(pan)
     hero.body.carry_object(pan)
+    hero.body.item_spot.transform=seat
     pan=null
     refresh()
 func tick(dt):

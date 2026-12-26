@@ -16,7 +16,15 @@ void vertex() {
         tint.a*=lamppost_view(foot,CAMERA_POSITION_WORLD);
     }
     VERTEX=origin+vec3(local,0.);
-    if (effect.x>6.5 && effect.x<7.5) {
+    if (effect.x>8.5) {
+        float end=step(0.,corner.y);
+        vec2 axis2=mix(MODELVIEW_MATRIX[0].xy,MODELVIEW_MATRIX[1].xy,end);
+        float span=max(length(axis2),.0001);
+        vec2 across=vec2(-axis2.y,axis2.x)/span;
+        float width=mix(INSTANCE_CUSTOM.y,INSTANCE_CUSTOM.z,end);
+        tint.a=mix(tint.a,INSTANCE_CUSTOM.w,end)*smoothstep(.0001,.007,span);
+        VERTEX=origin+MODELVIEW_MATRIX[2].xyz*end+vec3(across*width*corner.x,.0);
+    } else if (effect.x>6.5 && effect.x<7.5) {
         VERTEX=origin+mat3(MODELVIEW_MATRIX)*vec3(corner,0.);
     } else if (effect.x>4.5 && effect.x<5.5) {
         VERTEX=origin+mat3(VIEW_MATRIX)*vec3(local.x,.0,local.y);
@@ -49,6 +57,9 @@ void fragment(){
         mask*=smoothstep(.33,.53,abs(sin(3.29*u.x+effect.y)+.1*cos(9.*u.y)));
     } else if(effect.x<6.5) {
         mask=(1.-smoothstep(.18,.31,d))*.7+pow(max(0.,1.-d),1.51)*.52;
+    } else if(effect.x>8.5) {
+        float line=1.-smoothstep(.07,.61,a.x);
+        mask=.58*line+.42*(1.-smoothstep(.0,1.,a.x));
     } else if(effect.x>7.5) {
         float ring=smoothstep(.657,.893,d)*(1.-smoothstep(.887,.982,d));
         float tip=1.-smoothstep(.072,.203,length(u+vec2(.417,.496)));

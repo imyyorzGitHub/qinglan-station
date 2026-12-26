@@ -137,6 +137,12 @@ include bakery 'thumbs sweep' 'lifter fps=10' 'lifter target=2 fps=60' 'lifter t
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
 include bakery 'analogue left fps=60' 'analogue fps=10 --software reduced' 'analogue fps=30 mute'
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
+include bakery 'oven_lane keys fps=30' 'oven_lane run reduced --software fps=10' 'oven_lane wait run fps=60' 'oven_lane undo keys fps=30'
+include bakery 'warm_wind part=morning' 'warm_wind part=picnic' 'warm_wind part=cat' 'warm_wind part=tray'
+include bakery anticipation 'anticipation walk tray=1010' 'anticipation day=3 letter=2 fps=10 --software reduced' 'anticipation rush day=4 tray=000 fps=26' \
+    'anticipation raw' 'anticipation leave fps=60' 'anticipation opposite fps=30' 'anticipation day=5 tray=1010 letter=3'
+include outside 'warm_loaf fps=60' 'warm_loaf friend follow' 'warm_loaf pan friend two fps=23' 'warm_loaf friend pan fps=10 reduced --software' \
+    'warm_loaf hop fps=60' 'warm_loaf pat pan fps=10' 'warm_loaf dodge' 'warm_loaf slope' 'warm_loaf porch' 'warm_loaf raw' 'warm_loaf friend linger fps=12'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
 include bakery print_reel 'print_reel guide fps=11 --software' 'print_reel guide reduced fps=45' \

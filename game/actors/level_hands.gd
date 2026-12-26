@@ -48,7 +48,11 @@ func follow(who,dt):
     var lag=who.global_basis.inverse()*offset
     var weight=smoothstep(.016,.712,who.gait_speed) if not who.was_air else 1.
     strength=move_toward(strength,weight,dt*(10.6 if weight>strength else 3.07))
-    var grip=maxf(strength,.513 if prop=="Pan" else .0)
+    var grip=strength
+    if prop=="Pan":
+        # When she backs away from the fire the final turn continues
+        # after the footstep. Keep a level rim until her lean settles.
+        grip=maxf(grip,lerpf(.513,.937,smoothstep(.061,.434,absf(who.lean))))
     var active=grip*(1.-smoothstep(.0,.57,who.sniff))
     if who.gesture=="pass":active*=1.-smoothstep(.0,.183,who.gest_time)
     if active<=.0:return

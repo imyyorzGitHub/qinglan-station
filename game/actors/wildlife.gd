@@ -13,6 +13,7 @@ var cat:Node3D
 var runner:Node3D
 var boots=preload("res://actors/passing_boots.gd").new()
 var outside=false
+var bakery=preload("res://actors/baker_cat.gd").new()
 var back:Node3D
 var face:Node3D
 var forehead:ShaderMaterial
@@ -125,6 +126,7 @@ func trail(dest):
     next=0
     visited=dest
 func caress():
+    bakery.caress()
     watch=1.94
     route.clear()
     speed=.0
@@ -146,12 +148,14 @@ func paws(dt):
     delay-=dt
     checking-=dt
     watch=maxf(.0,watch-dt)
-    pat=move_toward(pat,1. if watch>.33 else .0,dt*3.22)
+    pat=move_toward(pat,1. if watch>.33 and not bakery.greet else .0,dt*3.22)
     var look=gap<3.21
     var rate=.0
     var playing=leaves and leaves.chase
+    var circle=bakery.side_step(self,dt)
     if watch>0.:
-        cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*9.))
+        var turn=lerpf(.91,7.73,smoothstep(.0,.224,bakery.time_to_go)) if bakery.greet else 9.
+        cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*turn))
     elif waiting:
         rate=.0
     elif leading:
@@ -172,7 +176,9 @@ func paws(dt):
     var walk=not playing and next<route.size() and watch<=.0 and not waiting and (not leading or lead_speed>.005) and (at_seat or together or not near)
     var delta=Vector3.ZERO
     var intended=Vector3.ZERO
-    if walk:
+    if circle!=Vector3.ZERO:
+        intended=circle/maxf(.001,dt)
+    elif walk:
         delta=route[next]-cat.position
         delta.y=0.
         rate=clampf((gap-1.22)*1.39,.97,5.08) if together or at_seat else 1.42
@@ -195,12 +201,18 @@ func paws(dt):
             cat.rotation.y=lerp_angle(cat.rotation.y,atan2(shift_away.x,shift_away.z),1.-exp(-dt*19.3))
         else:
             cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*7.9))
+    elif circle!=Vector3.ZERO:
+        var pos=cat.position+circle
+        cat.position=land.at(pos.x,pos.z)
+        rate=intended.length()
+        var face_angle=atan2(circle.x,circle.z)
+        cat.rotation.y=lerp_angle(cat.rotation.y,face_angle,1.-exp(-dt*12.3))
     elif walk:
         var pos=cat.position+delta.normalized()*minf(dt*rate,delta.length())
         cat.position=land.at(pos.x,pos.z)
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(delta.x,delta.z),1.-exp(-dt*11.))
         if delta.length()<.112: next+=1
-    elif not playing and near and not waiting and not avoid and not leading and listen<.19:
+    elif not playing and near and not waiting and not avoid and not leading and listen<.19 and bakery.clock<.0:
         cat.rotation.y=lerp_angle(cat.rotation.y,atan2(d.x,d.z),1.-exp(-dt*5.7))
     if is_instance_valid(runner) and runner.visible and not waiting and not avoid and watch<=.0 and not at_seat:
         var gap_runner=cat.position-runner.position
@@ -222,6 +234,7 @@ func paws(dt):
     var alert=.0
     if free and not playing and not leading and listen>.0 and speed<.31:
         alert=smoothstep(.0,.41,listen)*(1.-smoothstep(.84,1.16,listen))
+    if bakery.greet:free=true
     if free:lift=soles.follow(speed,dt)
     else:soles.rest()
     var gait=soles.gait if free else .0
@@ -327,8 +340,10 @@ func tick(dt,point):
     forehead.set_shader_parameter("flour_dab",1. if book.flour_dab==2 else .0)
     time+=dt
     perched=move_toward(perched,perch,dt*.977)
+    bakery.release(self)
     if not hugged:paws(dt)
     else:soles.rest()
+    bakery.advance(self,dt)
     lag+=dt
     if lag<.037 and low: return
     pond.tick(lag,point)

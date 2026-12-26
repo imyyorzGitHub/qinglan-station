@@ -48,6 +48,7 @@ class Neighbor:
     var visiting=false
     var strolling=false
     var joining=false
+    var scent=preload("res://actors/first_scent.gd").new()
     var aside=Sidewalk.new()
     var traffic=Crossroads.new()
     func travel(ground,routes,pos,rate=1.63,delay=0.):
@@ -133,6 +134,7 @@ var serving=false
 var stand_back=false
 var checkout=.0
 var buyer_age=.0
+var trays=[]
 var transfer=[]
 var light_work=false
 var runner:Node3D
@@ -211,7 +213,9 @@ func invite(instant=false):
         move_up(person,j-book.sold.size(),instant,false)
 func queue_point(index,front):
     var pt=LINE[index]
-    if not front:pt=Vector2(-1.74,.858) if index==0 else pt+Vector2(.81,1.57)
+    # Leave one carrying lane between the counter and the waiting
+    # postman. He takes the last steps only when the shutter opens.
+    if not front:pt=Vector2(-1.74,1.731) if index==0 else pt+Vector2(.81,1.57)
     var preferred=land.at(pt.x,pt.y)
     # The stalls change from one morning to the next. Before opening,
     # a customer at the edge of the market may need one step to the
@@ -407,7 +411,10 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
     for k in people:
         var p=people[k]
         var v=p.actor
+        v.oven_glance=Vector4.ZERO
+        v.inhale=.0
         if not v.visible or p.strolling:
+            if p.scent.looked:p.scent.leave()
             if k=="su" and flowers and flowers.working:flowers.stop()
             if k=="gu" and painter and painter.working and not painter.hold:painter.stop()
             if k=="lin" and stoop and stoop.working:stoop.rest()
@@ -499,6 +506,9 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
                 greet(p)
             elif p.line>=0:
                 v.target=land.at(-1.67,-1.74,1.31)
+                if not serving and walking and p.scent.turn>.0:
+                    var turn_to=clampf(angle_difference(face,p.scent.angle),-.836,.836)
+                    face+=turn_to*p.scent.turn*.916
                 if serving and p.line==0:
                     face=-2.342
                     var pay=smoothstep(.41,1.57,buyer_age)*(1.-smoothstep(2.39,3.74,buyer_age))
@@ -566,7 +576,16 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
                 footstep.y=.0
                 gait=footstep.length()/dt
             if k in between.looks or k in between.lowering:v.meeting=between.pose_for(p)
+            var smell=p.scent
+            smell.glimpse(self,p,p.simulate,not (yielding or sweeping or hammering or trays.is_empty()))
+            if not (yielding or sweeping or hammering) and p.line>0:smell.overhear(self,p)
+            var was_talking=v.talk
+            if smell.voice>.447:
+                v.talk=true
+                v.target=smell.aim
             v.tick(p.simulate,.0 if yielding else gait/v.scale.x)
+            v.talk=was_talking
+            if smell.pointing>.001:smell.point(v)
             v.meeting=null
             v.aside=null
             if p.snack:p.snack.direct()

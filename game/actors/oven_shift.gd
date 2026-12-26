@@ -59,6 +59,24 @@ func enter(g):
 func shoulder(g,duration=.336):
     var p=g.galley.oven_pos
     g.lens.staging(p+Vector3(-1.85,1.524,1.072),p+Vector3(.011,.986,.288),36.,duration)
+func pull_back(g,p):
+    # Frame the rack until the tray lifts, then travel backwards with
+    # her. Carry the same camera into the controllable lane. The reduced
+    # motion option keeps a fixed angle for the reach and the turn.
+    var u=1.-smoothstep(.013,.891,t)
+    var eye=Vector3(-1.85,1.524,1.072)
+    var where=Vector3(.011,.986,.288)
+    var zoom=36.
+    if g.prefs.reduced:
+        eye=Vector3(-1.936,1.809,3.807)
+        where=Vector3(.133,.967,.843)
+        zoom=38.61
+    else:
+        eye=eye.lerp(Vector3(-1.153,1.736,4.248),u)
+        where=where.lerp(Vector3(.208,.954,1.169),u)
+        zoom=lerpf(zoom,40.28,u)
+    g.lens.track(p+eye,p+where,zoom)
+
 func retrieve(g,undo=false):
     if returning: return
     returning=true
@@ -68,8 +86,10 @@ func retrieve(g,undo=false):
         t=FULL
         if not undo: g.sound.play("tinkle",-1.9,1.04)
         shoulder(g,.689 if not undo else .419)
-        start=g.land.at(-8.201,.745)
-        angle=1.046
+        # Step back past the *outside* corner of the workbench. The
+        # rightward path after collection now runs in the clear lane.
+        start=g.town.landmarks.oven
+        angle=1.384
     else:
         shoulder(g,.318)
 func leave(man):
@@ -78,7 +98,7 @@ func leave(man):
     man.at_pin=.0
     man.hat_angle=.0
 func position_at(g,clock):
-    var down=smoothstep(.209,.589,clock)
+    var down=smoothstep(.103,.589,clock)
     var p=start.lerp(end,down)
     # Keep shoulders clear of the workbench corner. Back out once, then two
     # sideways steps. The path is walked forwards when collecting the tray.
@@ -129,12 +149,21 @@ func step(g,dt):
     girl.at_pin=.381*smoothstep(.28,.59,t)*(1.-smoothstep(.79,1.071,t))
     girl.hat_angle=-.47*girl.at_pin
     h.focus=rack.origin+Vector3.UP*.083
+    if returning:
+        var lift=1.-smoothstep(.281,.583,t)
+        var check_pan=girl.to_global(Vector3(.0,1.131,.559))
+        var window=(k.table_pos+Vector3.UP*.31) if abort else k.window_pos+Vector3.UP*1.56
+        h.focus=h.focus.lerp(check_pan,lift)
+        h.focus=h.focus.lerp(window,1.-smoothstep(.026,.339,t))
+        pull_back(g,k.oven_pos)
     girl.target=h.focus
     var motion=girl.position.distance_to(last)
     h.actual_speed=motion/maxf(.001,dt)
     h.gone+=motion
     var speed=wrapf(girl.rotation.y-heading,-PI,PI)/maxf(.001,dt)
+    if girl.desired_load:girl.steady=h.steady
     girl.tick(dt,h.actual_speed,.0,false,speed)
+    girl.steady=null
     h.stepped=girl.step_side
     if h.stepped!=0 and h.actual_speed>.63: g.sound.step()
     pose(k,girl)

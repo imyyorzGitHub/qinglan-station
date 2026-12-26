@@ -240,6 +240,7 @@ func load_harbor():
     life.setup(town,hero,book,lens,pets,galley)
     yard.setup(town,hero,nav,book,lens,life,pets,crowd)
     visits.setup(self)
+    crowd.trays=galley.SLOTS
     posthouse.setup(self)
     flower_round.setup(self)
     crowd.flowers=flower_round
@@ -461,6 +462,13 @@ func sync():
     seal.restore()
     if chime.breeze.age>=.0:hero.body.crouch=.0
     pets.listen=.0
+    pets.bakery.reset()
+    for guest in crowd.people.values():
+        guest.scent.leave()
+        guest.scent.asked_day=-1
+        guest.scent.uid=0
+    life.oven_air.clear()
+    hero.body.oven_glance=Vector4.ZERO
     chime.breeze.reset()
     chime.palms.stow()
     moments.iris.release()
@@ -518,6 +526,12 @@ func play(resume=false):
         if at.size()>=4:
             p=land.at(at[0],at[1])
             bearing=at[3]
+            # Earlier saves and two printed trips put the full tray
+            # just inside the counter corner. Only adjust that exact
+            # collection point. Leave the original ticket unchanged.
+            if book.phase==Book.BAKED and absf(p.x+8.201)<.005 and absf(p.z-.745)<.005:
+                p=town.landmarks.oven
+                if absf(bearing-.34)<.001:bearing=.038
         var roof=false
         if at.size()>=7:
             var height=nav.rooftop(Vector3(p.x,at[6],p.z))
@@ -1041,14 +1055,20 @@ func simulation(dt):
     smith.step()
     taste.tick(dt)
     crowd.tick(dt,lens.cam.position,milk.rolling if mode=="cycle" else null,mode=="field",quest.auto_tag)
+    crowd.people.pu.scent.mention(crowd,crowd.people.pu,visits)
     taste.stage()
     skiff.delivery(dt)
     if mode!="stroll":film.hands(dt)
     galley.handmade.face(self,dt)
     scout.prepare(dt)
+    pets.bakery.waving=not scout.hint.is_empty()
     stoop.leaves.update(dt,stoop)
     pets.outside=mode=="field"
     pets.tick(dt,lens.cam.position)
+    crowd.people.pu.scent.acknowledge(crowd)
+    if pets.bakery.gesture:
+        sound.play("mew",-5.68,1.103)
+        sound.play("tinkle",-13.117,1.268,.339)
     scout.pose(dt)
     cove.town_step(dt)
     if mode!="kite":sands.town_step(dt)
@@ -1078,7 +1098,6 @@ func simulation(dt):
     lens.tick(moments.finder.dt_camera if mode=="photo" else dt)
     taste.focus()
     if mode=="chime":chime.focus()
-    if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
     town.clear_bell(lens)
     if mode=="chime":

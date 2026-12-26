@@ -5,6 +5,7 @@ render_mode unshaded, cull_back;
 // follow the mesh when the kitten twists. The copper bell has a second
 // much narrower highlight, the spec in the eye stays nearly white.
 #include "res://shaders/lamplight.gdshaderinc"
+global uniform vec3 feet;
 uniform float flour_dab=0.;
 uniform bool tabby=false;
 uniform bool plume=false;
@@ -130,7 +131,7 @@ void fragment(){
     dawn=mix(dawn,vec3(.71,.773,.947),day_phase.z);
     dawn=mix(dawn,vec3(.902,.939,1.025),.64*sunshower.x);
     // The same soft occlusion under a cheek, a paw and a handful of bread.
-    vec3 shadow=CAMERA_POSITION_WORLD-ray-girl_position;
+    vec3 shadow=CAMERA_POSITION_WORLD-ray-feet;
     float close=1.-smoothstep(.165,.486,length(shadow.xz));
     float under=smoothstep(.553,.964,shadow.y)*(1.-smoothstep(1.139,1.576,shadow.y));
     fur*=1.-(.079+.064*max(0.,-n.y))*close*under;

@@ -49,6 +49,11 @@ func dab(at:Vector3,front:Vector3,x:float,z:float,h:float,opacity:float,firm=fal
 
 func tick(g):
     if not batch:return
+    # A close-up follows a face or an object. The spot under the boots
+    # still belongs to the actor, even in a frozen photograph.
+    var man=g.hero.body
+    var soles=man.global_position if man.is_visible_in_tree() else Vector3(.0,-125.,.0)
+    RenderingServer.global_shader_parameter_set("feet",soles)
     next=0
     if trace:samples.clear()
     if on and not g.salon.active and not g.loft.active:
@@ -102,5 +107,7 @@ func kitten(pets):
     var close=1.-smoothstep(35.,81.,d2)
     if close<.002:return
     for leg in pets.soles.limbs:
-        var center=leg.floor_at if leg.floor_at.is_finite() else leg.node.to_global(leg.center)
+        # Petals, a greeting or the warm loaf can lift a wrist after
+        # the walk solver. Keep the contact shade on the final pad.
+        var center=leg.node.to_global(leg.pad if leg.floor_at.is_finite() else leg.center)
         dab(center,dir,.071,.097,.096,.474*close,true)

@@ -31,6 +31,7 @@ class Limb:
     var coat:ShaderMaterial
     var pin=Vector3.INF
     var floor_at=Vector3.INF
+    var pad=Vector3.ZERO
     var stationary=false
     var u=.0
     var duty=.0
@@ -69,6 +70,7 @@ class Limb:
         stationary=false
         hit=false
         floor_at=Vector3.INF
+        pad=center
         if piece.material_override!=idle:piece.material_override=idle
     # Map two knots exactly. Only the longitudinal direction can stretch.
     func span(a:Vector3,b:Vector3,x:Vector3,y:Vector3)->Transform3D:
@@ -81,11 +83,12 @@ class Limb:
         return Transform3D(m,x-m*a)
     # A bent elbow points back; a stifle points forward. Preserve a little
     # flex at full reach so the shoulder does not pop as the foot releases.
-    func solve(toe:Vector3,lean:float,fold:float,float_up:float):
+    func solve(toe:Vector3,lean:float,fold:float,float_up:float,root=Vector3.INF):
         var target=Basis(Vector3.RIGHT,lean)
         var shoetop=toe+target*(wrist-center)
         var k=clampf((toe.z-center.z)*.291,-.031,.035)
         var shoulder=upper+Vector3(side*.0053*fold,float_up,k)
+        if root.is_finite():shoulder=root
         var distance=shoetop-shoulder
         var axis=distance.normalized()
         var d=maxf(distance.length(),.001)
@@ -117,6 +120,7 @@ class Limb:
         # Roll the heel away from the floor before the toes lift.
         heel_at.z-=.014*roll
         coat.set_shader_parameter("stocking",span(wrist,heel,shoetop,heel_at))
+        pad=toe
         coat.set_shader_parameter("slippers",Transform3D(target,toe-target*center))
         if piece.material_override!=coat:piece.material_override=coat
     static func sqr(x):return x*x

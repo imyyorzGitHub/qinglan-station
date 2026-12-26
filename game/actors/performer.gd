@@ -27,6 +27,10 @@ var eyes_y=0.
 # Briefly follow a petal. Conversation, a prop or a deliberate
 # interaction will already have a target and take priority.
 var flower_glance=Vector3.ZERO
+# Local pitch, yaw, attention and smile. Arrival in the kitchen cancels
+# the outdoor glance without disturbing the ordinary focus system.
+var oven_glance=Vector4.ZERO
+var inhale=.0
 var jaw=0.
 var joy=0.
 var head_y=0.
@@ -299,6 +303,13 @@ func fingers(side:float,suffix:String,amount:float,spread:float,pointing:float=.
         var fold=Vector3(.171*thumb,.0,-side*(.219*thumb-.091))
         sk.set_bone_pose_rotation(joints[9],Quaternion.from_euler(fold))
 
+func notice_food(point:Vector3,attention:float,smile:float,breath=.0):
+    var q=to_local(point)-Vector3.UP*1.34
+    var y=clampf(atan2(q.x,q.z),-1.,1.)
+    var x=clampf(-atan2(q.y,Vector2(q.x,q.z).length()),-.34,.492)
+    oven_glance=Vector4(x,y,attention,smile)
+    inhale=breath
+
 func _expression(delta, head_pose, wave, act):
     eye_delay-=delta
     if eye_delay<-.188:
@@ -310,6 +321,7 @@ func _expression(delta, head_pose, wave, act):
     if gesture in ["tip","salute"]:wish=maxf(wish,.364*act)
     if meeting:wish=maxf(wish,meeting.smile)
     elif not talk and gesture=="" and target==Vector3.ZERO:wish=maxf(wish,flower_glance.z)
+    if not talk and gesture=="":wish=maxf(wish,oven_glance.w)
     joy=lerpf(joy,wish,1.-exp(-17.*delta))
     eye_lid=1.-maxf(blink,smoothstep(.213,.829,joy))
     var say=1. if talk else 0.
@@ -583,9 +595,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     sk.set_bone_pose_position(0,root_position+pelvis)
     rot("Pelvis",0.,yaw,tilt)
     var counter=-yaw*1.93+ease.y+.251*chest
-    rot("Spine",crouched*.63+.011*breath,counter*.46,-.012*breath+.088*lean-.197*curve)
+    rot("Spine",crouched*.63+.011*breath+.043*inhale,counter*.46,-.012*breath+.088*lean-.197*curve)
     rot("Chest",crouched*.37-.017*breath,counter*.54+.09*quiet*sin(p*.61)*.36+.2*waving,-tilt*.86-.07*waving)
-    rot("Neck",-.26*crouched,-.32*yaw+.087*chest,-.029*sin(p*1.14)+.069*curve)
+    rot("Neck",-.26*crouched-.088*inhale,-.32*yaw+.087*chest,-.029*sin(p*1.14)+.069*curve)
     var look_x=0.
     var look_y=sin(p*.89+diversity)*.108*quiet
     if target!=Vector3.ZERO:
@@ -596,6 +608,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     elif not meeting and not talk and gesture=="":
         look_x+=flower_glance.x
         look_y+=flower_glance.y
+    if oven_glance.z>.001 and not talk and gesture=="":
+        look_x=lerpf(look_x,oven_glance.x,oven_glance.z)
+        look_y=lerpf(look_y,oven_glance.y,oven_glance.z)
     if meeting and meeting.attention>.001:
         var to_friend=to_local(meeting.eye)-Vector3.UP*1.34
         var gaze_x=clampf(-atan2(to_friend.y,Vector2(to_friend.x,to_friend.z).length()),-.389,.437)
@@ -618,6 +633,8 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=
     eyes_y=lerpf(eyes_y,clampf(-look_x*(.0039+.0016*reading)+(head_x-look_x)*.0052+settle.y,-.00326,.00326),1.-exp(-dt*24.))
     var head_pose=Vector3(-.77*crouched+.014*breath+.023*push*moving+head_x+.37*dip-gaze,
         head_y+yaw*.53+.084*lean,-.025+.032*sin(p*1.17)*quiet-.074*lean+.032*moving*sway+.082*waving)
+    head_pose.x-=.083*inhale
+    head_pose.z-=.064*oven_glance.z
     if corner:
         var lead_eye=corner.glance
         head_pose.y+=.339*lead_eye

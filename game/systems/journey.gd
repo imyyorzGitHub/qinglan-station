@@ -930,13 +930,17 @@ func oven():
     hot=0.
 func take_back():
     galley.finish_bake(true)
-    g.field(.28,.42)
+    g.field(.038,.42)
+    current=""
+    update_goal()
     g.tell("烤盘拿出来了，想好再烤。")
 func baked():
     galley.finish_bake()
     sound.play("slide",-3.,1.15,.12)
     hero.hold_still(.126)
-    g.field(.34,.65)
+    g.field(.038,.65)
+    current=""
+    update_goal()
     life.fire(hero.body.position+Vector3.UP*1.14,19,.96)
     g.reward(["","热腾腾出炉","飘出杏香","金黄酥脆！"][book.warmth])
     crew.invite()

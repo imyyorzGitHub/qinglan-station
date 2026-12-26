@@ -49,6 +49,7 @@ var start=Vector3.INF
 var casting=[]
 var air=[]
 var effects=[]
+var oven_air=preload("res://world/bakery_steam.gd").new()
 var garden=[]
 var point=Vector3.ZERO
 var last_step=.0
@@ -286,8 +287,6 @@ func living():
         steam(x,time*.174+j*.43,8,2.43)
     if galley.working:
         steam(town.oven.position+Vector3(.0,2.28,-.24),time*.65,9,.97)
-    if hero.body.desired_load and (not book.delivered or book.phase==book.BAKED):
-        steam(hero.body.item_spot.global_position+Vector3.UP*.09,time*1.2,5,.41)
     if book.phase==book.OPEN:
         for g in galley.bread_slots:
             if g.visible: steam(g.global_position+Vector3.UP*.09,time*.86+g.position.x,5,.27)
@@ -448,6 +447,7 @@ func tick(dt,where):
         mote(p,e[5]*shape,e[2],(1.-age)*(.38 if e[6]<.5 else 1.29),e[6],e[5]*12.+t*2.87)
     guide(dt)
     wind()
+    oven_air.tick(self,dt)
     living()
     if show_places: pollen()
     if yard and yard.get_ref(): yard.get_ref().lights(self)

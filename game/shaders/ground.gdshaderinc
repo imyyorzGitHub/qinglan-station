@@ -7,6 +7,7 @@ uniform sampler2D survey_paint : filter_linear, repeat_disable;
 uniform sampler2D meadow : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D ochre : source_color, filter_linear_mipmap, repeat_enable;
 #else
+global uniform vec3 feet;
 uniform sampler2D meadow : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ochre : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
@@ -60,8 +61,8 @@ void fragment(){
         c+=rain*vec3(.194,.204,.217)*shine*travel*(.631+bits);
         c+=rain*vec3(.026,.042,.079)*(1.-shine);
     }
-    float heel=length((girl_position.xz-point.xz)*vec2(1.,1.27));
-    float ao=(1.-smoothstep(0.,.534,heel))*(1.-smoothstep(.19,.99,abs(point.y-girl_position.y)));
+    float heel=length((feet.xz-point.xz)*vec2(1.,1.27));
+    float ao=(1.-smoothstep(0.,.534,heel))*(1.-smoothstep(.19,.99,abs(point.y-feet.y)));
     ambient*=mix(vec3(1.),vec3(.49,.481,.58),ao);
     if(whale_signal.w>.001){
         {
