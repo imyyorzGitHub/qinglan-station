@@ -30,6 +30,7 @@ for preset in "$@"; do
     python3 ../tools/serve.py --pack
     mkdir -p ../build/site/licenses
     cp -p ../licenses/*.[tT][xX][tT] ../build/site/licenses/
+    cp -p assets/fonts/posthand.gd ../build/site/licenses/Posthand-Strokes.txt
   fi
   if [[ $preset == Linux ]]; then chmod 755 "../build/$out"; fi
 done
