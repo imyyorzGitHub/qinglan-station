@@ -523,3 +523,44 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
         record("WEB PASS No.15, joined two rolls, reprinted the four picnic rolls, a swallow on the third, and returned home")
     else:
         record("WEB PASS No.15, joined a pair of halves on day five, printed the new tray, protected home save")
+
+
+def raincheck(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """Serve Pu by bicycle. The rider's optional second ring is not a sale."""
+    before = unpack_ticket(paths[1])
+    assert before['wheels'][3] and before['vanes'] == before['doorbells'] == 0
+    assert before['run_sheet'] == [[1, 0, 1, 2, 0, 1], 0, False]
+    keep, wait, drag = guest_controls(paths, page, capture, click, key, frames, touch)
+    wait(2.284)
+    capture('rain')
+    click(1058, 733) if touch else key('t')
+    wait(5.244)
+    capture('red-flag')
+    click(1289, 733) if touch else key('Space')
+    wait(.634)
+    capture('parcel')
+    click(1289, 733) if touch else key('Space')
+    wait(1.927)
+    capture('purple')
+    wait(1.712)
+    capture('post')
+    keep()
+    key('F2')
+    wait(.775)
+    key('j')
+    wait(1.162)
+    capture('proof')
+    with page.expect_download(timeout=48000) as downloaded:
+        click(718, 714)
+    path = out / '16-first-leaf.png'
+    downloaded.value.save_as(str(path))
+    after = unpack_ticket(path)
+    assert after['wheels'][3] and after['vanes'] == after['doorbells'] == 32
+    assert after['run_sheet'] == [before['run_sheet'][0], 32, False]
+    assert all(after[k] == before[k] for k in ('bags','tender','day','phase','breakfast','archive','earned'))
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(12)
+    capture('unchanged')
+    keep()
+    record('WEB PASS one parcel, a purple paper vane, exact fare and untouched host')

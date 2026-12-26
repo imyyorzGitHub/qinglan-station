@@ -40,12 +40,19 @@ static func mark(b,i):
     b.run_sheet[1]|=1<<i
     b.doorbells|=1<<i
     return true
+static func answered(b,i):
+    return i>=0 and i<6 and (b.vanes&(1<<i))!=0
+static func greeted(b,i):
+    if i<0 or i>5 or not occupied(b) or answered(b,i) or not b.run_sheet or b.run_sheet[2]:return false
+    if (b.run_sheet[1]&(1<<i))==0:return false
+    b.vanes|=1<<i
+    return true
 static func entrust(b):
     if not open(b):return false
     b.run_sheet[2]=true
     return true
 static func legal(b):
-    if b.doorbells>ALL:return false
+    if b.doorbells>ALL or (b.vanes&b.doorbells)!=b.vanes:return false
     if not occupied(b):return b.run_sheet.is_empty() and b.wheels.is_empty() and b.doorbells==0
     if b.wheels:
         if b.wheels.size()!=4:return false

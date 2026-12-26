@@ -24,15 +24,20 @@ func try_sheet(b,strip,bag_count):
     for parts in 64:
         if (parts&mask)!=parts:continue
         check(b.restore(snapshot),"copy morning")
+        var colours=b.vanes
         for j in 6:
             var i=5-j
+            check(not Sheet.greeted(b,i),"cannot call before receipt")
             if not parts&(1<<i):
                 if not strip[i]:check(not Sheet.mark(b,i),"no uninvited addresses")
                 continue
             check(Sheet.parcel(b,i)==Train.DEMAND[(b.day-2)%5][i][strip[i]-1],"portion")
             check(Sheet.mark(b,i) and not Sheet.mark(b,i) and Sheet.next(b,i)==0,"deliver once")
+            var answered=Sheet.answered(b,i)
+            check(Sheet.greeted(b,i)!=answered and not Sheet.greeted(b,i),"one paper leaf")
             var who=Train.KEYS[i]
             check(Story.hello(who,b).size()==3 and Story.hello(who,b).size()==1,"conversation")
+        check(b.vanes==(colours|parts),"only answered households")
         var n=Train.headcount(mask-parts)
         check(Sheet.remaining(b)==n and Sheet.open(b)==(n>0),"remaining neighbours")
         check(b.doorbells&parts==parts and b.run_sheet[1]==parts,"signed")
@@ -62,7 +67,11 @@ func _initialize():
         corrupt(b,day,"run_sheet",["bad",0,[1,0,false],[wrong,0,false],[b.run_sheet[0],127,true],[b.run_sheet[0],-1,false],[b.run_sheet[0],.5,false],[b.run_sheet[0],0,1]])
         corrupt(b,day,"wheels",["text",[true,0,1,false],[.1,.2,54.,false],[0,0,null,true],[1,2,3,.0],[.2,.2,.0]])
         corrupt(b,day,"doorbells",[64,-1,true,-.1,7111])
+        corrupt(b,day,"vanes",[64,-1,true,-.1,7111,[4]])
+        if j==0:corrupt(b,day,"vanes",[1,2,4,8,16,32,63])
         var old=day.duplicate(true)
+        old.erase("vanes")
+        check(b.restore(old) and b.vanes==0 and b.doorbells==day.doorbells,"old breakfast with no pinwheel")
         for field in ["wheels","run_sheet","doorbells"]:old.erase(field)
         check(b.restore(old) and Sheet.occupied(b) and not Sheet.open(b),"legacy breakfast still settled")
         check(b.restore(day),"restore day")
@@ -73,8 +82,10 @@ func _initialize():
         b.indoors=[]
         b.wheels[3]=false
         for i in 6:
-            if Sheet.next(b,i):check(Sheet.mark(b,i) and verify(b),"next bell")
+            if Sheet.next(b,i):
+                check(Sheet.mark(b,i) and verify(b),"next bell")
+                if not Sheet.answered(b,i):check(Sheet.greeted(b,i) and verify(b),"keep coloured leaf")
         days+=1
-    check(b.doorbells==Sheet.ALL,"six bells")
+    check(b.doorbells==Sheet.ALL and b.vanes==Sheet.ALL,"six bells")
     print("BREAKFAST ",days," days ",plans," manifests ",checked-errors," passed ",errors," failed")
     quit(1 if errors else 0)

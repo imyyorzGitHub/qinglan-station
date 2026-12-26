@@ -15,6 +15,8 @@ var driver=Rider.new()
 var rolling=preload("res://systems/cycling.gd").new()
 var road=Lane.new()
 var parcels=preload("res://actors/postboxes.gd").new()
+var fan=preload("res://actors/morning_star.gd").new()
+var stopover=Vector3.INF
 var g
 var hero
 var b
@@ -103,13 +105,17 @@ func save_position():
 func restore():
     if on_bike():discard()
     release()
+    stopover=Vector3.INF
     if not Mail.occupied(b):
+        fan.restore()
         parcels.restore()
         if vehicle.frame:vehicle.frame.hide()
         return
     if not vehicle.frame:
         vehicle.setup(g)
         kitten=g.town.kit.make("BasketCarrier",vehicle.frame,BASKET)
+        fan.setup(g,vehicle.frame)
+    else:fan.restore()
     vehicle.frame.show()
     parcels.restore()
     kitten.visible=b.cat_friend and b.doorbells>0
@@ -152,6 +158,7 @@ func morning():
     return true
 func aside(dt):
     if on_bike() or not outside():return
+    fan.step(dt,.0)
     if handoff<=.0 or g.mode!="field":return
     var old=handoff
     handoff=maxf(.0,handoff-dt)
@@ -218,7 +225,7 @@ func begin(resume=false):
     else:
         g.sound.play("stand",-2.148,1.064,.614)
         g.save_game(false)
-    if Mail.open(b):hint("阿浦   ·   到小红旗跟前，按响车铃就好。",4.81)
+    if Mail.open(b):hint("阿浦　·　第一声送面包，第二声问早！",4.81)
     else:hint("骑过风车坡，沿着小路去看海吧。",3.122)
 func rise_camera():
     old_pitch=g.lens.goal_pitch
@@ -360,13 +367,46 @@ func guide():
     lens_wait=.0
     g.life.route(road.trail)
     tutor=.0
+func call_at():
+    if not ready() or answer or road.waiting or fan.pending>=0 or not b.run_sheet or b.run_sheet[2]:return -1
+    if parcels.active():
+        return -1 if Mail.answered(b,parcels.spot) else parcels.spot
+    if reachable()>=0:return -1
+    # There is no timing challenge. Even if an early downhill brake took
+    # her past the post, the answer is available until she rides on.
+    if stopover!=Vector3.INF and where().distance_squared_to(stopover)<.24 and parcels.who>=0 and not Mail.answered(b,parcels.who):
+        return parcels.who
+    var nearest=Lane.ZONE
+    var result=-1
+    for i in 6:
+        if not (b.run_sheet[1]&(1<<i)) or Mail.answered(b,i):continue
+        var gap=road.distance(i)
+        if gap<nearest:
+            nearest=gap
+            result=i
+    return result
 func ring():
-    if not ready() or last_ring>.0 or parcels.active():return
+    if not ready():return
+    var again=call_at()
+    if again>=0:
+        last_ring=.856
+        driver.ring=1.
+        g.sound.play("ding",-3.117,1.243)
+        if parcels.active():
+            fan.pending=again
+            driver.grin=.749
+        elif fan.receive(again,parcels.boxes[again]):
+            driver.grin=.94
+            shot.follow_letter(g,self,again)
+            g.save_game(false)
+        return
+    if last_ring>.0 or parcels.active():return
     last_ring=1.083
     driver.ring=1.
     g.sound.play("ding",-2.138,1.+.019*sin(tick))
     var i=reachable()
     if i<0:
+        fan.blow()
         for resident in g.crowd.people.values():
             if resident.actor.visible and where().distance_to(resident.actor.position)<5.94:
                 resident.actor.pose("wave",1.387)
@@ -379,6 +419,9 @@ func ring():
     tutor=.0
     if absf(rolling.speed)<.068:shot.arrive(g,self,i)
 func register(i):
+    stopover=where()
+    if fan.pending==i and fan.receive(i,parcels.boxes[i]):shot.follow_letter(g,self,i)
+    fan.pending=-1
     driver.grin=.963
     driver.gaze=Vector3.ZERO
     focus=closest()
@@ -400,6 +443,7 @@ func discard():
     let_out()
     restore_body()
     parcels.cancel()
+    fan.restore()
     hands.clear()
 func restore_body():
     driver.step_off()
@@ -513,6 +557,17 @@ func operate(dt):
     driver.grin=maxf(.0,driver.grin-dt*.743)
     if parcels.active() and not parcels.released and absf(rolling.speed)<.018:shot.arrive(g,self,parcels.spot)
     driver.follow(parcels)
+    if absf(rolling.speed)<.28 and not parcels.active() and (fan.who>=0 or fan.gleam>=0):
+        var q=fan.sweep if fan.who>=0 else 1.
+        var look_back=smoothstep(.193,.855,q)*(1.-smoothstep(.371,.786,fan.settled))
+        var note=fan.wings[fan.who].global_position if fan.who>=0 else fan.hub.global_position
+        var near=vehicle.frame.to_local(note)
+        # Follow the paper over the left shoulder without switching the
+        # sign of the head turn as it passes behind the rider.
+        near.x=lerpf(near.x,maxf(.574,near.x),smoothstep(.29,.594,q))
+        near.z=maxf(near.z,.0)
+        driver.gaze=vehicle.frame.to_global(near)
+        driver.straighten=.843*look_back
     rolling.present(vehicle,driver,dt)
     vehicle.squash(dt,tick,rolling.effort,rolling.bump)
     hero.actual_speed=absf(rolling.speed)
@@ -529,6 +584,7 @@ func step(dt):
     if phase=="riding":operate(dt)
     else:changeover(dt)
     if not on_bike():return
+    fan.step(dt,rolling.speed)
     var delivered=parcels.step(dt)
     if delivered>=0:register(delivered)
     frame(dt)
@@ -539,6 +595,7 @@ func draw():
     if vehicle.empty():return
     vehicle.shade_road()
     parcels.draw()
+    fan.draw()
 func back():
     if not ready():return
     if answer:

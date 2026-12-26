@@ -554,7 +554,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
         from journey import milkround
         d=milkround(press,capture,wait,until,press_until,state,morning)
         (out/'breakfast.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
-        record('WEB PASS breakfast delivery before and after reload')
+        record('WEB PASS four deliveries and four pinwheel colours, before and after reload')
         return
     if tide:
         press('Escape',.91)

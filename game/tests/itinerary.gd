@@ -4,7 +4,7 @@ extends SceneTree
 const Game=preload("res://main.gd")
 const Book=Game.Book
 const Pass=preload("res://systems/day_pass.gd")
-const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain","field","prep"]
+const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain","field","prep","cycle"]
 var g
 var opt
 var h
@@ -106,7 +106,7 @@ func visit(i):
         g.advance(dt)
         if g.mode==Travel[i] and not g.hero.moving_to:break
     if not check(g.mode==Travel[i],"get to "+Pass.ALL[i]):return
-    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133,3.276,2.345][i])
+    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133,3.276,2.345,.881][i])
     print("Stop ",i+1," ",Pass.ALL[i]," ",g.mode," ",b.day," ",b.tray," ",g.hero.body.position," ",g.toast)
     await snap("arrive"+str(i))
     match i:
@@ -169,6 +169,21 @@ func visit(i):
             var tally=g.craft.tally
             if not check(b.day==5 and b.projected()==14 and tally.rate.difference==2 and tally.mask==tally.WHOLE,"solstice"):return
             if not check(tally.split_sun(6) and tally.split_sun(9),"blue halves"):return
+        15:
+            var bike=g.milk
+            if not check(bike.ready() and b.vanes==0 and b.doorbells==0 and b.bags==23 and b.tender==5,"loaded bicycle"):return
+            h.press(KEY_T)
+            for j in ceili(17./dt):
+                g.advance(dt)
+                if not bike.road.waiting:break
+            if not check(bike.reachable()==5,"blue house"):return
+            spend(.801)
+            h.press(KEY_SPACE)
+            spend(.567)
+            await snap("paper")
+            h.press(KEY_SPACE)
+            spend(3.386)
+            if not check(b.vanes==32 and b.doorbells==32 and b.tender==5 and bike.fan.colour==32,"second bell"):return
     if failed:return
     await snap("photo"+str(i),i)
     if i==14:

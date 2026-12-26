@@ -4,7 +4,7 @@ extends SceneTree
 const Press=preload("res://ui/return_ticket.gd")
 const Ticket=preload("res://systems/ticket_png.gd")
 const Trip=preload("res://systems/day_pass.gd")
-const STOCK=[2,1,2,0,2,0,1,2,0,1,0,0,0,2,1]
+const STOCK=[2,1,2,0,2,0,1,2,0,1,0,0,0,2,1,2]
 func _initialize():call_deferred("run")
 func fail(n):
     print("FAIL ticket ",n)
@@ -19,13 +19,16 @@ func run():
     if not bare:
         paper=Press.new()
         paper.build(root)
+    var just=-1
+    for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("stop="):just=int(arg.substr(5))-1
     for i in Trip.ALL.size():
         var id=Trip.ALL[i]
         var data=Trip.record(id)
         if Trip.match_visit(data)!=i or not offset.view(i):
             fail(id)
             return
-        if bare:continue
+        if bare or (just>=0 and just!=i):continue
         var chosen=STOCK[i]
         paper.print_face(data,chosen,i)
         for frame in 2:

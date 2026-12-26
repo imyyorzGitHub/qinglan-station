@@ -67,6 +67,9 @@ include flowers 'florist reload' 'florist pad home sailor slow again quick' \
 include cycling 'roads quick' 'roads quick bins convoy fps=24' 'roads quick bins convoy fps=10' \
         'sailloft quick' 'sailloft steep far' 'sailloft reduced apron coarse' 'sailloft sailor coarse' \
         'dawn_salute moving framing fps=24' 'dawn_salute framing' 'dawn_salute day=3 moving sailor fps=10' 'dawn_salute day=5 apron pad'
+include cycling reeds second_ring 'raincheck slow' 'dawn_salute answer ignore short' \
+        'dawn_salute answer interrupt short moving' 'dawn_salute answer framecheck fps=22' 'dawn_salute answer touch reload day=3 fps=15' \
+        'dawn_salute answer after reduced pad day=4 fps=10' 'dawn_salute answer allbut short fps=10'
 include cycling milk 'milk pu' 'milk apron' 'milk sailor' manifest 'roads fps=10 bins convoy' 'roads fps=60 yaw=2.14 bins' \
         'biker free' 'biker day=4 lend pad reduced slow fps=10' 'biker print reload split slow' \
         'biker day=3 pad solo fps=24' 'biker day=5 touch print split --software large slow fps=10' 'biker day=4 split reload touch fps=30'

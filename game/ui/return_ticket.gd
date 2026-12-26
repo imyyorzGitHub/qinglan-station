@@ -17,9 +17,9 @@ const LETTERS=[
 const ROUTE=["暮色港","水车湾","风车坡"]
 # A station mark is a souvenir of the stop, never a replacement for a
 # shop sign. All twelve woodblocks are also usable on the loft desk.
-const CUTS=[8,7,0,2,9,4,3,6,11,10,5,1,3,0,7]
+const CUTS=[8,7,0,2,9,4,3,6,11,10,5,1,3,0,7,8]
 const VISITS=["撑伞接信","九枚，还是十枚","趁热尝第一口","给外婆回信号","开出小火车","配一车汽水",
-    "请街坊吃午饭","山坡与海港","替灯鲸借些光","烤盘里的四个位置","还差两枚","找陶叔做铃舌","点亮小蜜号","和阿浦击掌","两半拼成一枚"]
+    "请街坊吃午饭","山坡与海港","替灯鲸借些光","烤盘里的四个位置","还差两枚","找陶叔做铃舌","点亮小蜜号","和阿浦击掌","两半拼成一枚","车铃再响一声"]
 const VERMILION=Color("bc412c")
 const CREAM=Color("fff2cd")
 const BRASS=Color("b47a3a")

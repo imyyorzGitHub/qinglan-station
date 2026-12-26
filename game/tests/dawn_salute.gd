@@ -130,10 +130,17 @@ func journey():
     if "apron" in flags or "sailor" in flags:
         b.clothes=1 if "apron" in flags else 2
         g.sync()
+    if "allbut" in flags:
+        b.doorbells=31
+        b.vanes=31
+        bike.restore()
     if not await seat(true):return
     if station>=0:bike.select(station)
     while Sheet.open(b):
         var who=bike.focus
+        var old_mask=b.vanes
+        var ask=answer and (old_mask&(1<<who))==0
+        var waiting=ask and "after" in flags
         route.append(who)
         var before=Sheet.remaining(b)
         var total=Sheet.total(b)
@@ -150,6 +157,14 @@ func journey():
         await ring()
         var line=bike.parcels
         if not check(line.active(),"bag"):return
+        if ask and passed==0 and "reload" in flags:
+            advance(.71)
+            await ring()
+            if not check(line.active() and bike.fan.pending==who and not Sheet.answered(b,who),"wait for parcel"):return
+            if not await reload_saddle():return
+            line=bike.parcels
+            if not check(bike.fan.pending==-1 and not line.active() and b.vanes==old_mask,"no paint before delivery"):return
+            await ring()
         var bag=line.source
         var next=0
         sack=bag.global_position
@@ -159,6 +174,12 @@ func journey():
         for j in ceili(6./delta):
             g.advance(delta)
             var fraction=line.progress()
+            if ask and not waiting and bike.fan.pending<0 and line.active() and fraction>=.253:
+                if not check(bike.call_at()==who,"ask the right neighbour"):return
+                await snap("again"+str(who))
+                await ring()
+                if not check(bike.fan.pending==who and b.vanes==old_mask and bike.call_at()==-1,"one call only"):return
+                bike.ring()
             if fraction>.0:check(absf(bike.rolling.speed)<.02,"stationary release")
             elif not line.umbrella.visible:
                 check(bag.get_parent()==bike.vehicle.frame and bag.global_position.distance_to(bike.vehicle.surface(line.id).origin)<.024,"kept on rack")
@@ -172,6 +193,14 @@ func journey():
             if not check(Sheet.remaining(b)==before and b.tender==purse,"in flight"):return
         if not check(not line.active() and line.lots[who]==bag,"arrived"):return
         await snap("arrive"+str(who))
+        if waiting:
+            advance(4.02)
+            if not check(bike.call_at()==who and b.vanes==old_mask,"no timer"):return
+            await snap("later"+str(who))
+            await ring()
+        if ask:
+            if not await paper(who,old_mask):return
+        elif not check(b.vanes==old_mask,"ordinary bell leaves paper unchanged"):return
         advance(.875)
         await snap("after"+str(who))
         if not check(Sheet.remaining(b)==before-1 and Sheet.total(b)==total and loaded() and b.tender==purse,"one delivery"):return
@@ -183,3 +212,56 @@ func journey():
     check(bike.driver.wave==.0 and bike.driver.hand_error<.013,"holding handlebars")
     if "framing" in flags:
         check(framing>.008 and max_turn<3.85,"keep bag, rider and basket visible")
+
+func paper(i,old_mask):
+    var target=old_mask|(1<<i)
+    var fan=bike.fan
+    if not check(b.vanes==target and Sheet.answered(b,i) and bike.call_at()==-1 and loaded(),"one colour"):return false
+    if not check(g.saved.vanes==target,"saved at contact"):return false
+    var rows=b.run_sheet.duplicate(true)
+    if not check(not Sheet.greeted(b,i),"cannot earn twice"):return false
+    bike.ring()
+    if not check(b.vanes==target and b.run_sheet==rows and b.tender==purse,"ring doesn't sell"):return false
+    var seen=0
+    var show=[.139,.275,.399,.512,.673,.811,.928]
+    if not g.prefs.reduced:
+        if not check(fan.who==i and fan.reed.visible,"folded note"):return false
+        if "ignore" in flags:
+            h.keys[KEY_W]=true
+            advance(.085)
+            if not check(not bike.shot.active and bike.rolling.power>.1,"manual immediately"):return false
+            advance(.186)
+            h.keys.clear()
+        if "interrupt" in flags:
+            advance(.57)
+            if not check(fan.who==i and b.vanes==target,"in the air"):return false
+            if not await reload_saddle():return false
+            fan=bike.fan
+            if not check(fan.who==-1 and not fan.plain[i].visible and b.vanes==target,"one reply after reload"):return false
+        for j in ceili(4./delta):
+            g.advance(delta)
+            if fan.who<0:break
+            var tip=fan.wings[i].to_global(UP*.127)
+            edge(tip,"reply",fan.sweep)
+            if "notes" in flags:
+                var actor=bike.driver.body
+                var hat=actor.to_global(actor.bone("Hat").origin)
+                print("VANE ",i," %.3f"%fan.sweep," ",tip," ",hat," gap %.3f"%tip.distance_to(hat))
+            if seen<show.size() and fan.sweep>show[seen]:
+                await snap("wind"+str(i)+"-"+str(seen))
+                seen+=1
+    advance(.38)
+    if not check(fan.who<0 and fan.colour==target and fan.wings[i].visible and not fan.plain[i].visible and fan.posy.visible==(target==63),"landed"):return false
+    if not g.prefs.reduced:
+        var normal=(fan.hub.global_position-g.lens.cam.global_position).normalized()
+        var wearer=bike.driver.body
+        var gap=(wearer.to_global(wearer.bone("Hat").origin)-fan.hub.global_position).slide(normal).length()
+        if "framecheck" in flags:check(gap>.54 and absf(normal.dot(fan.hub.global_basis.z))>.44,"separate face and pinwheel")
+        print("TURN ",i," staged ",bike.shot.framing," delta %.3f eye %.3f angle %.3f"%[angle_difference(bike.rolling.yaw,bike.shot.yaw),gap,absf(normal.dot(fan.hub.global_basis.z))])
+    await snap("painting"+str(i))
+    if "reload" in flags:
+        if not await reload_saddle():return false
+        fan=bike.fan
+        if not check(b.vanes==target and fan.colour==target and not fan.plain[i].visible and bike.call_at()==-1,"keep colour"):return false
+        await snap("saved"+str(i))
+    return true

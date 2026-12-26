@@ -559,16 +559,25 @@ def milkround(press,shot,wait,until,press_until,state,resume):
         shot('to-%d'%who)
         press('space',.948)
         shot('courier-%d'%who)
+        if who in (5,0):
+            press('space',.117)
         wait(1.72)
         bells|=1<<who
         until('receipt at '+str(who),lambda d:d.get('doorbells')==bells,8)
         assert state()['run_sheet']==[guestlist,bells,False] and state()['tender']==cash
         shot('drop-%d'%who)
+        if who in (3,2):
+            wait(1.637)
+            press('space',.284)
+        until('neighbour replied '+str(who),lambda d:d.get('vanes')==bells,6)
+        assert state()['run_sheet']==[guestlist,bells,False] and state()['tender']==cash
+        wait(2.624)
+        shot('leaf-%d'%who)
         if who==5:
             wait(1.147)
             resume()
             shot('back-on-bike')
-            assert state()['wheels'][3] and state()['doorbells']==32
+            assert state()['wheels'][3] and state()['doorbells']==32 and state()['vanes']==32
     press('t',12.671)
     shot('home')
     press('e',2.73)
@@ -577,7 +586,7 @@ def milkround(press,shot,wait,until,press_until,state,resume):
     resume()
     shot('finish')
     d=state()
-    assert d['tender']==cash and d['bags']==23 and d['doorbells']==45 and d['day']==3
+    assert d['tender']==cash and d['bags']==23 and d['doorbells']==45 and d['vanes']==45 and d['day']==3
     press('b',.437)
     press('j',.581)
     shot('bill')

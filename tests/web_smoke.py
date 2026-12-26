@@ -45,6 +45,7 @@ parser.add_argument('--voyage',action='store_true',help='Play through day one an
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--passage',nargs=2,type=Path,metavar=('SOURCE','DESTINATION'),help='Issue a PNG from one playthrough and exchange it for another')
 parser.add_argument('--postmark',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Give Pu a high five, export his stamp and return to the host')
+parser.add_argument('--raincheck',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Ride from invitation 16, ring twice and export a purple paper vane')
 parser.add_argument('--mould',action='store_true',help='In --solstice, clear the moulded tray and revisit an earlier recipe')
 parser.add_argument('--solstice',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Load a fifth-day guest ticket, join two halves and print a new copy')
 parser.add_argument('--flowerboat',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Use a guest pass to light the evening float, sail and print')
@@ -124,8 +125,8 @@ def run(browser,url):
             assert seed['home'] and seed['phase']==0 and not seed['indoors'] and seed['delivered']
             seed['player_pos']=[6.71,12.60,-0.392699,2.748893,.253,3.03]
             page.add_init_script("if (location.protocol==='http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(json.dumps(seed))+");")
-        if args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming or args.musicbox:
-            raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.solstice or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
+        if args.passage or args.trial or args.postmark or args.raincheck or args.solstice or args.flowerboat or args.homecoming or args.musicbox:
+            raw=([args.musicbox] if args.musicbox else args.passage or args.trial or args.postmark or args.raincheck or args.solstice or args.flowerboat or args.homecoming)[0].read_text(encoding='utf8')
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
         if args.slips or args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             prev=(args.slips or args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft).read_text(encoding='utf8')
@@ -190,6 +191,11 @@ def run(browser,url):
         if args.postmark:
             from return_ticket import postmark
             postmark(args.postmark,page,out,ready,capture,click,key,next_frames,record,args.touch)
+            assert not errors,errors[:4]
+            return
+        if args.raincheck:
+            from return_ticket import raincheck
+            raincheck(args.raincheck,page,out,ready,capture,click,key,next_frames,record,args.touch)
             assert not errors,errors[:4]
             return
         if args.solstice:

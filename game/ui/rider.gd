@@ -90,7 +90,9 @@ func bike_controls(ride):
     var moving=ride.road.waiting
     var underway=ride.parcels.active()
     if not underway:
-        button("rider@ring",("送到啦" if near else "按铃")+shortcut("空格","X"),W-151.,y,243.,h,3 if near else 1,"bell",n+1)
+        var greet=ride.call_at()>=0
+        var label="问声早" if greet else ("送到啦" if near else "按铃")
+        button("rider@ring",label+shortcut("空格","X"),W-151.,y,243.,h,3 if near or greet else 1,"bell",n+1)
         if not near:
             var name="自己骑" if moving else ("回店" if ride.focus==Lane.SHOP else "带路")
             button("rider@guide",name+shortcut("T","Y"),W-382.,y,184.,h,0 if moving else 2,"pin" if not moving else "",n)
@@ -101,7 +103,8 @@ func bike_controls(ride):
 func bicycle():
     var ride=g.milk
     if hands.hidden and not ride.answer:return
-    var words=ride.parcels.praise()
+    var words=ride.fan.caption()
+    if words=="":words=ride.parcels.praise()
     if words=="" and ride.tutor>.0:words=ride.label
     if ride.answer:
         shade(.0,H-248.,W,248.,CLEAR,Color("112e27ec"))
@@ -120,6 +123,8 @@ func bicycle():
         if not ride.parcels.active():
             post_sign(ride)
             bike_controls(ride)
+        elif ride.call_at()>=0:
+            button("rider@ring","问声早"+shortcut("空格","X"),W-151.,H-(77. if touch else 61.),243.,70. if touch else 58.,3,"bell",23+large/2)
     if words!="" and g.toast_time<=.0:
         var corner=ride.shot.active
         toast_label(words,cx,61. if corner and W>1338. else H-(164. if touch else 133.),22+large/2,true)

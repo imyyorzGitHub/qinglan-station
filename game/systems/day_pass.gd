@@ -8,9 +8,9 @@ const NEXT=&"windbell_next_trip"
 const FILE="res://assets/souvenirs/excursions.field"
 const IMAGES="res://assets/souvenirs/stops/"
 const KEYS=["breeze","oneleft","goodmorning","night","attic","soda","picnic","tram","whale"]
-# Six punched transfers can also be brought in from the ticket booklet.
-const BONUSES=["table","shells","tongue","punt","postmark","solstice"]
-const NEAR=[1,1,2,5,2,1]
+# Seven punched transfers can also be brought in from the ticket booklet.
+const BONUSES=["table","shells","tongue","punt","postmark","solstice","raincheck"]
+const NEAR=[1,1,2,5,2,1,7]
 const ALL=KEYS+BONUSES
 const STOPS=[
     ["风从花里来","灯塔岬","风卷走了阿浦送的信。抬头看，蓝的那封！","长按跳跃撑开伞，高过屋顶再往前飞。","wind"],
@@ -22,7 +22,7 @@ const STOPS=[
     ["四把椅子的午饭","长桌","有人喜欢晒太阳，有人想坐在开花的伞下。","请四位客人入座，听完心愿再换换座位。","sun"],
     ["试吃餐车","风车坡","六位街坊，四个座。山上和海边都盼着呢。","给街坊递券。想换一换，拖到另一人手里。","mail"],
     ["第一百扇窗","戏箱","灯鲸游回家要五分钟，灯芯只够烧三分钟。","摇动顾先生的小戏箱，替它借两分钟的光。","iris"]]
-const SPECIAL=[["空空的烤盘","面包房"],["两枚陶贝","海滩"],["风铃的声音","修船铺"],["花船的灯","西海湾"],["开张邮戳","街角"],["两枚半","面包房"]]
+const SPECIAL=[["空空的烤盘","面包房"],["两枚陶贝","海滩"],["风铃的声音","修船铺"],["花船的灯","西海湾"],["开张邮戳","街角"],["两枚半","面包房"],["第二声车铃","蓝屋邮局"]]
 const LABELS=STOPS+SPECIAL
 var g
 var live=-1
@@ -118,6 +118,7 @@ func begin(n):
             g.tram.office(1)
             wait_car=true
         "whale":g.lantern.guide()
+        "raincheck":g.milk.hint("阿浦　·　第一声送面包，第二声问早！",5.714)
 func tick():
     if g.mode!="depot":wait_car=false
     elif g.tram.open_time<=.0 and g.supper.ready():
