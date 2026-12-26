@@ -46,6 +46,8 @@ parser.add_argument('--frills',action='store_true',help='Place four offcuts at t
 parser.add_argument('--weave',action='store_true',help='Play day one and use the rolling pin to make both recipes by hand')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
 parser.add_argument('--gamepad',action='store_true',help='Use standard gamepad events and analogue baking in the second day pass')
+parser.add_argument('--boat',type=int,default=0,help='Cap the late Web shipment at KiB/s, e.g. 350')
+parser.add_argument('--shipment',action='store_true',help='Interrupt the second Web package twice and recover without refreshing')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
 if args.dining:args.mark=True
@@ -64,7 +66,14 @@ def run(browser,url):
     page=browser.new_page(viewport={'width':w,'height':h},has_touch=args.touch,locale='zh-CN')
     page.set_default_timeout(165000)
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.on('requestfailed',lambda req:errors.append(str(req.url)+' '+str(req.failure)))
+    crossing=None
+    if args.shipment:
+        from shipment import Crossing
+        crossing=Crossing(page,record)
+    def failure(request):
+        if crossing and crossing.expected(request):return
+        errors.append(str(request.url)+' '+str(request.failure))
+    page.on('requestfailed',failure)
     def note(msg):
         if msg.type in ('warning','error') or any(k in msg.text for k in ('Windbell','OpenGL','Godot')):
             record(msg.type,msg.text[:460])
@@ -133,7 +142,12 @@ def run(browser,url):
             assert len(downloads)==1,downloads
             capture('roof')
             downloads[0].continue_()
+        if crossing:crossing.restore(capture,args.touch)
+        if args.boat>0:
+            from shipment import check_wake
+            check_wake(page,args.boat,(site/prefix/'supper.pck').stat().st_size,capture,record)
         ready()
+        if crossing:crossing.verify()
         if args.roof:
             assert page.evaluate('window.delivered')==1
             record("A seed came down with the kitten")
@@ -415,6 +429,9 @@ def run(browser,url):
         page.close()
     assert not errors,errors[:4]
     record('Web input and reload test done')
+if args.boat>0:
+    from shipment import on_a_slow_boat
+    Handler=on_a_slow_boat(Handler,args.boat)
 with ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(site))) as server:
     Thread(target=server.serve_forever,daemon=True).start()
     try:
