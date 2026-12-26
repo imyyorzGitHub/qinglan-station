@@ -1,7 +1,7 @@
 extends "res://tests/first_day.gd"
 ## The short trips are ordinary playthrough checkpoints. Do not set
 ## the player's wallet, standing, position, orders, stamps or choices.
-## Rebuild with the three plays in tools/invitations.sh.
+## Rebuild with the four plays in tools/invitations.sh.
 var route_done={}
 func note(key):
     if route_done.has(key):return
@@ -43,6 +43,7 @@ func capture(key):
                 "ending":note("night")
                 "loft":note("attic")
         if recipe==1 and key=="sold":note("shells")
+        if recipe==3 and key=="sold":note("postmark")
         if recipe==2 and key=="choosing":note("oneleft")
     if book.day==2 and recipe==0:
         if key=="out":note("picnic")

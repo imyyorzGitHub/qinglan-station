@@ -43,12 +43,14 @@ class Neighbor:
     var line=-1
     var simulate=.0
     var lead=.0
+    var calling_back=false
     var visiting=false
     var strolling=false
     var joining=false
     var aside=Sidewalk.new()
     var traffic=Crossroads.new()
     func travel(ground,routes,pos,rate=1.63,delay=0.):
+        calling_back=false
         aside.cancel()
         traffic.reset()
         target=ground.at(pos.x,pos.y)
@@ -433,7 +435,12 @@ func tick(dt,point:Vector3,bike=null,street=false,destination=""):
         p.greeting-=dt
         var on_hold=anchored and (p.focus!=Vector3.ZERO or v.talk)
         var moving=false
-        var attention=gap<8.61 and p.line<0 and not serving and not (p.pacing() and k=="lin")
+        # A friend coming back to the window will take those last two
+        # steps even after entering the ordinary greeting radius.
+        if p.calling_back and (gap<2.377 or not p.pacing()):
+            p.cursor=p.path.size()
+            p.calling_back=false
+        var attention=gap<8.61 and p.line<0 and not serving and not p.calling_back and not (p.pacing() and k=="lin")
         var tween=1.-exp(-dt*5.)
         if p.holding>0.:
             p.holding=maxf(.0,p.holding-dt)

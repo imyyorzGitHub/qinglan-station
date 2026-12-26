@@ -12,6 +12,10 @@ const NOTES={
         "这两颗小家伙怎么又回篓子里去了？",
         "四份面全卷完啦。它们没赶上。",
         "炉子还没点。把杏搁到甜卷上头试试？"],
+    "one_apricot":[
+        "筐底咕噜噜直响。是不是还剩一颗？",
+        "就一颗，可是已经没有面啦。",
+        "要是把一只甜卷摊开，倒能把它也包进去呢。"],
     "flat":[
         "小满，往筐底摸摸。",
         "空的。连一颗杏都没剩。面也用完了！",
@@ -140,6 +144,10 @@ const NOTES={
         "我没舍得撕那张包面包的纸。",
         "折起来放哪儿啦？",
         "夹进邮袋了。明天一打开，全是你家窗户的味道。"],
+    "round":[
+        "我娘也看见你的邮戳啦。",
+        "你没洗脸就跑回家了？",
+        "她蘸了点面粉，在我另一边脸上也点了一下。说这样才好看。"],
     "two_cats":[
         "你们两个，别动。",
         "怎么了？",
@@ -195,7 +203,7 @@ const TENDER=["eight","nine","ten"]
 const EARLY_MIX=["rolls","mix","both","dough_back"]
 const QUIET=["eight","nine","scrap","basket","handful","pocket","late","night_road","press","whale","bloom","paint","sprout","table","stool"]
 const QUESTION=["splash","press","sprout","hive","two_cats","afterglow","old_train","canvas","sugar","blue_train","sunday","pocket","night_road"]
-const GLAD=["ten","both","mix","stool","sugar","shelter","rail","print","two_cats","splash","stars","late","across","press","afterglow","blue_train","flower_roll"]
+const GLAD=["round","ten","both","mix","stool","sugar","shelter","rail","print","two_cats","splash","stars","late","across","press","afterglow","blue_train","flower_roll"]
 const PAUSE=["eight","nine","late","night_road"]
 
 static func choices(who,b):
@@ -213,6 +221,7 @@ static func choices(who,b):
             if b.phase in [b.WAIT,b.PACKED] and b.day==1 and b.close_tray():
                 if b.dough()>0:q.append("scrap")
                 elif b.fruit()>=2:q.append("basket")
+                elif b.fruit()==1:q.append("one_apricot")
                 elif b.fruit()==0:q.append("flat")
             if b.day==1 and b.phase==b.CLOSED and not b.repaired:
                 var shell=10-b.projected()
@@ -234,7 +243,8 @@ static func choices(who,b):
                 if b.wing:q.append("lemon")
                 if b.day>1 and b.first_bake:q.append(EARLY_MIX[clampi(b.first_bake.count(b.PIE),0,3)])
         "pu":
-            if b.flour_dab==2:q.append("two_cats")
+            if b.day>1 and "lane:postmark_flour" in b.tutorial:q.append("round")
+            if b.flour_dab==2 and not "lane:postmark_flour" in b.tutorial:q.append("two_cats")
             if b.wind_mail()==3:q.append("letter")
             if b.day==1 and b.sold:q.append("print")
             if b.rides>0:q.append("rail")

@@ -4,12 +4,15 @@ extends SceneTree
 const Press=preload("res://ui/return_ticket.gd")
 const Ticket=preload("res://systems/ticket_png.gd")
 const Trip=preload("res://systems/day_pass.gd")
-const STOCK=[2,1,2,0,2,0,1,2,0,1,0,0,0]
+const STOCK=[2,1,2,0,2,0,1,2,0,1,0,0,0,2]
 func _initialize():call_deferred("run")
 func fail(n):
     print("FAIL ticket ",n)
     quit(1)
 func run():
+    if not [STOCK.size(),Press.CUTS.size(),Press.VISITS.size(),Trip.LABELS.size()].all(func(n):return n==Trip.ALL.size()):
+        fail("check all captions")
+        return
     var bare=DisplayServer.get_name()=="headless"
     var offset=Trip.new()
     var paper

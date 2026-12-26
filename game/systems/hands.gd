@@ -47,6 +47,7 @@ func reset_press():
     g.chime.cancel_motion()
     quest.dial.clear(quest)
     g.film.porch.drop()
+    g.film.palms.drop()
     g.film.keepsake.book.cancel()
     g.fairs.reset_touch()
     g.tea.clear_touch()
@@ -349,6 +350,7 @@ func down(i,p,alt,finger):
     if g.mode=="tea" and g.modal=="" and not alt and h in ["","pour"] and g.tea.grab(i,p,h=="pour"):
         active=h
         return
+    if g.modal=="" and g.film.palms.active and h in ["","next"] and not alt and g.film.palms.grab(g.film,i,p):return
     if g.modal=="" and g.film.porch.active and h!="skip" and not alt:
         g.film.porch.grab(i,p)
         return
@@ -484,6 +486,9 @@ func drag(i,p,v):
     if g.tea.pointer==i:
         g.tea.drag(i,p)
         return
+    if g.film.palms.finger==i:
+        g.film.palms.drag(i,p)
+        return
     if g.film.porch.dragged==i:
         g.film.porch.drag(i,p)
         return
@@ -600,6 +605,9 @@ func up(i,p,cancelled=false):
     if g.tea.pointer==i:
         active=""
         g.tea.drop(i,p,cancelled)
+        return
+    if g.film.palms.finger==i:
+        g.film.palms.lift(g.film,i,p,cancelled)
         return
     if g.film.porch.dragged==i:
         g.film.porch.let_go(i,p,cancelled)

@@ -418,6 +418,7 @@ func save_game(visible=true):
     if saved_error: tell("暂时没法存档，别急着关掉窗口。",4.)
     if visible: saved_now=1.76
 func sync():
+    film.palms.imprint(self)
     tread.reset()
     skiff.reset()
     taste.reset()
@@ -1018,6 +1019,7 @@ func simulation(dt):
     fairs.tick(dt)
     courier.tick(dt)
     visits.tick(dt)
+    film.palms.wait_outside(self,dt)
     bees.tick(dt)
     glaze.tick(dt)
     if mode not in ["lantern","stroll"]:rain.walk(dt)

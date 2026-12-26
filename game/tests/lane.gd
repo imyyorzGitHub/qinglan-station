@@ -75,6 +75,7 @@ func run():
     c=g.crowd
     man=g.hero.body
     step(.91)
+    b.tutorial.append(f.palms.MARK)
     var wallet=b.tender
     var shelf=b.sold.duplicate()
     for who in CAST:

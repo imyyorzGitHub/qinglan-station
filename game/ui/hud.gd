@@ -182,7 +182,19 @@ func say():
             word(s.left(count),name_x,line_y,n,IVORY,BOLD,LEFT,6,Color("172721c2"))
         line_y+=45.+large
         count-=s.length()
-    if f.visible_chars()==f.line.length():
+    if f.palms.asking(f):
+        var here=camera.unproject_position(f.palms.hand[1])
+        var r=46.-12.*f.palms.scrub
+        var t=now*.883
+        for i in 6:
+            var spin=i*PI/3.+(.0 if g.prefs.reduced else t*.621)
+            var wing=Vector2.from_angle(spin)
+            var speed=1. if g.prefs.reduced else .712+.26*sin(i*.819+t*6.4)
+            draw_line(here+wing*r,here+wing*(r+8.*speed),Color("fff4bc"),3.,true)
+        var mark="击掌"+shortcut("E","A")
+        if f.palms.finger!=-1:mark="松开手" if f.palms.request>.288 else "往上划"
+        button("next",mark,cx+387.,H-82.,181.,58.,1,"",23+large/2)
+    elif f.visible_chars()==f.line.length() and not (f.palms.active and f.number==f.palms.LINE):
         var x=cx+463.
         arrow(x,H-65.+bob(now*4.1)*4.,13.,SUNNY,TAU*.25,true)
     register("next",Rect2(.0,90.,W,H-90.))

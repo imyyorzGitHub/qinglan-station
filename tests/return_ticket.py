@@ -412,3 +412,51 @@ def flowerboat(paths, page, out, ready, capture, click, key, frames, record, tou
     capture('unchanged')
     check_host()
     record("WEB PASS reopened No.13, lit the float, carried a stamped invitation home, kept the host ledger")
+
+
+def postmark(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """A raised palm is a gesture rather than a fifth sale."""
+    before = unpack_ticket(paths[1])
+    assert before['tender'] == 9 and before['flour_dab'] == 1
+    assert 'lane:postmark' not in before['tutorial']
+    keep, wait, drag = guest_controls(paths, page, capture, click, key, frames, touch)
+    wait(3.94)
+    capture('back-for-a-moment')
+    click(1193, 634) if touch else click(720, 703)
+    wait(1.89)
+    capture('first-customer')
+    click(799, 461)
+    wait(1.21)
+    click(723, 451)
+    wait(1.37)
+    capture('waiting-for-me')
+    drag(.405, .71, .542, .378)
+    wait(.694)
+    capture('flour')
+    wait(1.483)
+    capture('cheek')
+    wait(.826)
+    click(713, 614)
+    wait(1.287)
+    click(814, 412)
+    wait(.906)
+    capture('one-short')
+    keep()
+    key('F2')
+    wait(.777)
+    key('j')
+    wait(1.024)
+    with page.expect_download(timeout=48000) as downloaded:
+        click(718,714)
+    path = out/'opening-day.png'
+    downloaded.value.save_as(str(path))
+    after = unpack_ticket(path)
+    assert 'lane:postmark_flour' in after['tutorial']
+    assert after['tutorial'].count('lane:postmark') == 1
+    assert all(after[tag] == before[tag] for tag in ('day', 'tray', 'sold', 'tender', 'earned'))
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(11)
+    capture('unchanged')
+    keep()
+    record("WEB PASS reopened No.14, traded a high five, kept the nine-coin till, protected the host")

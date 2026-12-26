@@ -81,6 +81,7 @@ func first_story(mix):
     visit(b)
     b.windseed=false
     b.nursery.append([1,10,50])
+    b.tutorial.append_array(["lane:postmark","lane:postmark_flour"])
     var snapshot=b.save_data()
     for code in range(1,5):
         check(b.restore(snapshot) and b.Promise.receive(b,code) and b.dawn(),"next day")

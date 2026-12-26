@@ -219,6 +219,8 @@ func verb(key):
         if j>=book.purchases.size(): return ""
         if j==book.hive_at() or (book.purchases[j][0] in [1,2,3] and g.bees.can_water(j)): return g.bees.verb(j)
         return ["坐下歇一会","闻闻雏菊","闻闻花香","闻闻紫穗花","打开邮筒","在伞下乘凉","和妈妈喝茶"][int(book.purchases[j][0])]
+    if key=="say_lin" and book.phase==Book.PACKED and not book.home:return "让外婆瞧瞧烤盘"
+    if key=="say_pu" and g.film.palms.within_reach(g):return "和阿浦盖邮戳"
     if key=="say_gu" and g.painter.ready():return "走进顾先生的画"
     if key.begins_with("say_"):
         return "和%s聊聊"%crew.ALIASES[key.substr(4)]
@@ -289,6 +291,7 @@ func priority(key,dist):
     if key.begins_with("gift"): return 2.16 if int(key.substr(4))==book.table_at() else 1.49
     if key=="say_lan" and g.rain.offer() and book.milled: return 1.95
     if key=="say_lan" and g.rain.together(): return -2.96
+    if key=="say_pu" and dist<1.923 and g.film.palms.calling>.0 and g.film.palms.available(g):return 1.716
     if key.begins_with("say_"): return -.34
     if key=="cat": return 1.31 if dist<1.1 and not book.pet_today else -.81
     if not book.delivered and key in ["oven","table","counter"]: return -.93
@@ -323,7 +326,9 @@ func focus_targets():
     for j in yard.pieces.size(): zones.append("gift"+str(j))
     for k in ["su","pu","gu","lan","lin"]:
         if k=="lan" and (not book.home or (g.rain.together() and (hero.moving_to or hero.actual_speed>.45))): continue
-        if k=="lin" and not book.home: continue
+        if k=="lin" and not book.home:
+            if book.phase==Book.PACKED and not crew.people.lin.pacing():zones.append("say_lin")
+            continue
         if crew.people[k].line<0 and crew.where(k).visible: zones.append("say_"+k)
     if not hero.body.desired_load or not book.pet_today: zones.append("cat")
     if not hero.grounded or cool>.0: return
@@ -505,6 +510,7 @@ func talk(key):
         return
     if g.visits.on_talk(key): return
     if key=="gu" and g.study.start():return
+    if key=="pu" and g.film.palms.invite(g):return
     g.film.start_chat("small",Tale.hello(key,book),key)
 func interact(key=""):
     if g.mode!="field" or not hero.grounded or cool>.0: return
@@ -1010,6 +1016,7 @@ func transaction(dt):
         crew.cancel_line()
         hero.warp(land.at(-2.41,.52),1.48)
         g.field(.164,.0)
+        g.film.palms.shop(g)
         g.fade=.71
         hero.body.pose("cheer",1.56)
         sound.play("stamp",-1.,1.12)

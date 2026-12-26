@@ -29,6 +29,11 @@ include post 'homing code=1 wall' 'homing code=2 touch second' 'homing code=3 pa
     'homing code=4 touch yard stop=write' 'homing code=2 reduced stop=fold' 'homing code=4 pad existing stop=hello' \
     'homing code=1 stop=choose' 'homing code=4 touch lift second again' 'homing code=3 pad again'
 include post promises 'post_sites proof wing' 'letterstand fps=30' 'letterstand fps=10 --software mid' roost 'perch run'
+include story 'highfive fps=60 motion day' 'highfive day drag touch slope turn=2.141 dist=1.933 fps=11' \
+    'highfive turn=3.17 fps=60 motion' 'highfive pad clean turn=3.28 dist=1.61 fps=60' \
+    'highfive reduced auto skip cut fps=13 --software' 'highfive skip touch drag turn=5.14 dist=.57 fps=29'
+include story 'first_day postmark trayvisit hand cat tea' 'first_day postmark trayvisit recipe=1' \
+    'first_day postmark trayvisit recipe=2' 'first_day postmark trayvisit recipe=3 hand cat'
 include story chat_history lane 'lane sweep reduced touch slow --software'
 include story 'last_order part=kitchen' 'last_order part=pond'
 include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo' 'stoop fps=21 old' 'stoop fps=12 old intercept'
@@ -83,7 +88,7 @@ include sea 'order day=1 three' 'order day=2 serial two quit' 'order day=3 sleep
 include musicbox 'return_ship coast' 'return_ship return fps=10 reduced' 'carillon from=breeze' 'carillon from=night route=1' 'carillon from=soda route=0' \
         'carillon from=picnic route=2 --software' 'carillon from=soda touch large route=2 fps=60' \
         'carillon from=tram pad route=3 reduced fps=10' 'carillon from=tram touch large route=1 fps=24'
-include trips punch 'itinerary --software' 'itinerary reduced pad fps=10 --software' 'itinerary touch large tickets fps=27'
+include trips punch postmark 'postmark tap fps=10' 'itinerary --software' 'itinerary reduced pad fps=10 --software' 'itinerary touch large tickets fps=27'
 include sea passage 'passage reduced large fps=12 --software' packing 'packing mouse fps=30 reduced' 'packing large fps=12'
 include sea hands_at_sea 'hands_at_sea sailor touch large fps=10' 'hands_at_sea apron fps=60' \
         'hands_at_sea stand' 'hands_at_sea stand sailor fps=10 reduced'

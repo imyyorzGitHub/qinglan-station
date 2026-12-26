@@ -151,6 +151,7 @@ static func customers(key,k,book):
     if book.day==1 and key=="gu" and book.tray.size()==3:line="这份%s，让我请船长吧。"
     if book.day>1 and book.season()==0 and key=="lin":line="还想吃那天的%s，惦记好久啦。"
     if book.season()==2 and key=="pu" and book.promenade==2:line="给我个%s。你们俩怎么都湿了？"
+    if key=="pu" and book.day==2 and "lane:postmark" in book.tutorial:line="小满店长，早！来一只%s。"
     if book.Promise.invited(book,key):line=book.Promise.WELCOME[book.Promise.GUESTS.find(key)]
     return line%book.GOODS[k]
 # The order calls for a kind of bread. Which of the matching plates

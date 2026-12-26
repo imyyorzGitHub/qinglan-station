@@ -47,6 +47,7 @@ var exchange_age=.0
 var doorstep=preload("res://actors/windowsill.gd").new()
 var porch=preload("res://actors/first_breeze.gd").new()
 var reunion=preload("res://actors/reunion.gd").new()
+var palms=preload("res://actors/mailclap.gd").new()
 var lane=preload("res://actors/laneshot.gd").new()
 var keepsake=preload("res://actors/keepsake.gd").new()
 func setup(scene):
@@ -89,6 +90,7 @@ func title(reset=true):
         x.smile_override=.87*pow(maxf(.0,cos(t*.81-2.78)),13.)
         doorstep.look(g,t)
 func clear():
+    palms.stop(self)
     lane.stop(self)
     doorstep.leave(g)
     g.sound.readings.fade()
@@ -159,6 +161,7 @@ func exchange(giver,taker):
     taker.desired_load=true
     crew.people[partner].focus=crew.eye("man")+facing*.109
 func hands(dt):
+    if palms.active:palms.pose(self)
     if g.smith.close:g.smith.waiting_palms()
     if hero.body.hand_in_hand>.0001:
         var mom=crew.where("lan")
@@ -221,7 +224,7 @@ func start_chat(key,words,friend):
         crew.where("lin").rotation.y=1.611
     if id=="return": welcome()
     crew.meet(friend)
-    if id=="small":lane.footing(self)
+    if id=="small" and not palms.active:lane.footing(self)
     var one=hero.body.position
     var two=crew.where(friend).position
     center=(one+two)*.5
@@ -252,6 +255,11 @@ func advance(force=false):
             return
         porch.restore()
     if not force and timer<.19: return
+    if palms.active and number==palms.LINE:
+        if palms.asking(self) or force:
+            revealed=true
+            palms.tap(self)
+        return
     if not force and visible_chars()<line.length():
         revealed=true
         if not readout:
@@ -342,6 +350,7 @@ func next():
     if frame!="bell" and (old=="bell" or number==0):
         hero.focus=crew.eye(partner)+facing*.5
     if id=="small":
+        if palms.active:palms.mark(self)
         lane.align(self,cue,old)
         return
     var focal=(crew.eye("man")+crew.eye(partner))*.5-Vector3.UP*.145
@@ -480,6 +489,9 @@ func chat(dt):
             speaker_body.tick_speech=phrase.sample(spoken_time)
     reaction(a,active,t,speaker_body)
     if id=="small":lane.respond(self,t,dt)
+    if palms.active:
+        palms.step(self,dt)
+        if timer!=t:return
     if id=="intro" and number==4 and once("finder",1.943):
         var gull=g.whistler.call_back()
         stage_shot(gull+Vector3(-.841,.378,-.619),gull+Vector3(-.047,.182,.049),37.3)
@@ -487,7 +499,10 @@ func chat(dt):
         g.smith.watch(dt)
     elif frame!="bell":
         var turn=smoothstep(.0,.31,t)*(1.-smoothstep(.83,1.54,t)) if is_instance_valid(sender) else .0
-        hero.turn_to(active.position+facing*lerpf(.86,.028,turn),dt)
+        if palms.active:
+            var bias=(.11-.084*palms.peak) if number==palms.LINE else .347
+            hero.turn_to(active.position+facing*bias,dt)
+        else:hero.turn_to(active.position+facing*lerpf(.86,.028,turn),dt)
     var ease=sin(age*.53)
     if frame=="planish":
         var shot=g.smith.lens_line()
@@ -501,6 +516,7 @@ func chat(dt):
     if id=="dock" and number==0 and active.gesture=="" and t>1.38 and active.hold>.9 and not events.has("taste"):
         events["taste"]=true
         active.pose("taste",1.21)
+    if palms.active and number==palms.LINE:return
     if g.prefs.autoplay:
         var breath=maxf(phrase.length+.449,1.167+.131*line.length())
         if frame=="planish":breath=maxf(breath,4.31)

@@ -239,6 +239,9 @@ func run_leg():
             if not require(book.phase==book.PACKED and g.mode=="field","packed"): return
             if "flowers" in args and not check_tray():return
             await capture("packed")
+            if "trayvisit" in args and book.day==1:
+                await visit_street("lin")
+                if failed:return
         "bake":
             for _i in 351:
                 if g.mode!="bake": break
@@ -286,6 +289,9 @@ func run_leg():
             spend(2.08)
             await capture("sold")
             if not require(book.phase==book.CLOSED and g.mode=="field","close window"): return
+            if "postmark" in args and book.day==1:
+                await visit_street("pu")
+                if failed:return
         "loft":
             await capture("loft")
             controls.press(KEY_T)
@@ -367,3 +373,51 @@ func roll_by_hand(product):
     spend(1.68)
     require(not m.active and g.galley.slices[n].visible,"hand shaped pastry delivered")
     print("On the tray ",book.tray," with ",book.fruit()," apricots left")
+
+func visit_street(who):
+    var key="say_"+who
+    var p=g.crowd.people[who]
+    var f=g.film
+    var post=f.palms
+    var c=book.tender
+    var before=book.contract()
+    var express=who=="pu"
+    var limit=g.clock+22.5
+    while g.clock<limit:
+        g.advance(dt)
+        if p.pacing() or p.holding>.0 or not key in q.zones:continue
+        if not express or post.looked:break
+    print("Neighbour ",who," • ",p.actor.position," ",report()," ",p.pacing()," ",p.holding," ",g.visits.talk_time)
+    if not require(key in q.zones and not p.pacing(),"talk to "+who):return
+    if express:
+        if not require(post.looked and g.visits.talk_time>.0,"returns to the shop"):return
+        spend(.572)
+        await capture("calling")
+    if express and q.current==key:
+        controls.press(KEY_E)
+    elif not require(q.seek(key,true),"visit"):return
+    spend(.354)
+    while g.mode=="field" and g.clock<limit+9.:g.advance(dt)
+    spend(.437)
+    if not require(g.mode=="chat" and f.partner==who and post.active==express,"conversation"):return
+    if not express:
+        if not require(f.strip.size()==3 and f.strip[0][4] in ["flat","basket","scrap","one_apricot"],"a resource was used"):return
+    for j in range(1,17):
+        if g.mode!="chat":break
+        spend(1.91)
+        await capture("note"+who+str(f.number))
+        controls.press(KEY_E)
+        if f.number==2 and post.active and post.committed:
+            for _k in 19:
+                g.advance(dt)
+                if post.stamped:
+                    await capture("five")
+                    break
+            if not require(post.stamped and post.miss<.002,"postmark"):return
+            check_save("stamp")
+            spend(1.681)
+    if not require(g.mode=="field" and book.contract()==before and book.tender==c,"ordinary route intact"):return
+    if not express and not require(g.hero.body.vessel=="Pan" and g.hero.body.desired_load,"carried tray"):return
+    if express and not require((post.DUST in book.tutorial)==("hand" in args),"flour remembered"):return
+    spend(.817)
+    check_save("neighbour")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recreate the timetable from three real, fresh starts. Keeps the
+# Recreate the timetable from four real, fresh starts. Keeps the
 # printed PNG souvenirs separate so they don't inflate the game upload.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,6 +18,7 @@ if [[ ${1:-} != --pack ]];then
     rides 0 days=2 cat flowers tea
     rides 1
     rides 2
+    rides 3 hand cat trayvisit postmark
     log="$out/run-float.log"
     "$GODOT" --path game --headless -s res://tests/puntticket.gd >"$log" 2>&1
     grep '^Ticket ' "$log"
@@ -26,11 +27,14 @@ fi
 python3 - <<'PY'
 from pathlib import Path
 import json
-routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue punt".split()
+routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue punt postmark".split()
 journey = {k: json.loads(Path(f"build/trips/ride-{k}.json").read_text()) for k in routes}
 for row in journey.values():
     row.setdefault('flowerboat',False)
 assert len(journey['punt']['cellar'])==3
+assert journey['postmark']['flour_dab'] == 1
+assert journey['postmark']['tender'] == 9 and journey['postmark']['tray'].count(1) == 3
+assert 'lane:postmark' not in journey['postmark']['tutorial']
 assert all(x['introduced'] and x['revision'] == 1 for x in journey.values())
 assert journey['oneleft']['tray'] == [0, 0, 0]
 assert [journey[x]['tender'] for x in ('shells','tongue')] == [8,10]
