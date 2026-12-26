@@ -384,5 +384,42 @@ func run():
     marker("card")
     await wait_seconds(3.72)
     if done: return
+    if "echo" in opt:
+        await across_town()
+        if done or failed:return
     print("PASS • ",book.steps," steps, ",book.first_bake," ",book.letters)
     stop()
+
+# There is time to play after the story card. Run back through the village
+# in the evening light, turn the camera and play with the repaired bell.
+func across_town():
+    if g.modal=="finish":tap(KEY_ESCAPE)
+    if not check(g.mode=="field" and not g.modal,"evening out"):return
+    await wait_seconds(.757)
+    marker("evening_out")
+    if not check(g.quest.seek("bell",true),"walk home"):return
+    tap(KEY_H)
+    for i in ceili(35./dt):
+        var place=g.chime.breeze.stand(g.chime)
+        var gap=h.body.position.distance_to(place)
+        if gap<9.4:
+            var dx=wrapf(g.lens.goal_yaw+.892,-PI,PI)
+            var dy=.071-g.lens.goal_pitch
+            hands.mouse_look(Vector2(clampf(dx,-1.72*dt,1.72*dt)/.0053,clampf(dy,-.445*dt,.445*dt)/.0041))
+            hands.resize_view(clampf(3.19-g.lens.goal_radius,-1.5*dt,1.5*dt))
+        if g.chime.breeze.age>=.0:break
+        await frame()
+        if done:return
+    if not check(g.chime.breeze.age>=.0,"jump"):return
+    marker("again")
+    for i in 3:
+        if i>0:
+            if not check(g.quest.current=="bell","in reach"):return
+            tap(KEY_E)
+        marker("hop"+str(i))
+        await wait_seconds(1.46 if i!=1 else 1.663)
+        if done or not check(g.chime.breeze.notes==i+1,"answer"):return
+    marker("far_horn")
+    await wait_seconds(2.31)
+    if done:return
+    check(g.chime.breeze.answers==1,"the horn")
