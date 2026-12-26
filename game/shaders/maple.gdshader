@@ -30,7 +30,9 @@ void vertex() {
     eye=CAMERA_POSITION_WORLD-point;
     facing=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment() {
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     vec3 n=normalize(facing);
     vec2 t=local.xz;
     float s=smoothstep(-.19,.483,dot(n,sun_v));

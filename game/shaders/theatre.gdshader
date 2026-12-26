@@ -46,7 +46,9 @@ float oval(vec2 q,vec2 inv){
     q*=inv;
     return 1.-smoothstep(.11,1.,dot(q,q));
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment(){
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     vec3 no=normalize(n);
     vec3 eye=normalize(gaze);
     if(dot(no,eye)<.0)no=-no;

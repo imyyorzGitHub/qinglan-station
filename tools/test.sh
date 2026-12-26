@@ -121,6 +121,7 @@ include bakery ten 'ten keys' 'ten pad' 'ten touch large slow drag' 'ten slow dr
 include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --software' 'handmade apron pad' 'handmade sailor touch slow large reduced'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'
+include outside 'stall_view sweep --software' 'stall_view sweep around slow'
 include outside contact_light 'contact_light slow --software'
 include outside iris 'closeups point fps=12 reduced' 'closeups touch fps=24 --software' 'closeups others orbit' 'closeups pad fps=46'
 include outside 'footfall fps=10 --software' 'footfall fps=30' 'footfall fps=60'

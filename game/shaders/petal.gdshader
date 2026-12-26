@@ -28,7 +28,9 @@ float occlude(vec3 v,vec4 obj){
     float dim=smoothstep(.0034,.072,obj.z-v.y);
     return (.432-.227*dim)*(1.-smoothstep(.1,1.33+.216*dim,dist/max(.000001,r*r)))*step(v.y-.0086,obj.z)*step(.0001,obj.w);
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment(){
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     vec3 normal=normalize(n);
     vec3 light=normalize(vec3(.36,.77,-.47));
     float nd=dot(light,normal);

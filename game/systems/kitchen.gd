@@ -13,6 +13,7 @@ var land
 var hero
 var kit
 var oven_spot
+var counter_screen
 var table_spot
 var window_spot
 var pan
@@ -135,6 +136,7 @@ func refresh():
         var loc=Vector3(-.974+(i%2)*.222,.927,-.158+floor(i/2.)*.231)
         var f=kit.make(prefix,table_spot,loc,i*.264,1.11)
         f.visible=i<count
+        if counter_screen:counter_screen.attach(f)
         ingredients.append(f)
         setup_items.append(f)
     var layer_count=shop.fruit()
@@ -147,6 +149,7 @@ func refresh():
         var y=1.082 if i<5 else 1.159
         var f=kit.make("Apricotgold",table_spot,Vector3(x,y,z),theta,.99)
         f.visible=i<layer_count
+        if counter_screen:counter_screen.attach(f)
         ingredients.append(f)
         setup_items.append(f)
     if shop.phase< Book.PACKED:
@@ -160,6 +163,7 @@ func refresh():
         for j in range(shop.tray.size(),4):
             var plate=kit.make("Plate",pan,SLOTS[j],0.,.56)
             plate.scale.y=.37
+        if counter_screen:counter_screen.attach(pan)
     if shop.phase in [Book.OPEN,Book.CLOSED] and not shop.outdoor:
         for i in 4:
             var p=Vector3(1.686+i*.6,SILL,3.75)

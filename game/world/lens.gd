@@ -142,6 +142,37 @@ var at_window=false
 var aperture=.0
 var jamb=Vector4.ZERO
 var kiln=preload("res://world/kiln.gd").new()
+const Stand=preload("res://world/stall.gd")
+var counters={}
+func install_counter(id,prop,volumes):
+    var shop=Stand.new()
+    shop.setup(paths.town.kit,prop,volumes)
+    counters[id]=shop
+    return shop
+
+func shutters(game):
+    # Local centers and full spans, in metres. Separate the mast and
+    # handbell from the low workpiece, leave the florist's arcade open.
+    install_counter("brass",game.smith.root,[
+        [.0,.494,.575,1.189,1.042,.631],[-.492,1.373,.756,.181,1.355,.16],
+        [-.298,1.613,.752,.643,.876,.236]])
+    install_counter("lemon",game.fizz.art.root,[
+        [.0,.431,.0,2.465,.87,1.149],[.0,1.289,.0,1.874,.861,.449],
+        [.0,.881,-.36,3.038,.344,.332],
+        [-1.13,1.531,.0,.093,1.481,.843],[1.13,1.531,.0,.093,1.481,.843],
+        [.0,2.312,.0,2.929,.466,1.693],
+        [.0,1.908,.817,1.52,.392,.132]])
+    install_counter("theatre",game.lantern.art.root,[
+        [-.044,.842,-.177,2.162,1.624,1.025],[-.044,1.813,-.182,2.333,.468,1.179]])
+    install_counter("petal",game.town.florist,[
+        [.0,.427,1.036,2.486,.891,.964],[.0,1.01,.77,1.542,.381,.367],
+        [-.788,1.42,.591,.843,1.278,.831],[.788,1.42,.591,.843,1.278,.831],
+        [-1.113,1.672,1.136,.401,1.116,.763],[1.108,1.399,1.381,.627,1.382,.591],
+        [.0,2.541,1.026,2.963,.693,1.788],[-1.21,2.374,1.768,.174,.876,.869]])
+    game.galley.counter_screen=install_counter("bread",game.town.table,[
+        [.0,.469,.0,2.456,.866,1.107],[.851,.994,-.089,.579,.236,.527]])
+    if game.galley.pan:game.galley.counter_screen.attach(game.galley.pan)
+
 var shell_last=.0
 var passenger=Vector3.ZERO
 var strolling=false
@@ -276,6 +307,8 @@ func tick(delta:float):
         RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)
     render(dt)
     kiln.update(self,dt)
+    for id in counters:
+        counters[id].frame(cam.global_position,hero.body.global_position,style=="follow",instant,dt)
 func render(dt:float):
     shot_age+=dt
     var q=1. if shot_time<=0. else smoothstep(0.,shot_time,shot_age)

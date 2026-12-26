@@ -40,7 +40,9 @@ void vertex() {
         }
     }
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment(){
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     bool view_pass=PROJECTION_MATRIX[3][3]<.5;
     if(view_pass && follow_view>0. && kind==20){
         vec3 axis=girl_position+vec3(.0,1.03,.0)-CAMERA_POSITION_WORLD;
@@ -56,7 +58,7 @@ void fragment(){
         }
     }
     if(view_pass && (kind==7 || kind==8 || kind==13) && open_view(point,CAMERA_POSITION_WORLD)<screen_dither(FRAGCOORD.xy)){discard;}
-    if(view_pass && follow_view>0. && (kind<15 || kind==18 || kind==23 || kind==24) && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
+    if(view_pass && counter_cut<.0 && follow_view>0. && (kind<15 || kind==18 || kind==23 || kind==24) && kind!=13 && kind!=7 && kind!=8 && kind!=9 && kind!=10){
         if(hearth_mask>=.0){
             if(hearth_mask>screen_dither(FRAGCOORD.xy)){discard;}
         }else if(blocks_hero(point,CAMERA_POSITION_WORLD,FRAGCOORD.xy)){discard;}

@@ -272,6 +272,7 @@ func load_harbor():
     provisions.setup(self)
     sands.setup(self)
     town.race.restore(book.gates)
+    lens.shutters(self)
     land.daylight(hour)
     apply_prefs()
     state("title")
@@ -295,6 +296,7 @@ func apply_prefs(save_pref=false):
     if land.using_soft!=soft:
         land.lighting(soft)
         town.kit.lighting(soft)
+        for id in lens.counters:lens.counters[id].lighting()
         town.meadow.mat.shader=preload("res://shaders/soft_meadow.gdshader") if soft else town.meadow.SHADER
         if soft: town.meadow.mat.set_shader_parameter("day_field",land.soil_light)
     hero.body.simplification(soft)

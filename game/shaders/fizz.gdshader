@@ -37,7 +37,9 @@ float bubbles(vec2 uv,float time,float scale){
     float bead=1.-smoothstep(r*.64,r+.027,rad);
     return bead*(.43+.57*smoothstep(.51*r,r,rad))*(.442+.504*x)*step(.284,x);
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment(){
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     vec3 axis=normalize(ray);
     float off=axis.x;
     float h=bottle?local.y/.2311:local.y+.5;

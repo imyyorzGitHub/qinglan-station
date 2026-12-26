@@ -26,7 +26,9 @@ void vertex() {
     ray=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     ripe=smoothstep(.52,.82,COLOR.a);
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment() {
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     vec3 n=normalize(facing);
     vec3 eye=normalize(ray);
     float lit=smoothstep(-.37,.38,dot(n,sun_v));

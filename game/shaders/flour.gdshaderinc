@@ -14,7 +14,9 @@ float sugared(vec2 p){
     return mix(mix(fleck(cell),fleck(cell+vec2(1.,0.)),w.x),
                mix(fleck(cell+vec2(0.,1.)),fleck(cell+1.),w.x),w.y);
 }
+#include "res://shaders/counter.gdshaderinc"
 void fragment(){
+    if(behind_counter(FRAGCOORD.xy,PROJECTION_MATRIX[3][3])){discard;}
     vec3 n=normalize(facing);
     float sun=smoothstep(-.24,.38,dot(n,sun_v));
     float sky=smoothstep(-.57,.76,n.y);
