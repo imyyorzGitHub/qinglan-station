@@ -28,15 +28,11 @@ var spot=-1
 var id=-1
 var arrived=false
 var released=false
-var origin=Vector3.ZERO
-var destination=Vector3.ZERO
+var flight=preload("res://actors/paper_sail.gd").new()
 var playhead=.0
-var duration=1.41
-var billow=.0
 var stamp=.0
 var zoom=.0
 var tick=.0
-var yaw=.0
 var who=-1
 var phrases=.0
 func setup(scene,pedal,route):
@@ -119,19 +115,19 @@ func let_fly(i):
     playhead=.0
     arrived=false
     released=false
-    origin=source.global_position
-    destination=boxes[i].to_global(DEST)
-    yaw=source.global_rotation.y
-    billow=clampf(.973+.228*origin.distance_to(destination),1.294,2.073)
-    duration=1.164+minf(.186*origin.distance_to(destination),.881)
+    return true
+func release():
+    # Lock the address when the rider rings, not the moving world pose.
+    # Even a hard stop on a downhill road keeps the bag on the rack.
+    var frame=cycle.frame.global_transform
+    flight.rig(source.global_transform,boxes[spot].global_transform*Transform3D(Basis.IDENTITY,DEST),frame,g.prefs.reduced)
+    released=true
     g.sound.play("fold",-3.42,1.021)
     g.sound.play("flutter",-4.13,1.461,.173)
     umbrella.show()
-    umbrella.scale=Vector3.ONE*.002
-    umbrella.position=origin+Vector3.UP*.37
-    return true
+    umbrella.global_transform=flight.shade(flight.start,.0)
 func progress():
-    return clampf(playhead/duration,.0,1.)
+    return clampf(playhead/flight.duration,.0,1.)
 func stamp_here():
     var i=spot
     var pos=boxes[i].position
@@ -139,6 +135,7 @@ func stamp_here():
         cancel()
         return -1
     arrived=true
+    released=false
     who=i
     phrases=3.29
     stamp=.0
@@ -175,21 +172,15 @@ func step(dt):
         raise_flag(j,1. if standing else 1.-smoothstep(.0,.631,stamp) if j==who else .0)
     stamp+=dt
     if not active():return -1
+    if not released:
+        if absf(road.pack.speed)>.018:return -1
+        release()
     playhead+=dt
     var u=progress()
-    var arc=smoothstep(.09,.957,u)
-    var open=smoothstep(.0,.303,u)*(1.-smoothstep(.872,1.,u))
-    var takeoff=smoothstep(.0,.18,u)
-    var lift=sin(PI*u)
     if u>=1.:return stamp_here()
-    var pivot=origin.lerp(destination,arc)
-    pivot.y+=lift*billow-.064*smoothstep(.88,.949,u)*(1.-smoothstep(.957,1.,u))
-    pivot.x+=.181*lift*sin(TAU*u)
-    var turn=lerp_angle(yaw,boxes[spot].rotation.y,arc)
-    var sail=Basis(Vector3.UP,turn-.311*lift)*Basis(Vector3.BACK,.244*lift*sin(2.71*TAU*u))
-    source.global_transform=Transform3D(sail,pivot)
-    umbrella.global_transform=Transform3D(sail*Basis(Vector3.RIGHT,-.123*lift)*Basis(Vector3.UP,TAU*u),pivot+sail*Vector3.UP*.391)
-    umbrella.scale=Vector3.ONE*maxf(.002,.36*open)
+    var bag=flight.sample(u)
+    source.global_transform=bag
+    umbrella.global_transform=flight.shade(bag,u)
     return -1
 func draw():
     var birds=g.life

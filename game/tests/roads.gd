@@ -17,6 +17,7 @@ var trace=false
 var show_tour=false
 var fps=30.
 var convoy=false
+var quick=false
 var direction=.0
 var drift=.0
 var highest=.0
@@ -47,6 +48,7 @@ func trip(first,last):
     var lost=0
     var y=b.position.y
     var delta=.0
+    var early=false
     while t<51. and route.waiting:
         var z=route.steering(d)
         b.step(d,z.x,z.y,false,z.z>.5)
@@ -60,7 +62,12 @@ func trip(first,last):
             print("  ",tick," ",route.index," ",b.position,"  yaw %.2f v %.2f"%[b.yaw,b.speed]," ",z," stuck ",b.blocked)
         t+=d
         tick+=1
-    done=route.final and route.distance(last)<Lane.ZONE
+        if quick and last<6 and route.distance(last)<Lane.ZONE:
+            route.abort()
+            early=true
+            for j in ceili(1.7*fps):b.step(d,.0,.0,false,true)
+            break
+    done=early or route.final and route.distance(last)<Lane.ZONE
     if show_tour or not done:
         print("Trip ",k," ",snappedf(length,.1),"m in ",snappedf(t,.1),"s at ",b.position," gap %.2f hits %d "%[route.distance(last),lost]," success " if done else " missed ",route.index)
     check(done,"complete "+str(k))
@@ -79,7 +86,8 @@ func run():
     var one=-1
     var two=-1
     trace="trace" in opts
-    convoy="convoy" in opts
+    quick="quick" in opts
+    convoy="convoy" in opts or quick
     show_tour="show" in opts
     for option in opts:
         if option.begins_with("from="):one=int(option.substr(5))
@@ -98,6 +106,10 @@ func run():
         land.free()
         quit()
         return
+    if quick and not "bins" in opts:
+        for i in [5,3,0,2]:
+            var step=route.places[i]-route.addresses[i]
+            nav.reserve(route.addresses[i],Vector2(.268,.219),atan2(step.x,step.z),1.)
     if "bins" in opts:
         for i in 6:nav.reserve(route.addresses[i],Vector2(.272,.241),.0,1.02)
     var j=Time.get_ticks_msec()
@@ -108,7 +120,13 @@ func run():
         var base=route.places[i]
         var id=route.closest(base)
         print("At ",i," ",stop," ",nav.navigable(stop,.23),"  cycle ",base," ",b.passable(base,.0)," clearance ",land.at(id.x*nav.CELL,id.y*nav.CELL))
-    if convoy:
+    if quick and not "convoy" in opts:
+        b.place(route.places[6],direction)
+        var stop=6
+        for goal in [5,3,0,2,6]:
+            trip(stop,goal)
+            stop=goal
+    elif convoy:
         b.place(route.places[6],direction)
         var seed_value=RandomNumberGenerator.new()
         seed_value.seed=4981

@@ -27,6 +27,7 @@ var origin=Vector3.ZERO
 var index=0
 var grace=.0
 var snag=.0
+var detour=0.
 var failures=0
 var struck=.0
 var left=.0
@@ -138,6 +139,16 @@ func guide(who):
         return false
     target=who
     waiting=true
+    detour=.0
+    if absf(pack.speed)<.195:
+        var vec=flat(trail[0]-pack.position)
+        for q in trail:
+            vec=flat(q-pack.position)
+            if vec.length()>=.693:break
+        var bend=turn(vec)
+        if absf(bend)>2.414 and not swivel(bend):
+            var alternate=bend-TAU*signf(bend)
+            if swivel(alternate):detour=signf(alternate)
     count=0
     snag=.0
     failures=0
@@ -158,6 +169,13 @@ func arrive():
     index=0
 func turn(v):
     return wrapf(atan2(v.x,v.y)-pack.yaw,-PI,PI)
+# A U-turn at the end of the bridge can sweep a wheel into the railing.
+# Check the whole bicycle on both arcs before taking the longer one.
+func swivel(angle):
+    var steps=ceili(absf(angle)*15.)
+    for j in range(1,steps+1):
+        if not pack.passable(pack.position,pack.yaw+angle*j/steps):return false
+    return true
 func steering(dt):
     if not waiting:return Vector3.ZERO
     route_age+=dt
@@ -193,6 +211,9 @@ func steering(dt):
         trouble=true
         return Vector3(.0,.0,1.)
     var angle=turn(v)
+    if detour!=.0:
+        if absf(angle)>1.138:return Vector3(.0,detour,1.)
+        detour=.0
     var bend=.0
     if index+1<trail.size():
         var ahead=flat(trail[index+1]-trail[index])

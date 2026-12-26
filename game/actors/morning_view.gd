@@ -21,6 +21,20 @@ func obstruction(nav,from,end):
     var d=end-from
     var m=d.length()
     return .0 if nav.camera_space(from,d/m,m)>=m else 1.
+# A narrow trunk can clear all of the nav rays while the low limbs still
+# cover the bread box. Compare the sightline for the whole post, across
+# its width, with each tree between it and the proposed camera.
+func shade(foliage,point,camera):
+    var far=Vector2(camera.x-point.x,camera.z-point.z)
+    var loss=.0
+    for t in foliage:
+        var branch=Vector2(t[0]-point.x,t[1]-point.z)
+        var d=branch.dot(far)/maxf(.01,far.length_squared())
+        if d<.0 or d>1.05:continue
+        var width=t[2]
+        var gap=(branch-far*d).length()
+        loss=maxf(loss,1.-smoothstep(.701*width+.23,1.58*width+.241,gap))
+    return loss
 func arrive(g,bike,i):
     if i<0 or i>=6 or bike.lens_wait>.0 or bike.lane!=0:return
     if active and i==target:return
@@ -42,6 +56,9 @@ func arrive(g,bike,i):
     pitch=.211
     var best=INF
     var subjects=[chin,bar,mark]
+    var local=[]
+    for t in g.town.green.trunks:
+        if absf(t[0]-aim.x)<6.24 and absf(t[1]-aim.z)<6.24:local.append(t)
     var gable=aim+Vector3.UP*.941
     for n in 24:
         var k=to_box+TAU*n/24.
@@ -63,6 +80,7 @@ func arrive(g,bike,i):
             # across the masts lining the sides of the pier.
             if target==2 and cam.x>4.121 and cam.z< -14.33:continue
             penalty+=obstruction(g.nav,aim,cam)*8.43
+            penalty+=shade(local,mark,cam)*3.722+shade(local,chin,cam)*3.923
             if penalty>=best:continue
             for point in subjects:penalty+=obstruction(g.nav,point,cam)*5.328
             penalty+=obstruction(g.nav,gable,cam)*1.527

@@ -19,6 +19,10 @@ var gaze=Vector3.ZERO
 var speaking=false
 var grin=.0
 var ring=.0
+var straighten=.0
+var wave=.0
+var flick=.0
+var open=.0
 var tired=.0
 func board(who,bike):
     cycle=bike
@@ -49,6 +53,10 @@ func board(who,bike):
     hand_error=.0
     max_knee=.0
     ring=.0
+    straighten=.0
+    wave=.0
+    flick=.0
+    open=.0
     gaze=Vector3.ZERO
     speaking=false
 func step_off():
@@ -109,6 +117,27 @@ func plant(j,leg,k):
         var lead=thigh.get_euler()
         body.rot("Drape"+name,lead.x+.142,lead.y,lead.z*.76)
         body.rot("Trail"+name,lead.x+.041,lead.y,lead.z)
+func follow(mail):
+    straighten=.0
+    wave=.0
+    flick=.0
+    open=.0
+    gaze=Vector3.ZERO
+    if not mail.active():return
+    if not mail.released:
+        gaze=mail.source.global_position+Vector3.UP*.293
+        return
+    var t=mail.progress()
+    straighten=smoothstep(.0,.134,t)*(1.-smoothstep(.375,.672,t))
+    var at=mail.flight.sample(t+.038).origin+Vector3.UP*.314
+    var arrival=mail.flight.end.origin+Vector3.UP*.183
+    gaze=at.lerp(arrival,smoothstep(.49,.735,t))
+    # Watch the basket first, then lead the parcel with the eyes.
+    # The right hand stays on the brake. Uncurl before lifting the left.
+    wave=smoothstep(.173,.441,t)*(1.-smoothstep(.677,.937,t))
+    open=smoothstep(.134,.297,t)*(1.-smoothstep(.845,.968,t))
+    var arc=clampf((t-.365)/.392,.0,1.)
+    flick=wave*sin(TAU*arc)*(.359 if mail.flight.calm else 1.)
 func hold(j,k):
     if k<=.0:return
     var s=1. if j else -1.
@@ -119,10 +148,21 @@ func hold(j,k):
     var point=Vector3(GRAB.x*s,GRAB.y,GRAB.z)
     var root=body.to_local(handle)-palm*point
     var elb=Vector3(s*.614,-.967,-.379)
+    var free=open if j else .0
+    if j and wave>.0:
+        var shoulder=body.bone("ArmL").origin
+        var lift=Vector3(.207+.047*flick,.04+.022*sin(wave*PI),.21+.033*flick)
+        var normal=Vector3(-.141+.224*flick,.096,1.).normalized()
+        var down=Vector3.DOWN.slide(normal).normalized()
+        var greet=Basis(-normal,down,(-normal).cross(down))*Basis(Vector3.RIGHT,.353*flick-.138)
+        palm=palm.slerp(greet,wave)
+        root=root.lerp(shoulder+lift,wave)
+        root+=Vector3(.017,.022,.065)*sin(PI*wave)
+        elb+=Vector3(.113,-.167,.242)*wave
     Arm.solve(body,s,root,palm,elb,k)
-    body.fingers(s,name,.893*k,.021)
+    body.fingers(s,name,k*lerpf(.893,.107+.043*flick,free),.021+.071*free)
     if not j and ring>.0:body.rot("ThumbR",-.38-.247*ring,.076,.257)
-    if k>.995:
+    if k>.995 and (not j or wave<=.0):
         var actual=body.to_global(body.bone("Hand"+name)*point)
         hand_error=maxf(hand_error,actual.distance_to(handle))
 func step(dt,effort,pace,stage=1.,sailing=1.,lift=.0,reach=1.):
@@ -157,10 +197,10 @@ func step(dt,effort,pace,stage=1.,sailing=1.,lift=.0,reach=1.):
     if gaze==Vector3.ZERO:
         var look=Vector3(2.22*turn+.464*sin(seconds*.781),1.774-.146*pace,4.08)
         body.target=rest*look
-    body.hat_angle=-.127-.135*effort-.041*sin(2.88*seconds)
-    body.tea_lean=torso-.058*(1.-straddle)
+    body.hat_angle=-.127-.135*effort-.041*sin(2.88*seconds)-.042*wave
+    body.tea_lean=torso-.058*(1.-straddle)-.164*straighten
     body.road_wind=pace
-    body.smile_override=clampf(.197+.117*pace+.066*effort+.164*ring+.537*grin,.0,1.)
+    body.smile_override=clampf(.197+.117*pace+.066*effort+.164*ring+.537*grin+.185*wave,.0,1.)
     body.talk=speaking
     body.tea_reach=.0
     body.tick(dt,.0)

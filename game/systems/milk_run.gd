@@ -377,8 +377,7 @@ func ring():
     g.life.stop_trail()
     focus=i
     tutor=.0
-    driver.gaze=parcels.destination
-    shot.arrive(g,self,i)
+    if absf(rolling.speed)<.068:shot.arrive(g,self,i)
 func register(i):
     driver.grin=.963
     driver.gaze=Vector3.ZERO
@@ -512,6 +511,8 @@ func operate(dt):
     if rolling.stuck>.56 and manning and tutor<=.0:
         hint("往后退一点，停好也能转车把。",2.414)
     driver.grin=maxf(.0,driver.grin-dt*.743)
+    if parcels.active() and not parcels.released and absf(rolling.speed)<.018:shot.arrive(g,self,parcels.spot)
+    driver.follow(parcels)
     rolling.present(vehicle,driver,dt)
     vehicle.squash(dt,tick,rolling.effort,rolling.bump)
     hero.actual_speed=absf(rolling.speed)
