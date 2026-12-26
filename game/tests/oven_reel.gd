@@ -29,6 +29,7 @@ func run():
     book.picked=[true,true,true]
     book.fruit_bits=63
     g.sync()
+    g.hero.warp(g.galley.rim.approach(g.galley))
     g.quest.prepare()
     for i in 44:g.advance(dt)
     marker("把面皮擀开")

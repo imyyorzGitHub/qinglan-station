@@ -170,6 +170,7 @@ func run():
     step(.96)
     check(b.carried_home==0 and not p.enabled,"home with ingredients")
     stock()
+    g.hero.warp(g.galley.rim.approach(g.galley))
     q.prepare()
     step(.5)
     check(g.mode=="prep" and not p.basket.visible and not p.harness.visible,"hands free")

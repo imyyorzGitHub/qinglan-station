@@ -71,6 +71,7 @@ func make():
     g.sync()
     g.hero.warp(g.town.landmarks.table)
     spend(.634)
+    g.hero.warp(g.galley.rim.approach(g.galley))
     g.quest.prepare()
     spend(1.32)
     check(g.mode=="prep","make a tray")

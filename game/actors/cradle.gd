@@ -35,6 +35,11 @@ static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,off
         if kind in ["Copper","Blossom","Moneypurse"]:
             palm=board.basis*Basis(Vector3.UP,-.364*side)*Basis(Vector3.BACK,(.383 if kind=="Moneypurse" else .614)*side)*(LEFT if side>0. else RIGHT)
             who.fingers(side,"L" if side>0. else "R",.421*strength,.056)
+        if kind==SHEET and who.index.has("ThumbL"):
+            # Flatten the thumb out to the side under the sheet. Leaving
+            # the relaxed hook here catches the nail on the lower rim.
+            var thumb=who.index["Thumb"+("L" if side>0. else "R")]
+            rotate_joint(who.sk,thumb,Basis.from_euler(Vector3(-.023,.0,.303*side)),strength)
         var pad=Vector3(-.022*side,-.046,.009)
         var spot=board*Vector3(side*width*ratio,bottom*ratio,(near+offset)*ratio)
         var pole=board.basis*Vector3(side*.63,-.973,-.687)

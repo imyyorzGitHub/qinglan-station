@@ -46,6 +46,7 @@ func move(p):
 func drag(from,to,photo="",cancel=false):
     if touch: to+=Vector2(0.,48.)
     await process_frame
+    if "trace" in opts:print("before ",photo," ",g.mode," ",g.modal," here ",from," button ",g.ui.hit_at(from)," hero ",g.hero.body.position," w ",k.table_target," cam ",cam.position," angles ",cam.rotation," field ",cam.fov," frame ",g.lens.shot_at," angle ",g.lens.style," to ",g.lens.shot_end," prep ",k.handmade.active)
     press(from,true)
     var travel=w.type
     for j in range(1,12):
@@ -77,7 +78,6 @@ func run():
     k=g.galley
     w=g.craft
     cam=g.lens.cam
-    g.hero.warp(g.town.landmarks.table,PI)
     b.delivered=true
     b.milled=true
     b.water=true
@@ -86,6 +86,7 @@ func run():
     b.picked=[true,true,true]
     b.fruit_bits=63
     g.sync()
+    g.hero.warp(g.galley.rim.approach(g.galley))
     g.quest.prepare()
     spend(3.6)
     await capture("start")
@@ -97,6 +98,8 @@ func run():
     check(w.placed and b.tray.is_empty() and b.fruit()==6,"cancel")
     await drag(w.bin(1),slot(0),"fruit")
     check(b.tray==[1] and b.projected()==2 and b.fruit()==5,"roll")
+    check(g.ui.hit_at(w.bin(1))=="","decorating leaves the basket free")
+    check(g.ui.hit_at(w.bin(0))=="","roller leaves the dough free")
     await drag(w.bin(1),slot(0),"add")
     check(b.tray==[0] and b.projected()==3 and b.fruit()==4,"upgrade")
     await capture("pie")

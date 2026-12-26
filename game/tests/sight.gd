@@ -39,6 +39,7 @@ func close_up():
     b.picked=[true,true,true]
     g.sync()
     h.warp(g.town.landmarks.table,.0)
+    g.hero.warp(g.galley.rim.approach(g.galley))
     g.quest.prepare()
     step(2.)
     await git("prep")

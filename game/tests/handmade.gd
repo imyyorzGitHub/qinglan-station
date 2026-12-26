@@ -177,6 +177,7 @@ func ready_board():
     g.sync()
     g.prefs.reduced="reduced" in flags
     if "pad" in flags:g.hands.pad=true
+    g.hero.warp(g.galley.rim.approach(g.galley))
     q.prepare()
     spend(1.26)
 func run():

@@ -102,6 +102,8 @@ include bakery shipwright crane 'paper_ship clean touch' 'paper_ship ink=1 resto
         'paper_ship pies touch ink=3 large reduced restore' 'paper_ship pies other touch cancel' 'paper_ship ink=2 auto fine'
 include bakery wafer tasting 'tasting skip touch' 'tasting day=2 pad rolls --software fps=10' \
         'tasting day=3 pies hot reduced' 'tasting day=4 touch low large' 'tasting day=5 away fps=60'
+include bakery 'thumbs sweep' 'lifter fps=10' 'lifter target=2 fps=60' 'lifter target=3' 'lifter target=4 request=1.232' \
+    'lifter target=4 request=.317 fps=60 short' 'lifter reduced'
 include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tray apron touch reduced'
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'

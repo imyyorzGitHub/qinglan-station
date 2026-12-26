@@ -16,7 +16,10 @@ func advance():
     g.advance(dt)
     var run=h.body.position.distance_to(p)/dt
     var tray=carried.global_position.distance_to(v)/dt
-    if not k.draught.mitts[0].visible or not k.draught.mitts[1].visible: missed+=1
+    # The mitts come off when we undo a cold batch. A finished
+    # batch stays hot all the way to the shop window.
+    var worn=g.mode=="bake" or b.phase==b.BAKED
+    if k.draught.mitts[0].visible!=worn or k.draught.mitts[1].visible!=worn: missed+=1
     speed=maxf(speed,run)
     egress=maxf(egress,tray)
     if x.active:

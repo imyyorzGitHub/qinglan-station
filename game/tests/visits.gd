@@ -126,6 +126,7 @@ func run():
         b.picked=[true,true,true]
         b.shaken=7
         b.fruit_bits=63
+        g.hero.warp(g.galley.rim.approach(g.galley))
         g.quest.prepare()
         for j in 12: g.advance(dt)
         expect(v.active.is_empty(),"all guests interrupted")

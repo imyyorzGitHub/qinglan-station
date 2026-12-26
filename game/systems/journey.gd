@@ -104,6 +104,7 @@ func point(key):
     if key=="tide":return g.cove.target()
     if key=="lunch":return g.patio.table.stand.position
     if key=="order":return town.landmarks.table
+    if key=="table" and book.ready():return galley.table_pos
     if key=="courier": return g.courier.van.position if is_instance_valid(g.courier.van) else g.courier.anchor
     if key=="shell":
         var j=yard.find_shell()
@@ -127,6 +128,7 @@ func point(key):
     if key=="dock": return crew.where("tao").position
     return town.landmarks.get(key,hero.body.position)
 func goal_spot(key):
+    if key=="table" and book.ready():return galley.rim.approach(galley)
     if key=="parlour":return g.salon.door()
     if key=="pigeon":return land.at(1.86,2.02)
     if key=="postoffice":return g.posthouse.stay+Vector3(.543,.0,.984)
@@ -321,6 +323,9 @@ func focus_targets():
         if crew.people[k].line<0 and crew.where(k).visible: zones.append("say_"+k)
     if not hero.body.desired_load or not book.pet_today: zones.append("cat")
     if not hero.grounded or cool>.0: return
+    if galley.rim.leaving:
+        current="table"
+        return
     for k in zones:
         var d=point(k)-p
         var dist=d.length()
@@ -347,7 +352,10 @@ func update_goal():
         if hero.moving_to and auto_tag not in ["","teagarden"] and not auto_tag in zones and not auto_tag.begins_with("pluck"): auto_tag=""
 func survey(dt):
     lens.orchard_side=.0
+    lens.by_table=.0
     if hero.moving_to and not g.prefs.reduced:
+        if auto_tag in ["oven","table"] and book.ready():
+            lens.by_table=1.-smoothstep(2.497,6.763,hero.body.position.distance_to(galley.table_pos))
         if auto_tag.begins_with("pluck"): lens.orchard_side=1.112
         elif auto_tag.begins_with("apricot"): lens.orchard_side=.973
     cool=maxf(.0,cool-dt)
@@ -421,7 +429,9 @@ func seek(key="",meet=false,walk=true):
         return false
     life.route(path)
     if walk:
-        if meet and hero.grounded and hero.body.position.distance_to(point(key))<=reach(key,1.48):
+        var behind=key=="table" and book.ready()
+        var at_work=galley.rim.near(galley) if behind else hero.body.position.distance_to(point(key))<=reach(key,1.48)
+        if meet and hero.grounded and at_work:
             interact(key)
             return true
         auto_tag=key if meet else ""
@@ -429,7 +439,7 @@ func seek(key="",meet=false,walk=true):
             if not harvester.guide(g,int(key[-1])): interact(key)
         else:
             hero.go(to,4.39)
-            if key in ["mill","oven","source"] and meet: hero.approach=.023
+            if key in ["mill","oven","source","table"] and meet: hero.approach=.023
         lens.can_drift=not g.prefs.reduced
         if lens.can_drift:
             lens.goal_pitch=.296
@@ -499,12 +509,15 @@ func interact(key=""):
         if hero.moving_to: hero.cancel()
         else: seek("",false,false)
         return
+    if key=="table" and book.ready() and not galley.rim.near(galley):
+        seek(key,true)
+        return
     hero.hold_still(.11)
     auto_tag=""
     life.stop_trail()
     cool=.21
     var dest=station(key)
-    if not key.begins_with("apricot") and not key.begins_with("shell") and key not in ["mill","oven","source","pigeon"]: hero.turn_to(dest,.0,true)
+    if not key.begins_with("apricot") and not key.begins_with("shell") and key not in ["mill","oven","source","pigeon","table"]: hero.turn_to(dest,.0,true)
     if key=="parlour":
         g.salon.enter()
         return
@@ -822,17 +835,14 @@ func prepare():
         else:
             g.tell("面粉够了，还要 %d 颗杏子。"%(6-book.got_fruit()))
         return
-    if book.phase==Book.PACKED:
+    var returning=book.phase==Book.PACKED
+    if returning:
         book.unpack()
         crew.cancel_line()
     if book.phase!=Book.WAIT: return
     g.state("prep")
-    hero.body.carry_object()
-    hero.warp(land.at(-6.50,-.683),.0)
-    hero.body.hat_angle=-.336
-    hero.focus=Vector3(-6.44,3.6,.35)
     galley.refresh()
-    galley.prep_camera(lens,.0 if g.prefs.reduced else .46)
+    galley.rim.enter(g,returning)
     selected_slot=0
     sound.play("letter",-3.,.94)
     sound.music("kitchen")
@@ -840,6 +850,7 @@ func prepare():
 func mixing(k,drop=Vector3.INF):
     if g.mode!="prep" or galley.shaping>.0 or k not in [0,1]: return
     if g.craft.pointer!=-1: return
+    galley.rim.finish_entrance(g)
     if galley.handmade.active:
         galley.handmade.choose(g,k)
         return
@@ -870,17 +881,16 @@ func quit_prep(pack=true):
     if pack and not book.pack():
         g.tell("盘里还能加。用完其中一样原料就能收盘。",2.7)
         return
-    hero.warp(land.at(-6.38,1.33),-2.28 if pack else PI)
-    hero.body.hat_angle=.0
+    galley.rim.finish_entrance(g)
     galley.refresh()
     g.restore_cargo()
-    g.field(.17,.0)
-    g.fade=.56
+    lens.by_table=.0
+    g.field(.17,.0 if g.prefs.reduced else .821)
+    galley.rim.leave(g,pack)
     if pack:
         crew.invite()
         sound.play("slide",-1.6,.87)
         g.reward("装好啦  ·  %d 个点心"%book.tray.size())
-        if g.flag("change"): g.tell("趁还没进炉子，想换配方就回到案板。",3.)
     g.update_hour()
     g.save_game()
 func oven():

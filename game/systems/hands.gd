@@ -219,6 +219,7 @@ func read(e):
         for mouse_id in [100,101,102]:
             if contact.has(mouse_id): drag(mouse_id,e.position,e.relative)
 func down(i,p,alt,finger):
+    if g.mode=="prep" and g.modal=="":g.galley.rim.finish_entrance(g)
     var h=ui.hit_at(p)
     pointer=p
     tab=""
@@ -678,7 +679,7 @@ func guide():
     if g.scout.active():
         g.scout.follow()
         return
-    if hero.moving_to:
+    if hero.moving_to and not g.galley.rim.walking_out(g):
         hero.cancel()
         quest.auto_tag=""
         g.life.stop_trail()
@@ -746,6 +747,7 @@ func full_screen():
         DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
     else: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 func press(code,shifted=false):
+    if g.mode=="prep" and g.modal=="":g.galley.rim.finish_entrance(g)
     var confirm=code in [KEY_ENTER,KEY_KP_ENTER,KEY_E]
     var number=code-KEY_1 if code>=KEY_1 and code<=KEY_9 else -1
     if code>=KEY_KP_1 and code<=KEY_KP_9: number=code-KEY_KP_1

@@ -87,8 +87,8 @@ func setup(kitchen):
     flames.material_override=mat
     kitchen.oven_spot.add_child(flames)
     leave()
-func gloves(body):
-    var worn=lit or (body.desired_load and body.vessel=="Pan")
+func gloves(body,hot=true):
+    var worn=lit or (hot and body.desired_load and body.vessel=="Pan")
     for i in mitts.size():
         mitts[i].visible=worn
         if not worn: continue

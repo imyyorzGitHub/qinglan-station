@@ -37,6 +37,7 @@ var aligning=false
 var instant=false
 var can_drift=true
 var orchard_side=.0
+var by_table=.0
 var offset=Vector3.ZERO
 var shoulder=.0
 var stop_motion=false
@@ -197,7 +198,8 @@ func tick(delta:float):
             var heading=hero.body.rotation.y+PI+.617*tandem+orchard_side
             heading=lerp_angle(heading,-1.198,window_turn)
             heading=lerp_angle(heading,.286,wait_at_mill)
-            follow_heading(heading,dt,wait_at_mill)
+            heading=lerp_angle(heading,.011,by_table)
+            follow_heading(heading,dt,maxf(wait_at_mill,by_table))
         var frame=window_turn*(1.-wait_at_mill)
         if not hero.moving_to and frame>.001 and can_drift:
             follow_heading(-1.204,dt*frame,1.)

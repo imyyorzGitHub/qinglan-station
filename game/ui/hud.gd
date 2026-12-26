@@ -241,7 +241,7 @@ func statuses():
         word("已保存",W-35.,104.,17,colour(IVORY,a),BOLD,RIGHT,4,colour(UNDER,a))
 func signpost():
     var hero=g.hero
-    var navigating=hero.moving_to
+    var navigating=hero.moving_to and not g.galley.rim.walking_out(g)
     var label=q.label if not navigating or q.auto_tag!="" else "朝选好的位置走"
     var primary=q.goal
     var tour=g.scout
@@ -446,6 +446,7 @@ func flashes():
         if g.mode=="isle":y=H-93. if g.voyage.walk.action else 139.
         if g.lens.at_window: y=H*.171-(1.65-g.gain_time)*13.4
         if g.hero.glide>.1 or g.air.lift>=0 or g.mode=="sit": y=139.
+        if g.mode=="field" and g.galley.rim.leaving:y=93.-(1.65-g.gain_time)*12.
         var tw=measure(g.gained,23+large)
         star(x-tw*.5-18.,y,11.,colour(SUNNY,a))
         star(x+tw*.5+18.,y-9.,6.,colour(SUNNY,a))
@@ -635,20 +636,23 @@ func make_food():
     word("%d"%rhs,cx+83.+extra,49.,35,after_color,BOLD,RIGHT)
     word("枚",cx+91.+extra,50.,22,after_color)
     var kitch=g.galley
+    # The lens fits the whole workbench on tall displays. Keep the
+    # handles next to the actual roller, clear of the ingredient bins.
+    var board_height=minf(H,W*9./16.)
     if b.room(1) and kitch.shaping<=.0 and not g.craft.moving and not g.lens.still_moving() and not is_instance_valid(kitch.rolling.dough):
         var p=camera.unproject_position(kitch.rolling.pin.global_position)
         var tag="亲手擀" if touch else "L3   亲手擀" if pad else "空格   亲手擀"
-        var tip=p+Vector2(-.268*H,-26.-3.*sin(g.elapsed*2.958))
-        var arrow_at=p+Vector2(-.119*H,.0)
+        var tip=p+Vector2(-.268*board_height,-26.-3.*sin(g.elapsed*2.958))
+        var arrow_at=p+Vector2(-.119*board_height,.0)
         line(tip+Vector2(51.,4.),arrow_at,IVORY,2.)
         dot(arrow_at.x,arrow_at.y,5.6,IVORY)
         dot(arrow_at.x,arrow_at.y,3.1,SUNNY)
         tagged("knead",tag,tip.x,tip.y,19+large/2)
-        register("knead",Rect2(p.x-.141*H,p.y-25.,.282*H,54.))
+        register("knead",Rect2(p.x-.141*board_height,p.y-25.,.282*board_height,54.))
     if kitch.handmade.flowers.available(g) and not g.lens.still_moving():
         var p=camera.unproject_position(kitch.rolling.pin.global_position)
-        var tip=p+Vector2(.268*H,-26.-3.*sin(g.elapsed*2.958))
-        var arrow_at=p+Vector2(.119*H,.0)
+        var tip=p+Vector2(.268*board_height,-26.-3.*sin(g.elapsed*2.958))
+        var arrow_at=p+Vector2(.119*board_height,.0)
         line(tip+Vector2(-47.,4.),arrow_at,IVORY,2.)
         dot(arrow_at.x,arrow_at.y,5.6,IVORY)
         dot(arrow_at.x,arrow_at.y,3.1,SUNNY)

@@ -516,7 +516,10 @@ func state(next):
         scout.tracks.clear()
     if before=="post" and next!="post":homing.reset()
     if before=="sluice" and next!="sluice":quest.dial.leave(quest)
+    if before=="field" and next not in ["field","prep"] and galley.rim.leaving:
+        galley.rim.finish_exit(self)
     if before=="prep" and next!="prep":
+        galley.rim.finish_entrance(self)
         galley.handmade.leave(self,false)
         galley.rolling.leave(hero.body)
     if before=="bake" and next!="bake":
@@ -865,7 +868,11 @@ func simulation(dt):
     tram.tick(dt)
     if mode=="chime": chime.tick(dt)
     moments.update(dt)
-    if mode in ["field","photo","garden"]:
+    if mode=="prep" and galley.rim.entering:
+        galley.rim.arrive(self,dt)
+    elif mode=="field" and galley.rim.leaving:
+        galley.rim.depart(self,dt)
+    elif mode in ["field","photo","garden"]:
         quest.shore.prepare(self,dt)
         hands.motion(dt)
         moments.palms()
@@ -1005,7 +1012,7 @@ func simulation(dt):
     if voyage.ship:voyage.ship.wash.tick(dt,voyage.ship,voyage.stage in ["cast","helm","furl"],life)
     quest.harvester.press(self)
     quest.shore.press(self)
-    galley.draught.gloves(hero.body)
+    galley.draught.gloves(hero.body,book.phase>=Book.BAKED)
     quest.pluck.reveal(self,dt)
     if mode!="lantern":rain.draw(dt)
     air.draw()
