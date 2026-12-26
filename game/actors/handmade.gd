@@ -669,11 +669,14 @@ func quick_step(dt):
         form.scale=Vector3(.89,.69,.89)*grow
         form.rotation.y=(1.-t)*-.389+filling.rotation.y
     else:
-        var turn=smoothstep(.384,.936,work)
-        var factor=Vector3(.944-.488*lift,.9+.727*lift,.776+.852*lift)*grow
-        var center=Vector3(.0,.0236+.03*turn,8.31*turn*(.013+.015*turn)-.1163)
-        var pivot=Vector3(.0,.0,center.z*smoothstep(.19,.83,turn))
-        pivot.y=center.y
-        var mx=Basis(Vector3.UP,.515*lift)*Basis(Vector3.BACK,lift*PI*.5)
-        var start=filling.position+Vector3.UP*(.044*grow+.047*sin(lift*PI))
-        form.transform=Transform3D(mx.scaled_local(factor),start-mx*(pivot*factor))
+        form.transform=spiral_at(filling.position,work,lift,grow)
+
+static func spiral_at(place,work,lift,grow):
+    var turn=smoothstep(.384,.936,work)
+    var factor=Vector3(.944-.488*lift,.9+.727*lift,.776+.852*lift)*grow
+    var center=Vector3(.0,.0236+.03*turn,8.31*turn*(.013+.015*turn)-.1163)
+    var pivot=Vector3(.0,.0,center.z*smoothstep(.19,.83,turn))
+    pivot.y=center.y
+    var mx=Basis(Vector3.UP,.515*lift)*Basis(Vector3.BACK,lift*PI*.5)
+    var start=place+Vector3.UP*(.044*grow+.047*sin(lift*PI))
+    return Transform3D(mx.scaled_local(factor),start-mx*(pivot*factor))

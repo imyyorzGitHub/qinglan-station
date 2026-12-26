@@ -11,6 +11,7 @@ var board
 var dough
 var local=false
 var origin=Vector3.ZERO
+var in_hand:Basis
 var target=Vector3.ZERO
 var clock=.0
 var age=2.
@@ -21,7 +22,7 @@ var force=.0
 func setup(table,kit):
     board=table
     pin=kit.make("Rolling",board,REST,.0,.851)
-func start(obj,from:Vector3,to:Vector3,provisional=false):
+func start(obj,from:Vector3,to:Vector3,provisional=false,held=null):
     settle()
     dough=obj
     local=provisional
@@ -31,6 +32,8 @@ func start(obj,from:Vector3,to:Vector3,provisional=false):
     look_time=.816
     obj.global_position=from
     obj.scale=Vector3.ONE*1.057
+    if held!=null:obj.global_transform=held
+    in_hand=obj.basis
 func settle():
     if is_instance_valid(dough):
         if local:
@@ -50,21 +53,39 @@ func leave(body):
     look_time=.0
     spirit=.0
     force=.0
+func position_on_board(t):
+    var middle=board.to_global(MAT)
+    var arriving=smoothstep(.0,.156,t)
+    var leaving=smoothstep(.41,LENGTH,t)
+    var lift=sin(PI*arriving)*.168+sin(PI*leaving)*.132
+    return origin.lerp(middle,arriving).lerp(target,leaving)+Vector3.UP*lift
+func catch_dough(camera,p):
+    if not local or not is_instance_valid(dough):return false
+    # The hand can aim just before a frame is presented. Remember the
+    # part of this particular arc that the player could still be seeing.
+    var radius=clampf(camera.get_viewport().get_visible_rect().size.y*.065,36.,58.)
+    for back in 6:
+        var world=position_on_board(maxf(.0,age-.031*back))
+        var point=camera.unproject_position(world+Vector3.UP*.045)
+        if point.distance_squared_to(p)<radius*radius:return true
+    return false
 func bake(dt):
     if not is_instance_valid(dough): return
     age+=dt
     if age>=LENGTH:
         settle()
         return
-    var middle=board.to_global(MAT)
     var in_t=smoothstep(.0,.156,age)
     var out_t=smoothstep(.41,LENGTH,age)
     var flatten=smoothstep(.193,.367,age)*(1.-out_t)
-    var lift=sin(PI*in_t)*.168+sin(PI*out_t)*.132
-    dough.global_position=origin.lerp(middle,in_t).lerp(target,out_t)+Vector3.UP*lift
+    dough.global_position=position_on_board(age)
     var scale=lerpf(1.061,1.14,out_t) if local else (1.-smoothstep(.45,LENGTH,age))
     dough.scale=Vector3(1.+.251*flatten,1.-.529*flatten,1.+.257*flatten)*maxf(scale,.003)
     dough.rotation.y=lerpf(.04,.221,in_t)-.42*out_t
+    if in_t<1.:
+        var next=dough.basis
+        var turn=in_hand.orthonormalized().slerp(next.orthonormalized(),in_t)
+        dough.basis=turn.scaled_local(in_hand.get_scale().lerp(next.get_scale(),in_t))
 func forearm(body,side,release_lift=.0):
     var at=body.to_local(pin.to_global(Vector3(.251*side,.0,.0)))
     var up=Arm.RIGHT if side>0. else Arm.LEFT

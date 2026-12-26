@@ -21,6 +21,7 @@ var layer
 var d_stack
 var a_stack
 var slices=[]
+var empty_slots=[]
 var ingredients=[]
 var setup_items=[]
 var fire:MeshInstance3D
@@ -43,6 +44,7 @@ var shaping=.0
 var hour_hand
 var minute_hand
 var handmade=preload("res://actors/handmade.gd").new()
+var exchange=preload("res://actors/pastry_exchange.gd").new()
 var rolling=preload("res://systems/rolling.gd").new()
 var rim=preload("res://actors/tray_turn.gd").new()
 var transfer=preload("res://actors/oven_shift.gd").new()
@@ -112,6 +114,7 @@ func finish_shaping():
     # Dragging a pastry after its short input lock should lift the whole
     # pastry, even if the apricots were still in flight to its plate.
     rolling.settle()
+    exchange.clear()
     handmade.set_down()
     for piece in moving:
         if is_instance_valid(piece[0]): piece[0].free()
@@ -124,6 +127,7 @@ func refresh():
     setup_items.clear()
     ingredients.clear()
     slices.clear()
+    empty_slots.clear()
     bread_slots.clear()
     saucers.clear()
     if is_instance_valid(pan): pan.free()
@@ -163,6 +167,7 @@ func refresh():
         for j in range(shop.tray.size(),4):
             var plate=kit.make("Plate",pan,SLOTS[j],0.,.56)
             plate.scale.y=.37
+            empty_slots.append(plate)
         if counter_screen:counter_screen.attach(pan)
     if shop.phase in [Book.OPEN,Book.CLOSED] and not shop.outdoor:
         for i in 4:
@@ -284,6 +289,7 @@ func finish_bake(cancelled=false):
     refresh()
 func tick(dt):
     cash_register.tick(dt)
+    exchange.tick(dt)
     handmade.quick_step(dt)
     elapsed+=dt
     handmade.move_pan(self,dt)

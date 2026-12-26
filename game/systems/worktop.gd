@@ -69,7 +69,7 @@ func tick(dt):
     heat=maxf(.0,heat-dt)
     if moving and is_instance_valid(source):
         position_drag()
-    if placed and is_instance_valid(blank) and heat>0. and not tray.rolling.local:
+    if placed and is_instance_valid(blank) and heat>0. and not tray.rolling.local and type!="loose":
         blank.scale.y=1.14-.29*sin(heat*PI/.25)
 func label(msg):
     last=msg
@@ -105,6 +105,7 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
     if key!="" and not key.begins_with("sell@") and not key.begins_with("sort@"): return false
     if tray.shaping>.0 or g.lens.still_moving() and g.elapsed<.287: return false
     stop()
+    if g.mode=="prep":tray.exchange.clear()
     if g.mode=="counter":
         if stock.phase!=Book.OPEN or tray.sash.active or g.glaze.active: return false
         var j=int(key.get_slice("@",1)) if key!="" else tray.pick_bun(g.lens,p,true,1.21)
@@ -128,15 +129,14 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
             chosen=j
             source=tray.slices[j]
             type="assign"
+        elif placed and (j==stock.tray.size() or tray.rolling.catch_dough(camera,p)):
+            type="loose"
+            source=blank
         elif j>=0 and j<stock.tray.size():
             tray.finish_shaping()
             type="bun"
             spot=j
             source=tray.slices[j]
-        elif placed and j==stock.tray.size():
-            type="loose"
-            tray.rolling.settle()
-            source=blank
         else:
             var best=113.
             for n in 2:
@@ -200,6 +200,9 @@ func drag(i:int,p:Vector2):
     if pointer!=i or not is_instance_valid(source): return
     if type in ["roundel","assign"]:return
     if not moving:
+        if type=="loose":
+            tray.rolling.settle()
+            original=source.global_transform
         moving=true
         g.sound.play("pat",-6.,1.08)
         if g.mode=="prep": g.hero.body.pose("hand",.78)
@@ -219,6 +222,7 @@ func drag(i:int,p:Vector2):
             if splitting(target):
                 subtitle="用这份面团，把一只杏派分成两个甜卷"
                 idea(-1,2)
+            elif type=="loose" and stock.fruit()==0: subtitle="拖到杏派上，就能分到两颗杏子"
             elif type=="loose": subtitle="拖回面板，收回面团"
             elif stock.fruit()==0: subtitle="杏子用完了。把面团拖到杏派上，试着分一分"
             else: subtitle="放进烤盘，再添杏子"
@@ -245,11 +249,14 @@ func drag(i:int,p:Vector2):
             elif side< -231.:
                 idea(stock.tray[spot]-1,-stock.tray[spot])
                 subtitle="放回全部原料"
-func stage():
+func last_dough():
+    return placed and stock.fruit()==0 and stock.dough()>0 and Book.PIE in stock.tray
+func stage(held=null):
     if placed:
-        label("再往面团上放一颗杏")
+        label("把面团拖到一只杏派上" if last_dough() else "再往面团上放一颗杏")
         return
-    if not stock.room(Book.ROLL):
+    var can_split=stock.phase==Book.WAIT and stock.ready() and stock.dough()>0 and Book.PIE in stock.tray
+    if not stock.room(Book.ROLL) and not can_split:
         label("没有多余的原料啦")
         return
     var j=stock.tray.size()
@@ -257,12 +264,12 @@ func stage():
     flour.visible=false
     blank=tray.kit.make("Dough",tray.pan,tray.SLOTS[j],.23,1.14)
     g.life.impact(tray.tray_point(j),5)
-    tray.rolling.start(blank,flour.global_position,blank.global_position,true)
+    tray.rolling.start(blank,held.origin if held!=null else flour.global_position,blank.global_position,true,held)
     g.sound.play("knead",-1.71,.91)
     placed=true
     heat=.25
-    label("往面团上放一颗杏")
-func swap_pastry(i):
+    label("杏子都在派里。把这份面团拖到一只派上" if last_dough() else "往面团上放一颗杏")
+func swap_pastry(i,held=null,fruit_in_hand=false):
     if i<0 or i>=stock.tray.size(): return
     var before=stock.projected()
     var next=Book.ROLL if stock.tray[i]==Book.PIE else Book.PIE
@@ -271,19 +278,16 @@ func swap_pastry(i):
         return
     discard()
     var p=tray.tray_point(i)
-    tray.refresh()
+    tray.exchange.change(g,i,next==Book.PIE,held,fruit_in_hand)
     var change=stock.projected()-before
     var words="多放一颗杏" if next==Book.PIE else "退回一颗杏"
     if change!=0: words+="    预计收入  %s%d 枚"%["+" if change>0 else "−",absi(change)]
     else: words+="    收入不变"
     label(words)
-    var basket=tray.table_pos+Vector3(.842,1.176,-.09)
     var adding=next==Book.PIE
-    g.life.item("Apricotgold",basket if adding else p,p if adding else basket,.329,.0,.176,1.21)
     g.life.impact(p,7)
     tray.rolling.look_time=.67
     g.sound.play("knead",-1.9,1.106 if adding else .876)
-    tray.shaping=.227
     g.save_game(false)
 func apply_token(j):
     if g.mode!="prep" or not tally.ready_to_use(g) or pointer!=-1 or tray.shaping>.0:return
@@ -305,30 +309,15 @@ func pair():
     match shortcut():
         "split": reshape(stock.tray.rfind(Book.PIE))
         "join": reshape(stock.tray.rfind(Book.ROLL),stock.tray.find(Book.ROLL))
-func reshape(index,other=-1):
+func reshape(index,other=-1,held=null):
     var before=stock.projected()
     if not stock.reshape(index,other): return
-    discard()
     var split=other==-1
+    if split and held==null and placed:held=blank.global_transform
+    discard()
+    tray.exchange.pair(g,index,other,held)
     var end=index if split else (other-1 if other>index else other)
-    var src=tray.tray_point(index)
-    var also=tray.tray_point(stock.tray.size()-1) if split else tray.tray_point(other)
-    tray.refresh()
     var dest=tray.tray_point(end)
-    var origin=tray.ingredients[stock.dough() if split else stock.dough()-1].global_position
-    var packet=tray.kit.make("Dough",tray.layer,origin if split else src,.19)
-    var goal=tray.slices[end]
-    goal.scale=Vector3.ONE*.001
-    tray.moving.append([packet,origin if split else src,also if split else origin,.0,goal])
-    if split:
-        var second=tray.slices[-1]
-        second.scale=Vector3.ONE*.001
-        var fruit=tray.kit.make("Apricotgold",tray.layer,src,.46)
-        tray.moving.append([fruit,src,also,-.039,second])
-    else:
-        var fruit=tray.kit.make("Apricotgold",tray.layer,src,.43)
-        tray.moving.append([fruit,src,dest,.0,goal])
-    tray.shaping=.341
     g.life.impact(dest,8)
     tray.rolling.look_time=.649
     g.sound.play("knead",-1.22,1.17 if split else .886)
@@ -356,6 +345,7 @@ func release(i:int,p:Vector2,cancelled=false):
             return
         tally.clear_selection()
     if moving: drag(i,p)
+    var held=source.global_transform if moving else null
     var origin=source.global_position
     var over=target
     if moving and finger and over<0: over=slot_at(p)
@@ -373,13 +363,13 @@ func release(i:int,p:Vector2,cancelled=false):
             if glaze: g.glaze.begin(index)
             elif not gesture or serving: g.quest.serve(index,origin if gesture else null)
         "loose":
-            if gesture and splitting(over): reshape(over)
+            if gesture and splitting(over): reshape(over,-1,held)
             elif not gesture or over<0: discard()
         "example":
             if not gesture or over>=0: g.quest.mixing(index)
         "flour":
-            if gesture and splitting(over): reshape(over)
-            elif not gesture or over>=0: stage()
+            if gesture and splitting(over): reshape(over,-1,held)
+            elif not gesture or over>=0: stage(held)
         "fruit":
             if not gesture:
                 if placed or stock.room(Book.ROLL): g.quest.mixing(Book.ROLL)
@@ -387,12 +377,13 @@ func release(i:int,p:Vector2,cancelled=false):
                 return
             if over<0: return
             if over<stock.tray.size():
-                if stock.tray[over]==Book.ROLL: swap_pastry(over)
+                if stock.tray[over]==Book.ROLL: swap_pastry(over,held,true)
                 else: label("这份杏派已经放满了")
             else: g.quest.mixing(Book.ROLL,origin)
         "bun":
             if is_right or (gesture and side>237.):
-                swap_pastry(index)
-            elif gesture and joining(index,over): reshape(index,over)
+                swap_pastry(index,held)
+            elif not gesture and last_dough() and splitting(index):reshape(index)
+            elif gesture and joining(index,over): reshape(index,over,held)
             elif not gesture or side< -231.: g.quest.remove_bun(index)
 

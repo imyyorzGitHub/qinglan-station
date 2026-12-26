@@ -721,7 +721,7 @@ func make_food():
     # The lens fits the whole workbench on tall displays. Keep the
     # handles next to the actual roller, clear of the ingredient bins.
     var board_height=minf(H,W*9./16.)
-    if b.room(1) and kitch.shaping<=.0 and not g.craft.moving and not g.lens.still_moving() and not is_instance_valid(kitch.rolling.dough):
+    if b.room(1) and kitch.shaping<=.0 and not kitch.exchange.stand and not g.craft.moving and not g.lens.still_moving() and not is_instance_valid(kitch.rolling.dough):
         var p=camera.unproject_position(kitch.rolling.pin.global_position)
         var tag="亲手擀" if touch else "L3   亲手擀" if pad else "空格   亲手擀"
         var tip=p+Vector2(-.268*board_height,-26.-3.*sin(g.elapsed*2.958))
@@ -731,7 +731,7 @@ func make_food():
         dot(arrow_at.x,arrow_at.y,3.1,SUNNY)
         tagged("knead",tag,tip.x,tip.y,19+large/2)
         register("knead",Rect2(p.x-.141*board_height,p.y-25.,.282*board_height,54.))
-    if kitch.handmade.flowers.available(g) and not g.lens.still_moving():
+    if kitch.handmade.flowers.available(g) and not kitch.exchange.stand and not g.lens.still_moving():
         var p=camera.unproject_position(kitch.rolling.pin.global_position)
         var tip=p+Vector2(.268*board_height,-26.-3.*sin(g.elapsed*2.958))
         var arrow_at=p+Vector2(.119*board_height,.0)
@@ -790,7 +790,8 @@ func make_food():
     var good=b.close_tray()
     var t=g.craft.tally
     var ty=H-174. if t.shown else H-181.
-    if g.craft.placed: title="再加一颗杏，做成甜卷"
+    if g.craft.last_dough():title="RB   分一只杏派" if pad else "点一只杏派，分成两卷"
+    elif g.craft.placed:title="再加一颗杏，做成甜卷"
     if show_drop and rhs!=total: title="松手后多 %d 枚"%(rhs-total) if rhs>total else "松手后少 %d 枚"%(total-rhs)
     middle(title,cx,ty,23+large,IVORY,BOLD,5,UNDER)
     if not b.tray.is_empty() or g.craft.placed:
@@ -803,9 +804,14 @@ func make_food():
         var p=camera.unproject_position(g.galley.tray_point(j))
         var id="sort@"+str(j)
         register(id,Rect2(p-Vector2(46.,46.),Vector2(92.,99.)))
-        if hover(id) and not g.craft.moving and t.arm<0:
-            dot(p.x,p.y-58.,17.,RUST)
-            art("close",p.x,p.y-58.,11.)
+        if hover(id) and not g.craft.moving and not kitch.exchange.stand and t.arm<0:
+            var badge=p+Vector2(30.,-29.)
+            if g.craft.last_dough():
+                dot(badge.x,badge.y,15.,LEAF)
+                word("分",badge.x,badge.y-1.,17,IVORY,BOLD,CENTER)
+            elif g.craft.last_time<=.0:
+                dot(badge.x,badge.y,15.,RUST)
+                art("close",badge.x,badge.y,10.)
     if t.shown:till_marks(t)
     if g.craft.moving and g.craft.target>=0:
         var at=camera.unproject_position(g.galley.tray_point(g.craft.target))

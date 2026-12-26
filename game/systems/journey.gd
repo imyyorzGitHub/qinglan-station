@@ -872,6 +872,10 @@ func mixing(k,drop=Vector3.INF):
     if galley.handmade.active:
         galley.handmade.choose(g,k)
         return
+    if g.craft.last_dough():
+        g.craft.label("六颗杏都在派里。试试用这份面团把派分开")
+        sound.play("thud",-6.,.91)
+        return
     var placed=g.craft.placed
     g.craft.discard()
     g.craft.last_time=.0

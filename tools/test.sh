@@ -137,6 +137,8 @@ include bakery 'analogue left fps=60' 'analogue fps=10 --software reduced' 'anal
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
+include bakery twins 'twins loose tap right' 'twins loose left undo' 'twins loose undo nine' 'twins loose button fps=60' \
+    'twins first early left fps=12 --software' 'twins reduced early first fps=15' 'twins right fps=60'
 include bakery ten 'ten keys' 'ten pad' 'ten touch large slow drag' 'ten slow drag --software' 'ten touch reduced --software' 'ten sailor'
 include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --software' 'handmade apron pad' 'handmade sailor touch slow large reduced'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
