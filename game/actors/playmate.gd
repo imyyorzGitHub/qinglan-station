@@ -392,7 +392,8 @@ func animate(dt,active):
     z.target=looking
     z.talk=active and g.sands.word_time>.0 and g.sands.speaker=="阿珠"
     z.smile_override=.873*smoothstep(.097,.313,laugh)
-    z.pace(dt,speed,dy,raised>.0)
+    var arrival=(dy+sqrt(dy*dy+34.12*raised))/17.06 if raised>.0 else INF
+    z.pace(dt,speed,dy,raised>.0,arrival)
     jig.free=take>.0 or wave>.0 or (collecting>=0 and standing.distance_to(ground)<1.14)
     var where=jig.plan(dt,smoothstep(.0,.46,raised))
     kite.tick(dt,where,speed*.233)

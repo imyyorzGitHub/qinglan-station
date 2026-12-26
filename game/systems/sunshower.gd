@@ -350,7 +350,7 @@ func canopy(key,node):
     if not node.visible or node.desired_load or node.seated or node.sit_blend>.091: return .0
     if g.mode=="fountain" and g.fizz.counter.worker==node:return .0
     if key=="man":
-        if not h.grounded or h.glide>.013 or node.sharing>.021 or node.at_pin>.051: return .0
+        if not h.grounded or h.glide>.013 or h.skyhook.progress>.005 or node.sharing>.021 or node.at_pin>.051: return .0
         if g.quest.harvester.active or g.quest.pluck.caught>=0 or g.town.mill_lift.active: return .0
         return 1. if g.mode in ["field","photo","chat","garden"] else .0
     if key!="lan" and (g.crowd.people[key].visiting or node.position.distance_squared_to(g.lens.cam.position)>299.1): return .0
@@ -424,9 +424,11 @@ func cast(dt):
     var extra=1.-smoothstep(.78,1.69,man.position.distance_to(lan.position))
     var overlap=extra if offer() or together() or linger>.0 else .0
     if offer() and man.position.distance_to(lan.position)<1.81: overlap=1.
-    var active=canopies.blue if h.ocean else canopies.man
-    if active==canopies.man: canopies.blue.hide()
-    else: canopies.man.hide()
+    if h.citrus and not "yellow" in canopies:
+        canopies.yellow=kit.make("Zest",g.town)
+    var active=canopies.yellow if h.citrus else canopies.blue if h.ocean else canopies.man
+    for hue in ["man","blue","yellow"]:
+        if hue in canopies and canopies[hue]!=active:canopies[hue].hide()
     for key in PALETTE:
         var v=g.crowd.where(key)
         var node=active if key=="man" else canopies[key]
@@ -442,7 +444,7 @@ func cast(dt):
                 lean+=.023*overlap
         elif key=="man":
             want*=1.-smoothstep(.0,.89,maxf(shared,overlap))
-            if h.glide>.01 or man.desired_load: size[key]=.0
+            if h.glide>.01 or h.skyhook.arm>.001 or man.desired_load: size[key]=.0
         elif man.position.distance_squared_to(v.position)<2.24:
             # Let a neighbour tilt out of the path of the player's canopy.
             lean=-.227
@@ -451,12 +453,13 @@ func cast(dt):
         size[key]=move_toward(size[key],want,dt*(4.39 if want>.41 else 6.157))
         var k=size[key]
         present(node,v,pos,side,unit,k,lean)
-        if key=="man" and reach>.001:
+        if key=="man" and reach>.001 and h.skyhook.arm<.001:
             var shaft=canopies.lan.to_global(Vector3(.0,.083-.193/maxf(.532,canopies.lan.scale.y),.0))
             grip(man,1.,hand.lerp(shaft,reach),maxf(k,reach))
         elif k>.0 and (key in ["man","lan"] or g.crowd.people[key].simulate==.0):
             grip(v,side,pos,smoothstep(.0,.81,k))
-    wet.cover("first",active)
+    var in_flight=h.umbrella.visible and h.skyhook.spread>.706
+    wet.cover("first",h.umbrella if in_flight else active)
     wet.cover("second",canopies.lan)
 # A passer-by may be to one side of the rider and yet carry the outer
 # rim of a 1.8 m umbrella right across the camera. Use the actual tilted

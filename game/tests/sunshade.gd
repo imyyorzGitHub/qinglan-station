@@ -47,6 +47,10 @@ func begin():
     if g.mode!="shade":return
     span(.786)
     await photo("open")
+    var grip=hero.body.bone("HandL")*c.shade.PALM
+    check(hero.umbrella.visible and c.shade.spread>.99,"keep the shade over the sand")
+    check(grip.distance_to(hero.umbrella.transform*c.shade.LEATHER)<.0002,"hand on shaft")
+    check(c.shade.material.get_shader_parameter("sliding")>.999,"outer ribs extended")
     span(1.047)
     await photo("start")
     span(1.96)

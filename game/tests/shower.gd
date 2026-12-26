@@ -122,12 +122,18 @@ func day():
     if "sea" in flags:
         b.letters.append_array([5,6,7])
         b.ocean=true
+    if "lemon" in flags:
+        for n in 7:b.cellar.append([60,20,0,0])
+        b.wing=1
+        var commission=preload("res://systems/bottler.gd").paid(b.cellar)
+        b.tender+=commission
     b.dawn()
     sell([0,0,1,1])
     g.start_day()
     g.film.skip()
     g.banner_time=.0
     step(1.189)
+    if "lemon" in flags:check(h.citrus and "yellow" in r.canopies and not r.canopies.man.visible and not r.canopies.blue.visible,"citrus through the shower")
 func run():
     flags=OS.get_cmdline_user_args()
     for p in flags:

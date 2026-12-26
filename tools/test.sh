@@ -82,7 +82,9 @@ include sea grove 'grove fps=10 --software' row 'row sailor fps=10' 'row reduced
 include picnic 'picnic day=3 flowers little large touch reverse resume --software' 'picnic day=5 flowers slow touch resume rethink'
 include picnic fitting 'aisles all' 'aisles quick all' 'aisles fuzz all' picnic 'picnic day=2 seats=0123 pad rethink slow' 'picnic day=3 little large touch reverse resume --software'
 include picnic 'picnic day=4 reverse window rethink slow' 'picnic day=5 slow touch resume rethink' 'picnic day=6 little reverse slow reduced'
-include basics crossings upswing
+include basics crossings upswing thermals
+include basics 'wing_fit sweep' 'springboard all' 'springboard all brake' \
+    'bellows fps=10 apron lemon' 'bellows fps=60 blue again sailor' 'bellows fps=24 hill' 'bellows fps=13 grove reduced'
 include lanes 'hello fps=10' hello 'goodmorning angles fps=10' 'goodmorning angles fps=60'
 include lanes oncoming 'sidestep turn' 'sidestep turn fps=10' 'sidestep turn fps=60'
 include lanes 'foottraffic long many rush detail fps=10' 'foottraffic many rush fps=16' 'foottraffic many rush fps=60' 'foottraffic long fps=42'
@@ -131,7 +133,7 @@ include outside hamper 'hamper sailor fps=60' 'hamper apron fps=10 --software'
 include outside harvest 'harvest fps=10' 'harvest fps=60 sides=4' picking 'picking touch other fps=10' 'picking fps=60'
 include outside 'wind fps=10' 'wind fps=60' visits 'visits slow remove' gentle \
         'gentle slow touch' brood outing 'outing slow pad' 'outing morning large touch'
-include outside 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
+include outside 'shower jump lemon' 'shower jump' 'shower skip undo' 'shower slow touch large reload map far sea' 'shower reduced --software'
 include story 'tea boat hold again shore' 'tea reduced slow place at=-6,20,4 shore' 'tea place at=-14,24,4 shore' 'tea boat ink=3 touch large slow pie' 'tea boat reduced pad' 'tea boat day=2'
 include festival 'after boat touch ink=1' 'after boat day=7 pad slow' 'after boat ink=3 few --software'
 include story 'tea hold' 'tea touch large slow roll' 'tea day=5 sailor pad fine' 'tea day=3 morning rain' \

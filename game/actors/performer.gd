@@ -13,7 +13,10 @@ var gait_speed=0.
 var lean=0.
 var impact=0.
 var airborne=0.
-var spring=0.
+var push_off=.0
+var approaching=.0
+var last_lift=.0
+var rebound=1.
 var eye_delay=2.4
 var eye_lid=1.
 var slow_blink=.0
@@ -64,7 +67,6 @@ var sit_blend=.0
 var sketch=.0
 var sprinkle=.0
 var hand_in_hand=.0
-var landed=0.
 var outfit=""
 var wardrobe={}
 var expressions={}
@@ -105,6 +107,9 @@ func simplification(software:bool):
         expressions[key]=Palette.paint_figure(wardrobe[key],not low_detail and not small_lod,small_lod,key)
     portrait=expressions.get(outfit)
 var flying=0.
+# The canopy is held on the left. x is weight on the handle, y and z
+# are the two angles of the suspended feet and w is the relative wind.
+var suspended=Vector4.ZERO
 var sharing=.0
 var hat_angle=.0
 var smile_override=0.
@@ -309,7 +314,7 @@ func _expression(delta, head_pose, wave, act):
     rot("Head",head_pose.x+jaw*.044+act*.014+tilt,head_pose.y,
         head_pose.z+.017*wave+.081*worry-.086*thoughtful-.071*alert)
 
-func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
+func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=INF):
     if paused or not sk: return
     clock+=dt
     sit_blend=move_toward(sit_blend,1. if seated else .0,dt*4.63)
@@ -318,17 +323,21 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     var act=smoothstep(0.,.3,t)*(1.-smoothstep(.68,1.,t))
     if t>=1.: gesture=""
     var p=clock
-    var started=air and not was_air
     if not air and was_air:
         impact=1.
-        landed=.26
-    if started: spring=1.
+        rebound=lerpf(.43,1.,smoothstep(1.25,6.23,-last_lift))
+    if air:last_lift=rising
     was_air=air
     impact=move_toward(impact,0.,dt*4.8)
-    spring=move_toward(spring,0.,dt*3.68)
-    landed=maxf(landed-dt,0.)
-    var land=sin(PI*(1.-impact))*sqrt(impact)
-    airborne=lerpf(airborne,1. if air else 0.,1.-exp(-dt*(14. if air else 22.)))
+    var land=sin(PI*(1.-impact))*sqrt(impact)*rebound
+    # Reach for the ground before contact. Let the arms keep their
+    # momentum while the knees already absorb the landing underneath.
+    push_off=move_toward(push_off,1. if air else .0,dt*(5.62 if air else 4.73))
+    var intercept=1.-smoothstep(.013,.228,arrival) if air else 1.
+    approaching=move_toward(approaching,intercept,dt*7.68) if push_off>.0 else .0
+    var takeoff=smoothstep(.0,1.,push_off)
+    var reach_air=takeoff*(1.-.278*approaching)
+    airborne=takeoff*(1.-approaching)
     gait_speed=move_toward(gait_speed,velocity,dt*21.)
     lean=lerpf(lean,clampf(turn_rate*.118,-1.,1.),1.-exp(-dt*6.3))
     hold=lerpf(hold,1. if desired_load else 0.,1.-exp(-dt*12.))
@@ -374,6 +383,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     planted=contact
     footprint=span
     phase=fposmod(phase+(-progress if backwards else progress),1.)
+    # Bring the forward boot under the next heel strike. Commit the
+    # phase with both feet off the ground, while the stride is hidden.
+    if air and push_off>=.999:
+        phase=.0
     step_side=0
     if pace>.43 and not air:
         if backwards:
@@ -499,8 +512,15 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
     pelvis.z+=.097*stoop
     var yaw=.115*swing*moving+.024*quiet*sin(.94*p)
     var tilt=.034*moving*sway+.015*quiet*breath+.067*at_pin*sin(2.1*p)+ease.x*1.72
+    var hang=suspended.x*airborne
+    var drifting=sin(clock*3.481+.217)
+    if hang>.0:
+        yaw+=hang*(.084+.052*drifting-.11*suspended.y)
+        tilt+=hang*(.048-.212*suspended.y)
     if stepping:tilt+=aside.sway*1.63
     var bend=.044+.04*pace+.17*run+.23*land+.07*airborne+pitch_of_path*.174*moving
+    if hang>.0:
+        bend=lerpf(bend,.027+.149*suspended.w+.173*suspended.z,hang)
     var crouched=bend+tea_lean+.503*at_pin+.64*dip+.19*hunch+.21*press+passing*(.234+maxf(.0,scale.x-1.)*.55)
     crouched+=(.509-.797*stoop_grade)*stoop
     sk.set_bone_pose_position(0,root_position+pelvis)
@@ -516,6 +536,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         if toward.length_squared()>.0001:
             look_y=clampf(atan2(toward.x,toward.z),-1.,1.)
             look_x=clampf(-atan2(toward.y,Vector2(toward.x,toward.z).length()),-.41,.46-.219*sit_blend+.195*reading)
+    if hang>.0:
+        look_y=lerpf(look_y,.219*lean+.101*sin(p*2.14),hang)
+        look_x=lerpf(look_x,(.108+.124*suspended.w)-.223*clampf(rising*.17,-1.,1.),hang)
     head_x=lerpf(head_x,look_x,1.-exp(-dt*6.5))
     head_y=lerpf(head_y,look_y,1.-exp(-dt*7.))
     # Glance first. Small refixations linger for a second or two before
@@ -585,7 +608,7 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             slope=(at+.006*absf(gradient)-.003)*(1.-airborne)
             sole=-atan(gradient)*.95*(1.-airborne)
         var ay=clampf(y*moving+slope+settling,-.342,.54)
-        var jump_a=.5+.5*clampf(rising/5.,-1.,1.)
+        var jump_a=.5+.5*clampf(last_lift/5.,-1.,1.)
         ay+=airborne*((.13+.18*jump_a) if side>0 else (.24-.076*jump_a))
         az+=airborne*(.19*jump_a if side>0 else (-.29+.028*jump_a))
         pitch=pitch*moving+sole+airborne*(.1 if side>0 else .79)
@@ -604,6 +627,19 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         var knee=PI-acos(clampf((a*a+b*b-dist*dist)/(2.*a*b),-1.,1.))-.05025
         var hip=.0254-atan2(az,dy)-spread
         var legroll=-weight*1.17-tilt+side*(.015+.148*kneel+.115*airborne)
+        if hang>.0:
+            # A push down on the handle straightens one leg. The other
+            # knee trails it by part of a swing. Both toes soften last.
+            var pedal=side*sin(p*3.481+1.121)
+            var trail=side*sin(p*3.481-.147)
+            var drag=suspended.w
+            var rise_wind=clampf(rising*.18,-1.,1.)
+            var angle=-.313+.279*drag+.137*pedal-.094*side-suspended.z
+            var flex=.653+.087*rise_wind+.121*drag+.152*trail+.124*side
+            hip=lerpf(hip,angle,hang)
+            knee=lerpf(knee,flex,hang)
+            legroll=lerpf(legroll,side*(.097+.034*pedal)-tilt+suspended.y,hang)
+            pitch=lerpf(pitch,.608+.231*drag+.11*side*sin(p*3.481-.84)-.43*suspended.z,hang)
         if sit_blend>.0:
             var kick=sin(p*2.96+side*1.46)
             hip=lerpf(hip,-1.536+.016*kick,sit_blend)
@@ -682,9 +718,10 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
         # The chest already inclines as she runs. Keep the swinging
         # arm clear of the bag on the way back, then fold the elbow
         # and bring the loose fist slightly across the ribcage.
-        var upper=(-.08-.026*breath)+moving*(.108-.052*run-arm_swing*(.364+.139*jog+.244*run))
+        var pumping=.0 if stepping else pace
+        var upper=(-.08-.026*breath)+pumping*(.108-.052*run-arm_swing*(.364+.139*jog+.244*run))
         var elbow=.087+.448*jog+.681*run+(.078+.134*jog+.068*run)*pump
-        var fore=-.19-.055*still-moving*elbow
+        var fore=-.19-.055*still-pumping*elbow
         var arm_z=.026+.048*still+moving*(.073+.017*jog-.059*arm_swing)
         var arm_y=.039*sin(p*2.)+.015-moving*(.027+.134*jog+.068*run+.078*arm_swing)
         if side<0. and outfit in ["man","sailor"]:
@@ -693,9 +730,9 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             arm_y+=moving*away*.05
         var wrist=-.08+moving*(.036+.068*pump)
         var hand_z=-.086+.067*run*moving
-        upper=lerpf(upper,-.35+side*.91-.48*jump_a,airborne)
-        fore=lerpf(fore,-.58+.23*side-.21*jump_a,airborne)
-        arm_z+=(.42+.21*side+.29*sin(PI*jump_a))*airborne+.22*land
+        upper=lerpf(upper,-.35+side*.91-.48*jump_a,reach_air)
+        fore=lerpf(fore,-.58+.23*side-.21*jump_a,reach_air)
+        arm_z+=(.42+.21*side+.29*sin(PI*jump_a))*reach_air+.22*land
         if sit_blend>.0:
             upper=lerpf(upper,-.1,sit_blend)
             fore=lerpf(fore,-1.26+.091*sin(p*1.9),sit_blend)
@@ -763,6 +800,8 @@ func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
             fore=lerpf(fore,-.376-.23*lean,flying)
             wrist=lerpf(wrist,.23*sin(p*4.),flying)
             hand_z=lerpf(hand_z,-.22,flying)
+            arm_z+=hang*(.166+.226*suspended.y)
+            fore-=hang*(.074+.14*drifting)
         if flying>.001 and side>0:
             upper=lerpf(upper,-1.91,flying)
             fore=lerpf(fore,-.98,flying)

@@ -154,14 +154,16 @@ func bubbles(hero,dt):
     var near=Vector2(p.x-hero.pier_breeze.x,p.z-hero.pier_breeze.z).length()<1.63
     if not was_buoyant and floaty and near:g.sound.play("fizz",-4.,.743)
     was_buoyant=floaty
-    if not floaty or not hero.citrus or g.prefs.reduced:
+    if not floaty or not hero.citrus or hero.skyhook.spread<.74 or g.prefs.reduced:
         wake=.0
     else:
         wake-=dt
         if wake<=.0:
             wake=.029+fposmod(time*3.79,.047)
             var s=1. if fposmod(time,.17)<.097 else -1.
-            var v=hero.umbrella.to_global(Vector3(.747*s,.743,.281*sin(time*2.32)))
+            var hem=hero.skyhook.tip
+            var rim=Vector3((hem.x-.013)*s,hem.y-.014,.0).rotated(Vector3.UP,.32*sin(time*2.32))
+            var v=hero.umbrella.to_global(rim)
             var wind=Vector3(.241*s,.289+.174*sin(time*7.5),.21*sin(time*15.6))-.286*hero.velocity
             shimmer.append([v,wind,.0,.974+.325*cos(4.372*time),.116+.0336*sin(time*40.1),time])
     for j in range(shimmer.size()-1,-1,-1):

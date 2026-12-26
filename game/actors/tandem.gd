@@ -342,7 +342,7 @@ func pose(dt):
     var big_laugh=smoothstep(.713,.964,sin(2.571*clock+2.91))
     child.smile_override=.184+(.143+.328*small_laugh)*shoulder+.316*float(jumping)
     captain.smile_override=.195+(.097+.436*big_laugh)*shoulder
-    child.tick(dt,h.actual_speed,rise,jumping,turning)
+    child.tick(dt,h.actual_speed,rise,jumping,turning,PREP+JUMP-jump_age if jumping else INF)
     captain.tick(dt,p.speed/captain.scale.x,.0,false,turning)
     h.stepped=child.step_side if not jumping else 0
     RenderingServer.global_shader_parameter_set("girl_position",child.position)

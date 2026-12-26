@@ -6,6 +6,8 @@ const Strand=preload("res://actors/strand.gd")
 const UMBRELLA=Vector2(-1.197,.635)
 var g
 var q=Chain.new()
+var shade=preload("res://actors/skyhook.gd").new()
+var shadow_tip=Vector3.ZERO
 var scene=Strand.new()
 var active=false
 var pointer=-1
@@ -100,10 +102,12 @@ func start():
     scene.establish()
     lens_shift=.0
     focus=scene.location(Vector2.ZERO,.117)
+    shadow_tip=focus
+    shade.material=h.skyhook.material
     finished=q.reached==3
     came_to_visit=finished
     play_again=false
-    g.sound.play("hoist",-5.1,1.177,.17)
+    g.sound.play("parasol",-.64,.916,.212)
     g.lens.staging(scene.location(Vector2(-.498,3.143),1.059),scene.location(Vector2(-.474,.034),.575),39.6,.679)
     if g.prefs.reduced:compose(.0)
     if not finished:
@@ -256,23 +260,15 @@ func step(dt):
     h.tick(dt,Vector2.ZERO,g.lens.yaw,false,false,false)
     h.body.smile_override=lerpf(h.body.smile_override,.227+.519*flair,1.-exp(-dt*6.34))
     compose(dt)
-func protect():
-    if not active:return
+func protect(dt):
     var h=g.hero
-    var body=h.body
-    var k=smoothstep(.022,.576,clock)
-    var palm=body.to_global(Vector3(.121,1.071,.312))
-    var toward=focus-palm
-    toward.y=.0
-    var atrium=Vector3(.0,1.2,.0)+toward*.546
-    var up=atrium.normalized()
-    var x=up.cross(body.basis.z).normalized()
-    var guide=Basis(x,up,x.cross(up))
-    var canopy=h.umbrella
-    canopy.visible=k>.036
-    if not canopy.visible:return
-    canopy.global_transform=Transform3D(guide.scaled(Vector3.ONE*k*.868),palm)
-    g.rain.grip(body,1.,palm,k)
+    # Aim softly at the prospective tenant. Keep a separate timeline
+    # from flight, so the ribs always open from a fully folded state.
+    shadow_tip=shadow_tip.lerp(focus,1.-exp(-dt*11.74))
+    shade.progress=clampf((clock-.024)/.622,.0,1.)
+    shade.handle(shade.progress)
+    shade.spread=smoothstep(.517,.941,shade.progress)
+    shade.fit(h,h.body.to_local(shadow_tip))
 
 func compose(dt):
     var l=g.lens
@@ -313,7 +309,7 @@ func town_step(dt):
     scene.animate(dt,active)
     if g.book.neighbours==3:sway(dt)
     if active:
-        protect()
+        protect(dt)
     elif g.mode=="field" and scene.awake and not greeted and not remembered and g.prefs.hints and available() and g.book.neighbours<3:
         var dist=target().distance_to(g.hero.body.position)
         if dist<2.89 and g.toast_time<=.0 and g.banner_time<=.0:

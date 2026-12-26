@@ -36,6 +36,7 @@ var spawned=false
 var splash=false
 var air_stop=0.
 var landing_speed=.0
+var clearance=.0
 var jump_at=Vector3.ZERO
 var safe=Vector3.ZERO
 var previous_angle=.0
@@ -49,6 +50,7 @@ var auto_target=Vector3.ZERO
 var moving_to=false
 var approach=.127
 var umbrella
+var skyhook=preload("res://actors/skyhook.gd").new()
 var ocean=false
 var citrus=false
 var pier_breeze=Vector3.INF
@@ -59,7 +61,7 @@ func change_umbrella(use_ocean,lemon=false):
     umbrella.queue_free()
     ocean=use_ocean
     citrus=lemon
-    umbrella=paths.town.kit.make("Zest" if citrus else "Seabloom" if ocean else "Parasol",body)
+    umbrella=skyhook.make(paths.town.kit,body,"Zest" if citrus else "Seabloom" if ocean else "Parasol")
     umbrella.transform=pose
     umbrella.visible=was_open
 var hand_time=0.
@@ -72,11 +74,12 @@ func setup(parent,ground,nav,graphic=true):
     if graphic:
         body.dress(GIRL)
         body.terrain=paths
-        umbrella=nav.town.kit.make("Parasol",body)
+        umbrella=skyhook.make(nav.town.kit,body,"Parasol")
         umbrella.visible=false
     spawned=graphic
     warp(land.at(-4.46,.48),.37)
 func warp(p:Vector3,angle=0.):
+    if spawned:skyhook.reset(self)
     body.position=p
     body.rotation.y=angle
     previous_angle=angle
@@ -112,6 +115,7 @@ func go(destination:Vector3,speed=4.21):
         return false
     return true
 func hold_still(seconds=.16):
+    if spawned and grounded and skyhook.progress>.0:skyhook.reset(self)
     halt=maxf(halt,seconds)
     velocity=Vector3.ZERO
     wish=Vector3.ZERO
@@ -186,16 +190,17 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
     var yaw_speed=wrapf(body.rotation.y-last_yaw,-PI,PI)/maxf(.001,dt)
     if not spawned: return
     body.target=focus
-    body.flying=glide
-    body.tick(dt,actual_speed,dy,not grounded,yaw_speed)
+    skyhook.advance(self,dt,held_jump and can_move,yaw_speed)
+    var arrival=INF
+    if not grounded and dy<.0:
+        # Time to meet the surface below the boots. A gliding descent
+        # has nearly constant speed, a free fall gains 19.3 m/s each second.
+        var fall=-dy
+        arrival=clearance/fall if do_glide else 2.*clearance/(fall+sqrt(fall*fall+38.6*clearance))
+    body.tick(dt,actual_speed,dy,not grounded,yaw_speed,arrival)
+    skyhook.fit(self)
     if body.step_side!=0 and grounded: stepped=body.step_side
     RenderingServer.global_shader_parameter_set("girl_position",body.global_position)
-    if is_instance_valid(umbrella):
-        umbrella.visible=glide>.045
-        if umbrella.visible:
-            umbrella.scale=Vector3.ONE*maxf(.06,smoothstep(0.,.84,glide))
-            umbrella.position=body.socket("L")-Vector3(0,.062,0)
-            umbrella.rotation=Vector3(-.14+.029*sin(body.clock*2.1),body.clock*.13,.154+.039*sin(body.clock*2.3))
 func physics(dt,stick,angle,running,held_jump,can_move):
     var p=body.position
     var old=p
@@ -282,4 +287,5 @@ func physics(dt,stick,angle,running,held_jump,can_move):
         if safety_time>.17:
             safe=p
             safety_time=0.
+    clearance=maxf(.0,p.y-ground)
     body.position=p

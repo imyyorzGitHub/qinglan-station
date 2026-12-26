@@ -15,13 +15,13 @@ func fit(nav,outline):
     dress(preload("res://assets/actors/zhu.glb"),outline,5.63)
     old_yaw=rotation.y
 
-func pace(dt,speed,up=.0,air=false):
+func pace(dt,speed,up=.0,air=false,arrival=INF):
     var turn=clampf(wrapf(rotation.y-old_yaw,-PI,PI)/maxf(.012,dt),-7.,7.)
     old_yaw=rotation.y
-    tick(dt,speed/HEIGHT,up/HEIGHT,air,turn)
+    tick(dt,speed/HEIGHT,up/HEIGHT,air,turn,arrival)
 
-func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0.):
-    super.tick(dt,velocity,rising,air,turn_rate)
+func tick(dt:float, velocity:float, rising=0., air=false, turn_rate=0., arrival=INF):
+    super.tick(dt,velocity,rising,air,turn_rate,arrival)
     if not sk or paused:return
     var delta=clampf((gait_speed-old_speed)/maxf(.011,dt),-16.,16.)
     old_speed=gait_speed

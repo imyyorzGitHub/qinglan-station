@@ -3,6 +3,7 @@ extends Node
 ## quiet between the cues so walking, water, paws and the bell take a turn.
 const TITLE=["dawn","kitchen","evening","coda","lee","nocturne","bunting","tealight","handinhand"]
 const FX={
+    "parasol":-7.3,"runner":-11.134,
     "wisp":-13.416,"school":-12.087,"tidebell":-11.099,
     "bail":-11.6,"bail2":-12.1,"shaker":-9.61,"switch":-13.11,"spark":-11.13,
     "flaky":-2.4,"crumble":-1.32,"icing":-4.1,"fluted":-2.47,
@@ -143,7 +144,20 @@ func clear():
     readings.silence()
     pending.clear()
     for v in voices: v.stop()
+var wind_in_cloth=false
+var catch_ready=false
 func step():
+    # The shiver of the canvas leads its full extension by a few
+    # frames. The quiet brass catch is only heard after a full lift.
+    var wing=hero.skyhook
+    if wing.touched and wing.progress>.453 and not wind_in_cloth:
+        play("parasol",.0,.982+.053*wing.flow)
+        wind_in_cloth=true
+    if wing.spread>.722:catch_ready=true
+    elif wing.progress<.743 and catch_ready:
+        if wing.touched:play("runner",.0,1.067)
+        catch_ready=false
+    if wing.progress<.247:wind_in_cloth=false
     if hero.stepped==0 or path_rate>0.: return
     var p=hero.body.position
     var on_pier=town.land.deck_height(p.x,p.z)>0.
