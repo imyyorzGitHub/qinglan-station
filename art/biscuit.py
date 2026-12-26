@@ -1,8 +1,8 @@
 """Lin's hand-me-down pastry mould, in centimetres.
 
 The brackets take the same maple roller Xiaoman uses for individual
-pieces. Each inlaid roundel rides on its own spindle. The large enamel
-swallow is split between the two halves of the front clasp.
+pieces. Each inlaid roundel rides on its own spindle. The enamel swallow
+is made of three hinged parts on the front clasp.
 """
 import sys
 from pathlib import Path
@@ -144,20 +144,84 @@ def trim_face(o):
 
 def beak(o):
     m=o.Held
-    # The clasp is made like the shutters on the counting box.
+    # When the pin leaves, the waves and their dotted reflection appear.
     with o.at((0,-15.491,-.246),(pi/2,0,0)):
         m.box((0,0,0),(26.84,6.157,.929),gold,edge=.3)
         m.box((0,0,.442),(25.994,5.547,.961),blue,edge=.39)
         for s in [-1,1]:
             rivet(m,(s*11.157,0,.977),.657)
-            a=(s*1.53,.132,1.362)
-            tips=[(s*9.96,1.913,1.107),(s*6.361,-.881,1.23),(s*4.940,-.119,1.41),(s*1.173,-.716,1.274)]
-            m.tube([a,(s*4.247,1.081,1.356),(s*7.85,1.843,1.152),tips[0]],
-                   [.77,1.18,.71,.051],pearl,7,2)
-            m.tube([(s*1.51,-.063,1.25),tips[2],tips[1]],[.537,.837,.05],cream,7)
-            m.line((.0,.28,1.11),(s*2.418,-2.349,1.21),[.766,.024],cream,7)
-        m.orb((0,.079,1.467),(1.122,2.118,.714),pearl,10,5)
-        m.orb((0,1.356,1.843),.694,ruby,8,4)
+            for j in range(4):
+                x=(1.42+2.351*j)*s
+                curve=[(x+s*1.168*u,sin(u*pi*.5)*.314-.454,.936) for u in [-1.,-.5,0.,.5,1.]]
+                m.tube(curve,.132,sky,6)
+                m.line((x-.921,-1.742,.944),(x+.648,-1.742,.944),.089,teal,5)
+        m.hoop(Z*.989,1.144,.219,gold,16,5)
+        m.orb(Z*1.031,(.721,.721,.354),deep,11,5)
+
+def catkin(m):
+    # The dark blue cap, vermilion throat and fork of a barn swallow.
+    for s in (-1,1):
+        spine=[(.0,.16,-.03),(s*.457,-1.201,-.13),(s*1.289,-2.063,-.057),(s*2.66,-2.899,.173)]
+        m.tube(spine,[.631,.667,.493,.081],brass,8,3,axis=X,ratio=.461)
+        m.tube([V(p)+Z*.144 for p in spine],[.584,.597,.348,.047],cream,8,3,axis=X,ratio=.44)
+        m.line((s*.432,.27,.0),(s*1.361,.294,.0),.298,gold,8)
+    m.orb((0,-.093,.063),(1.196,1.689,.736),gold,15,8)
+    m.orb((0,-.339,.211),(1.061,1.571,.728),pearl,15,8)
+    m.orb((0,1.145,.27),(1.14,1.117,.798),deep,16,8)
+    m.orb((0,1.473,.766),(.863,.667,.417),blue,14,7)
+    m.orb((0,.731,.894),(.814,.628,.341),ruby,15,7)
+    m.orb((-.266,.796,1.153),(.233,.124,.096),rose,11,4)
+    m.line((0,1.952,.423),(0,2.792,.377),[.485,.035],sun,7,ratio=.566)
+    for s in [-1,1]:
+        m.orb((s*.77,1.221,.883),.235,deep,10,5)
+        m.orb((s*.811,1.319,1.033),.113,pearl,9,5)
+        m.orb((s*.89,.203,.631),(.183,.4,.167),lit,10,6,(0.,0.,-.29*s))
+
+def feather(m,s):
+    # At eight Lan cut the left one. The next year she could span
+    # another two centimetres between her fingers.
+    length=s*(.762 if s<0 else 1.)
+    libs=[
+        ([(.0,.0),(1.441,.316),(4.788,1.387),(7.193,1.717),(8.826,1.806)],[.601,1.083,.923,.544,.037]),
+        ([(.3,.0),(1.847,.022),(3.67,.044),(5.873,.436),(7.901,.671)],[.591,.987,.756,.466,.035]),
+        ([(.372,.0),(1.93,-.137),(3.854,-.537),(6.481,-.512)],[.468,.961,.632,.032]),
+        ([(.63,.0),(1.811,-.568),(2.92,-.971),(4.503,-1.6)],[.411,.726,.564,.028])]
+    for j,(row,rs) in enumerate(libs[::-1]):
+        p=[(a*length,b,-.211+.094*j+.13*cos(a*.431)) for a,b in row]
+        m.tube(p,[(r+.066,.23+.133*r) for r in rs],brass,8,3,axis=Y)
+        m.tube([V(pt)+Z*.122 for pt in p],[(r+.043,.219+.149*r) for r in rs],sun,8,3,axis=Y)
+        m.tube([V(pt)+Z*.288 for pt in p],[(max(.016,r-.071),.136+.112*r) for r in rs],
+               pearl if j in (1,3) else cream,9,3,axis=Y)
+    m.orb((1.603*length,.054,.604),(1.261,.742,.197),teal,13,6,(0.,0.,s*.221))
+    m.orb((1.814*length,.191,.745),(.731,.312,.12),sky,11,6,(0.,0.,s*.221))
+    m.orb((s*.418,.013,.693),.273,lit,9,4)
+
+def swallow():
+    o=Object('SwallowPin')
+    with o.at((0.,0.,0.),(pi/2,0,0)):catkin(o.Held)
+    o.done()
+    for s,name in [(-1,'SealWingShort'),(1,'SealWingLong')]:
+        o=Object(name)
+        with o.at((0.,0.,0.),(pi/2,0,0)):feather(o.Held,s)
+        o.done()
+    # Enamel spot marking the chosen pastry, set on the corner of a die.
+    o=Object('SwallowSeal')
+    m=o.Held
+    m.rings([(-.647,2.692,2.692),(-.275,3.442,3.442),(.293,3.417,3.417),(.514,3.079,3.079)],brass,24)
+    m.line(Z*.449,Z*.674,3.121,blue,24)
+    m.hoop(Z*.517,3.22,.234,sun,24,6)
+    m.hoop(Z*.619,3.117,.092,lit,24,5)
+    with o.at((-.171,-.416,.867),0.,.283):
+        catkin(m)
+        for s in [-1,1]:
+            with o.at((s*.99,.25,.0),.194*s):feather(m,s)
+    o.done()
+    o=Object('PinSpark')
+    m=o.Held
+    for a in [0.,pi/2]:
+        with o.at((0.,0.,0.),(pi/2,0,a)):
+            m.tube([(-1.,0,0),(.0,.0,.0),(1.,0,0)],[.011,.235,.011],lit,5,axis=Y)
+    o.done()
 
 def iron():
     o=Object('SwallowMould')
@@ -230,5 +294,6 @@ def seal(kind):
 begin()
 frame()
 iron()
+swallow()
 for i in range(3):seal(i)
 finish('props/biscuit')

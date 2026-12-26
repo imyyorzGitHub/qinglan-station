@@ -702,6 +702,8 @@ func old_recipe(iron):
     var old="第 %d 天   %s"%( [rec.day,rec.past] )
     var left=rec.before
     var right=rec.today
+    var pin=iron.swallow
+    if pin.sky>.0:draw_set_transform(Vector2(.0,-107.*smoothstep(.0,1.,pin.sky)),.0,Vector2.ONE)
     box(cx-345.,17.,690.,69.,Color("103934ef"),39,Color("ffd899"),2,5)
     word(old,cx-306.,50.,n,IVORY,REG,LEFT,0,UNDER,174.)
     word("%d 枚"%left,cx-46.,50.,n+3,PARCH,BOLD,RIGHT)
@@ -709,12 +711,24 @@ func old_recipe(iron):
     word("今天   "+b.fair()[0],cx+38.,50.,n,IVORY,REG)
     var ink=SUNNY if left==right else Color("c3ef97") if right>left else Color("ffb083")
     word("%d 枚"%right,cx+300.,49.,n+6,ink,BOLD,RIGHT)
+    if pin.sky>.0:canvas_reset()
     if many:
         word("旧配方   %d  /  %d"%[cards.at+1,cards.recipes.size()],W-48.,51.,n,PARCH,REG,RIGHT,4,UNDER)
     var name1="杏派 %d 只    甜卷 %d 只"%[rec.x,rec.y]
     if rec.warning!="":name1+="    ·    "+rec.warning
     elif Mailbag.pending(b):name1+="    ·    预订齐啦"
-    toast_label(name1,cx,H-160.,n+1,rec.warning!="")
+    if ready and iron.turn<=.0 and iron.travel<.006:
+        if iron.motion=="bird":
+            name1="把小海燕拖到点心上" if pin.aiming<0 else "松手，在第 %d 只印上海燕"%(pin.aiming+1)
+            if pin.aiming==pin.index and pin.index>=0:name1="松手，取下燕子印"
+        elif pin.notice>.0:name1=pin.hint
+        elif not touch and iron.age>1.415:
+            var tag="X  " if pad else "F  "
+            tag+="小海燕" if pin.index<0 else "换一只" if pin.index+1<rec.pieces.size() else "收回"
+            var at=iron.point(g,pin.HOME+Vector3.RIGHT*.156)
+            if not pad:register("mould_pin",Rect2(at.x-8.,at.y-27.,measure(tag,19+large/2)+18.,48.))
+            word(tag,at.x,at.y-4.,19+large/2,SUNNY if hover("mould_pin") else PARCH,BOLD,LEFT,4,UNDER)
+    toast_label(name1,cx,H-160.,n+1,rec.warning!="" and pin.notice<=.0 and iron.motion!="bird")
     if ready:
         if many:
             var a="往左翻" if touch else "←   往左翻"

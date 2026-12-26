@@ -1633,7 +1633,7 @@ func invoke(h):
         "start_day": g.start_day()
         "gate": quest.rotate_gate(num)
         "mould":g.galley.mould.mount(g)
-        "mould_prev","mould_next","mould_back","mould_go":g.galley.mould.command(g,cmd)
+        "mould_prev","mould_next","mould_back","mould_pin","mould_go":g.galley.mould.command(g,cmd)
         "frills":g.galley.handmade.flowers.open(g)
         "floret":
             if g.galley.handmade.state=="floret":g.galley.handmade.flowers.command(g,param)

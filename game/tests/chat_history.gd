@@ -96,6 +96,12 @@ func first_story(mix):
         b.bake(3)
         window(b)
         visit(b)
+        b.tutorial.append("press:swallow")
+        check(Lane.fresh("lin",b)=="short_wing" and not "coming_back" in Lane.choices("lan",b),"Lin made the first observation")
+        visit(b)
+        b.tutorial.append("lane:short_wing")
+        check(Lane.fresh("lan",b)=="coming_back","another side of the same story")
+        visit(b)
     for i in 7:
         check(b.Bottle.turn_in(b,i,b.Bottle.solve(i).recipe)>=0,"drink")
         if i==2:

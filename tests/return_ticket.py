@@ -490,6 +490,9 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
         click(1074, 733) if touch else key('ArrowRight')
         wait(.947)
         capture('picnic-day')
+        drag(721/1440, 583/810, 823/1440, 438/810)
+        wait(1.694)
+        capture('enamel')
         drag(.51, .395, .55, .453)
         wait(.868)
         capture('unpressed')
@@ -507,6 +510,9 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
     downloaded.value.save_as(str(path))
     after = unpack_ticket(path)
     assert after['tray'] == ([1, 1, 1, 1] if mould else [0, 0, 0]), after['tray']
+    if mould:
+        assert after['trimmings'] == [0, 0, 11, 0], after['trimmings']
+        assert 'press:swallow' in after['tutorial']
     assert all(after[tag] == before[tag] for tag in ('day', 'phase', 'tender', 'earned', 'departures', 'archive', 'first_bake'))
     page.reload(wait_until='domcontentloaded')
     ready()
@@ -514,6 +520,6 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
     capture('unchanged')
     keep()
     if mould:
-        record("WEB PASS No.15, joined two rolls, called back four picnic rolls, reprinted and returned home")
+        record("WEB PASS No.15, joined two rolls, reprinted the four picnic rolls, a swallow on the third, and returned home")
     else:
         record("WEB PASS No.15, joined a pair of halves on day five, printed the new tray, protected home save")

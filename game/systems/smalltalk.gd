@@ -176,6 +176,14 @@ const NOTES={
         "你的雨棚一换，我的画又得改了。",
         "对不住呀，顾先生。",
         "哪儿的话。旧的那张留给我，新的这张我送你。"],
+    "short_wing":[
+        "花模上那只小燕子，你瞧过它的翅膀吗？",
+        "一边短了一截！是我压歪了吗？",
+        "你妈妈八岁刻的左边。等她刻右边，已经九岁啦。"],
+    "coming_back":[
+        "外婆又笑我那只燕子啦？",
+        "她说，你刻两只翅膀，隔了整整一年。",
+        "头一年它只会往前飞。我想，得让它会拐个弯，飞回来呀。"],
     "blue_train":[
         "你开的那辆小火车，从我的拖鞋上轧过去了。",
         "没压着脚吧？",
@@ -202,8 +210,8 @@ const SIGN=preload("res://systems/spool.gd")
 const TENDER=["eight","nine","ten"]
 const EARLY_MIX=["rolls","mix","both","dough_back"]
 const QUIET=["eight","nine","scrap","basket","handful","pocket","late","night_road","press","whale","bloom","paint","sprout","table","stool"]
-const QUESTION=["splash","press","sprout","hive","two_cats","afterglow","old_train","canvas","sugar","blue_train","sunday","pocket","night_road"]
-const GLAD=["round","ten","both","mix","stool","sugar","shelter","rail","print","two_cats","splash","stars","late","across","press","afterglow","blue_train","flower_roll"]
+const QUESTION=["short_wing","splash","press","sprout","hive","two_cats","afterglow","old_train","canvas","sugar","blue_train","sunday","pocket","night_road"]
+const GLAD=["short_wing","coming_back","round","ten","both","mix","stool","sugar","shelter","rail","print","two_cats","splash","stars","late","across","press","afterglow","blue_train","flower_roll"]
 const PAUSE=["eight","nine","late","night_road"]
 
 static func choices(who,b):
@@ -227,6 +235,7 @@ static func choices(who,b):
                 var shell=10-b.projected()
                 if shell==0 or b.earned<shell:q.append(TENDER[clampi(b.projected()-8,0,2)])
             if b.home:
+                if b.day>1 and "press:swallow" in b.tutorial:q.append("short_wing")
                 if b.trades>0:q.append("handful")
                 if b.departures:q.append("blue_train")
                 if b.cupful and b.phase==b.CLOSED:q.append("porch")
@@ -234,6 +243,7 @@ static func choices(who,b):
                 if b.day==1 and b.sold.size()==4 and b.flower_at(b.sold[3])!=0:q.append("flower_roll")
         "lan":
             if b.home:
+                if b.day>1 and "lane:short_wing" in b.tutorial:q.append("coming_back")
                 if b.bouquet:q.append("pocket")
                 if b.night_home:q.append("night_road")
                 if b.day==1 and b.first_bake:q.append(EARLY_MIX[clampi(b.first_bake.count(b.PIE),0,3)])

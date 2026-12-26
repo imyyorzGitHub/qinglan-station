@@ -13,6 +13,7 @@ const AIM=Vector3(.0,1.166,-.151)
 const WIDTH=36.7
 const RETURN=.921
 var cards=Cards.new()
+var swallow=preload("res://actors/enamel_swallow.gd").new()
 var active=false
 var scene:Node3D
 var plate:Node3D
@@ -65,6 +66,7 @@ func build(k):
         plate.add_child(ring)
         ring.position=Vector3(k.SLOTS[i].x,.047,.0)
         panels.append(ring)
+    swallow.build(kit,self)
 
 func replace(k,i,kind):
     var ring=panels[i]
@@ -76,6 +78,7 @@ func replace(k,i,kind):
 func set_row(g,by=0):
     var k=g.galley
     var rec=cards.next(by)
+    swallow.on_page(rec.pieces.size())
     sign_=1. if by>=0 else -1.
     load_order=[]
     var q=0
@@ -145,6 +148,7 @@ func mount(g):
     k.rolling.factor=1.
     position=1. if g.prefs.reduced else .0
     scene.show()
+    swallow.reset(g)
     for obj in k.ingredients:
         stocks.append(obj)
         origins.append(obj.transform)
@@ -155,6 +159,7 @@ func mount(g):
     focus(g)
 
 func clear_touch():
+    swallow.clear_hand()
     finger=-1
     motion=""
     tap=""
@@ -194,6 +199,7 @@ func leave(g,returning=true):
     clear_touch()
     var k=g.galley
     scene.hide()
+    swallow.reset(g)
     if turn>.0:
         next_turn=0
         flip(g,1.)
@@ -225,6 +231,7 @@ func press(g):
     if not pressed:
         cancel(g)
         return
+    swallow.stamp(g)
     phase="lift"
     age=.0
     stocks.clear()
@@ -401,6 +408,7 @@ func step(g,dt):
                 return
     update_press(g)
     focus(g)
+    swallow.tick(g,self,dt)
 
 func point(g,at):
     return g.lens.cam.unproject_position(plate.to_global(at))
@@ -412,6 +420,7 @@ func hit(g,p):
         var knob=point(g,Vector3(.507*s,.095,.0))
         var rim=point(g,Vector3(.433*s,.095,.0))
         if p.distance_to(knob)<maxf(45.,knob.distance_to(rim)):return "mould_prev" if s<.0 else "mould_next"
+    if turn<=.0 and swallow.hit(self,g,p):return "mould_pin"
     var middle=point(g,Vector3(.0,.056,.0))
     var right=point(g,Vector3(.487,.056,.0))
     var upper=point(g,Vector3(.0,.067,-.484))
@@ -435,8 +444,10 @@ func drag(g,p):
     var v=p-start
     var unit=maxf(302.,minf(size.y,size.x*9./16.))
     if motion=="" and v.length()>.014*unit:
-        motion="turn" if absf(v.x)>absf(v.y)*1.12 else "stamp"
-    if motion=="stamp":
+        motion="bird" if tap=="mould_pin" else "turn" if absf(v.x)>absf(v.y)*1.12 else "stamp"
+    if motion=="bird":
+        swallow.hold(self,g,p)
+    elif motion=="stamp":
         want=clampf(.988*v.y/(.196*unit),.0,1.)
     elif motion=="turn":
         want=clampf(v.x/(.203*unit),-1.,1.) if cards.recipes.size()>1 else .0
@@ -446,8 +457,11 @@ func up(g,p,cancelled):
     var take=tap
     var goal=want
     var path=motion
+    if path=="bird" and not cancelled and g.mode=="prep" and g.modal=="":
+        var target=swallow.aiming
+        if target!=-1 or swallow.hit(self,g,p):swallow.choose(self,g,target)
     clear_touch()
-    if cancelled or phase!="ready" or g.mode!="prep" or g.modal!="":return
+    if cancelled or phase!="ready" or g.mode!="prep" or g.modal!="" or path=="bird":return
     if path=="stamp":
         if goal>.676:commit(g)
     elif path=="turn":
@@ -458,6 +472,7 @@ func command(g,action):
     if not active or g.modal!="":return
     match action:
         "mould_go":commit(g)
+        "mould_pin":swallow.next(self,g)
         "mould_prev":forward(g,-1)
         "mould_next":forward(g,1)
         "mould_back":cancel(g)
@@ -465,6 +480,7 @@ func command(g,action):
 func key(g,code):
     if not active:return
     match code:
+        KEY_F:swallow.next(self,g)
         KEY_LEFT,KEY_A:forward(g,-1)
         KEY_RIGHT,KEY_D:forward(g,1)
         KEY_BACKSPACE,KEY_Q,KEY_X:cancel(g)
@@ -474,5 +490,6 @@ func pad(g,button):
     match button:
         JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_LEFT_SHOULDER:forward(g,-1)
         JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_RIGHT_SHOULDER:forward(g,1)
+        JOY_BUTTON_X:swallow.next(self,g)
         JOY_BUTTON_B:cancel(g)
         JOY_BUTTON_A,JOY_BUTTON_DPAD_DOWN:commit(g)
