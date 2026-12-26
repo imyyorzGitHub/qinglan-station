@@ -58,6 +58,7 @@ func tick(g):
         visitor(g.hero.body,true)
         for rec in g.crowd.people.values():
             visitor(rec.actor,false)
+        if g.sands.kid:visitor(g.sands.kid,false)
         kitten(g.pets)
     batch.visible_instance_count=next
     pool.visible=next>0
@@ -74,12 +75,10 @@ func visitor(actor,lead):
     var dir=pose.basis.z
     # The depth buffer also contains raised decks, stairs and flight
     # surfaces that have no collision shape. Falloff doubles as a lift.
-    if not lead:
-        dab(base,dir,k*.405,k*.353,.482,visible*.197)
-        if low:
-            dab(base+sun*.579*k,sun,k*.367,(sun.length()*.731+.177)*k,.647,visible*.256)
-    elif low:
-        dab(base,dir,k*.297,k*.336,.277,.089)
+    var seat=base+dir*(.039+.263*actor.sit_blend)
+    dab(seat,dir,k*.431,k*.356,.449*k,visible*(.162 if lead else .257))
+    if not lead and low:
+        dab(base+sun*.579*k,sun,k*.367,(sun.length()*.731+.177)*k,.647,visible*.268)
     var close=1.-smoothstep(52.,105.,dist)
     if close<.002:return
     for which in ["FootR","FootL"]:
@@ -88,8 +87,8 @@ func visitor(actor,lead):
         var heel=end*PLANT.HEEL
         var toe=end*PLANT.BALL
         var ahead=toe-heel
-        dab(heel.lerp(toe,.076),ahead,.108*k,.139*k,.136*k,.412*close,true)
-        dab(heel.lerp(toe,.936),ahead,.128*k,.157*k,.153*k,.398*close,true)
+        dab(heel.lerp(toe,.076),ahead,.108*k,.139*k,.141*k,.446*close,true)
+        dab(heel.lerp(toe,.936),ahead,.128*k,.157*k,.153*k,.437*close,true)
 func kitten(pets):
     var cat=pets.cat
     if not cat.is_visible_in_tree():return
@@ -98,10 +97,10 @@ func kitten(pets):
     if d2>196.:return
     var visible=1.-smoothstep(81.,196.,d2)
     var dir=cat.global_basis.z
-    dab(base,dir,.238,.381,.322,.248*visible)
+    dab(base,dir,.238,.381,.322,.355*visible)
     if low:dab(base+sun*.224,sun,.321,.383,.279,.189*visible)
     var close=1.-smoothstep(35.,81.,d2)
     if close<.002:return
     for leg in pets.soles.limbs:
         var center=leg.floor_at if leg.floor_at.is_finite() else leg.node.to_global(leg.center)
-        dab(center,dir,.071,.097,.089,.398*close,true)
+        dab(center,dir,.071,.097,.096,.474*close,true)

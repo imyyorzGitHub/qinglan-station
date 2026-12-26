@@ -303,7 +303,6 @@ func rise():
     pets.at_seat=false
     pets.together=book.cat_friend
 func lights(fx):
-    for neighbor in guests.people.values(): fx.beneath(neighbor.actor)
     for j in pieces.size():
         var node=pieces[j]
         var k=book.purchases[j][0]

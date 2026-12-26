@@ -108,7 +108,7 @@ func run():
         g.hero.warp(g.land.at(bank[0],bank[1]),.658)
         for j in 16:g.hero.tick(.039,Vector2.ZERO,.0)
         RenderingServer.global_shader_parameter_set("girl_position",actor.global_position)
-        eyes(actor.global_position+Vector3.UP*.445,Vector3(1.725,.522,1.246))
+        eyes(actor.global_position+Vector3.UP*.445,Vector3(-1.215,.635,1.815) if bank[2]=="quay" else Vector3(1.725,.522,1.246))
         pool.tick(g)
         verify_batch()
         verify_feet(actor)

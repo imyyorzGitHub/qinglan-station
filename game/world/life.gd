@@ -131,19 +131,6 @@ func contact(p:Vector3,r:float,width:float,angle:float,strength:float):
     pool.set_instance_color(used,Color(.168,.116,.173,strength))
     pool.set_instance_custom_data(used,Color(7.,0.,0.,0.))
     used+=1
-func beneath(who):
-    if not who.visible or who.position.distance_squared_to(point)>224.: return
-    var p=who.position
-    var size=who.scale.x
-    var d=maxf(.0,p.y-land.floor_y(p.x,p.z))
-    if d>.47: return
-    var pose=who.rotation.y
-    contact(p+who.basis.z*(.04+.27*who.sit_blend),.933*size,.613*size,pose,.283*(1.-d*2.))
-    if p.distance_squared_to(point)>52.: return
-    for foot in ["FootL","FootR"]:
-        var sole=who.to_global(who.bone(foot)*Vector3(.0,-.077,.048))
-        var off=sole.y-land.floor_y(sole.x,sole.z)
-        if off<.101: contact(sole,.273*size,.369*size,pose,.41*(1.-smoothstep(.0,.105,off)))
 func route(points):
     trail.clear()
     total=.0
@@ -398,15 +385,6 @@ func tick(dt,where):
         var p=e[0]+t*e[1]-Vector3.UP*(e[7]*t*t)
         var shape=(.53+age*1.21) if e[6]<.5 else sin(PI*pow(age,.71))
         mote(p,e[5]*shape,e[2],(1.-age)*(.38 if e[6]<.5 else 1.29),e[6],e[5]*12.+t*2.87)
-    beneath(hero.body)
-    var cat=animals.cat
-    if cat.visible:
-        var feet=animals.soles
-        var hop=maxf(.0,animals.back.position.y-.215)
-        contact(cat.position,.596,.826,cat.rotation.y,.436*(1.-.733*smoothstep(.074,.339,hop)))
-        if feet.active and cat.position.distance_squared_to(point)<21.:
-            for f in feet.limbs:
-                if f.lift<.069:contact(f.floor_at,.134,.181,cat.rotation.y,.558*(1.-smoothstep(.0,.069,f.lift)))
     guide(dt)
     wind()
     living()

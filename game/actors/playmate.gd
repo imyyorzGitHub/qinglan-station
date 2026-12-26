@@ -407,5 +407,4 @@ func animate(dt,active):
             g.life.impact(foot,2,true,g.life.SAND)
             if steps%2==1:g.sound.play("sand",-13.26,1.263+.04*cos(steps*2.2))
 func draw(dt):
-    g.life.beneath(z)
     kite.trail(dt,g.lens.cam,g.hour,g.mode!="kite")

@@ -201,8 +201,6 @@ func draw():
     var reduced=g.prefs.reduced
     visible_motes=0
     twin.root.visible=lin.sk.is_visible_in_tree()
-    g.life.beneath(pair.captain)
-    if twin.root.visible:g.life.beneath(lin)
     var index=0
     for wick in lights:
         index+=1
