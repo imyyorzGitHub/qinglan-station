@@ -51,6 +51,7 @@ var at_pin=.0
 var grip=Vector2.ZERO
 var streamers
 const DIGITS=["Index","Middle","Ring","Little"]
+var knuckles:Dictionary[String,PackedInt32Array]={}
 var item_spot:Node3D
 var target=Vector3.ZERO
 var wind=.5
@@ -136,8 +137,7 @@ func dress(resource:PackedScene, outline=true, seed_value=0.):
     if not sk:
         push_error("Actor needs a skeleton")
         return
-    for k in sk.get_bone_count():
-        index[String(sk.get_bone_name(k))]=k
+    bind_joints()
     if index.has("CurlL"): streamers=preload("res://actors/streamers.gd").new()
     root_position=sk.get_bone_rest(0).origin
     portrait=Palette.paint_figure(mesh,outline,false,outfit)
@@ -170,10 +170,21 @@ func change(resource:PackedScene):
     var next=wardrobe[outfit]
     next.show()
     sk=next.find_child("*Skeleton*",true,false)
-    index.clear()
-    for k in sk.get_bone_count(): index[sk.get_bone_name(k)]=k
+    bind_joints()
     root_position=sk.get_bone_rest(0).origin
     tick(0.,gait_speed)
+
+func bind_joints():
+    # Each imported rig has its own indices, even when the gloves fit.
+    # Resolve both phalanges once on dressing, not in every finger curl.
+    index.clear()
+    for k in sk.get_bone_count():index[String(sk.get_bone_name(k))]=k
+    for suffix in ["L","R"]:
+        var joints=PackedInt32Array()
+        for digit in DIGITS+["Thumb"]:
+            joints.append(index.get(digit+suffix,-1))
+            joints.append(index.get(digit+"Tip"+suffix,-1))
+        knuckles[suffix]=joints
 
 func bone(key:String) -> Transform3D:
     return sk.get_bone_global_pose(index[key])
@@ -200,8 +211,9 @@ func pose(which:String, seconds=1.):
     gest_time=0.
 
 func rot(key:String,x:float,y:float=0.,z:float=0.):
-    if index.has(key):
-        sk.set_bone_pose_rotation(index[key],Quaternion.from_euler(Vector3(x,y,z)))
+    var joint:int=index.get(key,-1)
+    if joint>=0:
+        sk.set_bone_pose_rotation(joint,Quaternion.from_euler(Vector3(x,y,z)))
 
 # Dress the hat bone, so the flowers follow a nod, a jump or wind in
 # the brim. Each bonnet has a different seam and crown circumference.
@@ -255,18 +267,29 @@ func _move_carry(set_arms=true):
 
 # The four knuckles close in sequence. A carrying palm uncurls, while
 # the upper hand on a parasol wraps around its narrow wooden stem.
-func fingers(side,suffix,amount,spread,pointing=.0,bank=.0):
+func fingers(side:float,suffix:String,amount:float,spread:float,pointing:float=.0,bank:float=.0):
+    var joints:PackedInt32Array=knuckles[suffix]
     for j in 4:
-        var name=DIGITS[j]
-        var pinch=amount*(.925+.059*j)
-        if j==0: pinch=lerpf(pinch,-.184,pointing)
-        var arc=(float(j)-1.32)*spread
+        var pinch:float=amount*(.925+.059*j)
+        if j==0:pinch=lerpf(pinch,-.184,pointing)
+        var arc:float=(float(j)-1.32)*spread
         if j>0:arc+=bank
-        rot(name+suffix,arc,.0,-side*(pinch*.662-.015))
-        rot(name+"Tip"+suffix,-.08*arc,.0,-side*(pinch*1.114-.08))
-    var thumb=clampf(amount,.0,1.)
-    rot("Thumb"+suffix,.153*thumb-.67*spread,-.543*side*thumb,-.498*side*thumb)
-    rot("ThumbTip"+suffix,.171*thumb,.0,-side*(.219*thumb-.091))
+        var proximal:int=joints[2*j]
+        var distal:int=joints[2*j+1]
+        if proximal>=0:
+            var bend=Vector3(arc,.0,-side*(pinch*.662-.015))
+            sk.set_bone_pose_rotation(proximal,Quaternion.from_euler(bend))
+        if distal>=0:
+            var curl=Vector3(-.08*arc,.0,-side*(pinch*1.114-.08))
+            sk.set_bone_pose_rotation(distal,Quaternion.from_euler(curl))
+    var thumb:float=clampf(amount,.0,1.)
+    if joints[8]>=0:
+        var swivel=Vector3(.153*thumb-.67*spread,-.543*side*thumb,-.498*side*thumb)
+        sk.set_bone_pose_rotation(joints[8],Quaternion.from_euler(swivel))
+    if joints[9]>=0:
+        var fold=Vector3(.171*thumb,.0,-side*(.219*thumb-.091))
+        sk.set_bone_pose_rotation(joints[9],Quaternion.from_euler(fold))
+
 func _expression(delta, head_pose, wave, act):
     eye_delay-=delta
     if eye_delay<-.188:
