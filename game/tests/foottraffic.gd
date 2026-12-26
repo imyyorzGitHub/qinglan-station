@@ -113,7 +113,11 @@ func counter(idle):
     hit=0
     g.book.tray=[1,0,1,0]
     g.book.phase=c.Book.PACKED
-    c.invite()
+    c.invite("load" in flags)
+    for j in 4:
+        var p=c.people[c.in_line(j)]
+        var at=p.actor.position if "load" in flags else p.target
+        check(g.nav.navigable(at,.292),"waiting before shutters "+p.name)
     samples(ceili((.541 if rush else 6.5)/step))
     g.book.bake(3)
     g.book.set_out()
@@ -182,6 +186,10 @@ func run():
     c.flowers=null
     c.painter=null
     rush="rush" in flags
+    if "market" in flags:
+        g.book.day=4
+        g.book.home=true
+        g.fairs.prepare()
     if "trade" not in flags:
         cross()
         errands()

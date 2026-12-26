@@ -88,6 +88,9 @@ func run():
     b.tender=prior
     if d>1 and "tea" in args:b.letters=[4,10]
     g.sync()
+    for i in b.tray.size():
+        var guest=g.crowd.people[g.crowd.in_line(i)]
+        check(guest.line==i and g.nav.navigable(guest.actor.position,.293),"free waiting place "+guest.name)
     g.hero.warp(g.town.landmarks.counter)
     step(.77)
     var sash=g.galley.sash
@@ -111,10 +114,15 @@ func run():
     var draw=[shop.to_global(Vector3(-.261,.686,-.867)),shop.to_global(Vector3(.0,.212,-.114)),42.]
     var side=[shop.to_global(Vector3(-.467,.531,.697)),shop.to_global(Vector3(.0,.284,-.021)),42.]
     for n in b.tray.size():
+        var wait=0.
         for i in ceili(7./dt):
             if g.crowd.can_serve() and g.quest.sold_time<=.0: break
+            if "trace" in args and i%maxi(1,roundi(.2/dt))==0:lines(n,wait)
             step(dt)
+            wait+=dt
+        if "trace" in args:lines(n,wait)
         check(g.crowd.can_serve(),"arrival")
+        print("QUEUE ",g.crowd.order_key()," after ",wait)
         step(.811)
         var key=g.crowd.order_key()
         var slot=-1
@@ -231,3 +239,15 @@ func opener(o):
             next+=.247
     print("SHUTTER ",d," grip ",o.hand_error," support ",o.support_error," rise ",rises)
     if down:check(pulled and o.pointer==-1,"lifted")
+
+func lines(n,t):
+    var text="QUEUE_TRACE %d %4.2f"%[n,t]
+    for key in ["pu","su","gu","lin","lan","tao"]:
+        var p=g.crowd.people[key]
+        var pos=p.actor.position
+        if not p.actor.visible or pos.length()>28.:continue
+        var at=p.path[p.cursor] if p.pacing() else p.actor.position
+        var gap=pos.distance_to(at)
+        text+=" %s %4.2f/%4.2f"%[key,pos.x,pos.z]
+        if p.pacing():text+="→%4.2f/%4.2f (%.2f %.2f %d:%d)"%[at.x,at.z,gap,p.traffic.wait,p.cursor,p.path.size()]
+    print(text)

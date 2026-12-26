@@ -75,7 +75,7 @@ include sea 'crossing day=2' 'crossing middle sailor day=3 fps=10 touch large' \
         'crossing apron day=4 sunset reduced --software' 'crossing day=5 pad fps=36'
 include sea 'order day=1 three' 'order day=2 serial two quit' 'order day=3 sleep pair' \
         'order day=4 one reduced fps=10' 'order day=5 drink pad' 'order day=2 quit sailor fps=60'
-include musicbox 'carillon from=breeze' 'carillon from=night route=1' 'carillon from=soda route=0' \
+include musicbox 'return_ship coast' 'return_ship return fps=10 reduced' 'carillon from=breeze' 'carillon from=night route=1' 'carillon from=soda route=0' \
         'carillon from=picnic route=2 --software' 'carillon from=soda touch large route=2 fps=60' \
         'carillon from=tram pad route=3 reduced fps=10' 'carillon from=tram touch large route=1 fps=24'
 include trips punch 'itinerary --software' 'itinerary reduced pad fps=10 --software' 'itinerary touch large tickets fps=27'
@@ -91,6 +91,7 @@ include basics 'wing_fit sweep' 'springboard all' 'springboard all brake' \
     'bellows fps=10 apron lemon' 'bellows fps=60 blue again sailor' 'bellows fps=24 hill' 'bellows fps=13 grove reduced'
 include lanes 'hello fps=10' hello 'goodmorning angles fps=10' 'goodmorning angles fps=60'
 include lanes oncoming 'sidestep turn' 'sidestep turn fps=10' 'sidestep turn fps=60'
+include lanes 'foottraffic trade market load rush fps=30' 'foottraffic trade market many rush fps=10' 'foottraffic trade market many rush fps=60'
 include lanes 'foottraffic long many rush detail fps=10' 'foottraffic many rush fps=16' 'foottraffic many rush fps=60' 'foottraffic long fps=42'
 include basics cobbles 'cobbles fps=12' 'cobbles fps=30' 'cobbles fps=120' 'cobbles family' 'cobbles family fps=30' \
         'cobbles brakes' 'cobbles brakes fps=30' 'cobbles brakes fps=120'

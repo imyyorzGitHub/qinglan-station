@@ -187,11 +187,31 @@ func invite(instant=false):
         if j<book.sold.size(): continue
         var person=people[in_line(j)]
         move_up(person,j-book.sold.size(),instant,false)
+func queue_point(index,front):
+    var pt=LINE[index]
+    if not front:pt=Vector2(-1.74,.858) if index==0 else pt+Vector2(.81,1.57)
+    var preferred=land.at(pt.x,pt.y)
+    # The stalls change from one morning to the next. Before opening,
+    # a customer at the edge of the market may need one step to the
+    # left. A loaded slot and an ordinary invitation use the same spot.
+    if nav.navigable(preferred,.324):return pt
+    for span in [.321,.517,.72]:
+        for offset in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+            var step=pt+offset*span
+            if not nav.navigable(land.at(step.x,step.y),.324):continue
+            var clear=true
+            for other in people.values():
+                if other.line<0 or other.line>=index:continue
+                var point=other.target if other.pacing() else other.actor.position
+                if Vector2(point.x,point.z).distance_squared_to(step)<.676:
+                    clear=false
+                    break
+            if clear:return step
+    var free=nav.snap(preferred)
+    return Vector2(free.x,free.z)
 func move_up(p,index,instant,front):
     p.line=index
-    var pt=LINE[index]
-    if index==0 and not front: pt=Vector2(-1.74,.858)
-    if index!=0 and not front: pt+=Vector2(.81,1.57)
+    var pt=queue_point(index,front)
     p.face=PI if index==0 else (-2.16 if index==1 else -2.89)
     if instant:
         p.actor.position=land.at(pt.x,pt.y)

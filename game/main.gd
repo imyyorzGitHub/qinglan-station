@@ -451,11 +451,12 @@ func sync():
     galley.move_awning()
     dress.restore()
     crowd.cancel_line()
+    # Today's booths and posts must exist before choosing a place to wait.
+    fairs.prepare()
     if not book.outdoor:
         if book.phase in [book.PACKED,book.BAKED,book.OPEN]: crowd.invite(true)
         if book.phase==book.OPEN: crowd.next_in_line(true)
     patio.signboard()
-    fairs.prepare()
     courier.reset()
     restore_cargo()
     update_hour(true)
