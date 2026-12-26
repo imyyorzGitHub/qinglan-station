@@ -462,7 +462,7 @@ def postmark(paths, page, out, ready, capture, click, key, frames, record, touch
     record("WEB PASS reopened No.14, traded a high five, kept the nine-coin till, protected the host")
 
 
-def solstice(paths, page, out, ready, capture, click, key, frames, record, touch):
+def solstice(paths, page, out, ready, capture, click, key, frames, record, touch, mould=False):
     """Two sweet rolls use a whole coin's worth of fruit more than they earn."""
     before = unpack_ticket(paths[1])
     assert before['day'] == 5 and int(before['departures']) & 16
@@ -474,6 +474,29 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
     wait(1.87)
     capture('extra')
     keep()
+    if mould:
+        assert before['archive'][0][:4] == [4, 1, 3, 12]
+        for _ in range(3):
+            click(718, 676) if touch else key('Backspace')
+            wait(.567)
+        capture('empty')
+        click(937, 369) if touch else key('q')
+        wait(1.269)
+        capture('press')
+        drag(.63, .44, .36, .47)
+        wait(.846)
+        capture('old-price')
+        assert before['archive'][2][:4] == [2, 0, 4, 8]
+        click(1074, 733) if touch else key('ArrowRight')
+        wait(.947)
+        capture('picnic-day')
+        drag(.51, .395, .55, .453)
+        wait(.868)
+        capture('unpressed')
+        drag(.472, .36, .484, .698)
+        wait(3.502)
+        capture('buns')
+        keep()
     key('F2')
     wait(.777)
     key('j')
@@ -483,11 +506,14 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
     path = out/'15-sun.png'
     downloaded.value.save_as(str(path))
     after = unpack_ticket(path)
-    assert after['tray'] == [0, 0, 0], after['tray']
-    assert all(after[tag] == before[tag] for tag in ('day', 'phase', 'tender', 'earned', 'departures'))
+    assert after['tray'] == ([1, 1, 1, 1] if mould else [0, 0, 0]), after['tray']
+    assert all(after[tag] == before[tag] for tag in ('day', 'phase', 'tender', 'earned', 'departures', 'archive', 'first_bake'))
     page.reload(wait_until='domcontentloaded')
     ready()
     frames(12)
     capture('unchanged')
     keep()
-    record("WEB PASS No.15, joined a pair of halves on day five, printed the new tray, protected home save")
+    if mould:
+        record("WEB PASS No.15, joined two rolls, called back four picnic rolls, reprinted and returned home")
+    else:
+        record("WEB PASS No.15, joined a pair of halves on day five, printed the new tray, protected home save")

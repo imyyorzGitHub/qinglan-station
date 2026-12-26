@@ -44,6 +44,7 @@ var shaping=.0
 var hour_hand
 var minute_hand
 var handmade=preload("res://actors/handmade.gd").new()
+var mould=preload("res://actors/biscuit_mould.gd").new()
 var exchange=preload("res://actors/pastry_exchange.gd").new()
 var rolling=preload("res://systems/rolling.gd").new()
 var rim=preload("res://actors/tray_turn.gd").new()

@@ -40,6 +40,7 @@ parser.add_argument('--voyage',action='store_true',help='Play through day one an
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--passage',nargs=2,type=Path,metavar=('SOURCE','DESTINATION'),help='Issue a PNG from one playthrough and exchange it for another')
 parser.add_argument('--postmark',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Give Pu a high five, export his stamp and return to the host')
+parser.add_argument('--mould',action='store_true',help='In --solstice, clear the moulded tray and revisit an earlier recipe')
 parser.add_argument('--solstice',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Load a fifth-day guest ticket, join two halves and print a new copy')
 parser.add_argument('--flowerboat',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Use a guest pass to light the evening float, sail and print')
 parser.add_argument('--homecoming',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Carry the repaired bell with a guest pass, drag the eye and ring it')
@@ -54,6 +55,7 @@ parser.add_argument('--boat',type=int,default=0,help='Cap the late Web shipment 
 parser.add_argument('--shipment',action='store_true',help='Interrupt the second Web package twice and recover without refreshing')
 parser.add_argument('--gl',action='store_true',help='Use native GL through ANGLE under X11')
 args=parser.parse_args()
+if args.mould and not args.solstice:parser.error('Use --mould with --solstice HOST INVITATION')
 if args.dining:args.mark=True
 site=args.root.resolve()
 out=args.out.resolve()
@@ -169,7 +171,7 @@ def run(browser,url):
             return
         if args.solstice:
             from return_ticket import solstice
-            solstice(args.solstice,page,out,ready,capture,click,key,next_frames,record,args.touch)
+            solstice(args.solstice,page,out,ready,capture,click,key,next_frames,record,args.touch,args.mould)
             assert not errors,errors[:4]
             return
         if args.flowerboat:

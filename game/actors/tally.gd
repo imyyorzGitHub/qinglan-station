@@ -333,7 +333,7 @@ func tick(g,dt):
     if watching or pleased:release_gaze(g)
     var b=g.book
     var k=g.galley
-    if not Rates.active(b):
+    if k.mould.active or not Rates.active(b):
         if shown:reset(g)
         return
     if not is_instance_valid(box):build(k)

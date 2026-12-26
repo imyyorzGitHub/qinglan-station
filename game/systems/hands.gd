@@ -43,6 +43,7 @@ func setup(parent):
     controller.setup(g)
 func reset_press():
     g.craft.stop()
+    g.galley.mould.clear_touch()
     g.galley.handmade.clear_touch()
     g.chime.cancel_motion()
     quest.dial.clear(quest)
@@ -189,6 +190,9 @@ func read(e):
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
             if g.modal==g.pocket.PANEL:
                 if e.pressed and (b==MOUSE_BUTTON_WHEEL_UP)!=(g.pocket.close or g.pocket.mechanism):g.pocket.inspect()
+                return
+            if g.mode=="prep" and g.modal=="" and g.galley.mould.active and e.pressed:
+                g.galley.mould.forward(g,1 if b==MOUSE_BUTTON_WHEEL_DOWN else -1)
                 return
             if g.mode=="post" and g.modal=="" and e.pressed:
                 g.homing.zoom(-1 if b==MOUSE_BUTTON_WHEEL_UP else 1)
@@ -379,6 +383,12 @@ func down(i,p,alt,finger):
         g.chime.touch(i,p)
         return
     if g.modal=="" and g.mode=="prep":
+        if g.galley.mould.active:
+            if alt or g.galley.mould.finger!=-1:
+                contact.erase(i)
+            elif h!="":active=h
+            elif not g.galley.mould.down(g,i,p):contact.erase(i)
+            return
         var handmade=g.galley.handmade
         if h=="frills" and not handmade.active:
             if not alt:handmade.flowers.open(g)
@@ -461,6 +471,9 @@ func drag(i,p,v):
         return
     if g.cove.pointer==i:
         if record[2]:g.cove.drag(i,p)
+        return
+    if g.galley.mould.finger==i:
+        g.galley.mould.drag(g,p)
         return
     if g.galley.handmade.id==i:
         g.galley.handmade.drag(g,i,p)
@@ -578,6 +591,10 @@ func up(i,p,cancelled=false):
     if g.cove.pointer==i:
         g.cove.up(i)
         return
+    if g.galley.mould.finger==i:
+        g.galley.mould.up(g,p,cancelled)
+        active=""
+        return
     if g.galley.handmade.id==i:
         g.galley.handmade.release(g,p,cancelled)
         active=""
@@ -678,6 +695,7 @@ func up(i,p,cancelled=false):
             if not record[5]: plant()
         "sluice": quest.rotate_gate(quest.closest_gate(p))
         "prep":
+            if g.galley.mould.active:return
             var index=g.galley.pick_bun(lens,p)
             if index!=-1: quest.remove_bun(index)
             else:
@@ -1076,7 +1094,9 @@ func press(code,shifted=false):
             elif code in [KEY_A,KEY_LEFT]: quest.shelf=posmod(quest.shelf-1,3)
             elif code in [KEY_D,KEY_RIGHT]: quest.shelf=posmod(quest.shelf+1,3)
         "prep":
-            if g.galley.handmade.active:
+            if g.galley.mould.active:g.galley.mould.key(g,code)
+            elif code==KEY_Q:g.galley.mould.mount(g)
+            elif g.galley.handmade.active:
                 if g.galley.handmade.state=="floret":g.galley.handmade.flowers.key(g,code,number,confirm)
                 elif number in [0,1]: g.galley.handmade.choose(g,number)
                 elif code in [KEY_BACKSPACE,KEY_DELETE,KEY_X]: g.galley.handmade.leave(g)
@@ -1254,6 +1274,12 @@ func gamepad(button,pressed):
             press(KEY_V)
             return
     if g.mode=="prep" and g.modal=="":
+        if g.galley.mould.active and button!=JOY_BUTTON_START:
+            g.galley.mould.pad(g,button)
+            return
+        if button==JOY_BUTTON_DPAD_UP and g.galley.mould.available(g):
+            press(KEY_Q)
+            return
         var knead=g.galley.handmade
         if knead.active and button!=JOY_BUTTON_START:
             if knead.state=="floret":knead.flowers.pad(g,button)
@@ -1606,6 +1632,8 @@ func invoke(h):
         "turn": card_shift(num)
         "start_day": g.start_day()
         "gate": quest.rotate_gate(num)
+        "mould":g.galley.mould.mount(g)
+        "mould_prev","mould_next","mould_back","mould_go":g.galley.mould.command(g,cmd)
         "frills":g.galley.handmade.flowers.open(g)
         "floret":
             if g.galley.handmade.state=="floret":g.galley.handmade.flowers.command(g,param)

@@ -559,6 +559,7 @@ func state(next):
         galley.rim.finish_exit(self)
     if before=="prep" and next!="prep":
         galley.rim.finish_entrance(self)
+        galley.mould.leave(self,false)
         galley.handmade.leave(self,false)
         galley.rolling.leave(hero.body)
     if before=="bake" and next!="bake":
@@ -686,7 +687,8 @@ func back():
                 field(.11)
                 save_game()
         "prep":
-            if galley.handmade.active: galley.handmade.leave(self)
+            if galley.mould.active: galley.mould.cancel(self)
+            elif galley.handmade.active: galley.handmade.leave(self)
             elif craft.tally.arm>=0: craft.tally.cancel(self)
             elif galley.shaping<.002: quest.quit_prep(false)
         "bake":

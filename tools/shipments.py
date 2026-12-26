@@ -23,7 +23,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENES = set("""
-airletter apron attic cabinet confluence courier dinghy dining firstferry flowerboat
+airletter apron attic biscuit cabinet confluence courier dinghy dining firstferry flowerboat
 keepsakecity lastsummer milkround parlour peal pressed presshands pressure
 printing railway rockpool sailor signallamp silverwing skywhale summer
 sunveil swallow tallybox twilight wetday windtheatre workshop

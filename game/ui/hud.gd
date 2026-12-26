@@ -689,7 +689,50 @@ func till_hint(t):
         elif t.mask==t.WHOLE:msg="十格十枚，都用上啦   ·   "+lead
         else:msg=("还剩一份面团" if b.dough()>0 else "还剩%d颗杏子"%b.fruit())+"   ·   "+lead
     button("shutters",msg,cx,130.,measure(msg,n)+70.,48.,2,"turn",n)
+func old_recipe(iron):
+    var cards=iron.cards
+    var rec=cards.current()
+    var many=cards.recipes.size()>1
+    var ready=iron.phase=="ready" and not iron.latched
+    var n=22+large/2
+    shade(.0,.0,W,189.,Color("112e2bd2"),Color("192d2c00"))
+    shade(.0,H-234.,W,234.,Color("13292300"),Color("142e2cd5"))
+    edge_buttons()
+    word("外婆的花模",109.,51.,29+large/2,PARCH,SONG,LEFT,4,UNDER)
+    var old="第 %d 天   %s"%( [rec.day,rec.past] )
+    var left=rec.before
+    var right=rec.today
+    box(cx-345.,17.,690.,69.,Color("103934ef"),39,Color("ffd899"),2,5)
+    word(old,cx-306.,50.,n,IVORY,REG,LEFT,0,UNDER,174.)
+    word("%d 枚"%left,cx-46.,50.,n+3,PARCH,BOLD,RIGHT)
+    arrow(cx,52.,13.,SUNNY,.0,true)
+    word("今天   "+b.fair()[0],cx+38.,50.,n,IVORY,REG)
+    var ink=SUNNY if left==right else Color("c3ef97") if right>left else Color("ffb083")
+    word("%d 枚"%right,cx+300.,49.,n+6,ink,BOLD,RIGHT)
+    if many:
+        word("旧配方   %d  /  %d"%[cards.at+1,cards.recipes.size()],W-48.,51.,n,PARCH,REG,RIGHT,4,UNDER)
+    var name1="杏派 %d 只    甜卷 %d 只"%[rec.x,rec.y]
+    if rec.warning!="":name1+="    ·    "+rec.warning
+    elif Mailbag.pending(b):name1+="    ·    预订齐啦"
+    toast_label(name1,cx,H-160.,n+1,rec.warning!="")
+    if ready:
+        if many:
+            var a="往左翻" if touch else "←   往左翻"
+            var d="往右翻" if touch else "往右翻   →"
+            button("mould_prev",a,cx-354.,H-77.,206.,61.,2,"",n)
+            button("mould_next",d,cx+354.,H-77.,206.,61.,2,"",n)
+        var prompt="朝下拉，或点这里压一炉" if touch else "往下拉    ·    A   压一炉" if pad else "朝下拖    ·    E   压一炉"
+        if iron.motion=="stamp":prompt="松手，照着压一炉" if iron.want>.676 else "再往下拉一点"
+        elif iron.motion=="turn" and many:prompt="松手换一炉" if absf(iron.want)>.457 else "向左或向右滑"
+        button("mould_go",prompt,cx,H-77.,408.,73.,3,"",23+large/2)
+    else:
+        var note="压好以后，点心还能改" if not iron.pressed else "还可以挪一挪、换一换"
+        middle(note,cx,H-79.,n,IVORY,BOLD,4,UNDER)
+
 func make_food():
+    if g.galley.mould.active:
+        old_recipe(g.galley.mould)
+        return
     if g.galley.handmade.active:
         by_hand()
         return
@@ -737,6 +780,14 @@ func make_food():
         dot(arrow_at.x,arrow_at.y,3.1,SUNNY)
         tagged("knead",tag,tip.x,tip.y,19+large/2)
         register("knead",Rect2(p.x-.141*board_height,p.y-25.,.282*board_height,54.))
+    if kitch.mould.available(g) and not g.lens.still_moving():
+        var press_at=camera.unproject_position(kitch.rolling.pin.global_position)
+        var label_at=press_at+Vector2(.268*board_height,-26.-3.*sin(g.elapsed*2.958))
+        var knot=press_at+Vector2(.119*board_height,.0)
+        line(label_at+Vector2(-47.,4.),knot,IVORY,2.)
+        dot(knot.x,knot.y,5.6,IVORY)
+        dot(knot.x,knot.y,3.1,SUNNY)
+        tagged("mould",("↑   " if pad else "" if touch else "Q   ")+"外婆的花模",label_at.x,label_at.y,19+large/2)
     if kitch.handmade.flowers.available(g) and not kitch.exchange.stand and not g.lens.still_moving():
         var p=camera.unproject_position(kitch.rolling.pin.global_position)
         var tip=p+Vector2(.268*board_height,-26.-3.*sin(g.elapsed*2.958))

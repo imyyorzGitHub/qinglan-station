@@ -866,7 +866,7 @@ func prepare():
     sound.music("kitchen")
     g.save_game(false)
 func mixing(k,drop=Vector3.INF):
-    if g.mode!="prep" or galley.shaping>.0 or k not in [0,1]: return
+    if g.mode!="prep" or galley.shaping>.0 or galley.mould.active or k not in [0,1]: return
     if g.craft.pointer!=-1: return
     galley.rim.finish_entrance(g)
     if galley.handmade.active:
@@ -890,7 +890,7 @@ func mixing(k,drop=Vector3.INF):
     life.impact(galley.tray_point(book.tray.size()-1) if placed else galley.rolling.pin.global_position,8)
     g.save_game(false)
 func remove_bun(i=-1):
-    if g.mode!="prep": return
+    if g.mode!="prep" or galley.mould.active: return
     if g.craft.pointer!=-1: return
     if g.craft.placed:
         g.craft.discard()
@@ -900,7 +900,7 @@ func remove_bun(i=-1):
         sound.play("pat",-1.,1.27)
         g.save_game(false)
 func quit_prep(pack=true):
-    if g.mode!="prep" or galley.shaping>.0: return
+    if g.mode!="prep" or galley.shaping>.0 or galley.mould.active: return
     if pack and not book.pack():
         g.tell("盘里还能加。用完其中一样原料就能收盘。",2.7)
         return
@@ -1060,7 +1060,8 @@ func transaction(dt):
 func actions(dt):
     match g.mode:
         "prep":
-            if galley.handmade.active: galley.handmade.step(g,dt)
+            if galley.mould.active:galley.mould.step(g,dt)
+            elif galley.handmade.active: galley.handmade.step(g,dt)
             else: galley.rolling.step(dt,hero,g.craft.moving)
         "counter":
             transaction(dt)
