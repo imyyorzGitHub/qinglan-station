@@ -10,6 +10,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('--binary',type=Path,default=root/'build/linux/Windbell.x86_64')
 parser.add_argument('--out',type=Path,default=root/'build/qa/linux')
 parser.add_argument('--delay',type=float,default=1.,help='increase for slower machines')
+parser.add_argument('--camera',action='store_true',help='Only test the camera, including backing out during exposure')
 parser.add_argument('--courier',action='store_true',help='Unlock the clockwork duck, send off a round and make another pie')
 parser.add_argument('--picnic',action='store_true',help='Play through two days with an open-air lunch')
 parser.add_argument('--voyage',action='store_true',help='Sail with Mum and bake the ferry order after the first day')
@@ -74,6 +75,33 @@ def press_until(k,description,test,timeout=12):
             raise AssertionError((description,state()))
         press(k,.83)
 
+def shutter(leave_at_once=False):
+    # Photograph a real scene above the window resolution. On llvmpipe
+    # the one full resolution frame can take many times longer than a
+    # normal frame. Wait for the PNG end chunk, not for a timer.
+    press('p',1.38)
+    shot('finder' if not leave_at_once else 'finder-quick')
+    photos=set(Path(tmp).rglob("Windbell-*.png"))
+    start=time.monotonic()
+    def developed(_d):
+        for file in set(Path(tmp).rglob("Windbell-*.png"))-photos:
+            if file.stat().st_size<128:continue
+            with file.open('rb') as f:
+                f.seek(-8,os.SEEK_END)
+                if f.read(4)==b'IEND':return True
+        return False
+    press('space',0.)
+    if leave_at_once:press('Escape',.05)
+    until('finished photograph',developed,20)
+    picture,=set(Path(tmp).rglob("Windbell-*.png"))-photos
+    elapsed=time.monotonic()-start
+    dimensions=sp.check_output(['identify','-format','%wx%h',str(picture)])
+    assert dimensions==b'1920x1080',dimensions
+    shutil.copyfile(picture,out/('snap-fast.png' if leave_at_once else 'snap.png'))
+    print('Full 1920 x 1080 photo in %.2fs, quick exit=%s'%(elapsed,leave_at_once),flush=True)
+    if not leave_at_once:press('Escape',.82)
+    else:wait(.82)
+
 def journey():
     end=time.monotonic()+90*max(1.,opts.delay)
     illustrated=False
@@ -93,12 +121,18 @@ def journey():
     wait(1.67)
     shot('title')
     click(385,577,1.22)
+    if opts.camera:
+        press('Escape',.8)
+        until('chapter start',lambda d:d.get('introduced'))
+        shutter()
+        shot('in-town')
+        shutter(True)
+        shot('after-quick')
+        print('CAMERA PASS. Full-size photos on both normal and immediate return.',flush=True)
+        return
     d=play(press, shot, wait, until, press_until, state)
-    press('p',.65)
-    press('space',.94)
-    press('Escape',.67)
+    shutter()
     shot('end')
-    assert list(Path(tmp).rglob("Windbell-*.png")),"photo"
     (out/'playthrough.json').write_text(json.dumps(d,indent=2,ensure_ascii=False),encoding='utf8')
     if opts.voyage:
         d=voyage(press,shot,wait,until,press_until,state,hold)

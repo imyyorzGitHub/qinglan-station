@@ -1,6 +1,13 @@
 extends "res://tests/speed.gd"
 ## Compare the actual photograph with the preview. The full plate has to
 ## match the view and its orientation, including when the window is small.
+class Visit extends Game:
+    var saved_photo:Image
+    var copies=0
+    func save_image(image,_base="Windbell"):
+        saved_photo=image
+        copies+=1
+        return true
 var failed=0
 var checks=0
 var prefix="glass"
@@ -23,7 +30,7 @@ func start():
     print("Exposure ",checks," checks ",failed," failed")
     quit(1 if failed else 0)
 func negative():
-    g=Game.new()
+    g=Visit.new()
     g.no_input=true
     g.benchmark=true
     g.test_mode=true
@@ -79,6 +86,25 @@ func negative():
         check(g.prints.pending.image.get_size()==Game.Exposure.dimensions(root.size,true),"preview in frame")
         g.prints.mount()
         check(g.prints.records[0] and g.prints.records[1]==null,"never expose twice")
+    check(g.mode=="photo" and g.modal=="","remain behind the lens")
+    g.hands.press(KEY_SPACE)
+    g.hands.press(KEY_ESCAPE)
+    g.hands.press(KEY_P)
+    check(g.taking_picture and g.mode=="photo" and not g.ui.visible,"hold pose until the plate is exposed")
+    await process_frame
+    await RenderingServer.frame_post_draw
+    await process_frame
+    check(not g.taking_picture and g.mode=="field" and g.modal=="" and g.ui.visible,"leave once after exposure")
+    check(g.copies==1 and g.saved_photo and g.saved_photo.get_size()==last.get_size(),"save once even on immediate exit")
+    if g.saved_photo:compare(g.saved_photo,last)
+    g.hands.press(KEY_P)
+    g.hands.press(KEY_Q)
+    g.hands.press(KEY_P)
+    await process_frame
+    await RenderingServer.frame_post_draw
+    await process_frame
+    check(g.mode=="field" and g.ui.visible and g.modal=="" and not g.prints.pending and g.copies==1,"cancel pin without replacing a print")
+    check(not g.taking_picture and not g.exposing and not g.leave_after_shot,"next photo is independent")
     g.sound.stop_all()
     await create_timer(.19).timeout
 func compare(a:Image,b:Image):

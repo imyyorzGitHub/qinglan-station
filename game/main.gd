@@ -49,6 +49,8 @@ var tread=preload("res://actors/tread.gd").new()
 var contacts=preload("res://actors/contacts.gd").new()
 const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
+var exposing=false
+var leave_after_shot=false
 var prints=preload("res://systems/prints.gd").new()
 var trips=preload("res://systems/day_pass.gd").new()
 var pocket=preload("res://systems/miniport.gd").new()
@@ -641,6 +643,11 @@ func panel(next):
     ui.appear=.0
     sound.play("letter",-4.,1.03 if next!="" else .94)
 func back():
+    # The world is still needed for one draw after the shutter fires.
+    # Returning to the street too soon resets both pose and lens.
+    if exposing and modal=="":
+        leave_after_shot=true
+        return
     if modal==pocket.PANEL:
         pocket.back()
         return
@@ -1141,21 +1148,27 @@ func picture(pin=false):
     var where=mode
     if DisplayServer.get_name()=="headless":return
     taking_picture=true
+    exposing=true
     ui.visible=false
     var sheet=Exposure.plate(self,pin)
     sound.play("shutter")
     await RenderingServer.frame_post_draw
     var image=Exposure.develop(self,sheet)
+    var leaving=leave_after_shot
+    leave_after_shot=false
+    exposing=false
     taking_picture=false
     ui.visible=true
-    if mode!=where or modal!="":return
+    var same_place=mode==where and modal==""
+    # Back may cancel a frame selection, never a requested download.
     if not image or image.is_empty():
         tell("这次没有存下照片。")
-        return
-    ui.shot_delay=.214
-    sound.play("advance",-1.,1.079,.17)
-    if pin:prints.offer(image)
-    else:save_image(image)
+    elif not pin or (same_place and not leaving):
+        ui.shot_delay=.214
+        sound.play("advance",-1.,1.079,.17)
+        if pin:prints.offer(image)
+        else:save_image(image)
+    if leaving and same_place:back()
 func save_image(image,base="Windbell"):
     var noun="画" if base=="Qinglan-Painting" else "照片"
     var file=base+"-"+Time.get_datetime_string_from_system(false,true).replace(":","-").replace(" ","_")+"-%03d.png"%(Time.get_ticks_msec()%1000)
