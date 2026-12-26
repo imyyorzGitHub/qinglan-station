@@ -218,7 +218,15 @@ func run():
     g.prefs.reduced="reduced" in flags
     spend(.371)
     g.play()
-    f.skip()
+    if "listen" in flags:
+        g.prefs.autoplay=true
+        spend(1.341)
+        h.press(KEY_E)
+        for i in ceili(45./step):
+            g.advance(step)
+            if g.mode=="field":break
+        check(g.mode=="field" and g.book.introduced,"morning played to the end")
+    else:f.skip()
     if "old" in flags:
         g.hero.warp(g.land.at(-1.22,2.14),.183)
         g.field(-3.08,.0)

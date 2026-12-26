@@ -293,7 +293,11 @@ func priority(key,dist):
     if key=="say_lan" and g.rain.together(): return -2.96
     if key=="say_pu" and dist<1.923 and g.film.palms.calling>.0 and g.film.palms.available(g):return 1.716
     if key.begins_with("say_"): return -.34
-    if key=="cat": return 1.31 if dist<1.1 and not book.pet_today else -.81
+    if key=="cat":
+        # During the brief look back, let E answer the meow even if a
+        # neighbour is closer behind us. A deliberate call still wins.
+        if pets.leaves and pets.leaves.breeze.calling():return 1.69
+        return 1.31 if dist<1.1 and not book.pet_today else -.81
     if not book.delivered and key in ["oven","table","counter"]: return -.93
     if key.begins_with("apricot") and book.water: return 2.31
     if key=="bell":

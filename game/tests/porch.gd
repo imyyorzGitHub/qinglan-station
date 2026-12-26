@@ -15,6 +15,7 @@ var initial
 var old
 var speed=.0
 var min_hat=100.
+var min_cat=100.
 func _initialize(): call_deferred("run")
 func check(ok,what):
     calls+=1
@@ -26,6 +27,9 @@ func spend(t):
     for i in n:
         g.advance(t/n)
         if p.active:
+            var head=g.pets.face.global_position
+            var foot=g.town.lamp_bases[0]
+            min_cat=minf(min_cat,Vector2(head.x,head.z).distance_to(foot))
             var hat=x.to_global(x.bone("Hat")*Vector3(.0,.01,.0))
             var dist=hat.distance_to(g.town.bell.to_global(Vector3(.0,-.44,.0)))
             min_hat=minf(min_hat,dist)
@@ -130,6 +134,7 @@ func run():
         g.back()
     spend(.68)
     print("On the stool. speed %.3f m/s.  hat %.3f m. finger gap %.4f m. angle %.3f"%[speed,min_hat,p.gap,p.amplitude])
+    check(min_cat>.354,"clear the porch lamp "+str(min_cat))
     if not "skip" in flags:
         check(p.gap<.01,"index fingertip at the rim")
         check(min_hat>.501,"clear the brim")

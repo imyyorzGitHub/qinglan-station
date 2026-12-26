@@ -2,11 +2,11 @@ extends RefCounted
 ## A trail of fallen camellias at the edge of the player's first view.
 ## Mai-li can run across the lane, turn to see if you're following
 ## and lead you back to Granny. Player input and camera stay free.
-const WAYPOINTS=[Vector2(.11,.974),Vector2(.471,2.127),Vector2(.109,3.449),Vector2(-1.222,3.96),
+const WAYPOINTS=[Vector2(1.215,-.172),Vector2(.11,.974),Vector2(.471,2.127),Vector2(.109,3.449),Vector2(-1.222,3.96),
     Vector2(-2.584,3.701),Vector2(-3.36,2.719)]
 # Follow the downwind side of the lane, crossing between the lampposts
 # before rounding her left boot. Leave a clear step for anyone setting out.
-const LANE=[Vector2(.233,.154),Vector2(1.657,.513),Vector2(2.753,1.517),
+const LANE=[Vector2(1.231,-.272),Vector2(1.657,.513),Vector2(2.753,1.517),
     Vector2(2.823,2.924),Vector2(1.843,3.893),Vector2(.466,3.576),
     Vector2(-1.222,3.96),Vector2(-2.584,3.701),Vector2(-3.36,2.719)]
 const GROUP=[2,24,38,5,23,11,17,51]
@@ -27,7 +27,10 @@ func blow(leaves):
     var man=Vector2(h.body.position.x,h.body.position.z)
     var down=man.distance_to(g.FIRST_STEP)<.598
     if not down and man.distance_to(Vector2(-1.22,2.14))>.637:return false
-    if Vector2(cat.position.x-.242,cat.position.z+.56).length()>.461:return false
+    # The bell, ladder and kitten share a movable mark on the porch.
+    # Follow that mark even when the player skips the morning scene.
+    var start:Vector3=g.film.porch.kitten
+    if start==Vector3.ZERO or cat.position.distance_to(start)>.461:return false
     if h.body.basis.z.z<.321:return false
     # This route bends tightly around the lamp-post and away from the
     # player's landing. Do not attempt it if furniture intervenes.
@@ -45,7 +48,7 @@ func blow(leaves):
     for j in ceili(length/.112):
         var point=road.sample_baked(j*.112,true)
         if not g.nav.navigable(point,.161):return false
-    pause=road.get_closest_offset(way[6] if down else way[5])
+    pause=road.get_closest_offset(way[6])
     travel=.0
     active=true
     mewed=false
@@ -124,6 +127,9 @@ func race(leaves,dt):
         end(leaves)
         if not leaves.clear(p.position,leaves.pivot):return -1.
     return speed
+
+func calling()->bool:
+    return active and (turning>.124 or mewed)
 
 func pose(leaves):
     var pals=leaves.thing

@@ -71,7 +71,9 @@ func start(game):
     girl.talk=false
     girl.pose("",.1)
     g.pets.waiting=true
-    kitten=g.land.at(stage.x+.621,stage.z+.636)
+    # Enough room between her ears and the foot of the street lamp
+    # to follow the landing and still turn back to the running lane.
+    kitten=g.land.at(stage.x+.849,stage.z+.48)
     g.pets.cat.position=kitten
     g.pets.cat.rotation.y=-1.912
     g.film.events={}

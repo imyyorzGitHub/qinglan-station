@@ -36,7 +36,7 @@ include story 'first_day postmark trayvisit hand cat tea' 'first_day postmark tr
     'first_day postmark trayvisit recipe=2' 'first_day postmark trayvisit recipe=3 hand cat'
 include story chat_history lane 'lane sweep reduced touch slow --software'
 include story 'last_order part=kitchen' 'last_order part=pond'
-include stoop 'stoop fps=23' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo' 'stoop fps=21 old' 'stoop fps=12 old intercept'
+include stoop 'stoop fps=23' 'stoop listen fps=30' 'stoop listen fps=13 intercept --software' 'stoop fps=10 reduced --software' 'stoop fps=52' 'stoop fps=18 intercept' 'stoop fps=36 away' 'stoop fps=17 photo' 'stoop fps=21 old' 'stoop fps=12 old intercept'
 include voices 'voices repeat reveal fps=14' 'voices debt=1 pad repeat cut fps=12' \
     'voices debt=2 touch large quiet fps=16 --software' 'voices debt=0 muted fps=31'
 include quay 'peen debt=2 fps=60' 'peen debt=0 fps=10' 'peen debt=1 fps=21 reduced --software' 'peen debt=2 fps=17 cut'
