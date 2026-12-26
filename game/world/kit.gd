@@ -170,6 +170,10 @@ func make(key:String,parent:Node=null,pos=Vector3.ZERO,yaw=0.,size=1.,distance=0
         # Keep the foreground aperture for scenery behind the saddle.
         if key in ["RoadFrame","RoadFork","RoadCrank","RoadStand","RoadFront","RoadRear","RoadPedal","BasketCarrier","LoafBag1","LoafBag2","MorningDrop","MilkFlag","BushelSeal"]:
             piece.material_override=paint("Turned" if surface=="Brass" else "Held" if key in ["LoafBag1","LoafBag2","BushelSeal"] else "Wicker")
+        elif key in ["Bell","Clapper"]:
+            # A single solid silhouette. Town excludes the entire bell
+            # when it is between the girl and the camera.
+            piece.material_override=paint("Turned" if surface=="Brass" else "Held" if surface=="Frame" else surface)
         elif key in ["Oven","Door"]:
             piece.material_override=paint("Hearth"+surface if surface in ["Glow","Brass"] else "Hearth")
         elif surface=="Held" and (key.begins_with("Sash") or key in ["Ledgercase","Cashdrawer","Cipherring","Giltcat"]):

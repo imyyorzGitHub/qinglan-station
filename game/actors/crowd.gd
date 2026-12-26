@@ -75,9 +75,29 @@ var book
 var now=.0
 var waiting=false
 var lens_ref
+func eclipses(p,pov,axis,depth,offset):
+    # A torso can miss the view line while its cap fills half the frame,
+    # especially at the top of a jump. Treat the traveller as a vertical
+    # capsule, testing both the lens and the full line to Xiaoman.
+    if depth<-.31 or depth>.936:return false
+    var extra=.087 if not p.actor.item_spot.visible else .0
+    var margin=.49+extra
+    var tall=1.63*SIZE[p.name]
+    var floor_y=p.actor.position.y-pov.y
+    var flat=Vector2(offset.x,offset.z)
+    var direction=Vector2(axis.x,axis.z)
+    var t=clampf(flat.dot(direction)/maxf(.001,direction.length_squared()),.0,.911)
+    var dy=clampf(t*axis.y-floor_y,.19,tall)+floor_y-t*axis.y
+    var gap=(flat-direction*t).length_squared()+dy*dy
+    var blind=clampf(.0,floor_y+.22,floor_y+tall)
+    var inner=1.234+extra
+    var close=flat.length_squared()+blind*blind<inner*inner and depth<.63
+    if p.strolling:return (close or gap<margin*margin) and depth<.45
+    return close or (depth>-.162 and depth<.889 and gap<margin*margin)
+
 func draw_crowd(camera,host=null,watch=Vector3.INF):
-    # A passer-by can walk behind the camera. Fade their rig only while
-    # standing in the short gap between Xiaoman and the following lens.
+    # Hide the entire character, including what they are holding. Leave
+    # the resident's world transform and ongoing actions untouched.
     var pov=camera.cam.position
     var axis=hero.body.position+Vector3.UP*1.035-pov
     var sq=maxf(.001,axis.length_squared())
@@ -86,11 +106,7 @@ func draw_crowd(camera,host=null,watch=Vector3.INF):
         if not v.visible: continue
         var d=v.position+Vector3.UP*1.04-pov
         var depth=axis.dot(d)/sq
-        var block=camera.style=="follow" and depth>-.162 and depth<.889 and (d-axis*depth).length_squared()<.287
-        if p.strolling:
-            # A walking companion can approach from behind. Keep
-            # her on screen while the follow camera moves to one side.
-            block=block and depth<.45
+        var block=camera.style=="follow" and eclipses(p,pov,axis,depth,d)
         if host!=null and p!=host and camera.style=="frame":
             # Keep late arrivals outside an over-the-shoulder shot.
             var local=camera.cam.to_local(v.position+Vector3.UP*(.87 if p.name=="pu" else 1.11))

@@ -1063,6 +1063,7 @@ func simulation(dt):
     if mode=="chime":chime.focus()
     if soft: RenderingServer.global_shader_parameter_set("feet",hero.body.position)
     town.kit.distance_models(lens.cam.position,prefs.quality)
+    town.clear_bell(lens)
     if mode=="chime":
         for signpost in town.signs:signpost.hide()
     else:town.read_signs(lens.cam.position,fairs.viewpoint if fairs.radius>.01 else hero.body.position+Vector3.UP,fairs.radius)

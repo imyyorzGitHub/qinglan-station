@@ -163,6 +163,20 @@ func flower_window():
     kit.miniature("SmallFlorist",florist,11.86,43.)
     sign_text(florist,"珊瑚花铺",Vector3(.0,2.361,1.823),.222)
     petal_bench=kit.make("PetalBench",florist,Vector3(.0,.831,1.083),.0,1.,11.)
+func clear_bell(lens):
+    if not bell:return
+    if lens.style!="follow":
+        bell.show()
+        return
+    var eye=lens.cam.position
+    var stem=lens.shot_at-eye
+    var d=bell.global_position-Vector3.UP*.387-eye
+    var frac=d.dot(stem)/maxf(stem.length_squared(),.001)
+    var radius=.543 if bell.visible else .611
+    var close=d.length_squared()<.809
+    var crossing=frac>.0 and frac<.836 and (d-stem*frac).length_squared()<radius*radius
+    bell.visible=not (close or crossing)
+
 func read_signs(camera,aim,r):
     # The wooden plaque and its two lines of ink have the same occlusion
     # rule as foliage, including in cameras that point away from the girl.
