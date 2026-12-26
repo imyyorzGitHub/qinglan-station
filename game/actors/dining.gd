@@ -2,8 +2,8 @@ extends RefCounted
 ## Two trains on one railway. The powered car and trailer each sample
 ## their own axles on the 3-D track. The little locomotive runs on the
 ## copper track in the tabletop. Both turn their wheels by rail distance.
-const MODEL=preload("res://assets/town/dining.glb")
-const MINI=preload("res://assets/props/railway.glb")
+const MODEL="res://assets/town/dining.glb"
+const MINI="res://assets/props/railway.glb"
 const STEP=.5262
 const GAP=5.458
 const FRONT=Vector3(2.449,.333,.0)

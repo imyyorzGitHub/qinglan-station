@@ -2,7 +2,7 @@ extends RefCounted
 ## The town pays for one lamp per coin in the till. A dimmer pier can
 ## still watch the whole show. No money leaves the shop in this scene.
 const SKY=preload("res://systems/asterism.gd")
-const NIGHT=preload("res://assets/props/twilight.glb")
+const NIGHT="res://assets/props/twilight.glb"
 const PAPER=preload("res://shaders/lantern.gdshader")
 const WARM=[Color("ff7141"),Color("ffc263"),Color("ff8e66"),Color("82f5cb"),Color("ffdb79")]
 const EYE=Vector3(3.994,2.47,33.658)

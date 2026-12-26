@@ -1,7 +1,7 @@
 extends Node3D
 ## A barn swallow. The narrow wrist bends before the outer feathers.
 ## Use lift to open the white patches on the two tail streamers.
-const SCENE=preload("res://assets/actors/swallow.glb")
+const SCENE="res://assets/actors/swallow.glb"
 var sk:Skeleton3D
 var bones={}
 var mark=0
@@ -18,7 +18,7 @@ var active=false
 func hatch(game,j):
     mark=j
     name="BarnSwallow"+str(j)
-    var model=SCENE.instantiate()
+    var model=load(SCENE).instantiate()
     add_child(model)
     sk=model.find_child("*Skeleton*",true,false)
     for i in sk.get_bone_count():bones[String(sk.get_bone_name(i))]=i

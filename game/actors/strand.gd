@@ -2,7 +2,7 @@ extends RefCounted
 ## A small stage on the town's existing piecewise planar beach.
 ## All positions used by the close camera and the free walk are shared.
 const Hermit=preload("res://actors/hermit.gd")
-const RESIDENTS=preload("res://assets/props/rockpool.glb")
+const RESIDENTS="res://assets/props/rockpool.glb"
 const SHADE=preload("res://shaders/shade.gdshader")
 const EAST=Vector2(13.79,24.223)
 const WEST=Vector2(-13.53,24.014)

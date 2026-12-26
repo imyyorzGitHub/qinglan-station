@@ -2,7 +2,7 @@ extends RefCounted
 ## A place for a pencil, four postage wells, airmail paper and the
 ## same folded note that will travel with Sugar. The lid faces +Z.
 const Slip=preload("res://actors/pigeonpaper.gd")
-const MODELS=preload("res://assets/props/airletter.glb")
+const MODELS="res://assets/props/airletter.glb"
 const FONT=preload("res://assets/fonts/brush.ttf")
 const PIN=Vector3(-.0479,.0021,.00002)
 const SLOT=.0298

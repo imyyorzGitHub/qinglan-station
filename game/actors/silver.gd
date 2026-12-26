@@ -1,7 +1,7 @@
 extends RefCounted
 ## Flying fish. The four fins unfold into a glider once the tail has
 ## left the surface. Individuals keep their own course when Lark turns.
-const SCHOOL=preload("res://assets/actors/silverwing.glb")
+const SCHOOL="res://assets/actors/silverwing.glb"
 const SHADE=preload("res://shaders/silver.gdshader")
 const MAX=8
 const COAST=3.12

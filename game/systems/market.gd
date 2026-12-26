@@ -1,7 +1,7 @@
 extends RefCounted
 ## Four little vendors, a working fairground sign and a pocket of gears.
 ## Graph reachability drives both the mechanism and the street beyond it.
-const MODELS=preload("res://assets/props/workshop.glb")
+const MODELS="res://assets/props/workshop.glb"
 const Cogs=preload("res://systems/cogwork.gd")
 const Calendar=preload("res://systems/venues.gd")
 const SQUARE=Calendar.SQUARE

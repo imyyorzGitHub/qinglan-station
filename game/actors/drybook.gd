@@ -1,7 +1,7 @@
 extends RefCounted
 ## Two page blocks pivot on a common spine. Both the captain's hands and
 ## the camera use this transform, so the cover stays under the thumb.
-const Pocket=preload("res://assets/props/lastsummer.glb")
+const Pocket="res://assets/props/lastsummer.glb"
 const Paper=preload("res://actors/corsage.gd")
 const Lettering=preload("res://assets/fonts/brush.ttf")
 const PRINT=preload("res://assets/fonts/text.otf")

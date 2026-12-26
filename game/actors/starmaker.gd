@@ -1,7 +1,7 @@
 extends RefCounted
 ## The hand-cranked miniature and the airborne companion share one set
 ## of articulated paper panels. No mesh or material state is shared.
-const FORM=preload("res://assets/actors/skywhale.glb")
+const FORM="res://assets/actors/skywhale.glb"
 const LANTERN=preload("res://shaders/skywhale.gdshader")
 const BRUSH=preload("res://assets/textures/ochre.png")
 const SURFACES=["Washi","Frame","Spec","Blink","Glass","Wing","WingGold","Fluke","FlukeGold","Cabin","Lamplight","Halo"]
@@ -22,7 +22,7 @@ var weight=1.
 var bank=.0
 var wink=.0
 func build(host,tiny=false):
-    whale=FORM.instantiate()
+    whale=load(FORM).instantiate()
     host.add_child(whale)
     cabinet=tiny
     whale.name="PaperWhale"

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Contact poses for the stamp and the bamboo brush. A knuckle rolls
 ## open first at the index finger and last at the little finger.
-const HANDS=preload("res://assets/props/presshands.glb")
+const HANDS="res://assets/props/presshands.glb"
 const ROOTS=[
     Vector3(-2.36,.52,13.32),Vector3(-.79,.696,13.317),
     Vector3(.78,.51,13.177),Vector3(2.051,.287,13.167),

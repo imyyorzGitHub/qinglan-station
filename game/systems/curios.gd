@@ -1,7 +1,7 @@
 extends RefCounted
 ## The souvenirs remain on a physical shelf behind the train. Each is the
 ## actual prop from the outing. The child can take it down and play with it.
-const CABINET=preload("res://assets/props/cabinet.glb")
+const CABINET="res://assets/props/cabinet.glb"
 const SITE=Vector3(3.18,1.209,-2.568)
 const CAM=Vector3(3.18,1.571,-1.229)
 const LOOK=Vector3(3.18,1.391,-2.39)

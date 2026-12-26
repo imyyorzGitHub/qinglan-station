@@ -78,7 +78,10 @@ func lighting(soft):
         mat.set_shader_parameter("texture_b",B)
         finish_surface(mat,key)
 var counts={}
-func read(scene:PackedScene):
+# Core village pieces are ready at startup. Rooms and outings arrive
+# by resource path, so they need no scene tree until the first visit.
+func read(source):
+    var scene:PackedScene=load(source) if source is String else source
     var root=scene.instantiate()
     for item in root.find_children("*","MeshInstance3D",true,false):
         var name=String(item.name)

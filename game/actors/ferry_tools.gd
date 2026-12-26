@@ -1,7 +1,7 @@
 extends RefCounted
 ## The ferry's tools are bolted to a removable top on the existing table.
 ## Everything below uses metres in the coordinate frame of the oilcloth.
-const KIT=preload("res://assets/props/firstferry.glb")
+const KIT="res://assets/props/firstferry.glb"
 const Tonic=preload("res://actors/tonic.gd")
 const LEFT=Vector3(-.739,.008,.016)
 const RIGHT=Vector3(.758,.008,.043)

@@ -1,9 +1,9 @@
 extends RefCounted
 ## Neighbours take their purchases somewhere after the shutters close.
 ## All four occasions are optional. They neither consume nor mint currency.
-const SUMMER=preload("res://assets/props/summer.glb")
+const SUMMER="res://assets/props/summer.glb"
 const REGATTA=preload("res://systems/regatta.gd")
-const PRESSED=preload("res://assets/props/pressed.glb")
+const PRESSED="res://assets/props/pressed.glb"
 const BLOOM=preload("res://systems/bloom.gd")
 const MARKET=preload("res://systems/market.gd")
 const LASTNIGHT=preload("res://systems/longsummer.gd")

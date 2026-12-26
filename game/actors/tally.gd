@@ -2,7 +2,7 @@ extends RefCounted
 ## The brass shutters price a single resource in terms of the first
 ## summer's recipes. Nothing in the case ever goes into the purse.
 ## The red row has six apricots. The green row has four sheaves.
-const STOCK=preload("res://assets/props/tallybox.glb")
+const STOCK="res://assets/props/tallybox.glb"
 const Book=preload("res://systems/bakery.gd")
 const MOUNT=Vector3(.0,.949,.414)
 const INCLINE=.84

@@ -1,7 +1,7 @@
 extends RefCounted
 ## One suspended lamp at each point of the course. A call heard in
 ## town sends a cluster of little paper lights up to meet the travellers.
-const NIGHT=preload("res://assets/props/twilight.glb")
+const NIGHT="res://assets/props/twilight.glb"
 const PAPER=preload("res://shaders/lantern.gdshader")
 const WARM=[Color("ffba59"),Color("ff9968"),Color("ffe890"),Color("ffb46a"),Color("ffc451")]
 const MINT=Color("98ffe9")

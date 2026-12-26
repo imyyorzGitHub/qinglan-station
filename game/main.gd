@@ -151,6 +151,7 @@ var software_device=false
 var soft=false
 var last_shadow_map=0
 var ready_sent=false
+var shipment
 signal booted
 func _ready():
     launch_time=Time.get_ticks_msec()
@@ -186,6 +187,7 @@ func _ready():
         # small synchronous copy in this game's Web shell is verified
         # exactly like a disk save, then compared by commit sequence.
         if OS.has_feature("web"):
+            shipment=JavaScriptBridge.get_interface("WindbellStock")
             browser_saves=JavaScriptBridge.get_interface("WindbellSave")
             if browser_saves!=null: candidate=Book.newest(candidate,browser_saves.read())
         latest_write=candidate.get("sequence",0)
@@ -840,7 +842,7 @@ func start_day():
     film.begin("rest",1.26)
     sound.play("letter",.0,.73)
 func _input(event):
-    if not loaded or no_input or passage.selecting: return
+    if not loaded or no_input or passage.selecting or shipment!=null: return
     hands.read(event)
 func _process(delta):
     if not loaded:
@@ -848,6 +850,16 @@ func _process(delta):
         ui.queue_redraw()
         return
     if benchmark or taking_picture: return
+    if shipment!=null:
+        # A return to title can create a new scene in the same tab. The
+        # mounted resources live as long as the engine, not the scene.
+        var progress=int(shipment.state)
+        if progress==1:
+            var ok=ProjectSettings.load_resource_pack("/windbell-supper.pck",false)
+            shipment.accept(ok)
+            if not ok:return
+        elif progress!=2:return
+        shipment=null
     advance(minf(.115,delta))
     if OS.has_feature("web") and not ready_sent and fade<.045:
         ready_sent=true

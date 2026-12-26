@@ -77,11 +77,12 @@ var hero
 var town
 var pending=[]
 var path_rate=.0
-func attach(name:String,loop=false):
+func attach(name:String,loop=false,on_demand=false):
     var a=AudioStreamPlayer.new()
     a.name=name.capitalize()
-    a.stream=asset(name)
-    a.stream.loop=loop
+    if not on_demand:
+        a.stream=asset(name)
+        a.stream.loop=loop
     a.volume_db=-72.
     add_child(a)
     return a
@@ -102,7 +103,7 @@ func setup(village,person):
     bow=attach("bow",true)
     shower=attach("shower",true)
     breeze=attach("slipstream",true)
-    for k in TITLE: score[k]=attach(k)
+    for k in TITLE:score[k]=attach(k,false,k!="dawn")
     for k in FX: asset(k)
     for j in range(13):
         var a=AudioStreamPlayer.new()
@@ -258,6 +259,7 @@ func tick(dt,place:Vector3,dim=false):
             now=cue
         elif quiet<.0:
             now=cue
+            if not score[now].stream:score[now].stream=asset(now)
             score[now].volume_linear=.0
             score[now].play()
     if now!="" and not score[now].playing:

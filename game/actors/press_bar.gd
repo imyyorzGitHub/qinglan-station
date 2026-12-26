@@ -1,7 +1,7 @@
 extends RefCounted
 ## The taster is a bottle from this order. The plates are pneumatic
 ## settings until the pawl drops. From then on, fill and cap it once.
-const Press=preload("res://assets/props/pressure.glb")
+const Press="res://assets/props/pressure.glb"
 const Paint=preload("res://actors/corsage.gd")
 const POS=Vector3(1.199,.884,.676)
 const DIR=-1.016

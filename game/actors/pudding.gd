@@ -1,6 +1,6 @@
 extends Node3D
 ## The wheelbase and suspension match the four hubs in art/courier.py.
-const MODEL=preload("res://assets/props/courier.glb")
+const MODEL="res://assets/props/courier.glb"
 const CONTACT=[Vector3(-.241,.125,.248),Vector3(.241,.125,.248),Vector3(-.241,.125,-.272),Vector3(.241,.125,-.272)]
 const NEST=[Vector3(-.104,.461,-.091),Vector3(.113,.46,-.096),Vector3(-.172,.46,-.235),
     Vector3(-.167,.473,-.361),Vector3(-.177,.569,-.299),Vector3(-.138,.57,-.16)]

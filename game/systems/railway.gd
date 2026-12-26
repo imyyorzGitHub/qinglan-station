@@ -2,7 +2,7 @@ extends RefCounted
 ## Grandma's half-coin railway. The price at each end controls both scales.
 ## The train on the beam pulls one wagon for each distinct market unlocked.
 const Offer=preload("res://systems/offer.gd")
-const STOCK=preload("res://assets/props/railway.glb")
+const STOCK="res://assets/props/railway.glb"
 const DESK=Vector3(2.69,.842,-1.76)
 const SHELF=Vector3(.0,3.862,-2.35)
 const SPACE=.667

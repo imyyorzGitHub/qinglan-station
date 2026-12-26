@@ -5,7 +5,7 @@ const MAIL=["Scarletmail","Indigomail","Dandelionmail"]
 const NAMES=["风车坡","灯塔岬","杏树坡"]
 const SITES=[Vector3(-4.83,10.87,-5.52),Vector3(11.11,9.22,17.32),Vector3(-21.23,13.22,-9.74)]
 const BRIGHT=[Color("ffe57d"),Color("d4ffff"),Color("ffef93")]
-const RIND=preload("res://assets/props/sunveil.glb")
+const RIND="res://assets/props/sunveil.glb"
 var g
 var shimmer=[]
 var wake=.0

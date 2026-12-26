@@ -3,7 +3,7 @@ extends RefCounted
 ## room transform. Local +Z faces the open side of the cutaway.
 const Kit=preload("res://world/kit.gd")
 const Plan=preload("res://systems/lamps.gd")
-const STOCK=preload("res://assets/town/parlour.glb")
+const STOCK="res://assets/town/parlour.glb"
 const LIGHT=preload("res://shaders/lamproom.gdshader")
 const BASE=Vector3(-4.292,2.356,-5.54)
 const SURFACE={"Parquet":1,"Came":2,"Cloth":3,"Leaves":4,"Walnut":5,"Brass":6,"Rug":7,"Runner":8,"China":9,"Glass":10,"Glow":11,

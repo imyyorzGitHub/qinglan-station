@@ -1,7 +1,7 @@
 extends RefCounted
 ## Captain's clockwork town, a model on a table above the regular scenery.
 ## One viewport. The original camera is not moved or reset.
-const MODEL=preload("res://assets/props/keepsakecity.glb")
+const MODEL="res://assets/props/keepsakecity.glb"
 const COAT=preload("res://shaders/porcelain.gdshader")
 const AIR=preload("res://shaders/june.gdshader")
 const PUNCH="res://assets/props/pins.field"
@@ -79,7 +79,7 @@ func attach(parent:Node):
     if root:return
     coat=ShaderMaterial.new()
     coat.shader=COAT
-    var tree=MODEL.instantiate()
+    var tree=load(MODEL).instantiate()
     for piece in tree.find_children("*","MeshInstance3D",true,false):
         var id=String(piece.name).get_slice("_",0).trim_prefix("Carillon")
         parts[id]=piece.mesh

@@ -1,7 +1,7 @@
 extends RefCounted
 ## A real in-world work surface. The same ink is transferred to the larger
 ## cloth at the door and to a small disk on each wax-paper basket.
-const Workshop=preload("res://assets/props/printing.glb")
+const Workshop="res://assets/props/printing.glb"
 const Ink=preload("res://actors/inkstone.gd")
 const Dye=preload("res://shaders/dyer.gdshader")
 const ORIGIN=Vector3(-.188,.768,-1.613)

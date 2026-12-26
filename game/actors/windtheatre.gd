@@ -1,7 +1,7 @@
 extends RefCounted
 ## Flats, wire clouds, slotted waves and the two painted wooden actors.
 ## The tender and its passengers use the same moving reference frame.
-const PLAY=preload("res://assets/props/windtheatre.glb")
+const PLAY="res://assets/props/windtheatre.glb"
 const S=preload("res://systems/spool.gd")
 var stage
 var pieces

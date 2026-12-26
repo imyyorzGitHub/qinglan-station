@@ -2,7 +2,7 @@ extends RefCounted
 ## Inside the soda wagon a steamship telegraph drives two spring pans.
 ## The six sample cups are a key to the doses, not a second bill. The
 ## calibrated cylinders behind the pans always show the actual order.
-const Scope=preload("res://assets/props/confluence.glb")
+const Scope="res://assets/props/confluence.glb"
 const OpenGlass=preload("res://shaders/tumbler.gdshader")
 const Hands=preload("res://actors/press_bar.gd")
 const Valve=preload("res://systems/coupler.gd")

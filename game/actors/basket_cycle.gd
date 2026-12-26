@@ -1,7 +1,7 @@
 extends RefCounted
 ## The bread cycle. Both hubs are driven by distance, with an independent
 ## freewheel. The rack belongs to the head tube, not the handlebars.
-const SOURCE=preload("res://assets/props/milkround.glb")
+const SOURCE="res://assets/props/milkround.glb"
 const REAR=Vector3(.0,.295,-.41)
 const FRONT=Vector3(.0,.255,.55)
 const AXIS=Vector3(.0,.6737,.4378)

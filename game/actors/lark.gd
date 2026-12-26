@@ -2,7 +2,7 @@ extends RefCounted
 ## Lark. The blade and the grip are ends of the same spar. Each seated
 ## actor retains all her own bone lengths, hair, costume, eyes and feet.
 const Grip=preload("res://actors/cradle.gd")
-const MODEL=preload("res://assets/town/dinghy.glb")
+const MODEL="res://assets/town/dinghy.glb"
 const CANVAS=preload("res://shaders/canvas.gdshader")
 const FOIL=Vector3(.0,1.86,.96)
 const HELM=Vector3(.0,.0,-2.098)

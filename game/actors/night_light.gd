@@ -3,7 +3,7 @@ extends RefCounted
 ## a pin. The moving hand is the suspension point of the pendulum.
 const Kit=preload("res://world/kit.gd")
 const Arm=preload("res://actors/cradle.gd")
-const SCENE=preload("res://assets/props/signallamp.glb")
+const SCENE="res://assets/props/signallamp.glb"
 const PAPER=preload("res://shaders/finlight.gdshader")
 const HALO=preload("res://shaders/porch_halo.gdshader")
 const LAYER={"Paper":0,"Straw":1,"Sparks":2,"Bail":3,"Brass":4,"Glass":5,"Case":6}

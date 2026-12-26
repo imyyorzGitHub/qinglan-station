@@ -2,7 +2,7 @@ extends RefCounted
 ## Interior above the bakery. Stay in the same 3D world: below the sill
 ## the actual village continues to move, right down to the ship in port.
 const Kit=preload("res://world/kit.gd")
-const ROOM=preload("res://assets/town/attic.glb")
+const ROOM="res://assets/town/attic.glb"
 const INTERIOR=preload("res://shaders/loft.gdshader")
 const ORIGIN=Vector3(-3.576,6.57,-5.31)
 const STYLE={"Handcraft":10,"PrintTools":9,"Glow":4,"Brass":6,"Leaves":3,"Cloth":2,"Toy":8}

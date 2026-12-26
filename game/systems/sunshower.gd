@@ -2,7 +2,7 @@ extends RefCounted
 ## The mill on the morning of the blossom fair. No countdown. If the
 ## player stays outside, the rain stays too. Going to work never costs
 ## a pastry or an ingredient, even with a passenger on the umbrella.
-const WEATHER=preload("res://assets/props/wetday.glb")
+const WEATHER="res://assets/props/wetday.glb"
 const Cradle=preload("res://actors/cradle.gd")
 const Path=preload("res://systems/wet_path.gd")
 const PALETTE={"lan":"Seabloom","su":"Berry","pu":"Marigold","gu":"Seafoam","tao":"Seafoam","man":"Parasol"}

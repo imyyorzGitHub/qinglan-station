@@ -28,7 +28,7 @@
 #gate.problem:after{background:#112e31aa}
 #gate.problem #invitation{display:none}
 #gate.problem #msg{bottom:37%;font-size:clamp(16px,3vh,24px);max-width:86%;line-height:1.66}
-#gate.problem #retry{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:5}
+#gate #retry{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:5}
 @media (max-height:490px){
     #gate #track{bottom:8%;width:min(47vw,74vh)}
     #gate #msg{bottom:1.83%}
