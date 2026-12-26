@@ -202,8 +202,11 @@ func where(p):
 func shot(eye,aim,angle,instant=false):
     if instant:g.lens.staging(where(eye),where(aim),angle,.0)
     else:g.lens.track(where(eye),where(aim),angle)
-func front(instant=false):
-    shot(Vector3(.0,1.519,1.959),Vector3(.0,1.219,.133),36.3,instant)
+func front(instant=false,slide=.0):
+    var eye=Vector3(.0,1.519,1.959)
+    var aim=Vector3(.0,1.219,.133)
+    if slide>.0:g.lens.staging(where(eye),where(aim),36.3,slide)
+    else:shot(eye,aim,36.3,instant)
 func street(instant=false):
     shot(Vector3(2.27,1.59,3.746),Vector3(.06,1.214,.03),38.04,instant)
 func on_screen(p):

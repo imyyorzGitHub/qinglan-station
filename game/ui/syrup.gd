@@ -62,6 +62,7 @@ func spritz_line(s):
     icon_button("spritz@hide","hide",W-131.,52.,27.)
     icon_button("spritz@photo","camera",W-55.,52.,27.)
 func bubbler(s):
+    if s.balance.frame.closing:return
     var y=H-53.
     var font=21+large/2
     var a=s.art
@@ -76,6 +77,7 @@ func bubbler(s):
     box(l,21.,w,62.,UNDER,31,Color("ffeaabbd"),2,6)
     art("coin",l+34.,52.,19.,SUNNY,RUST)
     word(caption,l+65.,51.,size,IVORY)
+    button("spritz@balance","换一换"+shortcut("F","R3"),W-424.,52.,190.,55.,1,"",font)
     button("spritz@notes","翻账本"+shortcut("B","Y"),W-213.,52.,187.,55.,2,"book",font)
     icon_button("spritz@hide","hide",W-55.,52.,27.)
     var n=Syrup.number(s.route)
@@ -110,6 +112,8 @@ func bubbler(s):
             if s.route<b.cellar.size():msg="已签 "+Syrup.total(Syrup.pay(s.route,b.cellar[s.route]))+" 枚    改单只补差额"
             elif s.drag<0:msg="牌子是每升的用料，剩下添满气泡水"
         if s.route==0 and not touch and not pad:msg=msg.replace("1–4","1–3")
+        if s.age>6.3 and s.age<12.12 and s.drag<0 and not s.past:
+            msg="「换一换」  "+s.balance.link.VERSE[s.balance.link.START[s.route]]
     if msg:
         var hi=a.on_screen(Vector3(.0,.855,.26)).y
         var ty=clampf((hi+y-35.)*.5,hi+18.,y-57.)
@@ -132,6 +136,7 @@ func soda_counter():
     match s.phase:
         "hello","taste":spritz_line(s)
         "dial":bubbler(s)
+        "balance":scale_pans(s)
         "charge":seltzer_pull(s)
         "notes":soda_pages(s)
         "served":soda_bill(s)
@@ -455,3 +460,82 @@ func soda_pages(s):
     else:
         button("spritz@compare","对一对最佳调法"+shortcut("F","X"),cx+123.,v,313.,55.,1,"",n)
     button("spritz@notes","合上"+shortcut("B","A"),cx+434.,v,205.,56.,0,"",n+1)
+
+# The price describes the samples in that pan, not the total already in
+# the main bank. The button remains interactive even on a short ration:
+# the spring catches and the player learns which ingredient is missing.
+func scale_pans(s):
+    var font=21+large/2
+    var m=s.balance
+    var link=m.link
+    var f=m.frame
+    var a=s.art
+    shade(.0,H-157.,W,157.,CLEAR,Color("0f261fba"))
+    shade(.0,.0,W,143.,Color("142d3576"),CLEAR)
+    icon_button("back","back",53.,52.,28.)
+    soda_tag(s)
+    button("spritz@undo","撤销"+shortcut("Z","X"),472.,52.,148.,55.,2 if s.past else 4,"",font)
+    var caption="能卖 "+Syrup.total(s.bill())+" 枚"
+    var w=measure(caption,font+6)+96.
+    var l=cx-w*.5
+    box(l,21.,w,62.,UNDER,31,Color("ffeaabbd"),2,6)
+    art("coin",l+34.,52.,19.,SUNNY,RUST)
+    word(caption,l+65.,51.,font+6,IVORY)
+    button("spritz@measure","每杯 "+Syrup.amount(link.unit)+" 升"+shortcut("R","Y"),W-428.,52.,211.,54.,2,"",font)
+    button("spritz@okay","回量筒"+shortcut("E","A"),W-219.,52.,175.,56.,3,"",font)
+    icon_button("spritz@hide","hide",W-55.,52.,27.)
+    if m.last>.0:
+        var extra=("+" if m.last_gain>0 else "")+Syrup.total(m.last_gain)
+        if m.last_gain==0:extra="刚好一样"
+        toast_label(extra+" 枚" if m.last_gain else extra,cx,122.,font+1,m.last_gain>=0)
+    if s.age<.294 and not g.prefs.reduced:return
+    for j in Syrup.number(s.route):
+        var p=a.on_screen(Vector3(a.x_of(j),a.GAUGE+a.STEP*s.q[j],.186))
+        if p.y<106.:
+            box(p.x-43.,91.,86.,40.,UNDER,20,CITRUS[j],2,4)
+            middle(Syrup.amount(s.q[j])+" 升",p.x,110.,font,IVORY)
+    var y=H-49.
+    # Selecting the ingredient or its bottling is independent of which
+    # way the lever is going to move.
+    for k in 2:
+        if not link.accepts(k):continue
+        var loose=(link.loose&(1<<k))>0
+        var alt=link.NAMES[k+1 if loose else k+4]
+        var title="改用"+alt+shortcut(str(k+1),"LB" if k==0 else "RB")
+        button("spritz@lemon" if k==0 else "spritz@honey",title,141.+k*234.,y,213.,55.,1,"",font)
+    var units=link.columns
+    var amount="两盘各用   柠 "+Syrup.amount(units.x)+"  蜜 "+Syrup.amount(units.y)+" 勺"
+    middle(amount,W-235.,y-2.,font+1,IVORY,BOLD,6,UNDER,410.)
+    var legend=link.SIGNS[link.notch]
+    if link.count()>1:
+        button("spritz@rewind","上组"+shortcut("W","↑"),cx-167.,y,112.,55.,2,"",font)
+        button("spritz@forward","下组"+shortcut("S","↓"),cx+167.,y,112.,55.,2,"",font)
+        legend=str(link.notch+1)+"/4  "+legend
+    middle(legend,cx,y-2.,font,IVORY,BOLD,5,UNDER,205.)
+    var ty=0.
+    for side in 2:
+        var dir=side*2.-1.
+        var p=a.on_screen(f.PLACE+f.CENTRE+Vector3(.4*dir,.013,.243))
+        var cash=Syrup.total(link.due[side])+" 枚"
+        var key=shortcut("D" if side else "A","→" if side else "←")
+        var cap="调成"+("右" if side else "左")+"盘  "+cash+key
+        var id="spritz@right" if side else "spritz@left"
+        var active=(m.swing==side and m.last>.0) or (f.picked==2 and f.magnet*dir>.37)
+        var mode=3 if active else 0 if link.room[1-side] else 4
+        var py=minf(y-78.,p.y+82.)
+        ty=py
+        button(id,cap,p.x,py,314.,61.,mode,"",font+1)
+    if s.wake>.0:
+        var span=minf(374.,measure(s.hint,20+large/2)+46.)
+        box(cx-span*.5,ty-25.,span,50.,UNDER,24,colour(PARCH,.514),1,6)
+        middle(s.hint,cx,ty-1.,20+large/2,SUNNY,BOLD,0,UNDER,span-29.)
+    elif g.prefs.hints:
+        var tip="点一边的杯子，或左右扳红柄"
+        if pad:tip="左右扳动手柄，向另一边扳就能倒回"
+        if f.picked==2:
+            var side=1 if f.magnet>.0 else 0
+            var change=link.gain(side)
+            if absf(f.magnet)>.37:
+                tip=link.reason(side) if not link.room[1-side] else "松开换到"+("右盘" if side else "左盘")+"  "+("+" if change>0 else "")+Syrup.total(change)+" 枚"
+        elif not link.room[0] and not link.room[1]:tip="两边都不够，试试换个搭配或小杯"
+        middle(tip,cx,ty-2.,20+large/2,IVORY,BOLD,6,UNDER,378.)

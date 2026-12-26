@@ -25,6 +25,7 @@ var g
 var b
 var art=Works.new()
 var pump=preload("res://actors/press_bar.gd").new()
+var balance=preload("res://systems/return_valve.gd").new()
 var phase=""
 var route=0
 var q=[0,0,0,0]
@@ -91,6 +92,7 @@ func reset():
     art.change(at,Model.EMPTY)
     art.set_air(g.clock)
 func reset_input():
+    balance.reset_input()
     rubbed=false
     if drag>=0 and phase=="dial" and initial:
         q=initial.duplicate()
@@ -103,6 +105,8 @@ func prompt(what,seconds=2.17):
     hint=what
     wake=seconds
 func switch(stage,transition=.0):
+    if phase=="balance" and stage=="dial":balance.frame.withdraw()
+    elif stage!="dial" and stage!="balance":balance.frame.close()
     phase=stage
     cursor=-1
     age=.0
@@ -172,6 +176,7 @@ func welcome():
     counter.meet(self)
     g.sound.play("letter",-3.,1.133)
 func restore():
+    balance.frame.close()
     reset_input()
     pump.clear()
     release_actor()
@@ -211,7 +216,7 @@ func dial(fade):
     art.focus=focus
     art.update_display(q)
     art.flow(.0,true)
-    art.front(true)
+    art.front(true,balance.frame.RETRACT if balance.frame.closing else .0)
     if fade:g.sound.play("drawer",-5.,1.063)
     if fade and q!=base:prompt("刚才调的几杯，还替你留着呢。")
     elif fade and first and route>0 and q==b.cellar[route-1]:prompt("沿用上一船的调法，看看这次能卖多少。",3.983)
@@ -250,7 +255,7 @@ func select(k,goal,record=true):
         var left=Model.spare(route,q)
         var need=Model.BLENDS[k]*(goal-q[k])
         var dry="柠檬和花蜜" if left.x<need.x and left.y<need.y else "柠檬" if left.x<need.x else "花蜜"
-        prompt(dry+"不够了，先调低另一杯。",1.879)
+        prompt(dry+"不够了，调低另一杯，或试试「换一换」。",2.563)
     else:wake=.0
     if q[k]==value:
         if cooldown<=.0 and record:
@@ -309,6 +314,7 @@ func back():
         return
     match phase:
         "notes":paper()
+        "balance":balance.finish(self)
         "charge":dial(true)
         "taste","release":collect()
         "dial":
@@ -319,6 +325,9 @@ func back():
         _:leave()
 func command(action):
     if drag>=0:return
+    if phase=="balance" and action not in ["hide","photo","keep","back"]:
+        balance.action(self,action)
+        return
     match action:
         "hide":g.hands.hidden=not g.hands.hidden
         "photo":g.picture()
@@ -345,6 +354,8 @@ func command(action):
             if phase=="dial":nudge(-1)
         "plus":
             if phase=="dial":nudge(1)
+        "balance":
+            if phase=="dial":balance.begin(self)
         "notes":paper()
         "prev","next":
             var d=1 if action=="next" else -1
@@ -393,6 +404,7 @@ func press(code,n,shift=false):
     elif code==KEY_H:g.hands.hidden=not g.hands.hidden
     elif code==KEY_V:command("sail")
     elif code in [KEY_P,KEY_Q]:g.picture(code==KEY_Q)
+    elif phase=="balance":balance.press(self,code)
     elif code==KEY_X and phase=="back":leave()
     elif phase=="notes":
         if code in [KEY_A,KEY_LEFT]:command("prev")
@@ -419,6 +431,7 @@ func press(code,n,shift=false):
         elif code in [KEY_EQUAL,KEY_KP_ADD]:nudge(1)
         elif code in [KEY_MINUS,KEY_KP_SUBTRACT]:nudge(-1)
         elif code in [KEY_Z,KEY_BACKSPACE]:undo()
+        elif code==KEY_F:command("balance")
         elif code==KEY_C:command("old")
         elif code==KEY_R:command("clear")
         elif code==KEY_BRACKETLEFT:command("prev")
@@ -427,9 +440,12 @@ func pad(button):
     if g.hands.tab!="" and button==JOY_BUTTON_A:
         g.hands.invoke(g.hands.tab)
         return
+    if phase=="balance":
+        balance.pad(self,button)
+        return
     match button:
         JOY_BUTTON_B:back()
-        JOY_BUTTON_RIGHT_STICK:command("keep")
+        JOY_BUTTON_RIGHT_STICK:command("balance" if phase=="dial" else "keep")
         JOY_BUTTON_A:command("okay")
         JOY_BUTTON_X:
             if phase=="served":reopen()
@@ -455,6 +471,9 @@ func at(p):
     var pos=roundi((p.x-lo.x)/stride)
     return pos if pos>=0 and pos<4 else -1
 func roll(p,d,small=false):
+    if phase=="balance":
+        command("rewind" if d>0 else "forward")
+        return
     if phase!="dial" or drag>=0:return
     var k=at(p)
     if k<0:k=focus
@@ -467,6 +486,9 @@ func read_point(k,p):
     return 80.*(from.y-p.y)/(from.y-up.y)
 func down(i,p,right_click):
     if drag>=0:return
+    if phase=="balance":
+        balance.take(self,i,p)
+        return
     if phase=="hello":
         dial(true)
         return
@@ -494,6 +516,9 @@ func down(i,p,right_click):
 func dragged(i,p):
     if drag!=i:return
     grabbed=true
+    if phase=="balance":
+        balance.frame.drag(p.x-start.x)
+        return
     if phase=="charge":
         rubbed=true
         pressure=clampf((p.y-start.y)/(.275*g.ui.height()),.0,1.)
@@ -507,6 +532,10 @@ func dragged(i,p):
 func up(i,p,cancelled=false):
     if i!=drag:return
     drag=-1
+    if phase=="balance":
+        grabbed=false
+        balance.release(self,p,cancelled)
+        return
     if phase=="charge":
         engaged=not cancelled and (not grabbed or pressure>.636)
         rubbed=false
@@ -576,7 +605,9 @@ func step(dt):
         "hello":
             counter.greet(age,dt)
         "dial","back":
+            if balance.frame.closing:balance.frame.return_to_bank(dt)
             art.front()
+        "balance":balance.advance(self,dt)
         "charge":
             if engaged:pressure=minf(1.,pressure+dt/pump.DOWNSWING)
             elif not rubbed:pressure=move_toward(pressure,.0,dt*3.7)

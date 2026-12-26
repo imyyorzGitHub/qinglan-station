@@ -41,7 +41,8 @@ include night 'lantern slow extra resume encore reload' 'lantern rain touch spon
         'lantern pad morning sailor slow extra' 'lantern reduced --software touch large lights slow allfive' \
         'lantern fast sponsor emblem reload'
 include night spool clouds 'stargazer fps=12 cat pan' 'stargazer fps=10 fast reduced apron --software' 'stargazer fps=30 sailor'
-include fountain bottler 'fountain price try pad slow series reload up pair' \
+include fountain bottler 'same_stock more' 'lever slow series pad' 'lever reduced touch cancel' 'lever morning series --software large slow' \
+        'fountain price try pad slow series reload up pair' \
         'fountain morning touch swipe series mind pin improve' 'fountain morning rain sailor slow road pin order=6' \
         'fountain morning rain order=2 slow touch' 'fountain lights emblem reload slow order=7 up' \
         'fountain morning price slow order=4 try apron' 'fountain series reduced --software large slow touch up turn reload'
