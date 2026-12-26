@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -78,6 +78,56 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
                 if test(state()):return
                 page.wait_for_timeout(160)
     wait(1.05)
+    if updraft:
+        import math
+        day=state()['day']
+        money=state()['tender']
+        before=state()['steps']
+        press('m',.64)
+        capture('lighthouse-chart')
+        # Select the current, not the lighthouse label next to it.
+        dim=page.viewport_size
+        x=(720-282+22.78*710/90)*dim['width']/1440
+        y=(405+18.65*710/90)*dim['height']/810
+        page.mouse.click(x,y)
+        wait(1.72)
+        capture('heading-uphill')
+        wait(10.18)
+        capture('base')
+        press('Escape',.69)
+        p=state()['player_pos']
+        record('lighthouse arrival',p[:2])
+        assert math.hypot(p[0]-22.78,p[1]-18.65)<.61 and state()['steps']>before
+        press('Escape',.65)
+        page.keyboard.down('Space')
+        try:
+            wait(.54)
+            capture('catching-wind')
+            wait(1.74)
+            capture('over-the-sea')
+            page.keyboard.down('w')
+            try:
+                # Let the game's own save of the postcard end the glide.
+                wait(1.799)
+                for _ in range(87):
+                    if 6 in state()['letters']:break
+                    page.wait_for_timeout(135)
+            finally:page.keyboard.up('w')
+        finally:page.keyboard.up('Space')
+        wait(1.65)
+        capture('tiles')
+        current=state()
+        assert current['ever_glide'] and 6 in current['letters'] and current['best_flight']>8.,current
+        press('Escape',.74)
+        p=state()['player_pos']
+        record('roof',p[:2],p[-1])
+        assert p[-1]>4.
+        updraft()
+        capture('roof-reload')
+        current=state()
+        assert current['day']==day and current['tender']==money and 6 in current['letters']
+        record('WEB PASS lighthouse flight, letter and roof reload')
+        return
     if stroll:
         day=state()['day']
         money=state()['tender']
