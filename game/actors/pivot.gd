@@ -52,14 +52,24 @@ func reorient(current,axis):
     if absf(gap)>3.06:return (signf(rate) if absf(rate)>1. else outside)*absf(gap)
     return gap
 
-func input(dt,body,steering,wish,old,stick,travel):
-    if not stick and not busy:return false
+func input(dt,body,steering,wish,old,stick,travel,air=false,sail=.0):
+    if not stick and not busy and (not air or steering.length_squared()<.021):return false
+    # A boot cannot stay planted across takeoff. Let the shoulders finish
+    # their arc, though, even if landing falls in the middle of a reversal.
+    if air:
+        for shoe in pads:
+            if shoe.held or shoe.lifted:shoe.reset()
+        wall=.0
+        timer=10.
+        peak=.0
+        depth=.0
+        braking=false
     # When the stick points diagonally through a quay railing, the
     # physical path runs along it. Let the feet follow that tangent and
     # leave the player's movement and the collision solver unchanged.
     if busy:old=last_path
     busy=true
-    var tangent=travel.length_squared()>.45 and travel.dot(steering)>.271 and travel.distance_squared_to(steering)>.138
+    var tangent=not air and travel.length_squared()>.45 and travel.dot(steering)>.271 and travel.distance_squared_to(steering)>.138
     wall=move_toward(wall,1. if tangent else .0,dt*(16.7 if tangent else 11.4))
     if tangent:
         steering=travel
@@ -73,7 +83,7 @@ func input(dt,body,steering,wish,old,stick,travel):
     var forward=old.normalized()
     var severity=clampf((before-forward.dot(wish))*.27,.0,1.)
     var speed=smoothstep(1.036,5.21,before)
-    if timer>.229 and before>1.71 and drag>4.84 and severity>.326:
+    if not air and timer>.229 and before>1.71 and drag>4.84 and severity>.326:
         timer=.0
         peak=lerpf(.371,1.,speed)*severity
         braking=peak>.65
@@ -101,12 +111,21 @@ func input(dt,body,steering,wish,old,stick,travel):
     if wanting*look<.0 and absf(wanting)>1.98:look=wanting
     # Stable, acceleration-bounded yaw. A tap followed by release finishes
     # its arc only while the boots are still moving.
-    var requested=clampf(look*17.,-YAW_LIMIT,YAW_LIMIT)
-    var slow=clampf(rate*signf(look),.0,YAW_LIMIT)
-    var lead=slow*slow/(2.*ACCEL)
-    if lead>=absf(look):requested=signf(look)*maxf(.0,slow-ACCEL*dt)
-    rate=move_toward(rate,requested,dt*ACCEL)
-    if not active:rate=move_toward(rate,.0,dt*ACCEL*.514)
+    var maximum=YAW_LIMIT
+    var force=ACCEL
+    var gain=17.
+    if air:
+        # Keep the same flight path. The handle and canopy take longer
+        # to change sides than an unladen hop. Give them a wider arc.
+        maximum=lerpf(11.497,8.43,sail)
+        force=lerpf(109.,72.8,sail)
+        gain=lerpf(15.1,11.4,sail)
+    var requested=clampf(look*gain,-maximum,maximum)
+    var slow=maxf(.0,rate*signf(look))
+    var lead=slow*slow/(2.*force)
+    if lead>=absf(look):requested=signf(look)*maxf(.0,slow-force*dt)
+    rate=move_toward(rate,requested,dt*force)
+    if not active:rate=move_toward(rate,.0,dt*force*.514)
     var roll=rate*dt
     if signf(look)==signf(rate) and absf(look)<absf(roll):
         roll=look
@@ -119,10 +138,11 @@ func input(dt,body,steering,wish,old,stick,travel):
     # Settle the chest later than the eyes. The lean, hand and hair
     # use their own damping and don't stop when the root catches up.
     var weight=1.-.645*body.hold
+    if air:weight*=lerpf(.806,.216,sail)
     glance=lerpf(glance,anticipation*weight,1.-exp(-dt*29.4))
     twist=lerpf(twist,(.854*anticipation+.146*spin)*weight,1.-exp(-dt*21.))
     banking=lerpf(banking,target*weight,1.-exp(-dt*12.))
-    var driving=smoothstep(5.,24.,-drag)*smoothstep(.571,3.841,after)
+    var driving=.0 if air else smoothstep(5.,24.,-drag)*smoothstep(.571,3.841,after)
     push=lerpf(push,driving*weight,1.-exp(-dt*11.6))
     busy=active or timer<length+.172 or absf(rate)+absf(glance)+absf(banking)+push>.003
     if not busy:reset()

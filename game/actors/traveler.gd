@@ -202,9 +202,9 @@ func tick(delta:float,stick:Vector2,angle:float,running=false,held_jump=false,ca
         # has nearly constant speed, a free fall gains 19.3 m/s each second.
         var fall=-dy
         arrival=clearance/fall if do_glide else 2.*clearance/(fall+sqrt(fall*fall+38.6*clearance))
-    body.corner=pivot if manual_pose and grounded and not body.gesture and body.aside==null and not body.seated else null
+    body.corner=pivot if manual_pose and not body.gesture and body.aside==null and not body.seated else null
     body.tick(dt,actual_speed,dy,not grounded,yaw_speed,arrival)
-    if body.corner:pivot.touch()
+    if body.corner and grounded:pivot.touch()
     else:
         pivot.landing=Vector3.INF
         pivot.stance=0
@@ -232,7 +232,7 @@ func physics(dt,stick,angle,running,held_jump,can_move):
     var incoming=velocity
     velocity=velocity.move_toward(wish,acceleration*dt)
     var steering=velocity if passing.nearby.is_empty() else passing.curve(paths,p,velocity)
-    manual_pose=spawned and can_move and not moving_to and grounded and halt<=.0 and body.aside==null and not body.seated
+    manual_pose=spawned and can_move and not moving_to and halt<=.0 and body.aside==null and not body.seated
     if grounded: after_edge=.125
     else: after_edge-=dt
     if jump_queue>.0 and after_edge>0. and can_move and halt<.01:
@@ -267,7 +267,7 @@ func physics(dt,stick,angle,running,held_jump,can_move):
             dy-=dt*(16.6 if dy>0. and held_jump else 19.3)
     else: time_off=0.
     p=paths.move(p,steering*dt,not grounded)
-    if manual_pose:manual_pose=pivot.input(dt,body,steering,wish,incoming,stick.length_squared()>.008,(p-old)/dt)
+    if manual_pose:manual_pose=pivot.input(dt,body,steering,wish,incoming,stick.length_squared()>.008,(p-old)/dt,not grounded,glide)
     elif pivot.busy:pivot.reset()
     if not manual_pose and steering.length_squared()>.021:
         var target=atan2(steering.x,steering.z)

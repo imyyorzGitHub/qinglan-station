@@ -102,7 +102,7 @@ func hop(phase,v,release,stay):
         if "trace" in flags and (t<.25 or strike<0 and h.dy<-.1 or j<strike+14):
             print("hop %5.3f %3d %s %+.2f pos %.3f cycle %.2f a%.2f imp%.2f   L %.1f %.1f %.3f %.3f %.3f   R %.1f %.1f %.3f %.3f %.3f"%rec)
         if strike>=0 and (j-strike)*step>.44:break
-func go():
+func set_stage():
     flags=OS.get_cmdline_user_args()
     h=Traveler.new()
     x=Girl.new()
@@ -117,6 +117,8 @@ func go():
     h.skyhook.material=ShaderMaterial.new()
     h.skyhook.material.shader=h.skyhook.FABRIC
     h.spawned=true
+func go():
+    set_stage()
     var rates=[60,120] if "trial" in flags else [60]
     if "all" in flags:rates=[10,12,15,24,30,45,60,90,120]
     var phases=[.137]
