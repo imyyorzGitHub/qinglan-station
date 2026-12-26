@@ -726,8 +726,11 @@ func after_chat(tag):
             crowd.people.lin.travel(land,nav,Crowd.WALKS.lin[0],1.47)
             crowd.people.lin.greeting=7.1
             restore_cargo()
-            hero.warp(land.at(-1.22,2.14),.183)
-            field(-3.08,.0)
+            # Walk straight down the pale lane between the posts. This is
+            # only the initial composition, not steering or a camera rail.
+            var downhill=.091
+            hero.warp(land.at(1.514,2.14),downhill)
+            field(downhill-PI,.0)
             fade=.84
             banner("第一章","等风铃响",3.15)
             sound.play("knead",-4.,.86)
