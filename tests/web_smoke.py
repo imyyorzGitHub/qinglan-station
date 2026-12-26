@@ -28,6 +28,7 @@ parser.add_argument('--stroll',type=Path,help='Walk the evening road to tea with
 parser.add_argument('--parlour',type=Path,help='Visit the downstairs room, share tea, pin the portrait and return from a previous save')
 parser.add_argument('--loaf',type=Path,help='Check the original No. 03 invitation, walk right to Pu and hand him his roll')
 parser.add_argument('--meadow',type=Path,help='Start a copy of an outdoor save at the verge, jump in the flowers, walk down the slope and resume')
+parser.add_argument('--skylens',type=Path,help='Catch a portrait in a thermal, download it and fly on to the roof')
 parser.add_argument('--updraft',type=Path,help='Fly the lighthouse updraft from a day-two save, land and reopen the letter')
 parser.add_argument('--airmail',type=Path,help='Invite Pu from a day-two save, fly a detour, then reopen the book on disk')
 parser.add_argument('--kite',type=Path,help='Resume on day two, fly the pair of kites, pick up shells and return')
@@ -72,7 +73,8 @@ def record(*values):
 def run(browser,url):
     w,h=map(int,args.size.split('x'))
     page=browser.new_page(viewport={'width':w,'height':h},has_touch=args.touch,locale='zh-CN')
-    page.set_default_timeout(165000)
+    page.set_default_timeout(240000)
+    if args.skylens:args.updraft=args.skylens
     page.on('pageerror',lambda e:errors.append(str(e)))
     crossing=None
     if args.shipment:
@@ -337,7 +339,7 @@ def run(browser,url):
                 click(382,572)
                 next_frames(15)
             mode='updraft' if args.updraft else 'stroll' if args.stroll else 'parlour' if args.parlour else 'airmail' if args.airmail else 'kite' if args.kite else 'lantern' if args.lantern else ('morning' if args.morning else ('soda' if args.soda else 'florist'))
-            travel(page,out,capture,record,**{mode:resume})
+            travel(page,out,capture,record,skylens=bool(args.skylens),**{mode:resume})
             assert not errors,errors[:4]
             return
         if args.tide or args.mark or args.journey or args.tally or args.frills or args.weave or args.voyage or args.picnic or args.skiff:

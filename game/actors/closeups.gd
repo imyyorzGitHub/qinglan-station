@@ -8,6 +8,7 @@ const DUCK=2
 const TIT=3
 var g
 var c
+var flight=preload("res://actors/air_portrait.gd").new()
 var pair=preload("res://actors/two_shot.gd").new()
 var focus={}
 var options=[]
@@ -53,6 +54,7 @@ func clear():
 
 func caption():
     if not focus:return ""
+    if flight.active:return flight.name
     if pair.framed:return pair.caption
     match focus.family:
         KITTEN:
@@ -87,7 +89,14 @@ func offer(key,label,v,family,reach,base_span,weight=.0):
 func discover():
     options.clear()
     preferred={}
-    offer("cat","麦粒",g.pets.cat,KITTEN,11.2,.94,-2.486 if g.stoop.leaves.chase else -.77)
+    # Her first chase now ends across the square. If the visitor
+    # opens the camera as the petal lands, don't steal the focus for
+    # somebody passing on their way to work in the foreground.
+    var chase=g.stoop.leaves
+    var weight=-.77
+    if chase.chase:
+        weight=-11.824 if chase.state in ["watch","spring","investigate"] else -2.486
+    offer("cat","麦粒",g.pets.cat,KITTEN,11.2,.94,weight)
     for key in g.crowd.people:
         var v=g.crowd.where(key)
         offer(key,NAMES[key],v,PEOPLE,10.36,(1.91 if v.seated else 2.08)*v.scale.y,-.24)
@@ -102,6 +111,9 @@ func discover():
     delay=.32
 
 func advance(by):
+    if flight.active:
+        flight.frame(self,flight.setting+by,flight.side,false)
+        return
     if not focus:
         switch()
         return
@@ -122,6 +134,9 @@ func detail():
     g.sound.play("focus",-9.,1.124)
 
 func switch():
+    if flight.active:
+        flight.follow(self)
+        return
     if active:
         back()
         return
@@ -130,6 +145,7 @@ func switch():
     else:g.tell("走近想拍的街坊或小动物吧。")
 
 func pick(p):
+    if flight.active:return false
     if g.mode!="photo" or g.modal!="":return false
     var cam=c.cam
     var origin=cam.project_ray_origin(p)
@@ -165,6 +181,9 @@ func pick(p):
     return true
 
 func hold():
+    if flight.active:
+        flight.leave(self)
+        return
     frozen=not frozen
     blink=.238
     g.sound.play("focus",-7.,1.15 if frozen else .87)
@@ -176,6 +195,9 @@ func pace():
     return .63
 
 func back():
+    if flight.active:
+        flight.leave(self)
+        return
     if not active:return
     pair.framed=false
     focus={}
@@ -219,6 +241,9 @@ func screen_cost(aim,dir,r):
     return cost
 
 func portrait():
+    if flight.active:
+        flight.frame(self,flight.setting,-flight.side,true)
+        return
     if pair.framed:
         pair.compose(self,true)
         return
@@ -265,6 +290,7 @@ func heading():
     return atan2(dir.x,dir.z)
 
 func subject(scale_factor):
+    if flight.active:return flight.subject(self,scale_factor)
     if pair.framed:return pair.subject(self,scale_factor)
     var v=node()
     var near=1.-smoothstep(.442,1.058,scale_factor)
@@ -282,6 +308,7 @@ func subject(scale_factor):
     return v.global_position
 
 func distance_for(scale_factor):
+    if flight.active:return flight.rail*maxf(1.,1.+(scale_factor-1.)*.349)
     if pair.framed:return (3.47 if pair.key=="cat" else 3.812)*(1.+maxf(.0,scale_factor-1.)*.421)
     return maxf(.884,focus.span*[1.39,1.796,1.631,2.31][focus.family])*(1.+maxf(.0,scale_factor-1.)*.421)
 
@@ -332,7 +359,8 @@ func frame(dt,instant=false):
         pivot=to+(pivot-to).limit_length(.142*span)
     var dir=outward(yaw,pitch)
     var r=distance_for(zoom)
-    var room=g.nav.camera_space(pivot,dir,r)
+    var home_view=flight.active and flight.inherited and is_equal_approx(yaw,flight.original.x) and is_equal_approx(pitch,flight.original.y)
+    var room=r if home_view else g.nav.camera_space(pivot,dir,r)
     if not manual and by_the_broom() and absf(angle_difference(yaw,broom_angle()))<.551:
         var across=g.stoop.root.to_local(pivot)
         var clear=1.173+maxf(.0,across.z-1.17)
@@ -341,5 +369,6 @@ func frame(dt,instant=false):
     var eye=pivot+dir*margin
     eye.y=maxf(eye.y,g.land.floor_y(eye.x,eye.z)+.127)
     var fov=clampf(rad_to_deg(2.*atan(.5*span/eye.distance_to(pivot))),7.31,82.)
-    if instant:c.staging(eye,pivot,fov,.0)
+    if flight.active:flight.render(self,eye,pivot,fov)
+    elif instant:c.staging(eye,pivot,fov,.0)
     else:c.track(eye,pivot,fov)

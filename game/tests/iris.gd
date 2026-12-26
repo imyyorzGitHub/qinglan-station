@@ -94,7 +94,9 @@ func run():
     for i in ceili(14./step):
         g.advance(step)
         if a.flower and a.streak>.617:break
+    check(a.flower and a.streak>.617,"nose and flower")
     h.press(KEY_P)
+    check(m.finder.preferred and m.finder.preferred.key=="cat","the flower gets priority over passers-by")
     spend(.044)
     check(not m.iris.lens.visible,"uncropped scenery")
     h.press(KEY_C)

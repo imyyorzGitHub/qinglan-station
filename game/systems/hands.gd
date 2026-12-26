@@ -41,6 +41,17 @@ func setup(parent):
     book=g.book
     sound=g.sound
     controller.setup(g)
+func photograph():
+    # A fingertip holding the parasol or a direction may stay down.
+    # Discard only taps on buttons that have just changed meaning.
+    for i in contact.keys():
+        if i==jump_id or i==moving_id:contact[i][2]=true
+        else:contact.erase(i)
+    camera_id=-1
+    tab=""
+    hovering=""
+    active=""
+
 func reset_press():
     g.craft.stop()
     g.galley.mould.clear_touch()
@@ -130,7 +141,9 @@ func camera_controls(dt):
         mouse_look(Vector2(r.x*489,r.y*417)*dt)
     if g.mode=="photo" and joy>=0:
         var lever=axis(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y).y
-        if absf(lever)>.025:resize_view(lever*dt*3.4)
+        var shot=g.moments.finder.flight
+        if shot.active and absf(lever)<.03:shot.lever=true
+        if absf(lever)>.025 and (not shot.active or shot.lever):resize_view(lever*dt*3.4)
     if key(KEY_MINUS): resize_view(3.8*dt)
     if key(KEY_EQUAL): resize_view(-3.8*dt)
 func axis(x,y):
@@ -768,7 +781,10 @@ func reclaim():
         g.save_game()
     else: g.tell("还没有摆下东西。")
 func photo():
-    if g.mode=="field" and hero.grounded:
+    var finder=g.moments.finder
+    if finder.flight.available(g):
+        finder.flight.enter(finder)
+    elif g.mode=="field" and hero.grounded:
         quest.auto_tag=""
         hero.hold_still(.091)
         hero.focus=Vector3.ZERO

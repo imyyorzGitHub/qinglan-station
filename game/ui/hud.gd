@@ -1182,7 +1182,7 @@ func seat():
     icon_button("capture","camera",69.,H-70.,31.)
     hang_button(236.,H-70.)
 func street_camera(x,y,r,labels):
-    var now=g.moments.finder.pair.opportunity(g)!=""
+    var now=g.moments.finder.pair.opportunity(g)!="" or g.moments.finder.flight.available(g)
     if now:
         var glow=.714 if g.prefs.reduced else .5+.5*sin(g.clock*7.38)
         dot(x,y,r+3.9+2.6*glow,colour(SUNNY,.64+.192*glow))
@@ -1206,6 +1206,7 @@ func viewfinder():
     middle(label,cx,76.,23+large,IVORY,BOLD,5,UNDER)
     if close or finder.preferred:
         var title="拍小满" if close else "拍"+finder.preferred.label
+        if finder.flight.active:title="拍小满" if finder.flight.inherited else "原视角"
         var icon="cat" if not close and finder.preferred.key=="cat" else "focus"
         var key="" if touch else ("  R3" if pad else "  V")
         button("subject",title+key,169.,78.,215.,53.,2,icon,21+large)
@@ -1213,6 +1214,7 @@ func viewfinder():
         var lab=m.iris.LABELS[m.iris.stop]+("" if touch else ("  L3" if pad else "  B"))
         icon_button("iris","iris",87.,cy,30.,false,lab)
     var motion="继续" if finder.frozen else "定格"
+    if finder.flight.active:motion="继续飞" if finder.flight.opening else "继续"
     var hot="" if touch else ("  LB" if pad else "  C")
     button("still",motion+hot,W-157.,78.,177.,53.,3 if finder.frozen else 2,"play" if finder.frozen else "pause",21+large)
     if finder.blink>.0 and not g.prefs.reduced:
@@ -1225,6 +1227,9 @@ func viewfinder():
     var pose=("X    " if pad else ("F    " if not touch else ""))+(("换一位" if finder.options.size()>1 else "变焦") if close else m.NAMES[m.chosen])
     var shot=("Y    " if pad else ("R    " if not touch else ""))+("找正面" if close else ("看风景" if m.close else "拍正面"))
     if finder.pair.framed:shot=("Y    " if pad else ("R    " if not touch else ""))+"换一侧"
+    if finder.flight.active:
+        shot=("Y    " if pad else ("R    " if not touch else ""))+"换一侧"
+        pose=("X    " if pad else ("F    " if not touch else ""))+finder.flight.LABELS[(finder.flight.setting+1)%3]
     hang_button(166.,H-85.)
     icon_button("capture","camera",cx,H-86.,44.,true)
     button("portrait",shot,cx-196.,H-85.,203.,56.,1,"turn",20+large)

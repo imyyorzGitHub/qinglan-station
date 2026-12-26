@@ -85,6 +85,9 @@ func front():
     if g.prefs.reduced:c.snap_angle(c.goal_yaw,c.goal_pitch,c.goal_radius)
 
 func leave():
+    if finder.flight.active:
+        finder.flight.leave(finder)
+        return
     var watching=finder.active
     finder.clear()
     iris.release()
@@ -105,6 +108,9 @@ func shift(step):
 
 func select(index):
     if g.mode!="photo":return
+    if finder.flight.active:
+        finder.flight.frame(finder,index,finder.flight.side,false)
+        return
     finder.frozen=false
     if finder.active:finder.back()
     chosen=posmod(index,6 if sweet else 5)

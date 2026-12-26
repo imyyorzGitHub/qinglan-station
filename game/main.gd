@@ -568,6 +568,11 @@ func track_for_shift():
     return "kitchen" if book.ready() else "dawn"
 func state(next):
     var before=mode
+    if moments.finder.flight.active and (before=="field" and next=="photo" or before=="photo" and next=="field"):
+        mode=next
+        life.all_directions=next=="photo"
+        hands.photograph()
+        return
     if before=="field" and before!=next:
         moments.clear()
         scout.quit_walk()
@@ -639,8 +644,10 @@ func panel(next):
     if old==pocket.PANEL:pocket.leave()
     if next!="" and old=="":
         if mode in ["field","garden"]: hero.hold_still(.11)
-        hands.clear()
-        quest.auto_tag=""
+        if moments.finder.flight.active:hands.photograph()
+        else:
+            hands.clear()
+            quest.auto_tag=""
     if next in ["options","help","reset",passage.PANEL,trips.BOARD] and old=="pause": parent_menu="pause"
     elif next in ["mail","tickets","honeybook","cargo","banquet","breakfast"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
@@ -915,10 +922,10 @@ func advance(dt):
     if modal==passage.PANEL:passage.tick(dt)
     if modal==pocket.PANEL:pocket.tick(dt)
     if modal=="":
-        elapsed+=dt
+        if not moments.finder.flight.active:elapsed+=dt
         banner_time=maxf(.0,banner_time-dt)
         gain_time=maxf(.0,gain_time-dt)
-        if mode not in ["title","boot"]:
+        if mode not in ["title","boot"] and not moments.finder.flight.active:
             book.seconds+=dt
             auto_save+=dt
             if auto_save>17. and ((mode in ["field","companion","cycle","stroll"] and hero.grounded) or loft.active or salon.active or voyage.logged() or provisions.active()): save_game(false)
@@ -930,7 +937,7 @@ func advance(dt):
                 hands.camera_controls(dt)
                 if not finder.active:moments.pose_camera(dt)
                 else:finder.frame(dt)
-                lens.tick(dt)
+                if not finder.flight.active:lens.tick(dt)
                 town.kit.distance_models(lens.cam.position,prefs.quality)
                 town.read_signs(lens.cam.position,hero.body.position+Vector3.UP,.0)
                 crowd.draw_crowd(lens)

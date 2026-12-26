@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None,tally=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None,tally=None,skylens=False):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -105,6 +105,37 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
             capture('catching-wind')
             wait(1.74)
             capture('over-the-sea')
+            if skylens:
+                import struct
+                # Keep the glide key down all the way through the photograph.
+                press('p',.47)
+                capture('sky-pose')
+                press('r',.42)
+                press('f',.58)
+                capture('sky-face')
+                press('f',.49)
+                capture('sky-vista')
+                press('v',.34)
+                capture('sky-original')
+                press('v',.47)
+                with page.expect_download(timeout=95000) as result:
+                    page.keyboard.press('e')
+                picture=out/'flight.png'
+                result.value.save_as(str(picture))
+                with picture.open('rb') as fh:
+                    assert fh.read(8)==bytes.fromhex('89504e470d0a1a0a')
+                    fh.seek(16)
+                    width,height=struct.unpack('>II',fh.read(8))
+                assert max(width,height)>=1920 and picture.stat().st_size>125000
+                wait(.76)
+                press('q',1.44)
+                capture('sky-print')
+                press('e',1.36)
+                capture('sky-printed')
+                assert 6 not in state()['letters']
+                press('c',.34)
+                capture('sky-flying')
+                record('WEB aerial print',width,height,picture.stat().st_size)
             page.keyboard.down('w')
             try:
                 # Let the game's own save of the postcard end the glide.
