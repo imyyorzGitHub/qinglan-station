@@ -1,4 +1,4 @@
-extends "res://ui/atlas.gd"
+extends "res://ui/boarding.gd"
 func menu_screen():
     box(0.,0.,W,H,Color("092c2ab1"))
     match g.modal:
@@ -10,6 +10,7 @@ func menu_screen():
         "card": postcard()
         "printing":choose_bedside_frame()
         "pause": paused()
+        "passage": ticket_desk()
         "options": options()
         "help": help()
         "finish": chapter_end()
@@ -25,15 +26,17 @@ func paused():
     var line1="第 %d 天    ·    %s    ·    %d 枚贝币"%[b.day,b.fair()[0],b.tender]
     if not b.introduced: line1="第一章    等风铃响"
     middle(line1,cx,y+65.,21+large/2,MUD,SONG)
-    var body=y+151.
+    var body=y+120.
     button("back","回到晴岚",cx,body,490.,70.,0,"play",26+large)
-    button("options","设置",cx-131.,body+91.,224.,60.,1,"settings",22+large)
-    button("help","怎么玩",cx+131.,body+91.,224.,60.,1,"book",22+large)
-    button("save","保存进度",cx-131.,body+175.,224.,60.,1,"check",22+large)
-    button("full","切换全屏",cx+131.,body+175.,224.,60.,1,"",22+large)
+    button("options","设置",cx-131.,body+81.,224.,60.,1,"settings",22+large)
+    button("help","怎么玩",cx+131.,body+81.,224.,60.,1,"book",22+large)
+    button("save","保存进度",cx-131.,body+157.,224.,60.,1,"check",22+large)
+    button("full","切换全屏",cx+131.,body+157.,224.,60.,1,"",22+large)
+    if b.introduced:
+        button("ticketcase","带走回程票" if touch or pad else "J    带走回程票",cx,body+233.,490.,60.,1,"mail",22+large)
     var native=not OS.has_feature("web")
-    button("title","返回标题",cx-131. if native else cx,body+267.,224. if native else 490.,61.,6,"",22+large)
-    if native: button("exit","保存并退出",cx+131.,body+267.,224.,61.,6,"",22+large)
+    button("title","返回标题",cx-131. if native else cx,body+317.,224. if native else 490.,61.,6,"",22+large)
+    if native: button("exit","保存并退出",cx+131.,body+317.,224.,61.,6,"",22+large)
     middle("由当前浏览器保存旅程" if not native else "已在这台设备上自动保存",cx,cy+264.,19+large/2,MUD,REG)
 func heading(text,y):
     var len1=measure(text,42,PEN)

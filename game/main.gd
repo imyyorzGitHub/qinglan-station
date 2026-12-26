@@ -46,6 +46,7 @@ var pets=Wildlife.new()
 const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
+var passage=preload("res://systems/passage.gd").new()
 var moments=preload("res://actors/moments.gd").new()
 var sands=preload("res://systems/sandbank.gd").new()
 var lantern=preload("res://systems/lantern.gd").new()
@@ -256,6 +257,7 @@ func load_harbor():
     rain.setup(self)
     moments.setup(self)
     prints.setup(self)
+    passage.setup(self)
     study.setup(self)
     homing.setup(self)
     salon.setup(self)
@@ -310,6 +312,7 @@ func apply_prefs(save_pref=false):
         for k in prefs: config.set_value("settings",k,prefs[k])
         config.save(PREF)
 func _exit_tree():
+    passage.detach()
     homeward.lamps.stop()
     skiff.reset()
     taste.reset()
@@ -574,11 +577,12 @@ func panel(next):
         hands.tab=""
         hands.hovering=""
     if old=="printing":prints.forget_pending()
+    if old==passage.PANEL:passage.close()
     if next!="" and old=="":
         if mode in ["field","garden"]: hero.hold_still(.11)
         hands.clear()
         quest.auto_tag=""
-    if next in ["options","help","reset"] and old=="pause": parent_menu="pause"
+    if next in ["options","help","reset",passage.PANEL] and old=="pause": parent_menu="pause"
     elif next in ["mail","tickets","honeybook","cargo","banquet","breakfast"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":
@@ -600,6 +604,9 @@ func panel(next):
     ui.appear=.0
     sound.play("letter",-4.,1.03 if next!="" else .94)
 func back():
+    if modal==passage.PANEL:
+        passage.back()
+        return
     if not modal.is_empty():
         var dest=parent_menu
         if modal=="finish":
@@ -801,7 +808,7 @@ func start_day():
     film.begin("rest",1.26)
     sound.play("letter",.0,.73)
 func _input(event):
-    if not loaded or no_input: return
+    if not loaded or no_input or passage.selecting: return
     hands.read(event)
 func _process(delta):
     if not loaded:
@@ -820,6 +827,7 @@ func advance(dt):
     ui.shot_delay=maxf(.0,ui.shot_delay-dt)
     saved_now=maxf(.0,saved_now-dt)
     toast_time=maxf(.0,toast_time-dt)
+    if modal==passage.PANEL:passage.tick(dt)
     if modal=="":
         elapsed+=dt
         banner_time=maxf(.0,banner_time-dt)

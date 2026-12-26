@@ -37,6 +37,7 @@ parser.add_argument('--florist',action='store_true',help='Make a corsage, reload
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
+parser.add_argument('--passage',nargs=2,type=Path,metavar=('SOURCE','DESTINATION'),help='Issue a PNG from one playthrough and exchange it for another')
 parser.add_argument('--tally',action='store_true',help='Read the ten shutters and use the unspent sheaf to split the second pie')
 parser.add_argument('--frills',action='store_true',help='Place four offcuts at the baking table and check the receipts')
 parser.add_argument('--weave',action='store_true',help='Play day one and use the rolling pin to make both recipes by hand')
@@ -82,6 +83,10 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
+        if args.passage:
+            import json
+            raw=args.passage[0].read_text(encoding='utf8')
+            page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
         if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             import json
             prev=(args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft).read_text(encoding='utf8')
@@ -107,6 +112,11 @@ def run(browser,url):
         ready()
         capture('title')
         next_frames(7)
+        if args.passage:
+            from return_ticket import passage
+            passage(args.passage,page,out,ready,capture,click,key,next_frames,record)
+            assert not errors,errors[:4]
+            return
         click(382,572)
         if args.morning or args.florist or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             from visit_web import travel

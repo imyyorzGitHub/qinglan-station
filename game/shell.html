@@ -58,6 +58,7 @@ $GODOT_HEAD_INCLUDE
 <b>横过来，和小满一起看海</b><div>横屏能看清烤盘和街坊们的脸。</div>
 <button id="landscape">横屏全屏</button><button id="portrait">继续用竖屏</button>
 </div>
+<input id="return-ticket" type="file" accept="image/png,.png" aria-label="选择晴岚小站回程票原图" hidden>
 <noscript>这座小镇需要 JavaScript 和 WebGL 2。</noscript>
 <script src="$GODOT_URL"></script>
 <script>
@@ -70,6 +71,48 @@ window.WindbellSave=(()=>{
     return {
         read(){ try{return localStorage.getItem(key)||'';}catch(_){return '';} },
         write(text){ try{localStorage.setItem(key,text);return true;}catch(_){return false;} }
+    };
+})();
+// The game receives only the PNG the player explicitly drops or picks.
+// Keep each picker result bound to the currently open station desk.
+window.WindbellTickets=(()=>{
+    const key='qinglan-windbell-previous-1';
+    const input=document.getElementById('return-ticket');
+    let enabled=false, result=null, session=0;
+    async function receive(files){
+        if(!enabled||!files?.length)return;
+        const request=++session;
+        if(files.length!==1){result='一次只能读一张回程票。';return;}
+        const file=files[0];
+        if(file.size>12582912||file.size<57||!file.name.toLowerCase().endsWith('.png')){
+            result='请选择游戏导出的 PNG 原图。';
+            return;
+        }
+        try{
+            const raw=await file.arrayBuffer();
+            if(enabled&&session===request)result=new Uint8Array(raw);
+        }catch(_){
+            if(enabled&&session===request)result='没有读完文件，请重新选择。';
+        }
+    }
+    input.addEventListener('change',()=>receive(input.files));
+    window.addEventListener('dragover',e=>{
+        if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();e.dataTransfer.dropEffect=enabled?'copy':'none';}
+    });
+    window.addEventListener('drop',e=>{
+        if(!e.dataTransfer?.files?.length)return;
+        e.preventDefault();
+        if(enabled)receive(e.dataTransfer.files);
+    });
+    return {
+        allow(on){enabled=!!on;session++;result=null;input.value='';},
+        pick(){
+            if(!enabled)return false;
+            try{input.value='';input.click();return true;}catch(_){return false;}
+        },
+        take(){const last=result;result=null;return last;},
+        backup(){try{return localStorage.getItem(key)||'';}catch(_){return '';}},
+        keep(s){try{localStorage.setItem(key,s);return true;}catch(_){return false;}}
     };
 })();
 const $=id=>document.getElementById(id);

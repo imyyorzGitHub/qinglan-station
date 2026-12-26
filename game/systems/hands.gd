@@ -758,6 +758,9 @@ func press(code,shifted=false):
     if code==KEY_F1:
         if g.modal in ["","pause","help"]: g.panel("help")
         return
+    if code==KEY_J and ((g.mode=="title" and g.modal=="") or g.modal=="pause"):
+        g.passage.open()
+        return
     if g.craft.pointer!=-1: return
     if (g.modal=="cargo" or g.modal=="" and g.mode=="cater" and g.provisions.drawer) and code in [KEY_A,KEY_D,KEY_W,KEY_S,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]:
         var pair:Vector2i=ui.sample_pair if ui.sample_pair.x>=0 else Vector2i(book.last_run[1],book.last_run[2])
@@ -801,7 +804,8 @@ func press(code,shifted=false):
         invoke(tab)
         return
     if g.modal!="":
-        if g.modal=="breakfast":
+        if g.modal==g.passage.PANEL:g.passage.key(code)
+        elif g.modal=="breakfast":
             g.supper.note.key(code,number)
         elif g.modal=="ledger" and book.home and code==KEY_V:invoke("page@3")
         elif g.modal=="ledger" and g.page==1 and code==KEY_X:invoke("compare")
@@ -1084,6 +1088,17 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
     if not pressed: return
+    if g.modal==g.passage.PANEL:
+        match button:
+            JOY_BUTTON_B,JOY_BUTTON_START:g.back()
+            JOY_BUTTON_A:press(KEY_E)
+            JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_UP:advance_tab(-1)
+            JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:advance_tab(1)
+            JOY_BUTTON_LEFT_SHOULDER:press(KEY_LEFT)
+            JOY_BUTTON_RIGHT_SHOULDER:press(KEY_RIGHT)
+            JOY_BUTTON_X:press(KEY_O)
+            JOY_BUTTON_Y:press(KEY_P)
+        return
     if g.modal=="ledger":
         if button==JOY_BUTTON_X and g.page==1:
             press(KEY_X)
@@ -1286,6 +1301,8 @@ func invoke(h):
     var num=int(param)
     tab=""
     match cmd:
+        "ticketcase":g.passage.open()
+        "passage":g.passage.action(param)
         "play": g.play(not g.saved.is_empty())
         "new":
             if g.mode=="title": g.panel("reset")

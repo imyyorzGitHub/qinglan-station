@@ -132,6 +132,7 @@ func cover():
         middle("第 %d 天    ·    %s"%[int(g.saved.day),Book.FAIRS[(int(g.saved.day)-1)%5][0]],anchor,go+131,21,PARCH,BOLD,4,SHADOW)
     elif not touch:
         middle("按回车开始" if not pad else "按  A  开始",anchor,go+79,20,PARCH,BOLD,4,UNDER)
+    tagged("ticketcase","回程票" if touch or pad else "J   回程票",W-246.,54.,21+large/2)
     icon_button("options","settings",W-59.,54.,28.)
     icon_button("setting@muted","mute" if g.prefs.muted else "audio",W-132.,54.,28.)
     word("v"+g.VERSION,36.,H-29.,17,colour(IVORY,.87),REG,LEFT,3,SHADOW)
