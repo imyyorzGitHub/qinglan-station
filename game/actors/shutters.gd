@@ -266,8 +266,8 @@ func align_pan(k):
     Cradle.put(actor,upright,"Pan",magnify,grip,out_edge)
     if grip>.999:
         for side in [-1.,1.]:
-            var centre=actor.bone("HandL" if side>0 else "HandR")*Vector3(-.022*side,-.046,.009)
-            var aimed=upright*(Vector3(.267*side,-.0035,-.018+out_edge)*magnify)
+            var centre=actor.bone("HandL" if side>0 else "HandR")*Cradle.tray_pad(side)
+            var aimed=upright*(Cradle.tray_seat(side,out_edge)*magnify)
             support_error=maxf(support_error,centre.distance_to(aimed))
 func arrange(g,dt):
     var h=g.hero

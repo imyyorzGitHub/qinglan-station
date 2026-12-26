@@ -108,8 +108,8 @@ func pose(k,girl):
     Cradle.put(girl,hand,"Pan",scale_factor,grasp,edge)
     if grasp>.999:
         for s in [-1.,1.]:
-            var palm=girl.bone("HandL" if s>0. else "HandR")*Vector3(-.022*s,-.046,.009)
-            var contact=hand*(Vector3(.267*s,-.0035,-.018+edge)*scale_factor)
+            var palm=girl.bone("HandL" if s>0. else "HandR")*Cradle.tray_pad(s)
+            var contact=hand*(Cradle.tray_seat(s,edge)*scale_factor)
             grip=maxf(grip,palm.distance_to(contact))
 func step(g,dt):
     var h=g.hero

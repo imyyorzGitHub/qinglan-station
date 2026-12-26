@@ -233,8 +233,8 @@ func lift_hand(k,a,local,u,side):
     var start_at=.396 if j==1 else .577
     var roll=smoothstep(start_at,start_at+.177,u)
     var palm_up=local.basis*Basis(Vector3.UP,-.193*side)*(Arms.LEFT if side>0. else Arms.RIGHT)
-    var palm_pad=Vector3(-.022*side,-.046,.009)
-    var seat=local*(Vector3(.267*side,-.0035,-.018+offset)*scale_factor)
+    var palm_pad=Arms.tray_pad(side)
+    var seat=local*(Arms.tray_seat(side,offset)*scale_factor)
     var elbow=local.basis*Vector3(side*.63,-.973,-.687)
     pinching[j]=roll<.5
     aims[j]=seat

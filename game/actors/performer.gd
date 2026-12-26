@@ -264,6 +264,10 @@ func _move_carry(set_arms=true,dt=.0):
             item_spot.position=item_spot.position.lerp(fragrant,sniff)
             item_spot.rotation.x=lerpf(item_spot.rotation.x,-.221,sniff)
         if steady and set_arms:steady.follow(self,dt)
+        if vessel=="Pan":
+            # The rolled rear rim is wider than the wooden loaf board.
+            # Move it past the scarf, with both wrists still underneath.
+            item_spot.position.z+=.062*smoothstep(.0,.84,hold)
         if set_arms: Cradle.put(self,item_spot.transform,vessel,vessel_size,smoothstep(.0,.84,hold))
     if sketch>.0:
         item_spot.position=item_spot.position.lerp(l+Vector3(-.135,.026,.019),sketch)

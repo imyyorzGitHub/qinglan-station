@@ -5,17 +5,21 @@ const LEFT=Basis(Vector3.DOWN,Vector3.FORWARD,Vector3.RIGHT)
 const RIGHT=Basis(Vector3.UP,Vector3.FORWARD,Vector3.LEFT)
 const SHEET="Pan"
 const LOAF="Saltbread"
+# A flat tray touches the fleshy base of the thumb. As the sheet
+# leaves the counter both palms slide in from the near rim together.
+const SHEET_PALM=.02755
+static func tray_pad(side):
+    return Vector3(-SHEET_PALM*side,-.046,.009)
+static func tray_seat(side,edge=.0):
+    return Vector3(.267*side,-.0035,-.018+edge-.034*smoothstep(-.149,.0,edge))
+
 const TYPES=[SHEET,LOAF,"Pie","Roll","Copper","Blossom","Moneypurse"]
 static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,offset=.0):
     if strength<.001 or not kind in TYPES: return
     var width=.094
     var bottom=-.028
     var near=-.012
-    if kind==SHEET:
-        width=.267
-        near=-.018
-        bottom=-.0035
-    elif kind=="Moneypurse":
+    if kind=="Moneypurse":
         width=.068
         bottom=-.039
         near=-.016
@@ -26,7 +30,7 @@ static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,off
         bottom=-.0413
         near=-.0116
         offset*=.46
-    elif kind!=LOAF:
+    elif kind!=LOAF and kind!=SHEET:
         width=.041
         near=-.012
         bottom=-.007 if kind=="Roll" else .002
@@ -40,8 +44,9 @@ static func put(who,board:Transform3D,kind:String,ratio:float,strength:float,off
             # the relaxed hook here catches the nail on the lower rim.
             var thumb=who.index["Thumb"+("L" if side>0. else "R")]
             rotate_joint(who.sk,thumb,Basis.from_euler(Vector3(-.023,.0,.303*side)),strength)
-        var pad=Vector3(-.022*side,-.046,.009)
-        var spot=board*Vector3(side*width*ratio,bottom*ratio,(near+offset)*ratio)
+        var pad=tray_pad(side) if kind==SHEET else Vector3(-.022*side,-.046,.009)
+        var seat=tray_seat(side,offset) if kind==SHEET else Vector3(side*width,bottom,near+offset)
+        var spot=board*(seat*ratio)
         var pole=board.basis*Vector3(side*.63,-.973,-.687)
         solve(who,side,spot-palm*pad,palm,pole,strength)
 # When a new grip faces exactly backwards there is no preferred spin

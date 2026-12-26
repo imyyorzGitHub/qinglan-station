@@ -63,7 +63,7 @@ func observe(label,moving=false):
             wrist=turn
             worst.turn=[wrist,id]+basics
         var side=1. if id=="L" else -1.
-        var pad=x.to_global(hand*Vector3(-.022*side,-.046,.009))
+        var pad=x.to_global(hand*Vector3(-.02755*side,-.046,.009))
         if previous.has(id):
             var rate=pad.distance_to(previous[id])/step
             if rate>fastest:

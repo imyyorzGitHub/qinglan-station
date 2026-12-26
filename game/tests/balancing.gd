@@ -1,7 +1,7 @@
 extends "res://tests/shoreprint.gd"
 ## Catch a tray at its actual contact points, at rest and on both
 ## sides of an airborne reversal. Coordinates are in unscaled prop space.
-const LOADS={"Pan":Vector3(.267,-.0035,-.018),"Saltbread":Vector3(.094,-.028,-.012),"Copper":Vector3(.057,-.0413,-.0116)}
+const LOADS={"Pan":Vector3(.267,-.0035,-.052),"Saltbread":Vector3(.094,-.028,-.012),"Copper":Vector3(.057,-.0413,-.0116)}
 var x
 var profile
 var tilt=.0
@@ -11,6 +11,7 @@ var crossing=.0
 var old=Vector3.INF
 var frames=0
 var landings=0
+var cloth
 
 func sample(label,reverse):
     frames+=1
@@ -19,10 +20,11 @@ func sample(label,reverse):
     var board=x.item_spot
     check(x.hold>.999 and board.transform.is_finite(),"carry")
     if h.dipped:landings+=1
+    if cloth and profile=="Pan" and (h.dipped or (frames-1)%maxi(1,roundi(.073/step))==0):cloth.read(x)
     for s in [1.,-1.]:
         var name="L" if s>.0 else "R"
         var hand=x.bone("Hand"+name)
-        var touch=x.to_global(hand*Vector3(-.022*s,-.046,.009))
+        var touch=x.to_global(hand*Vector3((-.02755 if profile=="Pan" else -.022)*s,-.046,.009))
         # Tao turns the engraved face toward her as he hands it over.
         # That makes Xiaoman's left hand the right side of the model.
         var face=-1. if profile=="Copper" else 1.
@@ -162,8 +164,15 @@ func run():
     for i in 11:g.advance(.04)
     g.book.clothes=2 if "sailor" in args else (1 if "apron" in args else 0)
     if g.book.clothes:g.loft.chest.restore(g)
+    if "cloth" in args:
+        cloth=preload("res://tests/cloth_edge.gd").new()
+        cloth.fit(x)
     await study("Saltbread")
     await study("Pan")
+    if cloth:
+        print("CLOTH ",cloth.samples," poses of ",cloth.points.size()," vertices, nearest ",cloth.side," at %.2f mm, "%[1000.*cloth.least],cloth.touches," intrusions")
+        check(cloth.points.size()>1500 and cloth.samples>100,"costume exercised")
+        check(cloth.least>.00051 and cloth.touches==0,"keep sleeves and scarf off pan")
     await study("Copper")
     print("TRAVEL ",n," measurements with ",x.outfit," at ",roundi(1./step)," fps, ",fail," problems")
     g.sound.stop_all()

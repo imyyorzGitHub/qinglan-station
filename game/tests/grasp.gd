@@ -36,7 +36,7 @@ func log_once(label,p,obj):
 func sample(p,obj,bottom):
     for i in [-1,1]:
         var socket=p.bone("HandL" if i>0 else "HandR")
-        var middle=socket*Vector3(-.022*i,-.046,.009)
+        var middle=socket*Vector3((-.02755 if bottom>-.01 else -.022)*i,-.046,.009)
         var pos=obj.to_local(p.to_global(middle))
         var gap=absf(pos.y-bottom)*obj.global_basis.get_scale().y
         var radius=Vector2(.138,.092) if bottom<-.02 else Vector2(.467,.246)
