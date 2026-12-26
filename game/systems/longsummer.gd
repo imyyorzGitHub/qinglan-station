@@ -238,6 +238,7 @@ func ambient(dt):
     if p.distance_squared_to(mark)>3107.: return
     # The children's imagined lights float out beyond the breakwater.
     # The ones on the pier stay tied to the rope, one per coin earned.
+    var punt=g.fizz.pollen.hull
     for j in swarm.size():
         var lamp=swarm[j]
         var angle=TAU*(fposmod(j*.618,1.)-.5)*.488
@@ -256,6 +257,15 @@ func ambient(dt):
         lamp.rotation=Vector3(.091*sin(t*1.74+j),j*.486+.277*t,.086*cos(j*.33+t*.973))
         var size=1.37+.961*absf(wind)
         var full=smoothstep(.0,.86,age)*(1.-smoothstep(29.,36.,age))
+        # From the jetty these all lie over open water. From the deck
+        # of the flower float a low one can eclipse the entire screen.
+        # Open a lane above the float and keep the nearest blossoms
+        # behind the camera. The parade and the sky keep their timing.
+        if punt.active:
+            var deck=lamp.position.distance_to(punt.home.position)
+            var eye=lamp.position.distance_to(p)
+            full*=smoothstep(4.34,7.12,deck)*smoothstep(3.615,6.21,eye)
+        lamp.visible=full>.009
         lamp.scale=Vector3.ONE*maxf(.001,size*full)
 func select_star(k):
     stage=k

@@ -231,15 +231,11 @@ def trial(paths, page, out, ready, capture, click, key, frames, record):
         assert home[field] == json.loads(original)[field]
     record("WEB PASS visits: split a pie, hold hands, carry three tickets, keep and reverse Tao's invitation")
 
-def homecoming(paths, page, out, ready, capture, click, key, frames, record, touch):
-    """No. 12, through the PNG picker just as a visitor gets it.
-    Use only visible controls to visit Tao, mount the eye and ring.
-    A second PNG can be carried home without replacing the host's day.
-    """
+def guest_controls(paths, page, capture, click, key, frames, touch):
+    """Call the PNG picker from the title. Use normalized screen contacts."""
     host, invitation = paths
     original = host.read_text(encoding='utf8')
     assert json.loads(original)['day'] > 1
-    assert unpack_ticket(invitation)['tender'] == 10
     def check_host():
         assert page.evaluate("localStorage.getItem('qinglan-windbell-1')") == original
         assert page.evaluate("localStorage.getItem('qinglan-windbell-previous-1')") is None
@@ -284,6 +280,16 @@ def homecoming(paths, page, out, ready, capture, click, key, frames, record, tou
     frames(15)
     capture('invitation')
     click(718, 720)
+    return check_host, wait, pull
+
+
+def homecoming(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """No. 12, through the PNG picker just as a visitor gets it.
+    Use only visible controls to visit Tao, mount the eye and ring.
+    A second PNG can be carried home without replacing the host's day.
+    """
+    assert unpack_ticket(paths[1])['tender'] == 10
+    check_host, wait, pull = guest_controls(paths, page, capture, click, key, frames, touch)
     wait(3.86)
     capture('from-counter')
     check_host()
@@ -339,3 +345,70 @@ def homecoming(paths, page, out, ready, capture, click, key, frames, record, tou
     capture('unchanged')
     check_host()
     record("WEB PASS three strikes, reunion, a new ticket and the original day preserved")
+
+
+def flowerboat(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """No. 13. Move the same honey between two drinks. Leave the shop
+    with two lights and an unaltered receipt, even after shelling out
+    for a third jar and giving it back.
+    """
+    earlier = unpack_ticket(paths[1])
+    assert len(earlier['cellar']) == 3 and not earlier['flowerboat']
+    check_host, wait, pull = guest_controls(paths, page, capture, click, key, frames, touch)
+    wait(1.41)
+    capture('seafront')
+    click(1306, 52)
+    wait(1.42)
+    capture('first-sight')
+    pull(.382, .598, .548, .362)
+    wait(1.47)
+    capture('third-glass')
+    pull(.548, .362, .443, .36)
+    wait(1.31)
+    capture('one-flower')
+    click(458, 292)
+    wait(1.28)
+    capture('both')
+    click(883, 290)
+    wait(1.39)
+    click(1151, 52)
+    wait(.81)
+    capture('net-proceeds')
+    click(1128, 706)
+    wait(.36)
+    click(111, 754)
+    wait(1.16)
+    capture('ready')
+    click(1279, 754)
+    wait(1.792)
+    capture('bloom')
+    click(1306, 52)
+    wait(1.31)
+    click(935, 583)
+    wait(1.172)
+    click(337, 756)
+    wait(.83)
+    click(1280, 755)
+    wait(.965)
+    capture('floating')
+    click(53, 52)
+    wait(.863)
+    capture('counter')
+    check_host()
+    key('F2')
+    wait(.761)
+    key('j')
+    wait(.946)
+    with page.expect_download(timeout=48000) as downloaded:
+        click(718,714)
+    path = out/'two-lights.png'
+    downloaded.value.save_as(str(path))
+    got = unpack_ticket(path)
+    assert got['flowerboat'], 'No parade in the printed ticket'
+    assert got['cellar']==earlier['cellar'] and got['tender']==earlier['tender']
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(11)
+    capture('unchanged')
+    check_host()
+    record("WEB PASS reopened No.13, lit the float, carried a stamped invitation home, kept the host ledger")

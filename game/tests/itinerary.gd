@@ -4,7 +4,7 @@ extends SceneTree
 const Game=preload("res://main.gd")
 const Book=Game.Book
 const Pass=preload("res://systems/day_pass.gd")
-const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat"]
+const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain"]
 var g
 var opt
 var h
@@ -106,7 +106,7 @@ func visit(i):
         g.advance(dt)
         if g.mode==Travel[i] and not g.hero.moving_to:break
     if not check(g.mode==Travel[i],"get to "+Pass.ALL[i]):return
-    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28][i])
+    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133][i])
     print("Stop ",i+1," ",Pass.ALL[i]," ",g.mode," ",b.day," ",b.tray," ",g.hero.body.position," ",g.toast)
     await snap("arrive"+str(i))
     match i:
@@ -147,6 +147,12 @@ func visit(i):
             spend(.476)
             check(b.earned==1,"one shell")
         11:check(b.tender==10 and g.film.id=="repair","talk to Tao")
+        12:
+            var s=g.fizz
+            if not check(b.cellar.size()==3 and s.pollen.stage=="talk" and s.route==2,"at the cart"):return
+            h.press(KEY_F)
+            spend(1.51)
+            if not check(s.pollen.stage=="mix" and not b.flowerboat,"to the float"):return
     if failed:return
     await snap("photo"+str(i),i)
     if i==0:

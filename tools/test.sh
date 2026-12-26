@@ -41,6 +41,9 @@ include night 'lantern slow extra resume encore reload' 'lantern rain touch spon
         'lantern pad morning sailor slow extra' 'lantern reduced --software touch large lights slow allfive' \
         'lantern fast sponsor emblem reload'
 include night spool clouds 'stargazer fps=12 cat pan' 'stargazer fps=10 fast reduced apron --software' 'stargazer fps=30 sailor'
+include fountain flower_money 'flowerfloat served dusk slow touch large journey reload' \
+        'flowerfloat pad short slow again' 'flowerfloat pad morning served slow' \
+        'flowerfloat morning reduced slow touch again --software' 'flowerfloat slow'
 include fountain bottler 'same_stock more' 'lever slow series pad' 'lever reduced touch cancel' 'lever morning series --software large slow' \
         'fountain price try pad slow series reload up pair' \
         'fountain morning touch swipe series mind pin improve' 'fountain morning rain sailor slow road pin order=6' \
@@ -174,7 +177,7 @@ for day in 2 3 4 5;do
         "after day=$day pad fine" "after day=$day reduced --software"
 done
 if ((${#tests[@]}==0));then
-    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices|post|parlour|stroll]' >&2
+    echo 'Usage: tools/test.sh [all|basics|story|bakery|outside|room|courier|festival|garden|sea|reel|picnic|tide|print|cycling|dinner|flowers|fountain|night|shore|quay|stoop|voices|post|parlour|stroll|trips]' >&2
     exit 2
 fi
 logs="$PWD/build/logs/tests"

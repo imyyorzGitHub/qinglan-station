@@ -12,6 +12,10 @@ uniform vec4 lark = vec4(0.,0.,0.,-1.);
 uniform vec2 mainsail;
 // World centre and heading of the airborne paper lantern.
 uniform vec4 lantern_ship=vec4(.0,-1.,.0,.0);
+// The flower float on the western side of the pier. Its hull has a
+// short, broad wash. xz in the first two entries, yaw and paddle speed.
+uniform vec4 honey_punt=vec4(.0,.0,.0,-1.);
+uniform vec2 honey_lights=vec2(.0);
 uniform vec4 packet = vec4(0.,0.,0.,-1.);
 void vertex(){
     world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -351,6 +355,39 @@ void fragment(){
         c=mix(c,vec3(.443,.834,.891),.41*motion*tail*(1.-smoothstep(.13,.84,crest)));
         vec3 wash=mix(white,vec3(.871,1.,.991),.785);
         c=mix(c,wash,min(1.,max(ring*.69,motion*max(churn,bow*.69))));
+    }
+    if(honey_punt.w>=.0 && distance(p,honey_punt.xy)<9.){
+        vec2 x=vec2(cos(honey_punt.z),-sin(honey_punt.z));
+        vec2 z=vec2(-x.y,x.x);
+        vec2 off=p-honey_punt.xy;
+        vec2 boat=vec2(dot(off,x),dot(off,z));
+        vec2 r=vec2(dot(ray.xz,x),dot(ray.xz,z))/max(.321,ray.y);
+        float chop=.17*ripples+.18*noise+.351*sin(dot(p,vec2(2.,31.1))-time*5.83);
+        vec2 st=boat/(vec2(1.394,.562)+.025*chop);
+        float d=pow(dot(abs(st*st*st),vec2(1.)),.333);
+        float ebb=smoothstep(.94,1.22,d)-smoothstep(1.28,1.72,d);
+        float thin=sin(p.x*16.4+p.y*45.16+time*3.2+2.68*noise);
+        float cut=smoothstep(.024,.422,thin*.57+strokes*.452+.26*chop);
+        float flicker=smoothstep(.015,.42,.36*chop+.55*thin+.376*strokes);
+        float shade1=1.-smoothstep(.91,1.617,d-.144*chop);
+        c=mix(c,c*vec3(.333,.546,.645)-vec3(.0,.061,.058),.871*shade1);
+        vec2 col=boat-(.272+.091*chop)*r+vec2(.089*chop);
+        float keel=1.-smoothstep(.38,.671,abs(col.y));
+        float length1=1.-smoothstep(1.226,1.62,abs(col.x));
+        c=mix(c,mix(vec3(.062,.228,.289),vec3(.956,.474,.178),cut),
+            keel*length1*(.529+.157*flicker));
+        for(int k=0;k<2;k++){
+            vec2 d2=boat-vec2(-1.112+(float(k)*2.-1.)*.183,.0)-r*(.844+.174*chop);
+            d2+=vec2(.114*chop,.048*thin);
+            d2*=vec2(2.861,1.843);
+            c=mix(c,vec3(1.,.842,.293),exp(-2.31*dot(d2,d2))*(.683*cut+.265)*honey_lights[k]);
+        }
+        float line1=abs(d-1.041-.033*chop-.019*thin);
+        float rim=(1.-smoothstep(.0,.071,line1))*(.417+.54*cut);
+        float f=smoothstep(.94,1.54,boat.x)*(1.-smoothstep(2.,6.,boat.x));
+        float foam=abs(abs(boat.y)-.42-boat.x*.162-.107*chop);
+        float track=(1.-smoothstep(.033,.261,foam))*f*(.287+.517*flicker);
+        c=mix(c,vec3(.878,1.,.984),max(rim,.124*cut*ebb)+honey_punt.w*track);
     }
     if(lantern_ship.y>.01)c=night_swimmer(c,ray,strokes,noise,ripples);
     float line=smoothstep(68.,176.,distance_m);

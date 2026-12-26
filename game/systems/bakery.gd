@@ -111,6 +111,9 @@ var posy=[]
 const Bottle=preload("res://systems/bottler.gd")
 var cellar=[]
 var wing=0
+# Whether both lamps were floated at the evening flower parade.
+# It is Su's shop. No purchase on her boat enters the bakery till.
+var flowerboat=false
 # Only the last finished scene is saved. A miniature play ticket can
 # never be spent at a shop or deposited into the till.
 var lantern=0
@@ -205,7 +208,7 @@ const STORED=["day","introduced","delivered","gates","water","milled","picked","
     "letters","views","gifts","first_bake","first_quality","earnings","spent","purchases","archive","player_pos",
     "tutorial","seconds","revision","best_flight","steps","trades",
     "talk_log","opened_book","ever_glide","ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message","trimmings"]
+    "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message","trimmings","flowerboat"]
 func fair():
     return FAIRS[(day-1)%FAIRS.size()]
 func price(k:int)->int:
@@ -486,7 +489,7 @@ func parse_ledger(saved)->bool:
     if not saved is Dictionary or saved.get("revision")!=1: return false
     for tag in STORED:
         if tag in ["ocean","departures","quote","indoors","clothes","wind_car","terminus","rides","keepsakes","golden","outing","circlet","delivery","sequence","promenade","carried_home","honey","morning_jar","poured","rosettes","canvas","fascia","charm","watered",
-            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message","trimmings"] and not saved.has(tag): continue
+            "deck","freight","crates","catering","last_run","soda","shipments","cargo_day","island_income","flour_dab","outdoor","dining","patches","lunch_count","neighbours","emblem","tickets","breakfast","bags","run_sheet","wheels","doorbells","bouquet","posy","cellar","wing","lantern","red_ticket","twins","windseed","nursery","paper_ship","first_letter","postmarks","postbook","windmarks","tealights","woven","lightbook","cupful","downstairs","footpath","night_home","lamp_message","trimmings","flowerboat"] and not saved.has(tag): continue
         if not saved.has(tag): return false
         var value=saved[tag]
         match typeof(get(tag)):
@@ -635,6 +638,7 @@ func parse_ledger(saved)->bool:
     if not Vouchers.legal(self) or not Post.legal(self):return false
     if downstairs and (Vouchers.onboard(self) or (wheels and wheels[3])):return false
     if not Bottle.legal(self):return false
+    if flowerboat and cellar.size()<3:return false
     if lantern>preload("res://systems/spool.gd").RETURN or (lantern and not home):return false
     if red_ticket and lantern<preload("res://systems/spool.gd").DEPART:return false
     var cash=earnings+island_income+Bottle.paid(cellar)+Vouchers.paid(bags)+trades-spent-(10 if repaired else 0)-(SERVICE_COST if wind_car else 0)

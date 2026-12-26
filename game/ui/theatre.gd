@@ -1,4 +1,4 @@
-extends "res://ui/syrup.gd"
+extends "res://ui/bee.gd"
 ## Bevelled enamel, the small brass dial and two optional pages of
 ## Gu's notebook. Keep the paintbox clear when the curtains part.
 const Spool=preload("res://systems/spool.gd")

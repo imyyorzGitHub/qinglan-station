@@ -18,12 +18,19 @@ if [[ ${1:-} != --pack ]];then
     rides 0 days=2 cat flowers tea
     rides 1
     rides 2
+    log="$out/run-float.log"
+    "$GODOT" --path game --headless -s res://tests/puntticket.gd >"$log" 2>&1
+    grep '^Ticket ' "$log"
+    ! grep -E 'ERROR|^FAIL' "$log" && grep -q '^PASS' "$log" || { tail "$log" >&2;exit 1; }
 fi
 python3 - <<'PY'
 from pathlib import Path
 import json
-routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue".split()
+routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue punt".split()
 journey = {k: json.loads(Path(f"build/trips/ride-{k}.json").read_text()) for k in routes}
+for row in journey.values():
+    row.setdefault('flowerboat',False)
+assert len(journey['punt']['cellar'])==3
 assert all(x['introduced'] and x['revision'] == 1 for x in journey.values())
 assert journey['oneleft']['tray'] == [0, 0, 0]
 assert [journey[x]['tender'] for x in ('shells','tongue')] == [8,10]

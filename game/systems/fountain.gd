@@ -26,6 +26,7 @@ var b
 var art=Works.new()
 var pump=preload("res://actors/press_bar.gd").new()
 var balance=preload("res://systems/return_valve.gd").new()
+var pollen=preload("res://systems/pollen.gd").new()
 var phase=""
 var route=0
 var q=[0,0,0,0]
@@ -93,6 +94,7 @@ func reset():
     art.set_air(g.clock)
 func reset_input():
     balance.reset_input()
+    if pollen.active:pollen.clear_touch()
     rubbed=false
     if drag>=0 and phase=="dial" and initial:
         q=initial.duplicate()
@@ -121,7 +123,7 @@ func bill():
 func example():
     if route>0:return b.cellar[route-1].duplicate()
     return Model.EMPTY.duplicate()
-func begin():
+func begin(flower_fair=false):
     if g.mode!="field":return
     if not available():
         guide()
@@ -143,7 +145,10 @@ func begin():
     time=.0
     g.save_game(false)
     var s=mini(b.cellar.size(),Model.TRIPS-1)
-    offer(s,b.cellar.size()<Model.TRIPS)
+    if flower_fair and s>=3:
+        offer(2,false)
+        pollen.visit(self)
+    else:offer(s,b.cellar.size()<Model.TRIPS)
 func offer(s,intro):
     pump.clear()
     release_actor()
@@ -176,6 +181,7 @@ func welcome():
     counter.meet(self)
     g.sound.play("letter",-3.,1.133)
 func restore():
+    pollen.reset()
     balance.frame.close()
     reset_input()
     pump.clear()
@@ -309,6 +315,9 @@ func change_sample(step_by):
     what=Model.what_if(certificate,index,what.moves+step_by if step_by else 0)
     g.sound.play("cog1" if step_by>=0 else "cog2",-5.,1.36)
 func back():
+    if phase==pollen.POST:
+        pollen.back(self)
+        return
     if drag>=0:
         reset_input()
         return
@@ -325,6 +334,9 @@ func back():
         _:leave()
 func command(action):
     if drag>=0:return
+    if phase==pollen.POST and action not in ["hide","photo","keep"]:
+        pollen.trigger(self,action)
+        return
     if phase=="balance" and action not in ["hide","photo","keep","back"]:
         balance.action(self,action)
         return
@@ -332,6 +344,7 @@ func command(action):
         "hide":g.hands.hidden=not g.hands.hidden
         "photo":g.picture()
         "keep":g.picture(true)
+        "flowerboat":pollen.visit(self)
         "sail":
             if phase in ["dial","served"]:g.air.swap_peel()
         "back":back()
@@ -399,7 +412,9 @@ func command(action):
                 "notes":paper()
 func press(code,n,shift=false):
     if drag>=0:return
-    if code in [KEY_ENTER,KEY_KP_ENTER,KEY_E,KEY_SPACE]:command("okay")
+    if phase==pollen.POST:pollen.press(self,code,n)
+    elif code==KEY_G and pollen.available(self):pollen.visit(self)
+    elif code in [KEY_ENTER,KEY_KP_ENTER,KEY_E,KEY_SPACE]:command("okay")
     elif code==KEY_B:paper()
     elif code==KEY_H:g.hands.hidden=not g.hands.hidden
     elif code==KEY_V:command("sail")
@@ -440,6 +455,12 @@ func pad(button):
     if g.hands.tab!="" and button==JOY_BUTTON_A:
         g.hands.invoke(g.hands.tab)
         return
+    if phase==pollen.POST:
+        pollen.pad(self,button)
+        return
+    if phase=="served" and button==JOY_BUTTON_DPAD_UP and pollen.available(self):
+        pollen.visit(self)
+        return
     if phase=="balance":
         balance.pad(self,button)
         return
@@ -471,6 +492,9 @@ func at(p):
     var pos=roundi((p.x-lo.x)/stride)
     return pos if pos>=0 and pos<4 else -1
 func roll(p,d,small=false):
+    if phase==pollen.POST:
+        if drag<0:pollen.trigger(self,"prev" if d>0 else "next")
+        return
     if phase=="balance":
         command("rewind" if d>0 else "forward")
         return
@@ -479,6 +503,7 @@ func roll(p,d,small=false):
     if k<0:k=focus
     select(k,q[k]+d*(1 if small else 10))
 func hover(p):
+    if phase==pollen.POST:pollen.hover(p)
     cursor=at(p) if phase=="dial" else -1
 func read_point(k,p):
     var from=art.on_screen(Vector3(Works.x_of(k),Works.GAUGE,.181))
@@ -486,6 +511,9 @@ func read_point(k,p):
     return 80.*(from.y-p.y)/(from.y-up.y)
 func down(i,p,right_click):
     if drag>=0:return
+    if phase==pollen.POST:
+        pollen.take(self,i,p,right_click)
+        return
     if phase=="balance":
         balance.take(self,i,p)
         return
@@ -516,6 +544,9 @@ func down(i,p,right_click):
 func dragged(i,p):
     if drag!=i:return
     grabbed=true
+    if phase==pollen.POST:
+        pollen.drag(p)
+        return
     if phase=="balance":
         balance.frame.drag(p.x-start.x)
         return
@@ -532,6 +563,9 @@ func dragged(i,p):
 func up(i,p,cancelled=false):
     if i!=drag:return
     drag=-1
+    if phase==pollen.POST:
+        pollen.drop(self,p,cancelled)
+        return
     if phase=="balance":
         grabbed=false
         balance.release(self,p,cancelled)
@@ -608,6 +642,7 @@ func step(dt):
             if balance.frame.closing:balance.frame.return_to_bank(dt)
             art.front()
         "balance":balance.advance(self,dt)
+        "punt":pollen.tick(self,dt)
         "charge":
             if engaged:pressure=minf(1.,pressure+dt/pump.DOWNSWING)
             elif not rubbed:pressure=move_toward(pressure,.0,dt*3.7)

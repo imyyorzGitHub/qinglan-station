@@ -59,13 +59,13 @@ func away():
         old=[]
         old_child=[]
         g.fairs.clear_view()
-func stand(scene):
+func stand(scene,visitor=""):
     away()
     g=scene.g
     a=scene.art
     pump=scene.pump
     man=g.hero.body
-    var name1=scene.BUYERS[scene.route]
+    var name1=visitor if visitor!="" else scene.BUYERS[scene.route]
     guest=g.crowd.people[name1]
     var v=guest.actor
     worker=v

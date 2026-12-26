@@ -1037,6 +1037,7 @@ func simulation(dt):
     cove.town_step(dt)
     if mode!="kite":sands.town_step(dt)
     fizz.art.set_air(clock)
+    if book.flowerboat or fizz.pollen.flotilla.far:fizz.pollen.flotilla.ambient(fizz.art,clock)
     if mode=="title":film.doorstep.pose(self,film.timer,dt)
     if film.doorstep.hint:film.doorstep.notify(self)
     if film.porch.active: film.porch.cats()

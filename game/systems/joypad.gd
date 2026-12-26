@@ -109,7 +109,11 @@ func motion(e):
     if e.device!=h.joy:return
     if trigger:
         var v=clampf((raw-.071)/.893,.0,1.)
-        if e.axis==JOY_AXIS_TRIGGER_LEFT:left=v
+        if e.axis==JOY_AXIS_TRIGGER_LEFT:
+            var press=left<.483 and v>=.483
+            left=v
+            if press and h.pad and g.mode=="fountain" and g.modal=="" and g.fizz.pollen.available(g.fizz):
+                g.fizz.command("flowerboat")
         else:
             right=v
             if right<.19:jumping=false

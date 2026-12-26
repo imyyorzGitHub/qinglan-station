@@ -1,10 +1,10 @@
 extends SceneTree
-## Print the twelve invitation PNGs through the same SubViewport and
+## Print the invitation PNGs through the same SubViewport and
 ## lossless codec as a return ticket written by a player.
 const Press=preload("res://ui/return_ticket.gd")
 const Ticket=preload("res://systems/ticket_png.gd")
 const Trip=preload("res://systems/day_pass.gd")
-const STOCK=[2,1,2,0,2,0,1,2,0,1,0,0]
+const STOCK=[2,1,2,0,2,0,1,2,0,1,0,0,0]
 func _initialize():call_deferred("run")
 func fail(n):
     print("FAIL ticket ",n)
@@ -43,5 +43,5 @@ func run():
         file.store_buffer(raw)
         file.close()
         print(name1," ",raw.size())
-    print("PASS twelve invitations")
+    print("PASS ",Trip.ALL.size()," invitations")
     quit()
