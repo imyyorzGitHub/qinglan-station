@@ -49,7 +49,11 @@ float open_view(vec3 p,vec3 camera){
     float t=dot(p-camera,axis)/max(dot(axis,axis),.0001);
     vec3 dir=p-camera-axis*clamp(t,0.,1.);
     float extent=clear_stage.w*clamp(t+.085,.29,1.);
-    float fade=playing?smoothstep(extent,extent+.52,length(dir)):smoothstep(1.12,1.56,length(dir)*(.68+.74*t));
+    // The camera can look away from the player. Behind the lens end of
+    // the sight line only the local clearance around the eye applies.
+    // Extrapolating the taper there would erase entire distant crowns.
+    float taper=.68+.74*max(.0,t);
+    float fade=playing?smoothstep(extent,extent+.52,length(dir)):smoothstep(1.12,1.56,length(dir)*taper);
     fade*=smoothstep(1.29,1.766,length(p-camera));
     fade=mix(fade,1.,smoothstep(.86,1.039,t));
     if(golden_pair_a.w>.019){
