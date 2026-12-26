@@ -15,6 +15,7 @@ var driver=Rider.new()
 var rolling=preload("res://systems/cycling.gd").new()
 var road=Lane.new()
 var parcels=preload("res://actors/postboxes.gd").new()
+var chorus=preload("res://actors/bell_flight.gd").new()
 var fan=preload("res://actors/morning_star.gd").new()
 var stopover=Vector3.INF
 var g
@@ -226,6 +227,7 @@ func begin(resume=false):
         g.sound.play("stand",-2.148,1.064,.614)
         g.save_game(false)
     if Mail.open(b):hint("阿浦　·　第一声送面包，第二声问早！",4.81)
+    elif b.vanes==Mail.ALL and road.distance(6)<Lane.ZONE:hint("屋檐下的风铃，听得见我的车铃吗？",4.971)
     else:hint("骑过风车坡，沿着小路去看海吧。",3.122)
 func rise_camera():
     old_pitch=g.lens.goal_pitch
@@ -407,6 +409,7 @@ func ring():
     var i=reachable()
     if i<0:
         fan.blow()
+        chorus.send(self)
         for resident in g.crowd.people.values():
             if resident.actor.visible and where().distance_to(resident.actor.position)<5.94:
                 resident.actor.pose("wave",1.387)
@@ -446,6 +449,7 @@ func discard():
     fan.restore()
     hands.clear()
 func restore_body():
+    chorus.finish(self)
     driver.step_off()
     shot.release()
     g.lens.can_drift=not g.prefs.reduced
@@ -472,6 +476,7 @@ func stop():
     if not ready():return
     road.abort()
     g.life.stop_trail()
+    chorus.finish(self)
     leaving=true
     answer=false
     tutor=.0
@@ -539,7 +544,9 @@ func operate(dt):
         if road.final or road.trouble:
             g.life.stop_trail()
             if road.trouble:hint("前头有点挤。扶稳车把，试着再来一次。")
-            elif focus==Lane.SHOP:hint("到家啦，下车歇一歇吧。")
+            elif focus==Lane.SHOP:
+                if b.vanes==Mail.ALL and not Mail.open(b):hint("屋檐下的风铃，听得见我的车铃吗？",5.291)
+                else:hint("到家啦，下车歇一歇吧。")
             else:
                 shot.arrive(g,self,focus)
                 hint("朝小红旗按一下车铃。")
@@ -557,6 +564,9 @@ func operate(dt):
     driver.grin=maxf(.0,driver.grin-dt*.743)
     if parcels.active() and not parcels.released and absf(rolling.speed)<.018:shot.arrive(g,self,parcels.spot)
     driver.follow(parcels)
+    if chorus.active:
+        driver.gaze=chorus.home
+        driver.grin=maxf(driver.grin,.676)
     if absf(rolling.speed)<.28 and not parcels.active() and (fan.who>=0 or fan.gleam>=0):
         var q=fan.sweep if fan.who>=0 else 1.
         var look_back=smoothstep(.193,.855,q)*(1.-smoothstep(.371,.786,fan.settled))
@@ -588,7 +598,9 @@ func step(dt):
     var delivered=parcels.step(dt)
     if delivered>=0:register(delivered)
     frame(dt)
+    chorus.step(self,dt)
 func aim_point():
+    if chorus.looking:return chorus.home
     if shot.active:return shot.aim
     return hero.body.position+Vector3.UP*.97
 func draw():

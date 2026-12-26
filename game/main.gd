@@ -1053,6 +1053,7 @@ func simulation(dt):
         hero.tick(dt,Vector2.ZERO,lens.yaw,false,false,false)
         quest.actions(dt)
     chime.breeze.tick(chime,dt)
+    if mode=="cycle" and milk.chorus.active:milk.chorus.settle(chime,dt)
     quest.pluck.tick(self,dt)
     var take=fruit.tick(dt,(mode=="field" or (mode=="parcel" and fruit.returning>=0)) and hero.grounded)
     if take>=0: quest.got_one(take)

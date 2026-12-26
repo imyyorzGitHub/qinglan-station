@@ -139,8 +139,93 @@ def vane(no):
         m.orb(p,(.621,.248,.617),paper if not blank else 'ecc18b',8,5)
     o.done()
 
+def ticket_desk():
+    # The clip from the bicycle also fits the raised handle of the little
+    # station letterbox. Coordinates relative to its lid (negative Y front).
+    o=Object('WindPost')
+    m=o.Wicker
+    teal='136355'
+    dark='134046'
+    pine='2a8774'
+    wood='9c4522'
+    for x in (-12.4,12.4):
+        m.box((x,5.,-51.),(5.7,7.1,102.),wood,edge=.72)
+        m.box((x,5.,-31.),(6.1,7.45,11.),teal,edge=.54)
+        m.box((x,5.,-27.),(6.24,7.58,1.),bamboo,edge=.26)
+    m.box((0,1.34,-15.),(35.,22.,27.),dark,edge=1.43)
+    m.box((0,-8.7,-14.),(32.,3.1,25.),teal,edge=1.26)
+    m.box((0,1.,-2.16),(38.,24.,3.76),pine,edge=1.137)
+    m.box((0,1.,-4.5),(36.,23.,1.24),bamboo,edge=.38)
+    m.box((0,1.,-27.77),(36.,23.24,3.4),pine,edge=.79)
+    m.box((0,-10.,-9.14),(21.,1.1,3.41),dark,edge=.46)
+    m.box((0,-10.86,-7.66),(22.61,1.7,1.31),goldleaf,edge=.51)
+    for x in (-13.,13.):
+        for z in (-8.6,-23.):o.Turned.orb((x,-10.327,z),.61,sun,9,5)
+    m=o.Turned
+    for k in range(7):
+        a=k*2.*pi/7.
+        m.orb((2.83*sin(a),-10.32,-18.85+2.83*cos(a)),(1.5,.474,1.484),paper,8,5)
+    m.orb((0.,-10.99,-18.85),(2.147,.678,2.15),sun,13,6)
+    m.box((.0,.0,.0),(10.,8.,1.94),wood,edge=.46)
+    o.done()
+
+def wings(i):
+    # Bright forewing and smaller tail fold pivot independently. Make both
+    # sides of each valley fold, leaving unprinted ivory inside the crease.
+    # At rest the wings lie in XZ. The tiny concertina travels along Z.
+    base,light,deep=swatches[i]
+    for lead in (True,False):
+        o=Object(('ForeFold' if lead else 'HindFold')+str(i))
+        m=o.Held
+        def pleat(points,colours):
+            f=[m.pt(p,c) for p,c in zip(points,colours)]
+            m.face(*f)
+            m.face(*[m.pt(p,pigment(c,paper,.37)) for p,c in reversed(list(zip(points,colours)))])
+        root=(.0,-.19,.31)
+        if lead:
+            outer=(9.17,-.96,6.29)
+            upper=(4.63,.697,4.063)
+            nick=(7.97,-2.11,1.27)
+            lower=(4.06,-1.58,-.87)
+            shoulder=(.0,.0,1.535)
+            pleat([root,lower,nick],[deep,base,light])
+            pleat([root,nick,outer],[base,light,base])
+            pleat([root,outer,upper],[deep,base,light])
+            pleat([root,upper,shoulder],[paper,base,deep])
+            # Chalk-white and gold holes from the old ticket punch.
+            for u,r in ((.68,.669),(.49,.283)):
+                p=V(root)*(1.-u)+(V(outer)*.548+V(nick)*.452)*u
+                m.orb(p,(r,.269,r),paper,7,4)
+            m.line(upper,outer,.227,paper,5)
+        else:
+            tip=(5.13,-.61,-4.972)
+            bend=(7.33,.37,-1.224)
+            low=(1.523,-.87,-3.8)
+            corner=(.0,.24,-.962)
+            pleat([root,corner,low],[deep,base,light])
+            pleat([root,low,tip],[light,base,deep])
+            pleat([root,tip,bend],[deep,light,base])
+            pleat([root,bend,(5.717,.22,.58)],[deep,base,light])
+            m.line(bend,tip,.16,light,5)
+        o.done()
+
+def feelers():
+    o=Object('PaperFold')
+    m=o.Turned
+    for h in [-1.,1.]:
+        m.line((h*.153,-.4,1.499),(h*1.606,-1.316,4.81),.184,'ad6038',5)
+        m.orb((h*1.606,-1.316,4.81),.423,sun,6,4)
+    m.orb((0.,.0,-.31),(.634,.471,2.49),'983525',8,6)
+    m.orb((0.,-.4,1.619),.846,goldleaf,9,5)
+    m.orb((-.19,-.97,1.927),.419,paper,7,4)
+    m.line((0.,-.33,-.5),(.0,-.43,.8),.34,reed,7)
+    o.done()
+
 begin()
 support()
 button()
 for j in range(7):vane(j)
+ticket_desk()
+feelers()
+for j in range(6):wings(j)
 finish("props/goodmorning")

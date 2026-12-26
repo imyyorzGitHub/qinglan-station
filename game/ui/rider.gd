@@ -91,8 +91,9 @@ func bike_controls(ride):
     var underway=ride.parcels.active()
     if not underway:
         var greet=ride.call_at()>=0
-        var label="问声早" if greet else ("送到啦" if near else "按铃")
-        button("rider@ring",label+shortcut("空格","X"),W-151.,y,243.,h,3 if near or greet else 1,"bell",n+1)
+        var sing=ride.chorus.invited(ride)
+        var label="叫风铃" if sing else ("问声早" if greet else ("送到啦" if near else "按铃"))
+        button("rider@ring",label+shortcut("空格","X"),W-151.,y,243.,h,3 if near or greet or sing else 1,"bell",n+1)
         if not near:
             var name="自己骑" if moving else ("回店" if ride.focus==Lane.SHOP else "带路")
             button("rider@guide",name+shortcut("T","Y"),W-382.,y,184.,h,0 if moving else 2,"pin" if not moving else "",n)
@@ -112,6 +113,16 @@ func bicycle():
         middle("今早的货款已经收好。",cx,H-132.,21+large,REDINK,BOLD,5,UNDER)
         button("rider@back","我自己来"+shortcut("Esc","B"),cx-145.,H-61.,253.,63.,2,"",23+large)
         button("rider@entrust","拜托了"+shortcut("E","A"),cx+145.,H-61.,253.,63.,3,"",23+large)
+        return
+    if ride.ready() and ride.chorus.looking:
+        # Keep the shutter and exit available without the route, speed,
+        # address and compass covering the small paper wings.
+        var y=H-(77. if touch else 61.)
+        icon_button("pause","pause",W-55.,57.,28.)
+        icon_button("hide","hide",W-127.,57.,28.)
+        icon_button("capture","camera",W-199.,57.,28.)
+        icon_button("rider@ring","bell",W-151.,y,29.)
+        tagged("rider@leave","下车"+shortcut("E","A"),W-276.,y,21+large/2)
         return
     if ride.ready():
         compass_card(ride,30.,68.)

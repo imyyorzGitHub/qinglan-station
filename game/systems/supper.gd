@@ -8,6 +8,7 @@ const OUT=127.281
 const FORWARD=24.731
 const HOME=13.173
 var car=preload("res://actors/dining.gd").new()
+var breeze=preload("res://actors/station_breeze.gd").new()
 var service=preload("res://actors/bread_rail.gd").new()
 var driver=preload("res://systems/toy_driver.gd").new()
 var exchange=preload("res://systems/slip_swap.gd").new()
@@ -130,9 +131,12 @@ func open(resume=false):
         depart(true)
     else:
         platform_lens()
+        breeze.build(self)
         g.fade=.823
         if replay:
             say(6,"明早的订单封好啦。这趟再试试别的客人吧。",4.731)
+        elif breeze.shown and not breeze.complete:
+            say(6,"信箱里沙沙响。拨拨风车，看看谁藏在里头？",4.431)
         elif first_run:
             say(0,"请山坡和港口都来尝尝，捎回明早的订单。",5.08)
         else:notice("各挑一张试吃券。来的人会把明早的订数捎回来。",3.631)
@@ -150,6 +154,7 @@ func reset_input():
         # Suppress the old press so the release cannot cycle the ticket.
         g.hands.contact.erase(drag)
         g.hands.active=""
+    breeze.spinning=false
     exchange.cancel(self)
     if driver.active():driver.drop(true)
     drag=-1
@@ -227,6 +232,7 @@ func depart(resume=false):
     if not replay and not resume and not Book.board(b,picks):return
     reset_input()
     exchange.paper.stow(self)
+    breeze.stow()
     row=Book.layout(picks)
     phase="boarding"
     car.pose(track.stations[1],.0,.0)
@@ -504,8 +510,10 @@ func step(dt):
     if phase=="platform":
         if absf(platform_height-g.get_viewport().get_visible_rect().size.y)>.5:platform_lens()
         exchange.paper.prepare(self,dt)
+        breeze.attend()
         for j in people:j.attend(dt,j.i==focus,j.i==speaker and cue>.0)
         exchange.paper.pose(self,dt)
+        breeze.step(dt)
         return
     if phase=="boarding":board(dt)
     else:live(dt)
@@ -525,6 +533,7 @@ func cut():
     frozen=false
     g.hands.hidden=false
     service.depart()
+    breeze.stow()
     exchange.paper.stow(self)
     exchange.paper.cards.clear()
     driver.clear()
@@ -624,6 +633,7 @@ func press(key,number=-1,shift=false):
         elif key in [KEY_S,KEY_DOWN]:pick(focus,Book.TART)
         elif key in [KEY_Z,KEY_BACKSPACE]:rewind()
         elif key in [KEY_R,KEY_DELETE]:rewind(true)
+        elif key==KEY_V:breeze.catch_wind(self)
         elif key==KEY_B and Book.today(b):g.panel("breakfast")
         return
     if phase=="boarding":return
@@ -644,7 +654,7 @@ func pad(button):
     elif button==JOY_BUTTON_Y:press(KEY_Z if phase=="platform" else KEY_F)
     elif button==JOY_BUTTON_RIGHT_SHOULDER:press(KEY_R)
     elif button==JOY_BUTTON_LEFT_SHOULDER:press(KEY_F if exchange.available(self) else KEY_B)
-    elif button==JOY_BUTTON_BACK:press(KEY_B)
+    elif button==JOY_BUTTON_BACK:press(KEY_V if breeze.shown else KEY_B)
     elif button==JOY_BUTTON_LEFT_STICK:press(KEY_H)
     elif button==JOY_BUTTON_RIGHT_STICK:press(KEY_Q)
     elif button in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
@@ -671,6 +681,7 @@ func down(id,p,h):
         drag=id
         return true
     if phase!="platform":return false
+    if h=="supper@turn" and breeze.begin(self,id,p):return true
     if exchange.down(self,id,h):
         cursor=p
         return true
@@ -690,6 +701,9 @@ func dragged(id,p):
     if driver.active():
         driver.drag(p)
         return
+    if breeze.spinning:
+        breeze.sweep(p)
+        return
     if exchange.dragged(self,p):return
     offer=hit_person(p)
     if offer>=0:focus=offer
@@ -698,6 +712,10 @@ func release(id,p,cancel):
     if driver.active():
         if moved:driver.drag(p)
         driver.drop(cancel)
+        reset_input()
+        return
+    if breeze.spinning:
+        if moved and not cancel:breeze.sweep(p)
         reset_input()
         return
     if exchange.released(self,p,cancel):return
@@ -716,6 +734,7 @@ func command(arg):
         "ok":
             if frozen:back()
             else:confirm()
+        "turn":press(KEY_V)
         "exchange":exchange.arm(self,true)
         "wave":press(KEY_SPACE)
         "clear":press(KEY_Z)

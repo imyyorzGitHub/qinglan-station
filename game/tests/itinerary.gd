@@ -4,7 +4,7 @@ extends SceneTree
 const Game=preload("res://main.gd")
 const Book=Game.Book
 const Pass=preload("res://systems/day_pass.gd")
-const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain","field","prep","cycle"]
+const Travel=["field","prep","counter","stroll","station","fountain","patio","supper","lantern","prep","field","chat","fountain","field","prep","cycle","supper","cycle"]
 var g
 var opt
 var h
@@ -106,7 +106,7 @@ func visit(i):
         g.advance(dt)
         if g.mode==Travel[i] and not g.hero.moving_to:break
     if not check(g.mode==Travel[i],"get to "+Pass.ALL[i]):return
-    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133,3.276,2.345,.881][i])
+    spend([1.43,2.21,1.38,1.99,1.34,2.29,2.88,2.18,2.73,2.58,2.32,1.28,1.133,3.276,2.345,.881,1.72,1.31][i])
     print("Stop ",i+1," ",Pass.ALL[i]," ",g.mode," ",b.day," ",b.tray," ",g.hero.body.position," ",g.toast)
     await snap("arrive"+str(i))
     match i:
@@ -184,8 +184,30 @@ func visit(i):
             h.press(KEY_SPACE)
             spend(3.386)
             if not check(b.vanes==32 and b.doorbells==32 and b.tender==5 and bike.fan.colour==32,"second bell"):return
+        16:
+            var trip=g.supper
+            if not check(trip.picks==[0,1,2,1,0,2] and trip.summary.bags==26 and trip.breeze.shown,"two empty leaves"):return
+            h.press(KEY_V)
+            spend(3.195)
+            if not check(trip.breeze.out and trip.breeze.fold[1].rest==1. and trip.breeze.fold[4].rest==.0,"one moth waits"):return
+        17:
+            var song=g.milk.chorus
+            if not check(song.invited(g.milk) and b.bags==49 and b.vanes==63,"at the shop with six colours"):return
+            h.press(KEY_SPACE)
+            spend(3.179)
+            if not check(song.active and g.chime.breeze.notes==1,"first answer"):return
     if failed:return
     await snap("photo"+str(i),i)
+    if i==16:
+        var trip=g.supper
+        for k in [KEY_RIGHT,KEY_RIGHT,KEY_F,KEY_5,KEY_ENTER]:
+            h.press(k)
+            spend(.272)
+        spend(1.797)
+        if not check(trip.picks==[0,1,0,1,2,2] and trip.summary.bags==26 and trip.breeze.fold[4].rest==1.,"both have a slip"):return
+    if i==17:
+        spend(5.26)
+        if not check(g.chime.breeze.notes==3 and g.chime.breeze.answers==1,"ship answered"):return
     if i==14:
         h.press(KEY_F)
         spend(.482)

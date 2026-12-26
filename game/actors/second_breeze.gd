@@ -220,7 +220,7 @@ func tick(r,dt):
     if left>.0:sway(r,dt)
     if waiting>.0:
         waiting-=dt
-        if waiting<=.0 and g.mode in ["field","photo","garden"]:
+        if waiting<=.0 and g.mode in ["field","photo","garden","cycle"]:
             answers+=1
             g.sound.play("horn",-11.,.973)
             if g.pets.cat.position.distance_to(r.bell.global_position)<5.83:

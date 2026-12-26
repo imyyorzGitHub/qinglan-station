@@ -564,3 +564,69 @@ def raincheck(paths, page, out, ready, capture, click, key, frames, record, touc
     capture('unchanged')
     keep()
     record('WEB PASS one parcel, a purple paper vane, exact fare and untouched host')
+
+
+def letters(paths, page, out, ready, capture, click, key, frames, record, touch):
+    """Two stops from the same route. Use real finger or mouse movement."""
+    host, station, home = paths
+    before = unpack_ticket(station)
+    assert before['vanes']==45 and before['tickets']==[0,0,[0,1,2,1,0,2]]
+    check, wait, pull = guest_controls([host,station],page,capture,click,key,frames,touch)
+    wait(3.74)
+    capture('station')
+    if touch:
+        pull(122/1440,290/810,91/1440,365/810)
+    else:
+        key('v')
+    wait(2.75)
+    capture('two-letters')
+    pull(.435,.452,.701,.457)
+    wait(.452)
+    capture('pass')
+    wait(2.42)
+    capture('same-fare')
+    check()
+    key('F2')
+    wait(.818)
+    key('j')
+    wait(1.379)
+    capture('new-names')
+    with page.expect_download(timeout=54000) as item:
+        click(718,714)
+    path = out/'17-two-wings.png'
+    item.value.save_as(str(path))
+    after = unpack_ticket(path)
+    assert after['tickets']==[0,0,[0,1,0,1,2,2]]
+    assert all(after[k]==before[k] for k in ('bags','tender','day','phase','vanes','run_sheet','doorbells'))
+    page.reload(wait_until='domcontentloaded')
+    ready()
+    frames(12)
+    check()
+    capture('second-title')
+    before = unpack_ticket(home)
+    assert before['wheels'][3] and before['vanes']==63 and before['bags']==49 and before['tender']==24
+    check, wait, pull = guest_controls([host,home],page,capture,click,key,frames,touch)
+    wait(2.288)
+    capture('door')
+    click(1289,733) if touch else key('Space')
+    wait(1.052)
+    capture('wings')
+    wait(2.563)
+    capture('ribbon')
+    wait(2.376)
+    capture('horn')
+    wait(3.254)
+    capture('handlebar')
+    check()
+    key('F2')
+    wait(.874)
+    key('j')
+    wait(1.473)
+    with page.expect_download(timeout=54000) as item:
+        click(718,714)
+    path = out/'18-after-the-bell.png'
+    item.value.save_as(str(path))
+    after = unpack_ticket(path)
+    assert after['wheels'][3] and all(after[k]==before[k] for k in ('bags','tender','day','phase','vanes','run_sheet','doorbells'))
+    check()
+    record('WEB PASS two equal orders, new contact, six letters, 49 bags and untouched local store')

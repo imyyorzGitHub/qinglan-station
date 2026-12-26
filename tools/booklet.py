@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check all 16 scenic PNGs against the embedded game and put them in a ZIP."""
+"""Check all 18 scenic PNGs against the embedded game and put them in a ZIP."""
 from pathlib import Path
 import json
 import sys
@@ -11,7 +11,7 @@ from return_ticket import unpack_ticket
 
 ORIGIN = ROOT / 'game/assets/souvenirs/excursions.field'
 NOTE = """晴岚一日试乘   ·   风铃面包房
-十六张实机车票，含第一章后半段的情节。想先自己走一遍，可在标题直接选择「走进晴岚」。
+十八张实机车票，含第一章后半段的情节。想先自己走一遍，可在标题直接选择「走进晴岚」。
 
 整张票都是一份起点。请解压 ZIP，保留 PNG 原图。
 在标题点「回程票」→「读入回程票」，选一张 PNG。也可以从桌面把原图拖到标题画面上。
@@ -27,6 +27,8 @@ NOTE = """晴岚一日试乘   ·   风铃面包房
 读入 14，在门口跟阿浦击掌。这一炉剩一颗杏，也卖九枚。跟 02 的三只杏派比一比，能不能让烤盘多装下一枚贝币？
 读入 15，长夏节的烤盘装满了，可怎么还比小火车少卖一枚？试试拨动算钱盒上蓝色的半圆。
 读入 16，昨晚 08 号餐车的订单已经出炉。按 T 带路，到红旗前按两次空格，看看车后多了什么。
+读入 17，杏花会的餐车订出 26 袋。拨拨小风车，看看两只纸蝶要找谁。能不能一袋不少，让两只都落在车票上？
+读入 18，六种颜色都在，车也骑回家了。轻轻按下空格，听一听屋檐下的风铃。
 试乘时点右侧「试乘」小票签，或用 F2 / 手柄开始键，可以随时换站。
 """
 
@@ -34,7 +36,7 @@ def pack(target):
     folder = ROOT / 'build/trips'
     routes = json.loads(ORIGIN.read_text('utf8'))
     files = sorted(folder.glob('[0-9][0-9]-*.png'))
-    assert len(files) == len(routes) == 16
+    assert len(files) == len(routes) == 18
     for index, (path, (key, saved)) in enumerate(zip(files, routes.items()), start=1):
         assert path.name.startswith(f'{index:02d}-'), path
         payload = unpack_ticket(path)

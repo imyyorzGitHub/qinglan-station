@@ -93,6 +93,8 @@ func sync(intensity,wet):
         drops.multimesh.visible_instance_count=roundi(COUNT*alpha*(.444 if g.prefs.quality==0 else 1.))
     if puddles.visible:
         mirror.set_shader_parameter("detail",g.prefs.quality>0 and not g.soft)
+func roof(key,at,radius):
+    drizzle.set_shader_parameter(key,Vector4(at.x,at.y,at.z,radius))
 func cover(key,umbrella):
     var at=Vector4.ZERO
     if is_instance_valid(umbrella) and umbrella.visible:

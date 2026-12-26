@@ -337,7 +337,9 @@ func walk(dt):
         after-=dt
         if after<=.0: g.tell("外婆在门边挂了两只布燕子。",3.23,"妈妈说这封信要夹进账本里")
     linger=maxf(.0,linger-dt)
-    if not p.strolling or g.mode in ["tea","fountain"] or g.galley.sash.active: return
+    # The seated character and the mother waiting at the mill are the
+    # same rig. Only the current activity may move it or claim her wrist.
+    if g.supper.active() or not p.strolling or g.mode in ["tea","fountain"] or g.galley.sash.active: return
     if not offer() and not together():
         end_trip(false)
         return
@@ -395,6 +397,17 @@ func cast(dt):
         if unrolled:
             conceal()
             unrolled=false
+        return
+    if g.supper.active():
+        # The station roof and the carriage awning are above the riders.
+        # Keep the rain past the eaves. A passenger needs both hands for
+        # a ticket, even during a swap or while approaching the open gate.
+        if unrolled:
+            conceal()
+            unrolled=false
+        var car=g.supper.car
+        wet.roof("first",car.windmill(Vector3(-.58,3.29,1.511)),3.692)
+        wet.roof("second",car.world(Vector3(.0,2.914,.0)),2.986)
         return
     unrolled=true
     var hand=contact(man,1.)
@@ -489,7 +502,7 @@ func draw(dt):
         var v=g.crowd.where(name)
         if not v.get_child(0).visible:
             canopies[name].hide()
-        elif g.lens.style=="follow" and (name!="lan" or not p.strolling):
+        elif g.lens.style=="follow" and (name!="lan" or not p.strolling or g.mode=="cycle"):
             var aim=man.position+Vector3.UP*(1.51 if g.mode=="cycle" else 1.246)
             if covers_lens(canopies[name],g.lens.cam.global_position,aim):
                 canopies[name].hide()

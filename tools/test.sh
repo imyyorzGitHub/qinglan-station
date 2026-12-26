@@ -73,6 +73,9 @@ include cycling reeds second_ring 'raincheck slow' 'dawn_salute answer ignore sh
 include cycling milk 'milk pu' 'milk apron' 'milk sailor' manifest 'roads fps=10 bins convoy' 'roads fps=60 yaw=2.14 bins' \
         'biker free' 'biker day=4 lend pad reduced slow fps=10' 'biker print reload split slow' \
         'biker day=3 pad solo fps=24' 'biker day=5 touch print split --software large slow fps=10' 'biker day=4 split reload touch fps=30'
+include cycling 'keel wide fps=24' 'keel wide fps=10 reduced' 'murmur fps=15 turn' \
+    'murmur fps=10 more' 'murmur fps=24 interrupt' two_mornings
+include dinner 'paper_moths slow' 'paper_moths pad slow allbut --software' 'paper_moths touch reduced slow posy'
 include dinner 'hand_to_hand all_lists' 'hand_to_hand drag touch' 'hand_to_hand point touch slow --software large' \
     'hand_to_hand fps=60 ride' 'hand_to_hand pad fps=10' 'hand_to_hand drag touch fps=12 reduced' \
     'supper exchange cancel slow touch' 'supper exchange resume replay'
@@ -83,6 +86,7 @@ include print hallmark 'signet busy resume newday' 'signet day touch busy newday
     'signet pad reduced --software slow busy' 'signet day pad busy newday' 'signet touch large slow resume'
 include tide 'tenants all' 'sunshade map window' 'sunshade quick again fps=45' \
     'sunshade touch large' 'sunshade quick touch taps resume' 'sunshade pad reduced --software fps=10'
+include reel 'paper_chime part=station' 'paper_chime part=shop'
 include reel camellia_reel midnight 'apron_wings part=slips sample' 'apron_wings part=hat'
 include reel 'postcards part=print' 'postcards part=chase' 'postcards part=shore' 'postcards part=supper'
 include reel 'postcards part=bike' 'postcards part=flowers' 'postcards part=soda' 'postcards part=parasol'

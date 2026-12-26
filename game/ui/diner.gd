@@ -138,6 +138,17 @@ func conduct(trip):
                 register(id,Rect2(dx-w*.5-2.,y-29.,w+4.,59.))
             else:
                 middle("—",dx,y,n+2,Color("eee6ce9b"),BOLD,4,UNDER)
+    if trip.breeze.shown and not swapping:
+        var centre=trip.breeze.centre()
+        var x=centre.x
+        var y=centre.y+97.
+        var id="supper@turn"
+        var high=hover(id) or trip.breeze.spinning
+        var text=("收翅" if trip.breeze.out else "拨风车")+shortcut("V","−")
+        var width=maxf(97.,measure(text,n)+24.)
+        box(x-width*.5,y-22.,width,43.,SUNNY if high else DINNER,21,SUNNY,1.42,3.)
+        middle(text,x,y-2.,n,PINE if high else IVORY,BOLD)
+        register(id,Rect2(x-74.,centre.y-76.,148.,198.))
     var msg=trip.Mail.mode(b.day)
     var label="街坊的数字是明早要订的袋数。"
     if not touch:

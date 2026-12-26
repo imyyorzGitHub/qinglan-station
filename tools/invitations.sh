@@ -27,6 +27,10 @@ if [[ ${1:-} != --pack ]];then
     "$GODOT" --path game --headless -s res://tests/raincheck.gd -- print slow >"$log" 2>&1
     grep '^Ticket ' "$log"
     ! grep -E 'ERROR|^FAIL' "$log" && grep -q '^RAIN .* 0 failures' "$log" || { tail "$log" >&2;exit 1; }
+    log="$out/run-two-mornings.log"
+    "$GODOT" --path game --headless -s res://tests/two_mornings.gd -- print prefix=trips/ride >"$log" 2>&1
+    grep '^Ticket ' "$log"
+
     log="$out/run-float.log"
     "$GODOT" --path game --headless -s res://tests/puntticket.gd >"$log" 2>&1
     grep '^Ticket ' "$log"
@@ -35,7 +39,7 @@ fi
 python3 - <<'PY'
 from pathlib import Path
 import json
-routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue punt postmark solstice raincheck".split()
+routes = "breeze oneleft goodmorning night attic soda picnic tram whale table shells tongue punt postmark solstice raincheck wingpost echo".split()
 journey = {k: json.loads(Path(f"build/trips/ride-{k}.json").read_text()) for k in routes}
 for row in journey.values():
     row.setdefault('flowerboat',False)
@@ -52,6 +56,10 @@ assert journey['night']['home'] and journey['attic']['indoors']
 assert journey['tram']['wind_car']
 assert journey['raincheck']['bags']==23 and journey['raincheck']['wheels'][3]
 assert journey['raincheck']['run_sheet']==[[1,0,1,2,0,1],0,False]
+assert journey['wingpost']['tickets']==[0,0,[0,1,2,1,0,2]]
+assert journey['wingpost']['vanes']==45 and journey['wingpost']['bags']==23
+assert journey['echo']['vanes']==63 and journey['echo']['bags']==49
+assert journey['echo']['day']==4 and journey['echo']['wheels'][3] and journey['echo']['tender']==24
 # Each row stands alone, keeping changes in one route easy to review.
 lines = [json.dumps({k:v}, ensure_ascii=False, separators=(',',':'), sort_keys=True)[1:-1] for k,v in journey.items()]
 Path("game/assets/souvenirs/excursions.field").write_text("{\n"+",\n".join(lines)+"\n}\n")

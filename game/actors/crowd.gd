@@ -122,7 +122,10 @@ func draw_crowd(camera,host=null,watch=Vector3.INF):
             var off=v.position+Vector3.UP*.714-pov
             var along=front.dot(off)/maxf(.001,front.length_squared())
             var side=off-front*along
-            block=along>-.237 and along<1.061 and Vector2(side.x,side.z).length_squared()<.683
+            # The rack, parcel or post box adds a second sightline.
+            # Keep the existing test at the near plane even when a
+            # neighbour beside the rider clears the distant subject.
+            block=block or (along>-.237 and along<1.061 and Vector2(side.x,side.z).length_squared()<.683)
         p.screened=block
         v.get_child(0).visible=not block
         v.item_spot.visible=not block
