@@ -350,9 +350,13 @@ def run(browser,url):
         else: key('m')
         next_frames(3)
         capture('island')
-        if args.touch: click(1287,67)
+        # The wide atlas has its own close target at (1355, 51.5).
+        if args.touch: click(1355,52)
         else: key('Escape')
         next_frames(2)
+        saved="()=>JSON.parse(localStorage.getItem('qinglan-windbell-1'))"
+        before=page.evaluate(saved)
+        assert before and before["introduced"] and before["player_pos"],before
         if args.touch:
             finger=page.context.new_cdp_session(page)
             def contact(stage,y):
@@ -370,11 +374,21 @@ def run(browser,url):
         click(1394,50)
         next_frames(4)
         capture('pause')
+        paused=page.evaluate(saved)
+        pos=paused['player_pos'][:2]
+        distance=sum((x-y)**2 for x,y in zip(pos,before['player_pos'][:2]))**.5
+        record("walked",round(distance,2),"m",paused["steps"]-before["steps"],"steps",pos)
+        assert paused['sequence']>before['sequence'] and distance>.38 and paused['steps']>before['steps'],(before['player_pos'],pos)
         click(589,429)
+        next_frames(4)
         wait(3300)
+        manual=page.evaluate(saved)
+        assert manual['sequence']>paused['sequence'] and manual['player_pos'][:2]==pos,"manual save"
         page.reload(wait_until='domcontentloaded')
         ready()
         capture('reload')
+        again=page.evaluate(saved)
+        assert again and again['sequence']>=manual['sequence'] and again['player_pos'][:2]==pos,"reload lost the walk"
         click(382,572)
         next_frames(12)
         capture('continued')
