@@ -134,6 +134,7 @@ func arc_around(pivot:Vector3):
 var feeding=.0
 var guest=.0
 var portrait=.0
+var portrait_field=26.15
 const PAIR=Vector3(-.093,1.073,.137)
 var portrait_at=PAIR
 var tandem=.0
@@ -313,7 +314,7 @@ func tick(delta:float):
         var push=(1.-exp(-dt*6.3))*(goal_fov-desired_field)
         var frame_speed=14.734 if stop_motion else 26.719
         desired_field=goal_fov if instant else desired_field+clampf(push,-dt*frame_speed,dt*frame_speed)
-        shot_fov=lerpf(lerpf(desired_field,35.88,window_focus),26.15,portrait)
+        shot_fov=lerpf(lerpf(desired_field,35.88,window_focus),portrait_field,portrait)
         if feeding>.001: shot_fov=lerpf(shot_fov,27.74,feeding)
     if style=="frame":
         RenderingServer.global_shader_parameter_set("girl_position",shot_at-Vector3.UP)

@@ -2,13 +2,15 @@ extends RefCounted
 ## A loaf is fragrant. The wind will take a hat and, on a quiet morning,
 ## a butterfly might accept an invitation. None of this locks movement.
 const Grip=preload("res://actors/cradle.gd")
-const NAMES=["随心","扶帽","眨眨眼","等一只蝴蝶","挥挥手","闻面包"]
+const NAMES=["随心","扶帽","眨眨眼","等一只蝴蝶","挥挥手","闻面包","妈妈的信"]
 const FREE=0
 const HAT=1
 const PEACE=2
 const MOTH=3
 const WAVE=4
 const LOAF=5
+const LETTER=6
+var post=preload("res://actors/windpost.gd").new()
 var g
 var h
 var body
@@ -32,6 +34,8 @@ var finger=Vector3.ZERO
 var camera=Vector3.ZERO
 var familiar=false
 var took_away=false
+var journal=false
+var unfold=false
 var sweet=false
 var close=false
 var aim=null
@@ -47,6 +51,7 @@ func setup(game):
     c=g.lens
     finder.setup(g)
     iris.setup(g)
+    post.setup(g)
     body=h.body
     wings=Node3D.new()
     wings.name="Tangerine"
@@ -55,16 +60,56 @@ func setup(game):
     right=g.town.kit.make("ButterR",wings)
     wings.visible=false
 
-func enter():
+func can_read():
+    if g.modal!="mail" or g.mode!="field" or not h.grounded:return false
+    var i=g.memo
+    return i>=0 and i<g.book.letters.size() and int(g.book.letters[i]) in [5,6,7]
+
+func read_stamp():
+    if not can_read():return
+    var which=int(g.book.letters[g.memo])-5
+    g.panel("")
+    h.hold_still(.091)
+    h.focus=Vector3.ZERO
+    enter(true)
+    journal=true
+    unfold=true
+    if chosen!=LETTER:
+        chosen=LETTER
+        front()
+    post.memory=which
+    begin(LETTER,99999.)
+    post.rustled=true
+    at=1.124
+    amount=1.
+
+func enter(from_mail=false):
+    journal=false
+    unfold=false
+    var caught=not from_mail and pose==LETTER and span>.0 and at<span-.549
+    var lifted=maxf(.0,at)
     clear()
     g.state("photo")
-    finder.enter()
+    finder.enter(not from_mail)
     camera=Vector3(c.goal_yaw,c.goal_pitch,c.goal_radius)
     familiar=c.can_drift
     c.can_drift=false
     close=false
     sweet=body.vessel=="Saltbread"
     g.toast_time=.0
+    if caught:
+        chosen=LETTER
+        begin(LETTER,99999.)
+        at=lifted
+        post.rustled=at>.183
+        amount=smoothstep(.0,.661,at)
+        front()
+
+func compose():
+    c.goal_yaw=body.rotation.y+(-.517 if chosen==LETTER else .197)
+    c.goal_radius=2.183 if chosen==LETTER else 2.356
+    c.goal_pitch=-.032 if chosen==LETTER else .095
+    c.aligning=true
 
 func front():
     if g.mode!="photo":return
@@ -73,10 +118,7 @@ func front():
         return
     close=not close
     if close:
-        c.goal_yaw=body.rotation.y+.197
-        c.goal_radius=2.356
-        c.goal_pitch=.095
-        c.aligning=true
+        compose()
     else:
         c.goal_radius=camera.z
         c.goal_pitch=camera.y
@@ -97,14 +139,31 @@ func leave():
     c.can_drift=familiar
     c.portrait=.0
     c.portrait_at=c.PAIR
+    post.framing=.0
+    c.portrait_field=26.15
     c.snap_angle(camera.x,camera.y,camera.z)
     clear()
     g.state("field")
     c.pursuit(.39 if not g.prefs.reduced and not watching else 0.)
+    if journal:
+        var ix=g.book.letters.find(5+post.memory)
+        if ix>=0:g.memo=ix
+        g.panel("mail")
+        g.parent_menu="ledger"
+        journal=false
+        unfold=false
+
+func has_letter():
+    return not finder.flight.active and g.book.wind_mail()>0
 
 func shift(step):
-    if finder.active:finder.advance(step)
-    else:select(chosen+step)
+    if finder.active:
+        finder.advance(step)
+        return
+    var count=6 if sweet else 5
+    var extra=has_letter()
+    var next=posmod((count if chosen==LETTER else chosen)+step,count+int(extra))
+    select(LETTER if extra and next==count else next)
 
 func select(index):
     if g.mode!="photo":return
@@ -113,13 +172,24 @@ func select(index):
         return
     finder.frozen=false
     if finder.active:finder.back()
-    chosen=posmod(index,6 if sweet else 5)
+    unfold=false
+    var before=chosen
+    chosen=LETTER if index==LETTER and g.book.wind_mail()>0 else posmod(index,6 if sweet else 5)
     if not close and chosen!=FREE:front()
+    elif close and before!=chosen and (before==LETTER or chosen==LETTER):
+        compose()
+        if g.prefs.reduced:c.snap_angle(c.goal_yaw,c.goal_pitch,c.goal_radius)
     if pose==chosen: return
     g.sound.play("pat",-10.,1.08+.061*chosen)
 
 func begin(n,length):
     at=.0
+    if n==LETTER:
+        var step_back=g.mode=="field" and g.air.on_tiles and not g.prefs.reduced
+        at=-post.face_wind(step_back)
+        post.collect(g.book)
+        post.waiting=.0
+    else:post.clear()
     pose=n
     span=length
     amount=.0
@@ -139,6 +209,7 @@ func begin(n,length):
 
 func clear():
     if not body:return
+    post.clear()
     body.ease=Vector3.ZERO
     body.wink=.0
     body.delight=.0
@@ -158,6 +229,8 @@ func clear():
     aim=null
 
 func idle(dt):
+    post.waiting=maxf(.0,post.waiting-dt)
+    if g.book.wind_mail()==0 or body.desired_load:post.waiting=.0
     var going=not h.grounded or h.moving_to or h.velocity.length()>.132 or h.jump_queue>.0 or g.hands.movement().length_squared()>.011
     # With a guest on the straw hat, let the landing and the giggle
     # finish before lifting the salt bun to her nose.
@@ -192,6 +265,8 @@ func idle(dt):
             rest_time=2.
             daydream=7.68+sin(clock)*1.52
             return
+    if pose==FREE and post.waiting>.0 and rest_time>.212:
+        begin(LETTER,4.627)
     if pose==FREE and rest_time>.123 and clock>last_wave+5.61:
         for name in g.crowd.people:
             var other=g.crowd.people[name].actor
@@ -216,11 +291,18 @@ func idle(dt):
     if pose!=FREE:move_body(dt,false)
 
 func pose_camera(dt):
-    c.portrait_at=Vector3(-.04,1.218,.076)
+    var target=1. if chosen==LETTER else .0
+    post.framing=move_toward(post.framing,target,dt*2.36)
+    var q=smoothstep(.0,1.,post.framing)
+    # The cap is taller than the straw hat. Keep a little sky above it.
+    var cap=g.book.clothes==1
+    c.portrait_at=Vector3(-.04,1.218,.076).lerp(Vector3(.066,1.204 if cap else 1.166,.077),q)
+    c.portrait_field=lerpf(26.15,22.16 if cap else 20.584,q)
     c.portrait=move_toward(c.portrait,1. if close else .0,dt*(1.61 if close else 2.17))
 
 func update(dt):
     clock+=dt
+    post.release_feet()
     if g.mode=="field":
         idle(dt)
         return
@@ -229,13 +311,14 @@ func update(dt):
         if pose!=FREE:clear()
         return
     pose_camera(dt)
+    post.waiting=.0
     if chosen!=pose:
         amount=move_toward(amount,.0,dt*4.11)
         if amount<=.001:
             begin(chosen,99999.)
     else:
         at+=dt
-        amount=smoothstep(.0,.47,at) if pose!=FREE else .0
+        amount=smoothstep(.0,.661 if pose==LETTER else .47,at) if pose!=FREE else .0
     move_body(dt,true)
 
 func move_body(dt,sitting):
@@ -270,6 +353,18 @@ func move_body(dt,sitting):
             tilt=Vector3(.023,-.151,.089*wave)
             if aim!=null:focus=aim
             grin+=.876*k
+        LETTER:
+            post.turn(at)
+            if not post.rustled and at>.183 and span>0.:
+                g.sound.play("notepaper",-8.,1.086)
+                post.rustled=true
+            if not g.prefs.reduced:post.breeze(at,k)
+            if at<.132:focus=body.to_global(Vector3(-.916,1.446,1.76))
+            var q=post.landscape(at)
+            lift=.021*q*k
+            tilt=Vector3(-.014,.063,-.063).lerp(Vector3(.008,.021,.032),q)
+            grin=(.073+.139*smoothstep(.927,2.146,at)+.466*exp(-pow((at-1.621)*6.77,2.)))*k
+            if k>.043:focus=post.focus(body,at)
         LOAF:
             body.sniff=k
             grin+=.92*k
@@ -289,6 +384,14 @@ func palms():
     var swirl=sin(at*6.99)
     error=.0
     if k<.001:return
+    if pose==LETTER:
+        var release=chosen!=LETTER if front else (at>span-.551 or span<.0)
+        post.hold(body,at,k,release)
+        if unfold and post.ready(self):
+            unfold=false
+            if not finder.active:finder.switch()
+        error=post.error
+        return
     var reach=Vector3.ZERO
     var twist=Basis.IDENTITY
     var pole=Vector3(-.847,-1.,-.783)

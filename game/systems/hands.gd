@@ -903,6 +903,9 @@ func press(code,shifted=false):
         elif g.modal==g.passage.PANEL:g.passage.key(code)
         elif g.modal=="breakfast":
             g.supper.note.key(code,number)
+        elif g.modal=="ledger" and g.page==0 and book.letters and code==KEY_P:
+            invoke(tab if tab.begins_with("read@") else "read@"+str(clampi(g.memo,0,book.letters.size()-1)))
+        elif g.modal=="mail" and code==KEY_P:invoke("stamp_view")
         elif g.modal=="ledger" and book.home and code==KEY_V:invoke("page@3")
         elif g.modal=="ledger" and g.page==1 and code==KEY_X:invoke("compare")
         elif g.modal=="ledger" and g.page==3 and code in [KEY_UP,KEY_W,KEY_DOWN,KEY_S]:
@@ -1072,7 +1075,7 @@ func press(code,shifted=false):
             elif code==KEY_B:g.moments.iris.shift(g)
             elif code==KEY_R:g.moments.front()
             elif code==KEY_P:photo()
-            elif number in [0,1,2,3,4,5]:g.moments.select(number)
+            elif number in [0,1,2,3,4,5] or (number==6 and g.moments.has_letter()):g.moments.select(number)
             elif code in [KEY_F,KEY_D,KEY_RIGHT]:g.moments.shift(1)
             elif code in [KEY_A,KEY_LEFT]:g.moments.shift(-1)
         "tea":
@@ -1215,7 +1218,13 @@ func gamepad(button,pressed):
             JOY_BUTTON_X:press(KEY_O)
             JOY_BUTTON_Y:press(KEY_P)
         return
+    if g.modal=="mail" and button==JOY_BUTTON_Y and g.moments.can_read():
+        invoke("stamp_view")
+        return
     if g.modal=="ledger":
+        if button==JOY_BUTTON_Y and g.page==0 and book.letters:
+            press(KEY_P)
+            return
         if button==JOY_BUTTON_X and g.page==1:
             press(KEY_X)
             return
@@ -1651,6 +1660,7 @@ func invoke(h):
         "compare":
             ui.compare=not ui.compare
             sound.play("letter",-5.1)
+        "stamp_view":g.moments.read_stamp()
         "read":
             g.memo=num
             g.panel("mail")

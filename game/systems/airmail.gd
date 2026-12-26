@@ -94,6 +94,8 @@ func claim(i):
         unlocked=true
     g.reward("风里的信   %d / 3"%n)
     stamp_time=2.25
+    g.moments.post.wind=path_yaw(i)
+    g.moments.post.memory=i
     unwrapped=true
     g.save_game(false)
 func tick(dt):
@@ -142,12 +144,14 @@ func tick(dt):
         stamp_time-=dt
         if stamp_time<=0. and hero.grounded:
             unwrapped=false
+            g.moments.post.arrive()
             if unlocked:
                 unlocked=false
                 g.banner("雏菊晴空伞","在手记的明信片页，可以换回红白伞。",3.18)
             else:
-                var k="手记" if g.touch or g.hands.pad else "手记（B）"
-                g.tell("信封上是妈妈的字！",3.04,"打开"+k+"看一看")
+                var controls="手记读信  ·  相机留影"
+                if not g.touch:controls="↑ 手记读信  ·  → 拍照" if g.hands.pad else "B 读信  ·  P 拍照"
+                g.tell("信封上是妈妈的字！",4.42,controls)
 func bubbles(hero,dt):
     var floaty=hero.glide>.41 and g.mode=="field"
     var p=hero.body.position

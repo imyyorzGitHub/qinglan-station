@@ -84,8 +84,9 @@ func day_book():
         word(msg,x,y+468.,20+large/2,GREEN)
     else:
         word("备齐后有 4 份面团、6 颗杏子。" if initial else "这里记的是烤盘之外的余量。",x,y+468.,20+large/2,GREEN,REG)
-    field_label(z,y,439.,"晴岚来信","%d 封"%b.letters.size())
     var n=b.letters.size()
+    var read_key="" if touch or not n else ("Y  读信    ·    " if pad else "P  读信    ·    ")
+    field_label(z,y,439.,"晴岚来信",read_key+"%d 封"%n)
     if n==0:
         art("mail",z+33.,y+94.,28.,RUST,PARCH)
         word("摆一个红邮筒",z+83.,y+79.,23+large,INK)
@@ -368,7 +369,12 @@ func one_letter():
         line(Vector2(x-7.,y),Vector2(cx+342.,y),Color("dccd9c96"),1.3)
     para(content[2],x,cy-121.,661.,25+large,INK,REG,44.)
     word(content[0],cx+314.,cy+153.,33,RUST,PEN,RIGHT)
-    art("mail",cx+321.,cy-207.,29.,RUST,IVORY)
+    if g.moments.can_read():
+        var key="" if touch else ("  Y" if pad else "  P")
+        button("stamp_view","看邮票"+key,cx+248.,cy-206.,201.,56.,2,"camera",21+large/2)
+    elif int(b.letters[ix]) in [5,6,7]:
+        word("到街上看邮票",cx+328.,cy-203.,20+large/2,GREEN,REG,RIGHT)
+    else:art("mail",cx+321.,cy-207.,29.,RUST,IVORY)
     middle("第 %d 封  /  %d"%( [ix+1,b.letters.size()] ),cx,cy+222.,19,MUD)
     if b.letters.size()>1:
         button("mail@-1","上一封",cx-228.,cy+217.,149.,49.,1,"",20)

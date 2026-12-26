@@ -3,6 +3,7 @@
 global uniform vec3 day_phase;
 global uniform vec4 sunshower;
 global uniform vec4 oven_glow;
+global uniform vec4 stationery_light;
 global uniform vec4 brim_pivot;
 global uniform vec4 brim_plane;
 global uniform vec3 brim_side;
@@ -236,6 +237,15 @@ void fragment(){
         float pool=lamp_pool(CAMERA_POSITION_WORLD-sight);
         ALBEDO*=vec3(.798,.846,.984)+pool*vec3(.244,.113,.021);
         ALBEDO+=warm*(1.-.751*ALBEDO);
+    }
+    if(fabric==0 && stationery_light.w>.001){
+        // A short-range bounce from the cream paper to the fingers.
+        // Fade to the normal material over the length of the palm.
+        vec3 offset=stationery_light.xyz-CAMERA_POSITION_WORLD+sight;
+        float local=1.-smoothstep(.0031,.0247,dot(offset,offset));
+        float arc=smoothstep(-.8,.8,dot(N,normalize(offset+vec3(.0001))));
+        float bounce=stationery_light.w*local*(.821+.247*arc)*(1.-.528*night-.286*shade);
+        ALBEDO+=vec3(.38,.221,.133)*bounce*(1.-ALBEDO);
     }
     if(oven_glow.w>.001){
         vec3 rd=oven_glow.xyz-CAMERA_POSITION_WORLD+sight;

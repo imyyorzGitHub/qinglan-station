@@ -98,6 +98,35 @@ func run():
     await photo("end")
     assert_that(h.ocean and b.wind_mail()==3,"new parasol")
     if failed==0:
+        # Keep the three actual letters in their earned order. Visit the
+        # two other stamps directly from the last one before adding any
+        # extra pages for the layout and sail-changing test below.
+        var m=g.moments
+        var finder=m.finder
+        var x=g.hands
+        assert_that(b.letters==[7,6,5],"three letters in collection order")
+        x.press(KEY_B)
+        spend(.41)
+        x.invoke("read@1")
+        x.press(KEY_P)
+        spend(.68)
+        assert_that(g.mode=="photo" and m.journal and finder.active and finder.caption()=="小满收","second envelope")
+        assert_that(m.post.leaves==[2,1,0] and m.post.memory==1,"three different stamps")
+        finder.magnify(-3.)
+        spend(.66)
+        for i in [1,0,2]:
+            assert_that(m.post.memory==i and finder.caption()==m.post.title() and m.post.pictures[i].visible,"stamp "+str(i))
+            await photo("stamp"+str(i))
+            if i==2:break
+            x.press(KEY_F)
+            spend(.61)
+        x.press(KEY_ESCAPE)
+        spend(.5)
+        assert_that(g.mode=="field" and g.modal=="mail" and g.memo==0,"back to most recent letter")
+        x.press(KEY_ESCAPE)
+        x.press(KEY_ESCAPE)
+        spend(.3)
+        assert_that(not g.modal and not m.post.letter.visible and h.can_fly and a.on_tiles,"rewrap on the last roof")
         b.letters.append_array([0,1,2,3,4])
         g.hands.press(KEY_B)
         spend(.41)

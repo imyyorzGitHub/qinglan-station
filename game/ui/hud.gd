@@ -1189,7 +1189,7 @@ func seat():
     icon_button("capture","camera",69.,H-70.,31.)
     hang_button(236.,H-70.)
 func street_camera(x,y,r,labels):
-    var now=g.moments.finder.pair.opportunity(g)!="" or g.moments.finder.flight.available(g)
+    var now=g.moments.pose==g.moments.LETTER or g.moments.finder.pair.opportunity(g)!="" or g.moments.finder.flight.available(g)
     if now:
         var glow=.714 if g.prefs.reduced else .5+.5*sin(g.clock*7.38)
         dot(x,y,r+3.9+2.6*glow,colour(SUNNY,.64+.192*glow))
@@ -1210,11 +1210,16 @@ func viewfinder():
     var close=finder.active
     var label="点人或小动物对焦   ·   轻点空处隐藏按钮" if touch else ("右摇杆环视    ·    左摇杆变焦    ·    A 拍照" if pad else "点人或小动物对焦    ·    滚轮变焦    ·    H 隐藏    ·    空格拍照")
     if close:label=finder.caption()
-    middle(label,cx,76.,23+large,IVORY,BOLD,5,UNDER)
-    if close or finder.preferred:
-        var title="拍小满" if close else "拍"+finder.preferred.label
+    var showing=not close and m.chosen==m.LETTER
+    var paper=close and finder.focus.family==finder.PAPER
+    if paper and m.post.address and finder.extent>.74:
+        label+="    ·    "+("左摇杆放大邮票" if pad else "点邮票放大")
+    if paper:toast_label(label,cx,78.,23+large)
+    elif not showing:middle(label,cx,76.,23+large,IVORY,BOLD,5,UNDER)
+    if close or showing or finder.preferred:
+        var title="看邮票" if showing else ("拍小满" if close else "拍"+finder.preferred.label)
         if finder.flight.active:title="拍小满" if finder.flight.inherited else "原视角"
-        var icon="cat" if not close and finder.preferred.key=="cat" else "focus"
+        var icon="cat" if not showing and not close and finder.preferred.key=="cat" else "focus"
         var key="" if touch else ("  R3" if pad else "  V")
         button("subject",title+key,169.,78.,215.,53.,2,icon,21+large)
     if m.iris.offered:
@@ -1233,6 +1238,10 @@ func viewfinder():
                 stem([p-Vector2(.0,20.*j),p,p-Vector2(20.*i,.0)],colour(SUNNY,a),3.)
     var pose=("X    " if pad else ("F    " if not touch else ""))+(("换一位" if finder.options.size()>1 else "变焦") if close else m.NAMES[m.chosen])
     var shot=("Y    " if pad else ("R    " if not touch else ""))+("找正面" if close else ("看风景" if m.close else "拍正面"))
+    if paper:
+        shot=("Y    " if pad else ("R    " if not touch else ""))+("看蜡印" if m.post.address else "看邮票")
+        var next="换封信" if m.post.leaves.size()>1 else ("放大" if finder.extent>.72 else "缩小")
+        pose=("X    " if pad else ("F    " if not touch else ""))+next
     if finder.pair.framed:shot=("Y    " if pad else ("R    " if not touch else ""))+"换一侧"
     if finder.flight.active:
         shot=("Y    " if pad else ("R    " if not touch else ""))+"换一侧"
@@ -1244,8 +1253,10 @@ func viewfinder():
     button("back","返回",W-139.,H-85.,127.,54.,2,"",21+large)
     if not close:
         var n=6 if m.sweet else 5
+        if m.has_letter():n+=1
+        var which=n-1 if m.chosen==m.LETTER else m.chosen
         for i in n:
-            dot(cx+196.+(i-float(n-1)*.5)*14.,H-45.,4.3 if i==m.chosen else 3.,SUNNY if i==m.chosen else IVORY)
+            dot(cx+196.+(i-float(n-1)*.5)*14.,H-45.,4.3 if i==which else 3.,SUNNY if i==which else IVORY)
     if touch:
         icon_button("zoom-in","star",W-79.,cy-54.,29.,false,"拉近")
         icon_button("zoom-out","wind",W-79.,cy+54.,29.,false,"拉远")

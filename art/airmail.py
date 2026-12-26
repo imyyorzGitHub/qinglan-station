@@ -46,5 +46,7 @@ if __name__=='__main__':
     umbrella(True)
     for name,c in zip(('Scarletmail','Indigomail','Dandelionmail'),('df4022','1e739c','f18b15')):envelope(name,c)
     wing(-1);wing(1)
+    from waxwing import keepsake
+    keepsake()
     finish("props/airmail")
 

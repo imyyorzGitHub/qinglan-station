@@ -46,6 +46,8 @@ const OUT=Vector3(-.54802394,.0,-.83646265)
 var inertia=Vector3.ZERO
 var boost=Vector3.ZERO
 var last_speed=.0
+# A rooftop gust reaches the knot, short curls and loose ends in turn.
+var cross_wind=.0
 
 func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag:float,sway:float):
     var t=p.clock
@@ -70,8 +72,10 @@ func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag
     # The bob swings on a short lever under the rim. Walks give two
     # vertical impulses per cycle, turns produce a small sideways fan.
     var flow=.013+.046*run+.024*pace+.078*air+.073*land+.093*lag*walking+.127*trail+.036*gust+.037*pitch
-    var swish=.078*slide+.042*sway*walking+.052*gust
-    var q=nape.sample(Vector3(flow,.024*gust-.061*slide,swish),dt,4.18,.61)
+    var fan_out=cross_wind*(.951+.117*sin(3.14*t))
+    flow+=.083*fan_out
+    var swish=.078*slide+.042*sway*walking+.052*gust-.081*fan_out
+    var q=nape.sample(Vector3(flow,.024*gust-.061*slide+.075*fan_out,swish),dt,4.18,.61)
     p.rot("Bob",q.x,q.y,q.z)
     var straw=p.outfit=="man"
     if p.index.has("Whale"):
@@ -85,7 +89,7 @@ func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag
         var rocking=Quaternion(Vector3.UP,clampf(hook.z,-.224,.224))
         p.sk.set_bone_pose_rotation(p.index.Whale,hang*rocking)
     var knot_goal=Vector3(.019+.038*gust+.021*lag*walking+.127*run+.093*air,
-        -.036*slide+.027*gust,.037*sway*walking+.028*gust)
+        -.036*slide+.027*gust+.219*fan_out,.037*sway*walking+.028*gust-.041*fan_out)
     var fixed=knot.sample(knot_goal,dt,3.71,.72)
     p.rot("Bows",fixed.x,fixed.y,fixed.z)
     for i in 2:
@@ -96,8 +100,9 @@ func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag
         var fan=.055+.071*land+.054*air+.036*lag*walking+.028*run+.057*flip
         # Stiffer at the temples. Keep the ends away from the cheeks
         # when she bends down to pet the cat or press dough.
-        var a=sides[i].sample(Vector3(.27*flow+sign*.042*swish-.038*lag*walking,
-            -.074*slide+.033*flip,.047*swish+sign*fan),dt,3.334+sign*.29,.47)
+        var downwind=fan_out*(.31 if i==0 else 1.)
+        var a=sides[i].sample(Vector3(.27*flow+sign*.042*swish-.038*lag*walking+.054*downwind,
+            -.074*slide+.033*flip+.11*downwind,.047*swish+sign*fan-.142*downwind),dt,3.334+sign*.29,.47)
         p.rot("Curl"+tag,a.x,a.y,a.z)
         # The last few centimetres of hair catch air separately. Turn
         # speed moves the tips toward one shoulder or the other, while
@@ -106,20 +111,22 @@ func wind(p,dt:float,head:Vector3,rise:float,land:float,pace:float,run:float,lag
         var drag=.081*flip+.088*gust+.076*lag*walking-.147*lift
         var flutter_goal=Vector3(split+drag+.061*pitch,
             -.127*slide+.091*flip+.02*sway*walking,sign*(.082*run+.113*flip+.052*air)+.083*slide)
+        flutter_goal+=Vector3(.194+.031*flutter,.269+.077*flutter,-.347+.091*flutter)*downwind
         var plume=tips[i].sample(flutter_goal-.021*sides[i].rate,dt,3.37+.228*sign,.486)
         p.rot("Wisp"+tag,clampf(plume.x,-.224,.653),plume.y,plume.z)
         var b=wisps[i].sample(Vector3(-.033-.083*fan-.071*trail-.034*pitch+.028*flip,
-            -.026*slide,.079*swish+sign*(.63*fan+.021*flip)),dt,4.88+sign*.26,.57)
+            -.026*slide+.046*downwind,.079*swish+sign*(.63*fan+.021*flip)-.108*downwind),dt,4.88+sign*.26,.57)
         p.rot("Temple"+tag,b.x,b.y,b.z)
         var pull=clampf(.067+.123*pace+.263*run+.197*air+.129*lift+.141*land+
             .082*gust+.086*flip+.091*lag*walking+.643*trail,-.037,.719)
-        var sweep=-.177*slide+.187*gust+.046*flip
-        var roll=sign*(.046+.083*flip+.043*run)+.049*walking*sway
+        pull+=(.444+.116*sign+.054*flutter)*fan_out
+        var sweep=-.177*slide+.187*gust+.046*flip+(.571+.107*flutter+.061*sign)*fan_out
+        var roll=sign*(.046+.083*flip+.043*run)+.049*walking*sway-(.397+.093*sign)*fan_out
         var c=bands[i].sample(Vector3(pull*(.84 if straw else 1.),sweep,roll),dt,2.68+.157*sign,.571)
         p.rot("Tail"+tag,c.x,c.y,c.z)
         # Drag on the second section follows the change of direction of
         # the first instead of continuing to orbit after an abrupt stop.
         var goal=Vector3(.57*c.x+.106*flip+.081*lift-.048,
-            c.y*.639+.102*flip,sign*(.023+.092*flip)+.032*sway*walking)
+            c.y*.639+.102*flip,sign*(.023+.092*flip)+.032*sway*walking-.191*fan_out)
         var d=ends[i].sample(goal-.021*bands[i].rate,dt,2.87-.182*sign,.482)
         p.rot("Tip"+tag,d.x,d.y,d.z)

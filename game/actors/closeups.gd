@@ -6,6 +6,7 @@ const PEOPLE=0
 const KITTEN=1
 const DUCK=2
 const TIT=3
+const PAPER=4
 var g
 var c
 var flight=preload("res://actors/air_portrait.gd").new()
@@ -38,10 +39,10 @@ func setup(game):
     g=game
     c=g.lens
 
-func enter():
+func enter(auto_pair=true):
     clear()
     discover()
-    pair.catch(self)
+    if auto_pair:pair.catch(self)
 
 func clear():
     pair.leave()
@@ -57,6 +58,10 @@ func caption():
     if flight.active:return flight.name
     if pair.framed:return pair.caption
     match focus.family:
+        PAPER:
+            var post=g.moments.post
+            if not post.address:return "花形蜡印"
+            return post.title() if zoom<.751 else "小满收"
         KITTEN:
             var a=g.stoop.leaves
             if a.flower and a.streak>=.423:return "鼻尖上的花"
@@ -108,6 +113,9 @@ func discover():
     for j in g.birds.birds.size():
         var v=g.birds.birds[j].body
         offer("tit"+str(j),"山雀",v,TIT,6.66,.436*v.scale.y,1.211)
+    var post=g.moments.post
+    if post.ready(g.moments) and not flight.active:
+        offer("envelope","信封",post.letter,PAPER,2.,.184,-20.)
     delay=.32
 
 func advance(by):
@@ -116,6 +124,9 @@ func advance(by):
         return
     if not focus:
         switch()
+        return
+    if focus.family==PAPER:
+        g.moments.post.other(self,by)
         return
     discover()
     if not options:
@@ -129,7 +140,9 @@ func advance(by):
     point_at(row)
 
 func detail():
-    extent=.53 if extent>.72 else 1.
+    var close=.53
+    if focus.family==PAPER:close=.267 if g.moments.post.address else .326
+    extent=close if extent>.72 else 1.
     blink=.262
     g.sound.play("focus",-9.,1.124)
 
@@ -140,7 +153,14 @@ func switch():
     if active:
         back()
         return
-    if not preferred:discover()
+    var m=g.moments
+    if m.chosen==m.LETTER and not m.post.ready(m):
+        # She needs a moment to lift the paper. A quick 7 followed by V
+        # should never send the lens past her hand to a passer-by.
+        m.unfold=true
+        frozen=false
+        return
+    if not preferred or m.post.ready(m) or preferred.family==PAPER:discover()
     if preferred:point_at(preferred)
     else:g.tell("走近想拍的街坊或小动物吧。")
 
@@ -150,6 +170,8 @@ func pick(p):
     var cam=c.cam
     var origin=cam.project_ray_origin(p)
     var ray=cam.project_ray_normal(p)
+    var m=g.moments
+    if m.post.ready(m) and preferred.get("family")!=PAPER:discover()
     var best=INF
     var choice={}
     var tolerance=.032 if g.touch else .014
@@ -158,6 +180,13 @@ func pick(p):
     for q in options:
         var v=q.body
         if not v.visible:continue
+        if q.family==PAPER:
+            if not m.post.ready(m):continue
+            var paper_depth=m.post.touch_depth(origin,ray,g.touch)
+            if paper_depth<best and g.nav.camera_space(origin,ray,paper_depth,true)>=paper_depth-.55:
+                choice=q
+                best=paper_depth
+            continue
         var center=v.global_position
         var width=q.span*[.131,.263,.197,.241][q.family]
         if q.family==KITTEN:
@@ -199,6 +228,7 @@ func back():
         flight.leave(self)
         return
     if not active:return
+    if focus.family==PAPER:g.moments.post.reset_stamp()
     pair.framed=false
     focus={}
     blink=.324
@@ -212,6 +242,9 @@ func point_at(q):
     if not active:home=Vector3(c.goal_yaw,c.goal_pitch,c.goal_radius)
     focus=q
     elapsed=.0
+    if focus.family==PAPER:
+        g.moments.post.turn_page(self,true)
+        return
     tilt=[.123,.173,.219,.261][focus.family]
     extent=1.
     portrait()
@@ -230,7 +263,7 @@ func occlusion(aim,dir,r,at,h,width):
 func screen_cost(aim,dir,r):
     var cost=occlusion(aim,dir,r,g.hero.body.global_position,1.65,.411)
     for v in options:
-        if v.body==node() or not v.body.visible:continue
+        if v.family==PAPER or v.body==node() or not v.body.visible:continue
         var w=[.199,.266,.164,.177][v.family]*v.span
         var h=[.829,.61,.342,.561][v.family]*v.span
         cost+=occlusion(aim,dir,r,v.body.global_position,h,w)
@@ -241,6 +274,9 @@ func screen_cost(aim,dir,r):
     return cost
 
 func portrait():
+    if active and focus.family==PAPER:
+        g.moments.post.turn_page(self,not g.moments.post.address)
+        return
     if flight.active:
         flight.frame(self,flight.setting,-flight.side,true)
         return
@@ -290,6 +326,7 @@ func heading():
     return atan2(dir.x,dir.z)
 
 func subject(scale_factor):
+    if focus.family==PAPER:return g.moments.post.subject(scale_factor)
     if flight.active:return flight.subject(self,scale_factor)
     if pair.framed:return pair.subject(self,scale_factor)
     var v=node()
@@ -318,10 +355,15 @@ func outward(bearing,up):
 func adjust(angle):
     manual=true
     toward-=angle.x
+    if focus.family==PAPER:
+        toward=clampf(toward,-.311,.311)
+        tilt=clampf(tilt+angle.y,-.172,.369)
+        return
     tilt=clampf(tilt+angle.y,-.249,1.267)
 
 func magnify(steps):
-    extent=clampf(extent*exp(steps*.391),.301,2.417)
+    var paper=focus.get("family")==PAPER
+    extent=clampf(extent*exp(steps*.391),.229 if paper else .301,1.187 if paper else 2.417)
 
 func update(dt):
     if g.mode!="photo":return
@@ -340,6 +382,9 @@ func frame(dt,instant=false):
         back()
         return
     elapsed+=dt
+    if focus.family==PAPER:
+        g.moments.post.frame(self,dt,instant)
+        return
     if not manual and not frozen and not g.prefs.reduced:
         var aligned=by_the_broom()
         var angle=broom_angle() if aligned else heading()+chosen_side
