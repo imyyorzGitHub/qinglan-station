@@ -110,6 +110,7 @@ include bakery tray 'tray fps=10 --software touch' 'tray pad sailor fps=60' 'tra
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
+include bakery ten 'ten keys' 'ten pad' 'ten touch large slow drag' 'ten slow drag --software' 'ten touch reduced --software' 'ten sailor'
 include bakery handmade 'handmade touch swipe' 'handmade swipe reverse slow --software' 'handmade apron pad' 'handmade sailor touch slow large reduced'
 include bakery grasp pin 'pin slow touch large apron' 'pin sailor' pastry 'pastry touch' 'pastry touch tablet' 'exchange drag' 'exchange pad' \
         'exchange swift' 'exchange touch' 'exchange hold'

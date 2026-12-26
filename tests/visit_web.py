@@ -28,7 +28,7 @@ READ_LEDGER = """async () => {
        };
    });
 }"""
-def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None):
+def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark=None,dining=False,morning=None,florist=None,soda=None,lantern=None,kite=None,skiff=False,airmail=None,parlour=None,stroll=None,weave=None,frills=None,updraft=None,tally=None):
     def state():
         latest=page.evaluate("()=>localStorage.getItem('qinglan-windbell-1')")
         if latest:return json.loads(latest)
@@ -518,7 +518,7 @@ def travel(page, out, capture, record, sail=False, picnic=False, tide=None, mark
             pull('s',1.868)
         wait(2.31)
         capture('plated'+str(i))
-    d=play(press,capture,wait,until,press_until,state,mark,florist,skiff,handmade if weave else None,frills=frills)
+    d=play(press,capture,wait,until,press_until,state,mark,florist,skiff,handmade if weave else None,frills=frills,tally=tally)
     (out/'playthrough.json').write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf8')
     record('WEB PASS day one, income',d['earnings'])
     if frills:

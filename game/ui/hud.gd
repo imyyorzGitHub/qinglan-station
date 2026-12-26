@@ -601,6 +601,63 @@ func weave_ribbon(loom):
             box(px,H-91.,length1+4.,14.,UNDER,7)
             box(px+2.,H-89.,length1,10.,Color("855637"),5)
             box(px+2.,H-89.,length1*maxf(.0,loom.cuts[i]),10.,MINT if i<step else SUNNY,5)
+# The marker is on the ledge below a pastry, not over the pastry.
+# A pastry can have four different decorations to tell apart.
+func till_marks(t):
+    if not t.ready_to_use(g) or g.craft.moving:return
+    var choose=t.arm>=0
+    var readback=t.study>.0 and not choose
+    var shortfall=b.close_tray() and t.mask!=t.WHOLE
+    var wave=.0 if g.prefs.reduced else sin(t.time*6.4)
+    var scale=minf(H,W*9./16.)/810.
+    if shortfall or readback:
+        for j in 10:
+            var match_row=t.owner[j]==t.watched if readback else j==t.arm if choose else t.owner[j]==-1
+            if not match_row:continue
+            var p=t.center(camera,j)
+            var cy=p.y-scale*(39.1+wave*2.6)
+            var accent=SUNNY if readback or choose else IVORY
+            var r=8.14 if readback or choose else 6.14
+            star(p.x,cy,r+3.,DARK)
+            star(p.x,cy,r,accent)
+    if not choose and not readback:return
+    for j in b.tray.size():
+        var id="sort@"+str(j)
+        if choose:
+            if not t.eligible(b,j):continue
+        elif j!=t.watched:continue
+        var p=camera.unproject_position(g.galley.tray_point(j))
+        var cy=p.y+68.*scale
+        var hot=readback or ((pad or not touch) and t.cursor==j) or hover(id)
+        var pts=[]
+        for n in 49:
+            var a=n*TAU/48.
+            pts.append(p+Vector2(47.3*cos(a),14.+36.2*sin(a))*scale)
+        stem(pts,UNDER,5.83 if hot else 4.)
+        stem(pts,SUNNY if hot else IVORY,3.45 if hot else 2.)
+        if readback:
+            var parts=3-b.tray[j]
+            box(p.x-parts*13.-4.,cy-13.,parts*26.+8.,29.,UNDER,14,IVORY,1,3)
+            for n in parts:
+                art("dough" if n==0 else "fruit",p.x+(n-(parts-1)*.5)*26.,cy,10.87)
+        elif touch or pad:
+            dot(p.x,cy,15.13 if hot else 12.7,UNDER)
+            art("check" if hot else "fruit" if t.arm>=4 else "dough",p.x,cy,10.,SUNNY)
+        else:keycap(str(j+1),p.x,cy,18,true,hot)
+        if choose:register(id,Rect2(p.x-45.,p.y-29.,90.,cy-p.y+54.))
+func till_hint(t):
+    var n=20+large/2
+    var msg=""
+    if t.arm>=0:
+        msg="挑只派，分成两个卷" if t.arm<4 else "挑个卷，加杏子做成派"
+        if pad:msg+="   左右选    A 确认    B 放回"
+        elif touch:msg+="   再点木盒放回"
+        else:msg+=("   1 – 3" if t.arm<4 else "   1 – 4")+"   Esc 放回"
+    else:
+        var lead="拨木盒" if touch else "↓   拨木盒" if pad else "F   拨木盒"
+        if t.mask==t.WHOLE:msg="十格十枚，都用上啦   ·   "+lead
+        else:msg=("还剩一份面团" if b.dough()>0 else "还剩%d颗杏子"%b.fruit())+"   ·   "+lead
+    button("shutters",msg,cx,130.,measure(msg,n)+70.,48.,2,"turn",n)
 func make_food():
     if g.galley.handmade.active:
         by_hand()
@@ -706,23 +763,25 @@ func make_food():
         else: word("不足",x+165.,top+84.,20,RUST,BOLD,RIGHT)
         register(id,r.grow(4.))
     var good=b.close_tray()
-    var ty=H-181.
+    var t=g.craft.tally
+    var ty=H-174. if t.shown else H-181.
     if g.craft.placed: title="再加一颗杏，做成甜卷"
     if show_drop and rhs!=total: title="松手后多 %d 枚"%(rhs-total) if rhs>total else "松手后少 %d 枚"%(total-rhs)
     middle(title,cx,ty,23+large,IVORY,BOLD,5,UNDER)
     if not b.tray.is_empty() or g.craft.placed:
         var key="退格" if not pad else "LB"
         var redo="撤回上一个" if touch else key+"  撤回"
-        button("undo",redo,cx,ty+48.,208.,43.,2,"turn",19+large)
-    var pack="收起烤盘" if touch else "收盘   "+("Y" if pad else "E")
+        button("undo",redo,cx,H-128.,208.,43.,2,"turn",19+large)
+    var pack="收起烤盘" if touch or (t.arm>=0 and not pad) else "收盘   "+("Y" if pad else "E")
     button("pack",pack if good else "还可以再做",cx,H-60.,298.,66.,3 if good else 4,"check" if good else "",24+large)
     for j in b.tray.size():
         var p=camera.unproject_position(g.galley.tray_point(j))
         var id="sort@"+str(j)
         register(id,Rect2(p-Vector2(46.,46.),Vector2(92.,99.)))
-        if hover(id) and not g.craft.moving:
+        if hover(id) and not g.craft.moving and t.arm<0:
             dot(p.x,p.y-58.,17.,RUST)
             art("close",p.x,p.y-58.,11.)
+    if t.shown:till_marks(t)
     if g.craft.moving and g.craft.target>=0:
         var at=camera.unproject_position(g.galley.tray_point(g.craft.target))
         dot(at.x,at.y,56.,SUNNY,3.)
@@ -731,6 +790,8 @@ func make_food():
             toast_label(g.craft.subtitle,cx,136.,21,true)
         elif g.craft.last_time>0.:
             toast_label(g.craft.last,cx,136.,21,true)
+        elif good and t.ready_to_use(g) and (t.arm>=0 or t.mask!=t.WHOLE or pad or g.prefs.hints):
+            till_hint(t)
         elif g.craft.shortcut()!="" and (b.close_tray() or b.tray.size()>=2) and not g.craft.placed and (pad or not g.prefs.hints or b.fruit()==0):
             var split=g.craft.shortcut()=="split"
             var text="用剩下的面团，把杏派分成两卷" if split else "两卷合成一派，收回一份面团"

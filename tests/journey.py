@@ -3,7 +3,7 @@ with an X11 window or a locally served Web build in an isolated browser.
 These functions read the game’s own autosaves, never edit them.
 """
 
-def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False, weave=None, frills=None):
+def play(press, shot, wait, until, press_until, state, mark=None, florist=None, skiff=False, weave=None, frills=None, tally=None):
     shot('opening')
     press('Escape',.76)
     until('chapter start',lambda d:d.get('introduced'))
@@ -48,7 +48,26 @@ def play(press, shot, wait, until, press_until, state, mark=None, florist=None, 
     press('b',.5)
     shot('ledger')
     press('b',.37)
-    for i,k in enumerate('1212'):
+    if tally:
+        for i in range(3):
+            press('1',.86)
+            until('pie '+str(i+1),lambda d:len(d['tray'])==i+1,12)
+        wait(.831)
+        shot('no-fruit')
+        assert state()['tray']==[0,0,0] and not state()['tender']
+        tally(797,587)
+        wait(.426)
+        shot('second-pie')
+        wait(1.7)
+        tally(643,588)
+        wait(.745)
+        shot('one-sheaf')
+        tally(671,460)
+        until('split the pie',lambda d:d['tray']==[0,1,0,1],10)
+        assert not state()['tender']
+        wait(1.437)
+        shot('ten-up')
+    for i,k in enumerate('' if tally else '1212'):
         if weave and i<2:
             weave(i)
             assert state()['tray']==[0,1][:i+1] and state()['flour_dab']==1

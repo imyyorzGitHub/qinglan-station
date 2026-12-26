@@ -37,6 +37,7 @@ parser.add_argument('--florist',action='store_true',help='Make a corsage, reload
 parser.add_argument('--tide',action='store_true',help='Reach the hermit crabs through the map, follow the chain and check the saved result')
 parser.add_argument('--voyage',action='store_true',help='Play through day one and the first voyage to Lemon Island')
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
+parser.add_argument('--tally',action='store_true',help='Read the ten shutters and use the unspent sheaf to split the second pie')
 parser.add_argument('--frills',action='store_true',help='Place four offcuts at the baking table and check the receipts')
 parser.add_argument('--weave',action='store_true',help='Play day one and use the rolling pin to make both recipes by hand')
 parser.add_argument('--journey',action='store_true',help='Play through day one and use the clockwork duck on day two')
@@ -118,9 +119,9 @@ def run(browser,url):
             travel(page,out,capture,record,**{mode:resume})
             assert not errors,errors[:4]
             return
-        if args.tide or args.mark or args.journey or args.frills or args.weave or args.voyage or args.picnic or args.skiff:
+        if args.tide or args.mark or args.journey or args.tally or args.frills or args.weave or args.voyage or args.picnic or args.skiff:
             from visit_web import travel
-            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None,args.dining,skiff=args.skiff,weave=click if args.weave else None,frills=click if args.frills else None)
+            travel(page,out,capture,record,args.voyage,args.picnic,click if args.tide else None,click if args.mark else None,args.dining,skiff=args.skiff,weave=click if args.weave else None,frills=click if args.frills else None,tally=click if args.tally else None)
             assert not errors,errors[:4]
             page.reload(wait_until='domcontentloaded')
             ready()

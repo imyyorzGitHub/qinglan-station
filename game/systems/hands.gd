@@ -1031,6 +1031,11 @@ func press(code,shifted=false):
                 elif code in [KEY_BACKSPACE,KEY_DELETE,KEY_X]: g.galley.handmade.leave(g)
                 elif code==KEY_F:g.galley.handmade.hand_mode(g)
                 elif confirm: g.galley.handmade.advance(g)
+            elif code==KEY_F: g.craft.tally.inspect(g)
+            elif g.craft.tally.arm>=0 and (number in [0,1,2,3] or confirm):
+                g.craft.apply_token(g.craft.tally.cursor if confirm else number)
+            elif code in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+                g.craft.tally.shift(g,-1 if code in [KEY_A,KEY_LEFT] else 1)
             elif code==KEY_V: g.galley.handmade.flowers.open(g)
             elif code==KEY_SPACE: g.galley.handmade.enter(g)
             elif number in [0,1]: quest.mixing(number)
@@ -1180,6 +1185,16 @@ func gamepad(button,pressed):
             elif button==JOY_BUTTON_RIGHT_SHOULDER: knead.hand_mode(g)
             elif knead.state=="pick" and button in [JOY_BUTTON_A,JOY_BUTTON_X]:knead.choose(g,0 if button==JOY_BUTTON_A else 1)
             return
+        if button==JOY_BUTTON_DPAD_DOWN and g.craft.tally.shown:
+            press(KEY_F)
+            return
+        if g.craft.tally.arm>=0:
+            if button==JOY_BUTTON_A:
+                press(KEY_ENTER)
+                return
+            if button in [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
+                press(KEY_LEFT if button==JOY_BUTTON_DPAD_LEFT else KEY_RIGHT)
+                return
         if button==JOY_BUTTON_RIGHT_STICK:
             knead.flowers.open(g)
             return
@@ -1501,6 +1516,7 @@ func invoke(h):
         "finishknead":g.galley.handmade.advance(g)
         "handmode":g.galley.handmade.hand_mode(g)
         "mix": quest.mixing(num)
+        "shutters": g.craft.tally.inspect(g)
         "pair": g.craft.pair()
         "undo": quest.remove_bun()
         "pack": quest.quit_prep()

@@ -633,6 +633,7 @@ func back():
                 save_game()
         "prep":
             if galley.handmade.active: galley.handmade.leave(self)
+            elif craft.tally.arm>=0: craft.tally.cancel(self)
             elif galley.shaping<.002: quest.quit_prep(false)
         "bake":
             galley.transfer.retrieve(self,true)

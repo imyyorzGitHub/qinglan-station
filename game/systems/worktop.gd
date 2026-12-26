@@ -4,6 +4,9 @@ extends RefCounted
 const Book=preload("res://systems/bakery.gd")
 var g
 var tray
+var tally=preload("res://actors/tally.gd").new()
+var tile=-1
+var chosen=-1
 var stock
 var camera
 var pointer=-1
@@ -30,6 +33,7 @@ func setup(owner):
     stock=g.book
     camera=g.lens.cam
 func reset():
+    tally.reset(g)
     stop()
     discard()
     last_time=.0
@@ -45,6 +49,8 @@ func stop():
     source=null
     pointer=-1
     type=""
+    tile=-1
+    chosen=-1
     target=-1
     spot=-1
     subtitle=""
@@ -58,6 +64,7 @@ func discard():
     flour=null
     placed=false
 func tick(dt):
+    tally.tick(g,dt)
     last_time=maxf(.0,last_time-dt)
     heat=maxf(.0,heat-dt)
     if moving and is_instance_valid(source):
@@ -106,8 +113,22 @@ func begin(i:int,p:Vector2,key:String,touch:bool,right:bool):
         spot=j
         source=tray.bread_slots[spot]
     else:
+        if key=="" and not right and tally.ready_to_use(g):tile=tally.at(camera,p)
         var j=int(key.get_slice("@",1)) if key!="" else slot_at(p)
-        if j>=0 and j<stock.tray.size():
+        if tile>=0:
+            if tally.owner[tile]>=0 or (tile<4 and placed):
+                type="roundel"
+                source=tally.tokens[tile].face
+            else:
+                spot=0 if tile<4 else 1
+                source=nearest_ingredient(spot,p)
+                type="flour" if spot==0 else "fruit"
+                if source==null:return false
+        elif tally.arm>=0 and not right and j>=0 and j<stock.tray.size():
+            chosen=j
+            source=tray.slices[j]
+            type="assign"
+        elif j>=0 and j<stock.tray.size():
             tray.finish_shaping()
             type="bun"
             spot=j
@@ -177,6 +198,7 @@ func joining(i,j):
     return i!=j and i>=0 and i<stock.tray.size() and j>=0 and j<stock.tray.size() and stock.tray[i]==Book.ROLL and stock.tray[j]==Book.ROLL
 func drag(i:int,p:Vector2):
     if pointer!=i or not is_instance_valid(source): return
+    if type in ["roundel","assign"]:return
     if not moving:
         moving=true
         g.sound.play("pat",-6.,1.08)
@@ -263,6 +285,17 @@ func swap_pastry(i):
     g.sound.play("knead",-1.9,1.106 if adding else .876)
     tray.shaping=.227
     g.save_game(false)
+func apply_token(j):
+    if g.mode!="prep" or not tally.ready_to_use(g) or pointer!=-1 or tray.shaping>.0:return
+    if tally.arm<0:return
+    if not tally.eligible(stock,j):
+        label("这只派已经有两颗杏啦" if tally.arm>=4 else "要找一只杏派，里面有两颗杏")
+        return
+    var divide=tally.arm<4
+    tally.clear_selection()
+    if divide:reshape(j)
+    else:swap_pastry(j)
+
 func shortcut():
     if stock.dough()>0 and Book.PIE in stock.tray: return "split"
     if stock.tray.count(Book.ROLL)>1: return "join"
@@ -310,6 +343,18 @@ func release(i:int,p:Vector2,cancelled=false):
     if cancelled or not is_instance_valid(source):
         stop()
         return
+    if type=="assign":
+        var j=chosen
+        stop()
+        if slot_at(p)==j:apply_token(j)
+        return
+    if tile>=0:
+        if not moving:
+            var same=tile
+            stop()
+            if tally.at(camera,p)==same:tally.select(g,same)
+            return
+        tally.clear_selection()
     if moving: drag(i,p)
     var origin=source.global_position
     var over=target
