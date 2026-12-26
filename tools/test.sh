@@ -138,6 +138,7 @@ include bakery 'analogue left fps=60' 'analogue fps=10 --software reduced' 'anal
 include bakery coals 'coals wait' 'coals high touch fps=10 --software' 'coals pad sailor fps=60' 'coals apron reduced touch large'
 include bakery 'frills pad sailor every' 'frills touch large slow reduced' 'frills mouse apron' 'sales flowers drag touch' 'honey drag manual redo touch plan=0110 frills'
 include bakery weaving 'weaving slow touch sailor large reduced' 'weaving pad apron' 'weaving touch'
+include bakery solstice_reel 'solstice_reel reverse undo fps=60' 'solstice_reel undo reduced fps=12 --software'
 include bakery tariffs halves 'halves keys late' 'halves pad sailor' 'halves late touch drag --software' \
     'halves late touch large pastry invite' 'halves late invite drag --software' 'halves late reduced drag slow' 'halves late early keys'
 include bakery twins 'twins loose tap right' 'twins loose left undo' 'twins loose undo nine' 'twins loose button fps=60' \

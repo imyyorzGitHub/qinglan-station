@@ -7,6 +7,7 @@ var joined=-1.
 var a:Vector3
 var b:Vector3
 var peak:Vector3
+var from_hand=false
 const LIFE=.797
 
 func mount(k,box):
@@ -42,13 +43,14 @@ func grab(g,t,i,p):
 func merge(g,t,from,to):
     if g.prefs.reduced:return
     mount(g.galley,t.box)
-    a=sun[0].position if holding else point(t,from)
+    from_hand=holding
+    a=sun[0].position if from_hand else point(t,from)
     b=point(t,to)
     var centre=(point(t,from)+b)*.5
     peak=Vector3(centre.x,.065,-.113)
     holding=false
     joined=.0
-    pose(0,a,1.48,-.11)
+    if not from_hand:pose(0,a,1.48,-.11)
     pose(1,b,1.48,.11)
 
 func tick(g,dt):
@@ -68,4 +70,9 @@ func tick(g,dt):
         var outward=sin(meet*PI)
         var at=start.lerp(peak,meet)+Vector3(.059*hand,.025,-.046)*outward
         at=at.lerp((b+Vector3(.0,.011,.0)),descend)
-        pose(j,at,scale,hand*(.11*(1.-meet)+.575*outward)+.537*descend)
+        var size=scale
+        var angle=hand*(.11*(1.-meet)+.575*outward)+.537*descend
+        if from_hand and j==0:
+            size=lerpf(2.47,size,meet)
+            angle=lerpf(-.286,angle,meet)
+        pose(j,at,size,angle)
