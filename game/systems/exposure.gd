@@ -11,6 +11,24 @@ static func dimensions(source:Vector2i,pin:bool)->Vector2i:
     var result=Vector2i((Vector2(source)*(float(side)/length)).round())
     return result.max(Vector2i(2,2))
 
+# GL Compatibility applies tone mapping after the draw when the main
+# viewport scales 3D. A full size plate would otherwise force a second
+# variant of every visible shader on the very first photograph. A
+# neutral adjustment requests the same post pass without resizing the
+# plate or changing the environment of the actual town.
+static func lighting(scene:Viewport,camera:Camera3D)->Environment:
+    var inherited=camera.environment
+    if absf(scene.scaling_3d_scale-1.)<=.0001:return inherited
+    var current=inherited if inherited else camera.get_world_3d().environment
+    if not current or current.adjustment_enabled:return inherited
+    var result:Environment=current.duplicate()
+    result.adjustment_brightness=1.
+    result.adjustment_contrast=1.
+    result.adjustment_saturation=1.
+    result.adjustment_color_correction=null
+    result.adjustment_enabled=true
+    return result
+
 static func plate(game,pin:bool):
     var scene=game.get_viewport()
     var film=dimensions(scene.size,pin)
@@ -38,7 +56,7 @@ static func plate(game,pin:bool):
     eye.frustum_offset=camera.frustum_offset
     eye.projection=camera.projection
     eye.cull_mask=camera.cull_mask
-    eye.environment=camera.environment
+    eye.environment=lighting(scene,camera)
     eye.attributes=camera.attributes
     eye.transform=camera.global_transform
     sheet.add_child(eye)

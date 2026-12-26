@@ -435,7 +435,21 @@ def run(browser,url):
             capture('two-photos')
             key('Escape')
             next_frames(4)
-            key('Escape')
+            # Do not wait even one explicit frame between shutter and
+            # escape. The frame chooser may close, a PNG must survive.
+            with page.expect_download(timeout=60000) as snap:
+                key('Space')
+                key('Escape')
+            again=snap.value
+            assert again.suggested_filename.startswith('Windbell-')
+            latest=out/'instant.png'
+            again.save_as(str(latest))
+            with latest.open('rb') as f:
+                assert f.read(8)==bytes.fromhex('89504e470d0a1a0a')
+                f.seek(16)
+                assert struct.unpack('>II',f.read(8))==(pw,ph)
+                f.seek(-8,2)
+                assert f.read(4)==b'IEND'
             next_frames(4)
             capture('after-camera')
     except Exception:

@@ -233,7 +233,7 @@ static func plate(game,frame_fov):
     var camera=Camera3D.new()
     camera.keep_aspect=Camera3D.KEEP_HEIGHT
     camera.fov=frame_fov
-    camera.environment=lens.environment
+    camera.environment=game.Exposure.lighting(here,lens)
     camera.attributes=lens.attributes
     camera.near=lens.near
     camera.far=lens.far

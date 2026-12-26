@@ -46,6 +46,8 @@ func negative():
     for i in 81:g.advance(.038)
     var original=g.lens.cam
     var stamp=original.global_transform
+    var town_light=original.get_world_3d().environment
+    var before=town_light.adjustment_enabled
     var tier=g.prefs.quality
     var scale_at_press=root.scaling_3d_scale
     var last:Image
@@ -57,6 +59,12 @@ func negative():
         view.save_png("res://../build/"+prefix+"-preview.png")
         var begin=Time.get_ticks_msec()
         var sheet=Game.Exposure.plate(g,pin)
+        if sheet:
+            var over=sheet.get_camera_3d().environment
+            if scale_at_press<.9999:
+                check(over and over!=town_light and over.sky==town_light.sky and over.adjustment_enabled,"reuse the street lighting pass")
+            else:
+                check(over==original.environment,"keep native lighting")
         await RenderingServer.frame_post_draw
         var plate=Game.Exposure.develop(g,sheet)
         var ms=Time.get_ticks_msec()-begin
@@ -64,6 +72,7 @@ func negative():
         print("photograph ",dims," from ",view.get_size()," at ",scale_at_press," • ",ms,"ms")
         var want=Game.Exposure.dimensions(root.size,pin)
         check(dims==want or (not sheet and dims.x>=want.x),"full-resolution plate "+str(dims))
+        check(town_light==original.get_world_3d().environment and town_light.adjustment_enabled==before,"never retone the town")
         check(root.get_camera_3d()==original and stamp==original.global_transform,"singleton camera")
         check(tier==g.prefs.quality and root.scaling_3d_scale==scale_at_press,"unchanged quality")
         var filename=prefix+("-wall" if pin else "-print")+".png"
