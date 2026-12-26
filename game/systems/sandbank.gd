@@ -565,7 +565,7 @@ func draw(dt):
     if pole:paper.string.hide()
     if phase=="" and dust>.0:return
     if not rim:friend.draw(dt)
-    if not pole:paper.trail(dt,g.lens.cam,g.hour,phase=="")
+    if not pole:paper.trail(dt,g.lens.cam,g.hour,phase=="",kid.global_position)
     if phase!="":shoal.show_swirl(dt,g.life)
 func command(key):
     match key:

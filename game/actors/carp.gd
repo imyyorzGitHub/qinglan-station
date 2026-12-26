@@ -2,6 +2,7 @@ extends RefCounted
 ## A single point on the bridle carries the load. The circle at the end
 ## of the wooden reel coincides with the first vertex of the line.
 const Air=preload("res://systems/downwind.gd")
+const ThreadLight=preload("res://shaders/kite_line.gdshader")
 const Fabric=preload("res://shaders/skyfish.gdshader")
 const Stock=preload("res://assets/props/skyfish.glb")
 const SAMPLES=23
@@ -10,7 +11,7 @@ var fish:Node3D
 var cloth:ShaderMaterial
 var string:MeshInstance3D
 var strand=ImmediateMesh.new()
-var outline=StandardMaterial3D.new()
+var outline=ShaderMaterial.new()
 var little=false
 var ratio=1.
 var paid=.0
@@ -37,9 +38,7 @@ func build(g,tiny=false,scale=1.,parent=null):
     if parent!=null:return
     string=MeshInstance3D.new()
     g.town.add_child(string)
-    outline.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    outline.vertex_color_use_as_albedo=true
-    outline.cull_mode=BaseMaterial3D.CULL_DISABLED
+    outline.shader=ThreadLight
     string.material_override=outline
     string.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     string.mesh=strand
@@ -85,7 +84,7 @@ static func solve(d:float,l:float)->float:
         var slope=(sqrt(d*d+16.*h*h)-line)/maxf(h,.00001)
         h=maxf(.0001,h+(l-line)/maxf(slope,.001))
     return h
-func trail(dt,cam,dusk,far=false):
+func trail(dt,cam,dusk,far,playmate):
     if not live:return
     var start=flight.pivot
     var end=flight.knot
@@ -100,6 +99,8 @@ func trail(dt,cam,dusk,far=false):
         string.hide()
         return
     string.show()
+    outline.set_shader_parameter("playmate",playmate)
+    var own=1. if not little and not far else .0
     var dir=off/d
     var side=Vector3.DOWN+.094*flight.wind
     var axis=side.slide(dir).normalized()
@@ -126,6 +127,7 @@ func trail(dt,cam,dusk,far=false):
         paid+=last.distance_to(site)
         last=site
         var colour=hue.darkened(.071+.142*dusk+.113*smoothstep(11.,38.,sqrt(gap)))
+        strand.surface_set_uv(Vector2(paid,own))
         strand.surface_set_color(colour)
         strand.surface_add_vertex(site+normal*width)
         strand.surface_set_color(colour.darkened(.315))
