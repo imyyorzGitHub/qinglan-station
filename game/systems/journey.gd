@@ -292,7 +292,13 @@ func priority(key,dist):
     if key=="say_lan" and g.rain.offer() and book.milled: return 1.95
     if key=="say_lan" and g.rain.together(): return -2.96
     if key=="say_pu" and dist<1.923 and g.film.palms.calling>.0 and g.film.palms.available(g):return 1.716
-    if key.begins_with("say_"): return -.34
+    if key.begins_with("say_"):
+        # Do not offer idle conversation with a passer-by the camera
+        # has faded out. Keep their map, tap and explicit invitations.
+        var neighbour=crew.people[key.substr(4)]
+        if neighbour.screened and neighbour.pacing() and key!=auto_tag:
+            return -INF
+        return -.34
     if key=="cat":
         # During the brief look back, let E answer the meow even if a
         # neighbour is closer behind us. A deliberate call still wins.

@@ -142,6 +142,19 @@ func run():
     check(g.mode=="field" and g.book.introduced and not p.active,"delivery")
     check(not is_instance_valid(p.ladder) and is_instance_valid(x.carry) and x.vessel=="Saltbread","bread")
     await shot("field")
+    if "street" in flags:
+        var su=g.crowd.people.su
+        var q=g.quest
+        print("Su on her rounds ",su.actor.position," behind ",su.screened," walking ",su.pacing()," focus ",q.current)
+        check(su.screened and su.pacing() and q.current!="say_su","passing behind the camera")
+        check("say_su" in q.zones,"can still call out")
+        g.lens.snap_angle(-1.417,.339,4.497)
+        spend(.338)
+        await shot("side")
+        check(not su.screened and q.current=="say_su","greet in the side view")
+        h.press(KEY_E)
+        spend(.5)
+        check(g.mode=="chat" and f.partner=="su","hello from the lane")
     await process_frame
     await create_timer(.114).timeout
     g.sound.stop_all()

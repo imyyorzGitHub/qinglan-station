@@ -115,7 +115,7 @@ include story 'entryway fps=19' 'inlet walk run fps=16 after=4.71' 'buoy stop ru
 include story 'sundrop roof reduced fps=10 --software' 'sundrop pad fast fps=15' 'sundrop trial roof fps=16' 'sundrop resume fps=15'
 include story foreground 'echo key action far pad fps=60' 'echo key leap fps=30' 'echo key leap fps=10 --software' 'echo key action far fps=13 reduced' 'echo key action fps=10 reduced --software'
 include story 'bronze fit' 'bronze fps=10 fast left reduced --software' 'bronze leave fps=60 cancel same' 'bronze fps=18 fast same left'
-include story 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
+include story 'porch street fps=30' 'porch street fps=14 touch --software' 'porch key' 'porch touch large cancel other' 'porch pad reduced fps=10' 'porch fps=60 skip'
 include story 'reactions fps=10' 'reactions rapid reduced' 'reactions fps=60'
 include story reunion 'reunion near reduced --software fps=10' 'reunion other touch fps=60' 'reunion left skip'
 include story evidence return_trip 'return_trip pad --software'

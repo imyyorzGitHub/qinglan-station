@@ -41,6 +41,7 @@ class Neighbor:
     var holding=0.
     var snack
     var line=-1
+    var screened=false
     var simulate=.0
     var lead=.0
     var calling_back=false
@@ -121,6 +122,7 @@ func draw_crowd(camera,host=null,watch=Vector3.INF):
             var along=front.dot(off)/maxf(.001,front.length_squared())
             var side=off-front*along
             block=along>-.237 and along<1.061 and Vector2(side.x,side.z).length_squared()<.683
+        p.screened=block
         v.get_child(0).visible=not block
         v.item_spot.visible=not block
 
