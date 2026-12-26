@@ -47,6 +47,7 @@ const Exposure=preload("res://systems/exposure.gd")
 var taking_picture=false
 var prints=preload("res://systems/prints.gd").new()
 var trips=preload("res://systems/day_pass.gd").new()
+var pocket=preload("res://systems/miniport.gd").new()
 var passage=preload("res://systems/passage.gd").new()
 var moments=preload("res://actors/moments.gd").new()
 var sands=preload("res://systems/sandbank.gd").new()
@@ -260,6 +261,7 @@ func load_harbor():
     prints.setup(self)
     trips.setup(self)
     passage.setup(self)
+    pocket.setup(self)
     study.setup(self)
     homing.setup(self)
     salon.setup(self)
@@ -585,6 +587,7 @@ func panel(next):
         hands.hovering=""
     if old=="printing":prints.forget_pending()
     if old==passage.PANEL:passage.close()
+    if old==pocket.PANEL:pocket.leave()
     if next!="" and old=="":
         if mode in ["field","garden"]: hero.hold_still(.11)
         hands.clear()
@@ -611,6 +614,9 @@ func panel(next):
     ui.appear=.0
     sound.play("letter",-4.,1.03 if next!="" else .94)
 func back():
+    if modal==pocket.PANEL:
+        pocket.back()
+        return
     if modal==passage.PANEL:
         passage.back()
         return
@@ -837,6 +843,7 @@ func advance(dt):
     saved_now=maxf(.0,saved_now-dt)
     toast_time=maxf(.0,toast_time-dt)
     if modal==passage.PANEL:passage.tick(dt)
+    if modal==pocket.PANEL:pocket.tick(dt)
     if modal=="":
         elapsed+=dt
         banner_time=maxf(.0,banner_time-dt)

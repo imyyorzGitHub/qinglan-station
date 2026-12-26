@@ -58,6 +58,8 @@ func _draw():
             "petals":arrange_flowers()
             "supper":dining_car()
         if g.trips.live>=0:trip_tab()
+    elif g.modal==g.pocket.PANEL:
+        miniature()
     elif g.modal=="breakfast":
         box(.0,.0,W,H,Color("092c2aab"))
         receipts()

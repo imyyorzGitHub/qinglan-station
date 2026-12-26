@@ -40,6 +40,7 @@ parser.add_argument('--voyage',action='store_true',help='Play through day one an
 parser.add_argument('--picnic',action='store_true',help='Play through two full days with lunch service and an assignment trial')
 parser.add_argument('--passage',nargs=2,type=Path,metavar=('SOURCE','DESTINATION'),help='Issue a PNG from one playthrough and exchange it for another')
 parser.add_argument('--trial',nargs=2,type=Path,metavar=('HOST','INVITATION'),help='Sample three excursions without overwriting the local traveller')
+parser.add_argument('--musicbox',type=Path,help='Unwind the music box, save a photo, and follow its route')
 parser.add_argument('--tally',action='store_true',help='Read the ten shutters and use the unspent sheaf to split the second pie')
 parser.add_argument('--frills',action='store_true',help='Place four offcuts at the baking table and check the receipts')
 parser.add_argument('--weave',action='store_true',help='Play day one and use the rolling pin to make both recipes by hand')
@@ -85,9 +86,9 @@ def run(browser,url):
         wait(660)
         record('ready',page.title())
     try:
-        if args.passage or args.trial:
+        if args.passage or args.trial or args.musicbox:
             import json
-            raw=(args.passage or args.trial)[0].read_text(encoding='utf8')
+            raw=([args.musicbox] if args.musicbox else args.passage or args.trial)[0].read_text(encoding='utf8')
             page.add_init_script("if (location.protocol === 'http:' && !localStorage.getItem('qinglan-windbell-1')) localStorage.setItem('qinglan-windbell-1',"+json.dumps(raw)+");")
         if args.morning or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             import json
@@ -145,6 +146,11 @@ def run(browser,url):
             assert not errors,errors[:4]
             return
         click(382,572)
+        if args.musicbox:
+            from miniature import play as clockwork
+            clockwork(page,out,capture,click,key,next_frames,record,args.touch)
+            assert not errors,errors[:4]
+            return
         if args.morning or args.florist or args.soda or args.lantern or args.kite or args.airmail or args.parlour or args.stroll or args.updraft:
             from visit_web import travel
             def resume():

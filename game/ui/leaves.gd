@@ -1,4 +1,4 @@
-extends "res://ui/timetable.gd"
+extends "res://ui/miniature.gd"
 func menu_screen():
     box(0.,0.,W,H,Color("092c2ab1"))
     match g.modal:

@@ -408,8 +408,12 @@ func map_info(x):
     var h=cy-35.
     var label="小镇的邀请" if folio.extra else "沿着海风走"
     word(label,x+3.,h,24+large/2,GREEN,SONG)
-    line(Vector2(x+151.,h+1.),Vector2(x+493.,h+1.),LINE,1.43)
-    star(x+494.,h,6.,HARVEST)
+    var gift=g.pocket.available()
+    var end=x+(247. if gift else 494.)
+    line(Vector2(x+151.,h+1.),Vector2(end-1.,h+1.),LINE,1.43)
+    star(end,h,6.,HARVEST)
+    if gift:
+        button("miniport","航海八音盒"+shortcut("F","START"),x+388.,h-2.,212.,43.,0,"bell",19+large/2)
     var j=0
     var compact=folio.extra.size()>12
     for row in folio.extra:

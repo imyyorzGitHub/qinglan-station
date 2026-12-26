@@ -36,6 +36,7 @@ const FX={
     "spate":-7.3,"gust1":-10.5,"gust2":-12.6,"gust3":-11.2,
     "flutter":-5.1,"flap":-10.5,
     "engine":-11.4,"horn":-13.1,"strike":-7.4,"chime":-5.1,"tinkle":-16.8,"bell":-13.6,"mew":-16.8,"purr":-18.}
+var at_table=false
 var clips={}
 var score={}
 var sea:AudioStreamPlayer
@@ -272,11 +273,11 @@ func tick(dt,place:Vector3,dim=false):
         var a=score[k]
         if a.playing:
             var active=now==k and cue==k
-            var want=.388*gain()*bg_volume*duck*readings.duck if active else .0
+            var want=.388*gain()*bg_volume*duck*readings.duck if active and not at_table else .0
             if k=="bunting":want*=.808
             if k=="tealight":want*=.724
             if k=="handinhand":want*=.607
-            a.volume_linear=lerpf(a.volume_linear,want,1.-exp(-dt*(1.8 if active else 2.96)))
+            a.volume_linear=lerpf(a.volume_linear,want,1.-exp(-dt*(7.813 if at_table else 1.8 if active else 2.96)))
             if not active and a.volume_linear<.001: a.stop()
 func stop_all():
     readings.silence()

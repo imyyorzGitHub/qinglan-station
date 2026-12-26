@@ -59,6 +59,7 @@ func reset_press():
     g.supper.reset_input()
     g.provisions.clear_touch()
     g.glaze.clear_touch()
+    g.pocket.stop_drag()
     g.taste.clear_touch()
     g.skiff.clear_touch()
     g.dress.spin_id=-1
@@ -185,6 +186,9 @@ func read(e):
         pad=false
         var b=e.button_index
         if b in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            if g.modal==g.pocket.PANEL:
+                if e.pressed and (b==MOUSE_BUTTON_WHEEL_UP)!=(g.pocket.close or g.pocket.mechanism):g.pocket.inspect()
+                return
             if g.mode=="post" and g.modal=="" and e.pressed:
                 g.homing.zoom(-1 if b==MOUSE_BUTTON_WHEEL_UP else 1)
                 return
@@ -224,6 +228,9 @@ func down(i,p,alt,finger):
     pointer=p
     tab=""
     contact[i]=[p,p,false,h,alt,finger]
+    if g.modal==g.pocket.PANEL:
+        g.pocket.down(i,p,h)
+        return
     if h=="guestpause" and g.modal=="":
         if not alt:active=h
         return
@@ -409,6 +416,9 @@ func drag(i,p,v):
     var threshold=15. if record[5] else 7.
     if p.distance_to(record[0])>threshold: record[2]=true
     record[1]=p
+    if g.modal==g.pocket.PANEL:
+        g.pocket.drag(i,p,record[2])
+        return
     if record[3]=="guestpause":return
     if record[3]=="wake_sheet" and g.skiff.finger!=i:
         if not record[2] or not g.skiff.active or g.modal!="":return
@@ -512,6 +522,9 @@ func up(i,p,cancelled=false):
     if not contact.has(i): return
     var record=contact[i]
     contact.erase(i)
+    if g.modal==g.pocket.PANEL:
+        g.pocket.up(i,p,cancelled)
+        return
     if record[3]=="guestpause":
         active=""
         if not record[4] and not cancelled and ui.hit_at(p)=="guestpause":invoke("guestpause")
@@ -762,6 +775,16 @@ func press(code,shifted=false):
     if code==KEY_F11: full_screen();return
     if code==KEY_ESCAPE:
         g.back()
+        return
+    if g.modal==g.pocket.PANEL:
+        if code==KEY_TAB:advance_tab(-1 if shifted else 1)
+        elif tab!="" and confirm:invoke(tab)
+        else:
+            tab=""
+            g.pocket.key(code)
+        return
+    if (code==KEY_PERIOD and g.modal in ["","map"] or code==KEY_F and g.modal=="map") and g.pocket.available():
+        g.pocket.open()
         return
     if code==KEY_F1:
         if g.modal in ["","pause","help"]: g.panel("help")
@@ -1102,7 +1125,14 @@ func gamepad(button,pressed):
     if button==JOY_BUTTON_A: pad_confirm=pressed
     if button==JOY_BUTTON_X: pad_jump=pressed
     if button==JOY_BUTTON_RIGHT_SHOULDER: pad_sprint=pressed
-    if not pressed: return
+    if not pressed:return
+    if g.modal==g.pocket.PANEL:
+        tab=""
+        g.pocket.pad(button)
+        return
+    if g.modal=="map" and button==JOY_BUTTON_START and g.pocket.available():
+        g.pocket.open()
+        return
     if g.modal==g.trips.BOARD:
         match button:
             JOY_BUTTON_B,JOY_BUTTON_START:g.back()
@@ -1331,6 +1361,8 @@ func invoke(h):
         "doorstep":g.film.doorstep.enter(g)
         "stop":g.trips.select(num)
         "depart":g.trips.depart()
+        "miniport":g.pocket.open()
+        "box":g.pocket.act(param)
         "ticketcase":g.passage.open()
         "passage":g.passage.action(param)
         "play": g.play(not g.saved.is_empty())
