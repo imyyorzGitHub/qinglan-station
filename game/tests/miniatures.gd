@@ -83,5 +83,10 @@ func start():
     for key in ["Carp","Soda","Theatre","Bench","Tram","Florist"]:expect(key in seen,"missing "+key)
     print(checks," checks ",bad," failures")
     g.sound.stop_all()
-    await create_timer(.171).timeout
+    # Release the game, its viewports and the audio players before the
+    # SceneTree quits. A wall timer alone can leave decoding resources
+    # alive on a heavily loaded builder.
+    g.queue_free()
+    await process_frame
+    await process_frame
     quit(1 if bad else 0)
