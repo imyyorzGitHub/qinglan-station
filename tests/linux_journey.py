@@ -1,6 +1,6 @@
 """Play the first chapter in the Linux export by sending X11 mouse and keyboard events.
 Runs in a fresh Xvfb and a disposable HOME. Does not write any game save itself.
-Requires Linux/x86-64, Xvfb, libXtst, ImageMagick import, Mesa and xkbcomp.
+Requires Linux/x86-64, Xvfb, libXtst, ImageMagick import/convert, Mesa and xkbcomp.
 """
 import argparse, ctypes as C, json, os, shutil, subprocess as sp, tempfile, time
 from pathlib import Path
@@ -18,7 +18,7 @@ if opts.voyage and (opts.courier or opts.picnic):parser.error('Choose a second-d
 exe=opts.binary.resolve()
 out=opts.out.resolve()
 out.mkdir(parents=True,exist_ok=True)
-needed=['Xvfb','xkbcomp','import','identify']
+needed=['Xvfb','xkbcomp','import','identify','convert']
 assert all(shutil.which(k) for k in needed),needed
 x11=C.CDLL('libX11.so.6')
 xt=C.CDLL('libXtst.so.6')
@@ -75,12 +75,20 @@ def press_until(k,description,test,timeout=12):
         press(k,.83)
 
 def journey():
-    end=time.monotonic()+90
+    end=time.monotonic()+90*max(1.,opts.delay)
+    illustrated=False
     while True:
         assert game.poll() is None and time.monotonic()<end,'start'
         check=out/'loading.png'
         sp.run(['import','-window','root',str(check)],env=env,check=True)
-        if float(sp.check_output(['identify','-format','%[fx:standard_deviation]',str(check)]))>.16:break
+        # The launch print is colourful too. Look specifically for the
+        # cream button on the left of the real 960 x 540 title screen.
+        light=sp.check_output(['convert',str(check),'-crop','160x32+175+365','-format','%[fx:mean]','info:'])
+        if float(light)>.704:break
+        if not illustrated and float(sp.check_output(['identify','-format','%[fx:standard_deviation]',str(check)]))>.132:
+            shutil.copyfile(check,out/'first_light.png')
+            print("%6.1fs"%(time.monotonic()-began),'first light',flush=True)
+            illustrated=True
         wait(.55)
     wait(1.67)
     shot('title')
