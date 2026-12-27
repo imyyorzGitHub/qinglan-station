@@ -76,7 +76,7 @@ func run():
     if "reduced" in flags: g.prefs.reduced=true
     if "large" in flags: g.prefs.large=true
     if "crossing" in flags:
-        await crossing()
+        await porch_camera_crossing()
         return
     spend(.64)
     h.press(KEY_ENTER)
@@ -165,7 +165,7 @@ func run():
     print("Porch ",calls," checks ",bad," failures")
     quit(int(bad>0))
 
-func crossing():
+func porch_camera_crossing():
     # The shop and the passers-by are already moving behind the title.
     # At this cadence Su pauses at the lens when Xiaoman lands.
     for i in 51:g.advance(.115)
