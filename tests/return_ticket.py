@@ -91,14 +91,48 @@ def passage(paths, page, out, ready, capture, click, key, frames, record):
     choose(printed)
     capture('candidate')
     expect(get(),host,True)
-    click(530,719)
+    click(378,719)
     frames(8)
     capture('cancel')
     expect(get(),host,True)
     assert not get(backup)
+    # Keep the local book, try the visitor's day and print a photo from
+    # that trip. A reload must reveal the host and no new backup.
     choose(printed)
-    click(892,720)
-    frames(21)
+    click(691,719)
+    frames(30)
+    capture('borrow')
+    expect(get(),host,True)
+    assert not get(backup)
+    key('F2')
+    frames(10)
+    key('j')
+    frames(14)
+    click(720,714)
+    frames(19)
+    capture('personal-photo')
+    click(380,714)
+    frames(47)
+    capture('personal-letter')
+    with page.expect_download(timeout=65000) as issued:
+        click(1060,714)
+    card=out/'personal.png'
+    issued.value.save_as(str(card))
+    copy=unpack_ticket(card)
+    expect(copy,source)
+    assert copy['ticket_photo'] is True and copy['ticket_view']==(copy['day']-1)%3
+    expect(get(),host,True)
+    assert not get(backup)
+    boot()
+    expect(get(),host,True)
+    assert not get(backup)
+    key('j')
+    frames(12)
+    choose(card)
+    capture('personal-arrival')
+    expect(get(),host,True)
+    click(1048,719)
+    frames(24)
     expect(get(),source)
     expect(get(backup),host,True)
     capture('destination')
@@ -115,7 +149,7 @@ def passage(paths, page, out, ready, capture, click, key, frames, record):
     expect(get(),host)
     expect(get(backup),source)
     capture('host-restored')
-    record('WEB PASS ticket: PNG, picker, validation, cancel, recover and exchange back')
+    record('WEB PASS ticket: PNG, picker, validation, cancel, temporary visit, photograph, recover and exchange back')
 
 def trial(paths, page, out, ready, capture, click, key, frames, record):
     host, invitation = paths
@@ -131,7 +165,7 @@ def trial(paths, page, out, ready, capture, click, key, frames, record):
         frames(13)
         capture(name+'-print')
         with page.expect_download(timeout=48000) as result:
-            click(718, 714)
+            click(1060, 714)
         ticket = out/(name+'.png')
         result.value.save_as(str(ticket))
         check_host()
@@ -362,7 +396,7 @@ def homecoming(paths, page, out, ready, capture, click, key, frames, record, tou
     wait(1.21)
     capture('print')
     with page.expect_download(timeout=48000) as downloaded:
-        click(718,714)
+        click(1060, 714)
     path=out/'at-home.png'
     downloaded.value.save_as(str(path))
     got=unpack_ticket(path)
@@ -428,7 +462,7 @@ def flowerboat(paths, page, out, ready, capture, click, key, frames, record, tou
     key('j')
     wait(.946)
     with page.expect_download(timeout=48000) as downloaded:
-        click(718,714)
+        click(1060, 714)
     path = out/'two-lights.png'
     downloaded.value.save_as(str(path))
     got = unpack_ticket(path)
@@ -475,7 +509,7 @@ def postmark(paths, page, out, ready, capture, click, key, frames, record, touch
     key('j')
     wait(1.024)
     with page.expect_download(timeout=48000) as downloaded:
-        click(718,714)
+        click(1060, 714)
     path = out/'opening-day.png'
     downloaded.value.save_as(str(path))
     after = unpack_ticket(path)
@@ -533,7 +567,7 @@ def solstice(paths, page, out, ready, capture, click, key, frames, record, touch
     key('j')
     wait(1.03)
     with page.expect_download(timeout=48000) as downloaded:
-        click(718, 714)
+        click(1060, 714)
     path = out/'15-sun.png'
     downloaded.value.save_as(str(path))
     after = unpack_ticket(path)
@@ -579,7 +613,7 @@ def raincheck(paths, page, out, ready, capture, click, key, frames, record, touc
     wait(1.162)
     capture('proof')
     with page.expect_download(timeout=48000) as downloaded:
-        click(718, 714)
+        click(1060, 714)
     path = out / '16-first-leaf.png'
     downloaded.value.save_as(str(path))
     after = unpack_ticket(path)
@@ -620,7 +654,7 @@ def letters(paths, page, out, ready, capture, click, key, frames, record, touch,
     wait(1.379)
     capture('new-names')
     with page.expect_download(timeout=54000) as item:
-        click(718,714)
+        click(1060, 714)
     path = out/'17-two-wings.png'
     item.value.save_as(str(path))
     after = unpack_ticket(path)
@@ -652,7 +686,7 @@ def letters(paths, page, out, ready, capture, click, key, frames, record, touch,
     key('j')
     wait(1.473)
     with page.expect_download(timeout=54000) as item:
-        click(718,714)
+        click(1060, 714)
     path = out/'18-after-the-bell.png'
     item.value.save_as(str(path))
     after = unpack_ticket(path)

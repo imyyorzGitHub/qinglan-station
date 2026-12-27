@@ -199,6 +199,32 @@ def summer(echo, market, feast, fairs, demand, unit):
         require(row[0] == ('四人' if len(guests(p)) == 4 else '三人'), 'market riders')
         require(row[2] == ('约好的四人' if q in old else '自由邀请'), 'second night')
         require([int(row[i]) for i in [1, 3, 4, 5]] == [market[p], feast[q], later, final], row)
+    # The same comparison can be played from five actual return tickets.
+    # These PNGs were printed on the platform and on two delivery rounds.
+    from return_ticket import unpack_ticket
+
+    folder = ROOT / 'docs' / 'tickets'
+    platform = unpack_ticket(folder / 'market.png')
+    require(platform['ticket_photo'] and not platform['wheels'][3], 'platform photo')
+    require(platform['day'] == 4 and platform['bags'] == initial and
+            platform['tender'] == echo['tender'] and platform['breakfast'] == [4, list(air)],
+            'signed at the station')
+    for menu, names in [(full, ('four', 'first')), (air, ('three', 'second'))]:
+        bags = initial
+        cash = echo['tender']
+        till = platform['earnings']
+        outings = [(menu, market[menu], market_sales), (family, feast[family], feast_sales)]
+        for day, (name, (order, amount, sales)) in enumerate(zip(names, outings), 5):
+            receipt = unpack_ticket(folder / (name + '.png'))
+            require(receipt['ticket_photo'] and receipt['wheels'][3], name, 'bike photo')
+            require(receipt['run_sheet'] == [list(order), 0, False], name, 'unsent')
+            require(receipt['breakfast'] == [day - 1, list(order)], name, 'last order')
+            cash += sales + (bags + amount) // unit - bags // unit
+            bags += amount
+            till += sales
+            require((receipt['day'], receipt['bags'], receipt['tender'], receipt['earnings']) ==
+                    (day, bags, cash, till), name, 'morning settlement')
+    print('5 张回程票与两趟车的名单、订单、累计袋数和贝币相符。')
     for first, second in planned:
         last = initial + market[first]
         for person, ticket in enumerate(second):
@@ -245,6 +271,62 @@ def drinks():
     require(gains == [35, Q('35.5'), 36, Q('35.5'), 35], 'honey net', gains)
 
 
+def jetty():
+    """One photograph carries the entire quay, six invoices and the unsettled 9.6."""
+    from return_ticket import unpack_ticket
+
+    folder = ROOT / 'docs' / 'tickets'
+    ticket = unpack_ticket(folder / 'jetty.png')
+    require(ticket['day'] == 2 and ticket['home'] and ticket['ticket_photo'] and
+            not ticket['wind_car'] and not ticket['wing'] and not ticket['wheels'], 'shore')
+    prices = read_data('bottler', 'PRICES')
+    stock = read_data('bottler', 'STOCK')
+    size = read_data('bottler', 'CELLAR')
+    repair = read_data('bakery', 'SERVICE_COST')
+    costs = read_data('bakery', 'COSTS')
+    decor = ticket['purchases']
+    require(sorted(p[0] for p in decor) == [0, 0, 1, 2, 3, 4, 5, 6], 'two seats by the sea')
+    require(all(p[4] == 0 and p[5] == costs[p[0]] for p in decor), 'paid in coins')
+    spent = sum(costs[p[0]] for p in decor)
+    require(spent == ticket['spent'] == 17 and repair == 8 and size == 1000, 'materials')
+    invoices = []
+    for k, row in enumerate(ticket['cellar']):
+        a, b, d, n = row
+        x, y = stock[k]
+        require((a + b + 2*n, a + d + n) == (10*x, 10*y), 'unspent', k)
+        invoices.append(dot(row, prices[k]))
+    require(invoices == [2500, 3350, 3500, 3750, 3900, 3960], 'first six boats')
+    start = sum(invoices)
+    require(start // size - spent == ticket['tender'] == 3 and not ticket['earned'], 'till')
+    require(ticket['cellar'][-1] == [0, 0, 30, 40], 'previous plan')
+    # One estimate for each lever position. Compare the *printed* explanation too.
+    lines = (folder / 'jetty.md').read_text(encoding='utf8').splitlines()
+    top, = (i + 2 for i, l in enumerate(lines) if l.startswith('| 向右扳几回 |'))
+    for u, l in enumerate(lines[top:top+5]):
+        pos, keep, value, total, purse, _ = [p.strip() for p in l.strip('|').split('|')]
+        v = dot([0, 20*u, 30+10*u, 40-10*u], prices[6])
+        require(pos == ('不动' if not u else str(u)) and keep == f'{4-u} 升', 'valve', u)
+        require(v == 100*Q(value) and start+v == 100*Q(total), 'invoice', u)
+        require((start+v)//size-spent == int(purse) == 7+(u >= 2), 'payout', u)
+    # All dials move in tenths. For each choice of N, A and B compute the
+    # interval of D that both fits the tanks and brings the tram back.
+    lemon, honey = (10*t for t in stock[6])
+    counts = []
+    feasible = 0
+    for n in range(min(lemon//2, honey)+1):
+        for a in range(min(lemon-2*n, honey-n)+1):
+            high = honey-n-a
+            for b in range(lemon-2*n-a+1):
+                feasible += high+1
+                gap = (repair+spent)*size - start - dot([a, b, 0, n], prices[6])
+                low = max(0, -(-gap // prices[6][2]))
+                counts.extend((a, b, d, n) for d in range(low, high+1))
+    require(feasible == 1_921_386 and len(counts) == 55, 'including the empty board')
+    require([q for q in counts if q[-1] >= 20] == [(0, 40, 50, 20)], 'two litres for Mum')
+    require([q for q in counts if dot(q, prices[6]) == 4060] == [(0, 80, 70, 0)], 'largest bill')
+    print('保留小院和前六张收据，55 种配方能装上风叶，其中 1 种还能留出两升双柠蜜。')
+
+
 def main():
     fairs = read_data('bakery', 'FAIRS')
     archive = GAME / 'assets' / 'souvenirs' / 'excursions.field'
@@ -252,6 +334,7 @@ def main():
     trays(fairs, passes)
     trams(fairs, passes)
     drinks()
+    jetty()
     print('四张表的数字与游戏数据相符，相关试乘票复核通过。')
 
 
