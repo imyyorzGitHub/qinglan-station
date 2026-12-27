@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#17443f">
+<title>晴岚小站 · 风铃面包房</title>
+<style>
+*{box-sizing:border-box}
+html,body,canvas{width:100%;height:100%;padding:0;margin:0}
+html,body{background:#153b37;overflow:hidden;color:#fff5d9;touch-action:none;overscroll-behavior:none}
+body{font:16px/1.5 'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif}
+canvas{outline:0;border:0;display:block}
+#gate,#rotate{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;z-index:3;text-align:center;background:radial-gradient(ellipse at 50% 33%,#2b715d,#143a36 80%);transition:opacity .39s ease}
+#gate:before,#gate:after{content:"";position:absolute;inset:min(3vh,23px);border:1px solid #ffda8380;border-radius:24px;pointer-events:none}
+#gate:after{inset:calc(min(3vh,23px) + 6px);opacity:.4;border-radius:18px}
+#bell{width:min(147px,29vh,32vw);height:auto;overflow:visible}
+#chime{animation:air 3.8s infinite ease-in-out;transform-origin:120px 39px}
+@keyframes air{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(13deg)}}
+h1{font:700 clamp(31px,7.8vh,67px) 'STKaiti','KaiTi','Songti SC','Noto Serif CJK SC',serif;letter-spacing:.12em;text-indent:.12em;margin:-.06em 0 .21em;text-shadow:0 4px 1px #193229}
+.sub{font-size:clamp(13px,2.71vh,20px);letter-spacing:.28em;color:#ffdc98;text-indent:.28em}
+#track{width:min(390px,76vw);background:#123a33;box-shadow:0 0 0 1px #f8cf8875;border-radius:8px;height:9px;overflow:hidden;margin:3vh 0 .3vh}
+#ink{width:0;height:100%;background:linear-gradient(90deg,#faac52,#ffdf78);transition:width .26s ease-out;border-radius:7px}
+#msg{font-size:clamp(13px,2.35vh,17px);max-width:min(86vw,590px);line-height:1.72;letter-spacing:.06em}
+#gate.out{opacity:0;pointer-events:none}
+button{cursor:pointer;background:#fff1c8;color:#193c39;padding:.67em 1.76em;outline:0;border:2px solid #eeb953;border-radius:32px;font:inherit}
+button:focus-visible{outline:3px solid #fff}
+#rotate{display:none;z-index:4;padding:32px}#rotate b{font-size:23px}#rotate svg{width:78px;height:auto}
+@media(orientation:portrait) and (max-aspect-ratio:9/11){body:not(.portrait) #rotate{display:flex}}
+@media(max-height:438px){#gate{gap:5px}}
+@media(prefers-reduced-motion:reduce){#chime{animation:none}#gate,#ink{transition:none}}
+</style>
+<style>
+@font-face{font-family:Morning;src:url(morning.ttf?9747d4b9) format('truetype');font-display:swap}
+#gate{
+    display:block;isolation:isolate;overflow:hidden;user-select:none;
+    -webkit-user-select:none;touch-action:none;
+    background:#86c4e5 url(harbour.jpg?9747d4b9) center 50% / cover no-repeat;
+}
+#gate:before,#gate:after{display:block;inset:0;border:0;border-radius:0;pointer-events:none;opacity:1}
+#gate:before{background:linear-gradient(180deg,#14539d4d,#2f868508 43%,transparent 60%,#0b37344f 100%);z-index:-3}
+#gate:after{background:linear-gradient(transparent 78%,#331b183b 85%,#33191cba 100%);z-index:-1}
+#sill{position:absolute;inset:0;z-index:-2;opacity:0;pointer-events:none;transition:opacity .26s ease}
+#gate.view #sill{opacity:1}
+#gate.playful{cursor:pointer}
+#gate #bell{position:absolute;left:calc(50% - 4.1vh);top:3.1vh;width:8.2vh;filter:drop-shadow(0 2px 2px #60321d6b);pointer-events:none}
+#gate .sub,#gate h1,#gate #msg,#gate #track,#gate #invitation,#gate #light{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+#gate .sub{top:12.2%;white-space:nowrap;font-size:clamp(14px,3vh,29px);font-family:Morning,serif;letter-spacing:.31em;text-indent:.31em;color:#184438;text-shadow:0 1px 2px #fffcdbbf}
+#gate .sub:before,#gate .sub:after{content:"";display:inline-block;width:5vh;vertical-align:.34em;margin:0 1.7vh;border-top:1px solid #235247c4}
+#gate h1{top:16.1%;font-family:Morning,'Kaiti SC',serif;font-size:min(11.7vh,15vw);font-weight:400;
+    color:#fff4c7;line-height:1.25;white-space:nowrap;margin:0;letter-spacing:.011em;
+    text-shadow:0 .55vh 0 #254535,0 .12vh 1.6vh #103e3d9e;
+    -webkit-text-stroke:.45vh #183f35;paint-order:stroke fill}
+#gate #msg{bottom:2.2%;width:92%;max-width:92%;font-size:clamp(13px,2.19vh,20px);font-weight:600;color:#fffae5;line-height:1.33;text-shadow:0 1px 4px #38191b}
+#gate #track{margin:0;bottom:6.71%;height:clamp(5px,1.02vh,10px);width:min(39vw,68vh);box-shadow:0 1px 4px #231515db,0 0 0 1.5px #fff7ccbf}
+#gate #ink{background:linear-gradient(90deg,#ffac3f,#ffe898)}
+#gate #invitation{display:none;top:32.45%;font-size:clamp(12px,2.24vh,20px);padding:.26em 1.21em .32em;
+    background:#173b35c7;box-shadow:0 1px 0 1px #ffdd9e73;
+    letter-spacing:.09em;border-radius:12em;white-space:nowrap;color:#fff9d6}
+#gate.playful #invitation{display:block}
+#gate.problem:after{background:#112e31aa}
+#gate.problem #invitation{display:none}
+#gate.problem #msg{bottom:37%;font-size:clamp(16px,3vh,24px);max-width:86%;line-height:1.66}
+#gate #retry{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:5}
+/* Give the retry button the invitation's place, safely above the cat. */
+#gate:not(.problem) #retry{bottom:auto;top:32%;white-space:nowrap;
+    padding:.47em 1.85em;box-shadow:0 .29em .96em #143a3680}
+#gate #retry:not([hidden])~#invitation{display:none}
+@media (max-height:490px){
+    #gate:not(.problem) #retry{top:34%;padding:.34em 1.72em;font-size:14px}
+    #gate #track{bottom:8%;width:min(47vw,74vh)}
+    #gate #msg{bottom:1.83%}
+    #gate #invitation{top:34.5%}
+    #gate .sub{top:11%}
+    #gate h1{top:17.8%}
+}
+@media (orientation:portrait){
+    #gate #bell{top:7.1%}
+    #gate .sub{top:16.6%;font-size:clamp(14px,5vw,24px)}
+    #gate h1{top:20%;text-indent:0}
+    #gate #invitation{top:31.4%;font-size:clamp(12px,4vw,19px)}
+    #gate #track{width:73vw;bottom:8.3%}
+    #gate #msg{font-size:clamp(12px,3.5vw,18px);bottom:3%}
+}
+@media (prefers-reduced-motion:reduce){#sill{transition:none}}
+
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="晴岚小站，风铃面包房三维经营游戏。回车开始，F1 打开操作说明。">请使用支持 WebGL 2 的浏览器。</canvas>
+<div id="gate">
+<svg id="bell" viewBox="0 0 240 230" aria-hidden="true" fill="none">
+<g stroke="#fee2a4" stroke-width="3" stroke-linecap="round"><path d="M0 89h40M19 102h19M212 144h25M208 157h12"/><path d="M174 16v26M161 29h26M40 164v16M32 172h16"/></g>
+<g id="chime">
+<path d="M128 143q53 9 29 57l-25 19q2-37-26-62Z" fill="#e9663c" stroke="#722e25" stroke-width="3"/>
+<ellipse cx="120" cy="48" rx="18" ry="20" stroke="#ffc666" stroke-width="8"/>
+<path d="M48 152q13-12 16-42a56 56 0 0 1 112 0q1 26 17 42q9 17-73 18q-78-1-72-18Z" fill="#ffd176" stroke="#7a472a" stroke-width="3"/>
+<path d="M64 112q55-13 112 0l4 15q-57-13-120 0Z" fill="#3d9480"/>
+<ellipse cx="120" cy="155" rx="68" ry="12" fill="#a9602e" stroke="#ffed9e" stroke-width="4"/>
+<path d="M82 94q1-13 23-21" stroke="#fff1c0" stroke-width="7" stroke-linecap="round"/>
+<path d="M120 99q0-15 14-15q0 13-14 15M120 99q0-15-14-15q0 13 14 15" fill="#fff9e3"/>
+</g></svg>
+<div class="sub">晴岚小站</div>
+<h1>风铃面包房</h1>
+<div id="track" role="progressbar" aria-label="载入晴岚岛" aria-valuemin="0" aria-valuemax="100"><div id="ink"></div></div>
+<div id="msg" role="status">正在生火，等第一炉海盐包出炉…</div>
+<button id="retry" hidden>重新打开</button>
+</div>
+<div id="rotate">
+<svg viewBox="0 0 90 80" aria-hidden="true" fill="none" stroke="#ffda8d" stroke-width="4" stroke-linecap="round"><rect x="11" y="23" width="68" height="42" rx="6" transform="rotate(-18 45 44)"/><path d="M12 19Q22 7 47 7l-7-4m7 4-8 6M69 42l2 7"/></svg>
+<b>横过来，和小满一起看海</b><div>横屏能看清烤盘和街坊们的脸。</div>
+<button id="landscape">横屏全屏</button><button id="portrait">继续用竖屏</button>
+</div>
+<input id="return-ticket" type="file" accept="image/png,.png" aria-label="选择晴岚小站回程票原图" hidden>
+<noscript>这座小镇需要 JavaScript 和 WebGL 2。</noscript>
+<script>
+(()=>{
+    const gate=document.getElementById('gate');
+    const surface=document.createElement('canvas');
+    surface.id='sill';
+    surface.setAttribute('aria-hidden','true');
+    gate.prepend(surface);
+    const breeze=document.createElement('div');
+    breeze.id='invitation';
+    gate.appendChild(breeze);
+    const counter=document.createElement('span');
+    counter.id='light';
+    counter.setAttribute('aria-hidden','true');
+    gate.appendChild(counter);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const options=()=>({w:Math.max(1,innerWidth),h:Math.max(1,innerHeight),dpr:devicePixelRatio||1,still});
+    let worker=null, timer, pulse, last=0;
+    let alive=true;
+    function size(){
+        worker?.postMessage({task:'size',options:options()});
+    }
+    function point(e){
+        const press=e.type==='pointerdown';
+        if(!alive||still||!window.WindbellRoof.arrived||e.target.closest('button')||gate.classList.contains('out'))return;
+        if(!press&&performance.now()-last<25)return;
+        if(press&&e.button>0)return;
+        e.preventDefault();
+        last=performance.now();
+        worker?.postMessage({task:'point',x:e.clientX/innerWidth,y:e.clientY/innerHeight,press});
+    }
+    function close(){
+        alive=false;
+        clearInterval(pulse);
+        clearTimeout(timer);
+        window.removeEventListener('resize',size);
+        gate.removeEventListener('pointerdown',point);
+        gate.removeEventListener('pointermove',point);
+        if(worker){
+            worker.postMessage({task:'leave'});
+            const lastWorker=worker;worker=null;
+            setTimeout(()=>lastWorker.terminate(),180);
+        }
+    }
+    function idle(){
+        breeze.textContent='点点蒲公英，或摸摸麦粒';
+    }
+    function answer(text){
+        clearTimeout(timer);
+        breeze.textContent=text;
+        timer=setTimeout(idle,3150);
+    }
+    function quiet(reason){
+        if(!alive)return;
+        if(reason)console.warn('Rooftop fallback',reason);
+        gate.classList.remove('playful');
+        surface.hidden=true;
+        breeze.hidden=true;
+        close();
+    }
+    // A kitten who has already met you here will greet you downstairs.
+    // This is just for the first title frame. It never touches saved data.
+    let claimed=false;
+    function hello(){
+        if(claimed)return 0;
+        claimed=true;
+        const {pet,caught}=window.WindbellRoof;
+        return still?0:pet?1:caught?2:0;
+    }
+    window.WindbellRoof={close,hello,arrived:false,caught:0,pet:0};
+    if(!('transferControlToOffscreen' in surface)||typeof Worker==='undefined'){quiet();return;}
+    try{
+        const offscreen=surface.transferControlToOffscreen();
+        worker=new Worker('firstlight.js?9747d4b9');
+        worker.onerror=e=>{e.preventDefault();quiet(e.message);};
+        worker.onmessage=({data:letter})=>{
+            if(!alive)return;
+            const state=window.WindbellRoof;
+            switch(letter.event){
+                case 'ready':
+                    state.arrived=true;
+                    gate.classList.add('view');
+                    if(still)return;
+                    if(letter.software){
+                        // A missing beat tells the roof that Godot is
+                        // busy compiling its first frame. No input can
+                        // reach us until the browser comes back to it.
+                        pulse=setInterval(()=>worker?.postMessage({task:'awake'}),203);
+                    }
+                    gate.classList.add('playful');
+                    idle();
+                    break;
+                case 'fallback':quiet(letter.reason);return;
+                case 'caught':
+                    if(!letter.playing)break;
+                    state.caught++;
+                    answer(state.caught===1?'哎呀，绒毛沾到胡子上啦！':'又给风吹散了。');
+                    break;
+                case 'pet':
+                    state.pet++;
+                    answer('麦粒，早呀。');
+                    break;
+                case 'wind':
+                    answer('麦粒，在那边！');
+                    break;
+            }
+        };
+        worker.postMessage({task:'boot',board:offscreen,options:options()},[offscreen]);
+        window.addEventListener('resize',size);
+        if(!still){
+            gate.addEventListener('pointerdown',point);
+            gate.addEventListener('pointermove',point);
+        }
+    }catch(e){quiet(String(e));}
+})();
+
+</script>
+<script src="index.js"></script>
+<script>
+// Reassemble two standard Godot PCKs in memory. The browser may cache
+// their small parts normally. No service worker, special response headers
+// or player storage required. Keep the roof live until all rooms arrive.
+(()=>{
+    const info={"primary":121277528,"size":69417772,"quay":[["index.pck?e861b7535954052a45181353",3966416,"e861b7535954052a451813530232050032ac4c36f6ac2b2417db67bef97bdbd4"],["goods/quay-01.bin?f8adb0d800cbcb4d7b426757",6240064,"f8adb0d800cbcb4d7b4267577a881994c0b4c51fff1634b17dca5201dc0b0a9c"],["goods/quay-02.bin?f8132a2a36d4eb82ead3195d",2266944,"f8132a2a36d4eb82ead3195d9e7c5ddab0ea2947e4cf2eb8cf6f4530f3fa1f62"],["goods/quay-03.bin?08c967580765b3ad28963648",1823616,"08c967580765b3ad28963648a640e97c31b09f18e19cc4c0020e7a93307761a9"],["goods/quay-04.bin?1e3a43a34896071a382e1f45",5297408,"1e3a43a34896071a382e1f4581a5a79b19c41b55595276c8da60245b734d6221"],["goods/quay-05.bin?8e5a0df7377de6bb5c4cd1e2",5841312,"8e5a0df7377de6bb5c4cd1e28da57e410877235246307f31a1c08edd7b9f4244"],["goods/quay-06.bin?b4928d5c73b0b54b3ea58f26",3790016,"b4928d5c73b0b54b3ea58f26ec3798edc869ac6df3f8b936350a60c7cf8ec7be"],["goods/quay-07.bin?30bb91cbfff19635791dcb09",5817504,"30bb91cbfff19635791dcb09daa0db5576ad16ca79b3adcca1cd0f5877969c0e"],["goods/quay-08.bin?2312e0a35b20f545b500739a",1572512,"2312e0a35b20f545b500739a276e27abf0abe9e1ba55c7ae209436f0833d665f"],["goods/quay-09.bin?7dd2973c06d967497c7034d3",5609904,"7dd2973c06d967497c7034d3869bb38a5d1e5e7cbab9ef0058fd8d708cf46126"],["goods/quay-10.bin?4328e33c414df1e1997f61af",5499504,"4328e33c414df1e1997f61afd19e8c3931f62aa8785f743d694ec61d91228983"],["goods/quay-11.bin?8c1daa0c15f76f6b395261b3",3667680,"8c1daa0c15f76f6b395261b37d83bbb11f856a0089432e9374b4cd4433014814"],["goods/quay-12.bin?ad5a081eb7a7dd3ef91f1057",6280320,"ad5a081eb7a7dd3ef91f10570e9790ccf98350f80d4a641a081ced1e0d7717c4"],["goods/quay-13.bin?1d16cf223c1d5c967f7c593d",5935040,"1d16cf223c1d5c967f7c593d3f22d556beac40578c636cc3ad1a611e0338878c"],["goods/quay-14.bin?44af6de9ad89599bb97b6630",4911456,"44af6de9ad89599bb97b6630b006c7fe6d464379edcf3c3c01aec61d809e226b"],["goods/quay-15.bin?2e757b6946aba35a39b30b42",3480000,"2e757b6946aba35a39b30b42574f6e55939f0621c053376bb16128a35556f9f1"],["goods/quay-16.bin?e8ba32510adc19ca82532eaa",4124944,"e8ba32510adc19ca82532eaa6153c96bc3b65c48157388e5aaa9a5373172070b"],["goods/quay-17.bin?88380a1874c5c3e9d93db50f",2622672,"88380a1874c5c3e9d93db50f7b9650a0d3e07de87e89928d02c2c70ce10643cf"],["goods/quay-18.bin?9ef91597164245379299ea2e",5447568,"9ef91597164245379299ea2e0176961b84bd8a37197574e22885e7efd711d53f"],["goods/quay-19.bin?881031a98f0bd236b9943283",3320320,"881031a98f0bd236b99432836baadb622fc2dbea31cb094187054eb72bcfb30e"],["goods/quay-20.bin?9874e9b9aad6f66628cfbceb",5821296,"9874e9b9aad6f66628cfbceb8ea5be89fc0f7f89a43e10338bb0cabe1542f772"],["goods/quay-21.bin?104a83bd4bf16f65fc68c565",6036624,"104a83bd4bf16f65fc68c5657b7c7467c5a17a5ede338ac43bb35ff6ae17f8d3"],["goods/quay-22.bin?2994a9a83a8ed70787d6fd1f",5989184,"2994a9a83a8ed70787d6fd1f1320a2d3a84d9d6a79c7c52c46790e2a9bbaa5ca"],["goods/quay-23.bin?be76b32c6db114bc34829080",4066688,"be76b32c6db114bc34829080fdb34191e405ef0385073a32b25942f1660cfff3"],["goods/quay-24.bin?3f6de90cf09105beaab00538",6283584,"3f6de90cf09105beaab00538a774925c3fcd0842e90fa33cdba755f6182de5b4"],["goods/quay-25.bin?3f76faad304d2301013728ed",5465024,"3f76faad304d2301013728ed6fc2205a10582a2387b233ae8004a87ca5e2a01e"],["goods/quay-26.bin?96149453b163ea4396251f9d",99928,"96149453b163ea4396251f9d96ca49b5969ed60c2b0020bc6d3390d611fd8dce"]],"rooms":[["supper.pck?f389795b4a1b6daed7bbc63d",5240352,"f389795b4a1b6daed7bbc63d812b53fc6d55bf0cbbb4d12f6e733494ce0380e3"],["goods/rooms-01.bin?de7305b6f7697268f6c3565a",6062720,"de7305b6f7697268f6c3565adcc471d4d0bb9402857d5e3286ae87945e59093d"],["goods/rooms-02.bin?607aa8ec81099e749fb5e1b1",5827296,"607aa8ec81099e749fb5e1b19f1ed590e17b75e3bf03373972a8c76dabfefb7f"],["goods/rooms-03.bin?5b485c37385e6f4ef4a898de",4523392,"5b485c37385e6f4ef4a898dedc85637c986e264016dfa3a81c4453dbdfe79cd9"],["goods/rooms-04.bin?90d940cb523c34ed2509642e",6222848,"90d940cb523c34ed2509642eba1e12428a4a80de87fdf449c67aeb3247f9021f"],["goods/rooms-05.bin?31873a99f0d614c2072d2cb2",5097344,"31873a99f0d614c2072d2cb2468b11142ab7909a32b7751cac45e140cee7c652"],["goods/rooms-06.bin?ac6cbf84316338c81938a004",5575760,"ac6cbf84316338c81938a00421dfa2915ef796037247dab29b81d58b4b26197e"],["goods/rooms-07.bin?ee189c0687c1bf092609477f",6192160,"ee189c0687c1bf092609477f960f148ea2ac7ec2d34bfabaa6fabd4125d421da"],["goods/rooms-08.bin?799d8a3ee4b226f7884750be",5871088,"799d8a3ee4b226f7884750bed90b5c96df737151ad06691c8d7766672499d953"],["goods/rooms-09.bin?041ee8eba19d7dcdfe1d87fb",4745744,"041ee8eba19d7dcdfe1d87fbfedf779082f5d8efa318c31c34364d55bea02149"],["goods/rooms-10.bin?675b748fada17049b2e3a88d",3580176,"675b748fada17049b2e3a88dd582836de5aa9ece4f8f3a4dcd3ce84b15dea179"],["goods/rooms-11.bin?f024ba1b937c59bd45a832e6",5702128,"f024ba1b937c59bd45a832e656478a6554c04263c7df77c1da2322524eed9787"],["goods/rooms-12.bin?dd06185c8d48cf409ae7a24d",4771792,"dd06185c8d48cf409ae7a24dc1ee0b8e228cf93a38b58b5703904f2dc709ea07"],["goods/rooms-13.bin?924316db39063ae1e68c39ea",4972,"924316db39063ae1e68c39ea9e1333eece97619518d2515230d2b643ac033bb8"]]};
+    if(!info)return;
+    const side=window.WindbellStock={state:0,tries:0,rooms:info.size};
+    // This function can run in a dedicated worker or on the main thread.
+    // Use one allocation per PCK. Retain verified ranges across retries
+    // even if the browser does not cache responses (e.g. private windows).
+    function unpack(parcel,send){
+        const begin=performance.now();
+        const bytes=new Uint8Array(parcel.size);
+        let end=0,running=false;
+        const parts=parcel.parts.map(([url,size,digest])=>{
+            const block={url,size,digest,start:end,tries:0,done:false,have:0};
+            end+=size;
+            return block;
+        });
+        if(end!==bytes.length)throw Error("Pack length mismatch");
+        let previous=-1;
+        function progress(){
+            const count=parts.reduce((sum,part)=>sum+part.have,0);
+            const amount=Math.floor(count*200/bytes.length);
+            if(amount!==previous){send({count});previous=amount;}
+        }
+        async function pick(part){
+            const signal=new AbortController();
+            // Count active ticks. A synchronous shader compile is not
+            // evidence of a lost connection when workers are disabled.
+            let idle=0;
+            const timer=setInterval(()=>{if(++idle>=55)signal.abort();},1000);
+            try{
+                const response=await fetch(part.url,{
+                    signal:signal.signal,cache:part.tries++?'reload':'force-cache'
+                });
+                if(!response.ok)throw Error('HTTP '+response.status);
+                function write(chunk){
+                    idle=0;
+                    if(part.have+chunk.length>part.size)throw Error('Extra data');
+                    bytes.set(chunk,part.start+part.have);
+                    part.have+=chunk.length;
+                    progress();
+                }
+                if(response.body?.getReader){
+                    const reader=response.body.getReader();
+                    for(;;){
+                        const {done,value}=await reader.read();
+                        if(done)break;
+                        write(value);
+                    }
+                }else{
+                    write(new Uint8Array(await response.arrayBuffer()));
+                }
+                if(part.have!==part.size)throw Error('Short delivery');
+                if(globalThis.crypto?.subtle){
+                    const view=bytes.subarray(part.start,part.start+part.size);
+                    const hash=await globalThis.crypto.subtle.digest('SHA-256',view);
+                    const tag=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+                    if(tag!==part.digest)throw Error('Changed delivery');
+                }
+                part.done=true;
+            }catch(error){
+                signal.abort();
+                part.have=0;
+                throw error;
+            }finally{
+                clearInterval(timer);
+            }
+        }
+        return async function resume(){
+            if(running)return;
+            running=true;
+            let error=null,next=0;
+            async function collect(){
+                while(next<parts.length&&!error){
+                    const part=parts[next++];
+                    if(part.done)continue;
+                    try{await pick(part);}catch(e){error=String(e);}
+                }
+            }
+            await Promise.all(Array.from({length:parcel.lanes},collect));
+            running=false;
+            if(error){
+                progress();
+                send({error});
+            }else{
+                send({bytes,elapsed:performance.now()-begin},[bytes.buffer]);
+            }
+        };
+    }
+    function receive(pack,size,lanes,onProgress,onProblem,onDone){
+        const parts=pack.map(([path,n,digest])=>[new URL(path,document.baseURI).href,n,digest]);
+        const spec={parts,size,lanes};
+        let worker,url,retry,closed=false;
+        function release(){
+            worker?.terminate();
+            if(url)URL.revokeObjectURL(url);
+            worker=url=null;
+        }
+        function report(data){
+            if(closed)return;
+            if('count' in data){onProgress(data.count);return;}
+            if(data.error){onProblem(data.error,()=>retry());return;}
+            closed=true;
+            release();
+            onDone(data);
+        }
+        function fallback(){
+            release();
+            if(closed)return;
+            retry=unpack(spec,report);
+            retry();
+        }
+        try{
+            // The driver may stall the main thread while compiling the
+            // first frame. Transfer ownership of the buffer, not a copy.
+            const source=unpack.toString()+
+                '\nlet run; onmessage=({data})=>{if(data)run=unpack(data,'+
+                '(info,transfer)=>postMessage(info,transfer||[]));run();}';
+            url=URL.createObjectURL(new Blob([source],{type:'application/javascript'}));
+            worker=new Worker(url);
+            worker.onerror=e=>{e.preventDefault();fallback();};
+            worker.onmessage=({data})=>report(data);
+            retry=()=>worker.postMessage(null);
+            worker.postMessage(spec);
+        }catch(_){fallback();}
+        return ()=>{closed=true;release();};
+    }
+    window.windbellShipment=(engine,config,show,retry,fatal)=>{
+        const total=info.primary+info.size;
+        let port=0,room=0,started=false,crossed=false,last=null,stopped=false;
+        const errors=new Map(),jobs=[];
+        function meter(){
+            if(stopped||errors.size||side.state!==0)return;
+            const p=Math.floor((port+room)*96/total);
+            let label='正在载入晴岚岛　'+p+'%';
+            if(port===info.primary)label=room<info.size?'搬进阁楼的行李　'+Math.floor(room*100/info.size)+'%':'把烤箱烧热，打开小店的窗…';
+            show(p,label);
+        }
+        function fail(e){
+            if(stopped)return;
+            stopped=true;
+            jobs.forEach(stop=>stop());
+            side.state=-1;
+            fatal(e);
+        }
+        function wait(kind,error,resume){
+            if(stopped)return;
+            console.warn('Windbell shipment interrupted',kind,error);
+            side.tries++;
+            errors.set(kind,resume);
+            show(0,errors.has('town')?'海上的风停了。网络恢复后，接着搬进小镇。':'行李还在对岸。网络恢复后，可以接着搬。');
+            retry.textContent='接着搬';
+            retry.hidden=false;
+            retry.onclick=()=>{
+                if(stopped||!errors.size)return;
+                retry.hidden=true;
+                const todo=Array.from(errors.values());
+                errors.clear();
+                meter();
+                todo.forEach(f=>f());
+            };
+        }
+        function stage(){
+            if(!started||!last||side.state!==0)return;
+            try{
+                // Emscripten's volatile root, outside the player's home.
+                engine.copyToFS('/windbell-supper.pck',last);
+                last=null;
+                side.state=1;
+                show(97,'清晨的雾就要散开了…');
+            }catch(e){last=null;fail(e);}
+        }
+        side.accept=ok=>{
+            side.state=ok?2:-1;
+            if(!ok)fail(new Error('The indoor scenes could not be mounted.'));
+        };
+        function cross(){
+            if(crossed||stopped||errors.has('town'))return;
+            crossed=true;
+            jobs.push(receive(info.rooms,info.size,2,n=>{
+                room=n;meter();
+            },(e,r)=>wait('rooms',e,r),({bytes,elapsed})=>{
+                last=bytes;
+                side.elapsed=elapsed;
+                meter();
+                stage();
+            }));
+        }
+        const town=new Promise(resolve=>{
+            jobs.push(receive(info.quay,info.primary,4,n=>{
+                port=n;meter();
+                if(port>=.84*info.primary)cross();
+            },(e,r)=>wait('town',e,r),({bytes})=>{
+                port=info.primary;meter();cross();
+                resolve(engine.preloadFile(bytes,'index.pck'));
+            }));
+        });
+        // Equivalent to Engine.startGame, supplying the data through
+        // its public buffer overload rather than a single HTTP request.
+        const args=['--main-pack','index.pck',...(config.args||[])];
+        Promise.all([engine.init(config.executable),town])
+            .then(()=>engine.start({args}))
+            .then(()=>{started=true;stage();},fail);
+    };
+})();
+
+</script>
+<script>
+'use strict';
+const config={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":121277528,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// The Godot filesystem uses IndexedDB. Keep one synchronous checkpoint
+// as well, in case the tab is closed with a write still in flight.
+window.WindbellSave=(()=>{
+    const key='qinglan-windbell-1';
+    return {
+        read(){ try{return localStorage.getItem(key)||'';}catch(_){return '';} },
+        write(text){ try{localStorage.setItem(key,text);return true;}catch(_){return false;} }
+    };
+})();
+// The game receives only the PNG the player explicitly drops or picks.
+// Keep each picker result bound to the currently open station desk.
+window.WindbellTickets=(()=>{
+    const key='qinglan-windbell-previous-1';
+    const input=document.getElementById('return-ticket');
+    let enabled=false, result=null, session=0;
+    async function receive(files){
+        if(!enabled||!files?.length)return;
+        const request=++session;
+        if(files.length!==1){result='一次只能读一张回程票。';return;}
+        const file=files[0];
+        if(file.size>12582912||file.size<57||!file.name.toLowerCase().endsWith('.png')){
+            result='请选择游戏导出的 PNG 原图。';
+            return;
+        }
+        try{
+            const raw=await file.arrayBuffer();
+            if(enabled&&session===request)result=new Uint8Array(raw);
+        }catch(_){
+            if(enabled&&session===request)result='没有读完文件，请重新选择。';
+        }
+    }
+    input.addEventListener('change',()=>receive(input.files));
+    window.addEventListener('dragover',e=>{
+        if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();e.dataTransfer.dropEffect=enabled?'copy':'none';}
+    });
+    window.addEventListener('drop',e=>{
+        if(!e.dataTransfer?.files?.length)return;
+        e.preventDefault();
+        if(enabled)receive(e.dataTransfer.files);
+    });
+    return {
+        allow(on){enabled=!!on;session++;result=null;input.value='';},
+        pick(){
+            if(!enabled)return false;
+            try{input.value='';input.click();return true;}catch(_){return false;}
+        },
+        take(){const last=result;result=null;return last;},
+        backup(){try{return localStorage.getItem(key)||'';}catch(_){return '';}},
+        keep(s){try{localStorage.setItem(key,s);return true;}catch(_){return false;}}
+    };
+})();
+const $=id=>document.getElementById(id);
+let seen=false,failed=false,shown=0;
+$('portrait').onclick=()=>document.body.classList.add('portrait');
+$('landscape').onclick=async()=>{
+    try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){
+        document.querySelector('#rotate div').textContent='请打开屏幕自动旋转，再将设备横过来。';
+    }
+};
+$('retry').onclick=()=>location.reload();
+function progress(p,words){
+    shown=Math.max(shown,p);
+    $('ink').style.width=shown+'%';
+    $('track').setAttribute('aria-valuenow',String(shown));
+    $('msg').innerText=words;
+}
+function problem(err){
+    if(seen||failed)return;
+    console.error(err);
+    failed=true;
+    window.WindbellRoof?.close();
+    $('gate').classList.add('problem');
+    $('track').hidden=true;
+    $('retry').textContent='重新打开';
+    $('retry').onclick=()=>location.reload();
+    $('retry').hidden=false;
+    $('msg').innerText=location.protocol==='file:'?'网页版要通过本地服务器运行。请按随附的启动说明打开。':'暂时进不去小镇。请检查网络，用支持 WebGL 2 的新版浏览器打开，并启用硬件加速。';
+}
+window.windbellReady=()=>{
+    if(seen||failed)return;
+    seen=true;
+    progress(100,'面包出炉了，早安！');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        $('gate').classList.add('out');
+        $('canvas').focus();
+        setTimeout(()=>{window.WindbellRoof?.close();$('gate')?.remove();},450);
+    }));
+};
+try{
+    window.windbellSoftware=false;
+    const gl=document.createElement('canvas').getContext('webgl2');
+    if(gl){
+        const info=gl.getExtension('WEBGL_debug_renderer_info');
+        if(info)window.windbellSoftware=/swiftshader|llvmpipe|softpipe|software rasterizer/i.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    const absent=Engine.getMissingFeatures({threads:false});
+    if(absent.length)problem(absent.join(', '));
+    else {
+        const engine=new Engine(config);
+        if(window.windbellShipment)windbellShipment(engine,config,progress,$('retry'),problem);
+        else engine.startGame({onProgress:(c,t)=>{
+            if(failed||seen||!t)return;
+            const p=Math.min(95,Math.floor(c/t*95));
+            progress(p,p<95?'正在载入晴岚岛　  '+Math.max(p,shown)+'%':'把烤箱烧热，打开小店的窗…');
+        }}).then(()=>{
+            if(!seen&& !failed)progress(97,'清晨的雾就要散开了…');
+        },problem);
+    }
+}catch(e){problem(e)}
+</script>
+</body>
+</html>
+
