@@ -1,0 +1,26 @@
+﻿晴岚小站 · 风铃面包房　第一章　等风铃响
+v0.1.0　Windows　单人 · 中文 · 离线
+
+1. 在资源管理器中解压整个下载包。请不要在压缩包内直接双击文件。
+2. 双击 Windbell.cmd。等出现 Ready，就可以关掉黑色窗口。
+3. 打开 Windbell-Windows，双击 Windbell.exe。请保留旁边的 Windbell.pck。
+如果系统没有自带 tar，第二步只会生成 ZIP。右键点新生成的 ZIP，选「全部解压」。
+
+选「走进晴岚」从第一天开始。想直接去风车坡站，在标题按 T、8、E。
+普通话演出可以按 R 重听，其他操作见「开始游戏.txt」。
+Windows 版本为未签名的 x64 程序。若设备不允许运行，可在发行页下载本机网页版。
+
+关于 data
+这里面是按顺序存放的游戏 ZIP 分卷。脚本只在本目录拼合并解压，不联网、不安装、不启动游戏。
+解压时请预留 1 GB 空间。请勿混用不同平台的分卷。已解开过的目录会保留原样。
+要重试，请解压到新目录，避免与以前的文件混在一起。存档保存在本机的用户数据目录。
+
+手工拼合
+在解压目录用「命令提示符」执行这一行，然后用资源管理器解压 ZIP。
+copy /b data\01.part+data\02.part+data\03.part+data\04.part+data\05.part+data\06.part Windbell-0.1.0-Windows.zip
+
+拼合结果
+Windbell-0.1.0-Windows.zip　224623635 字节
+SHA-256　fbf243d1b557162edaf4db917f43e0f9f27438a19e1431c7e3116ceef0b5fb6b
+各个分卷的校验值在本目录的 SHA256SUMS.txt。
+制作、许可与源码　https://github.com/imyyorzGitHub/qinglan-station/tree/v0.1.0
