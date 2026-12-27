@@ -39,10 +39,13 @@ static func sane(b:PackedByteArray):
     if big(b,16)<1 or big(b,16)>4096 or big(b,20)<1 or big(b,20)>4096:return false
     if crc(b,12,29)!=big(b,29):return false
     return b.slice(b.size()-12)==PackedByteArray(END)
-static func issue(image:PackedByteArray,ledger:Dictionary,view=-1)->PackedByteArray:
+static func issue(image:PackedByteArray,ledger:Dictionary,view=-1,photograph=false,motif=-1)->PackedByteArray:
     if not sane(image) or not ledger.get("introduced",false):return PackedByteArray()
     var entry=ledger.duplicate()
     if view in [0,1,2]:entry.ticket_view=view
+    if photograph:
+        entry.ticket_photo=true
+        if Book.whole(motif) and motif>=0 and motif<18:entry.ticket_motif=int(motif)
     var text=JSON.stringify(entry).to_utf8_buffer()
     if text.size()>MAX_TEXT:return PackedByteArray()
     var tag=prefix()
@@ -83,6 +86,10 @@ static func read_ticket(b:PackedByteArray,extra=null)->Dictionary:
             if not result.get("introduced",false):return {}
             if extra is Dictionary:
                 var info=JSON.parse_string(words)
+                if info.get("ticket_photo",false) is bool and info.get("ticket_photo",false):
+                    extra.photo=true
+                    var mark=info.get("ticket_motif",-1)
+                    if Book.whole(mark) and mark>=0 and mark<18:extra.motif=int(mark)
                 var view=info.get("ticket_view",-1)
                 if Book.whole(view) and view>=0 and view<=2:extra.view=int(view)
         cursor=stop+4

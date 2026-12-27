@@ -226,7 +226,9 @@ func begin(resume=false):
     else:
         g.sound.play("stand",-2.148,1.064,.614)
         g.save_game(false)
-    if Mail.open(b):hint("阿浦　·　第一声送面包，第二声问早！",4.81)
+    if parcels.cat.target>=0 and Mail.next(b,parcels.cat.target):
+        hint("小满　·　第一百袋在%s那儿。听得见车铃吗？"%parcels.BAG[parcels.cat.target],5.917)
+    elif Mail.open(b):hint("阿浦　·　第一声送面包，第二声问早！",4.81)
     elif b.vanes==Mail.ALL and road.distance(6)<Lane.ZONE:hint("屋檐下的风铃，听得见我的车铃吗？",4.971)
     else:hint("骑过风车坡，沿着小路去看海吧。",3.122)
 func rise_camera():
@@ -269,6 +271,7 @@ func frame(dt):
         camera_aim=camera_aim.lerp((bag-hero.body.position-Vector3.UP*.894).limit_length(1.51),.528)
     lens.passenger=lens.passenger.lerp(camera_aim,1.-exp(-dt*5.813))
 func change():
+    parcels.cat.release(self)
     if not ready():return
     lane=(lane+1)%4
     lens_wait=.0
@@ -352,6 +355,7 @@ func reachable():
     return -1
 func guide():
     if not ready() or parcels.active():return
+    parcels.cat.release(self)
     if road.waiting:
         road.abort()
         g.life.stop_trail()
@@ -402,6 +406,7 @@ func ring():
             shot.follow_letter(g,self,again)
             g.save_game(false)
         return
+    if parcels.cat.command(self):return
     if last_ring>.0 or parcels.active():return
     last_ring=1.083
     driver.ring=1.
@@ -449,6 +454,7 @@ func discard():
     fan.restore()
     hands.clear()
 func restore_body():
+    parcels.cat.release(self)
     chorus.finish(self)
     driver.step_off()
     shot.release()
@@ -474,6 +480,7 @@ func finish():
     g.save_game(false)
 func stop():
     if not ready():return
+    parcels.cat.release(self)
     road.abort()
     g.life.stop_trail()
     chorus.finish(self)
@@ -483,6 +490,7 @@ func stop():
     if absf(rolling.speed)>1.37:g.sound.play("cable",-2.937,.947)
 func unload():
     if not ready() or parcels.active() or not Mail.open(b):return
+    parcels.cat.release(self)
     if not answer:
         answer=true
         road.abort()
@@ -599,7 +607,9 @@ func step(dt):
     if delivered>=0:register(delivered)
     frame(dt)
     chorus.step(self,dt)
+    parcels.cat.step(self,dt)
 func aim_point():
+    if parcels.cat.watching:return parcels.cat.face.global_position
     if chorus.looking:return chorus.home
     if shot.active:return shot.aim
     return hero.body.position+Vector3.UP*.97
@@ -610,6 +620,9 @@ func draw():
     fan.draw()
 func back():
     if not ready():return
+    if parcels.cat.watching:
+        parcels.cat.release(self)
+        return
     if answer:
         answer=false
         return
@@ -631,6 +644,8 @@ func command(name):
         "guide":guide()
         "next":cycle_focus()
         "ring":ring()
+        "paw0","paw1","kitten","chime":
+            if parcels.cat.watching:parcels.cat.command(self,["paw0","paw1","kitten","chime"].find(name))
         "view":change()
         "reset":
             shot.release()

@@ -129,7 +129,9 @@ func where():
     if g.mode=="photo" and g.moments.finder.active:return g.moments.finder.caption()
     if g.mode=="companion" and g.pal.blink_time>.19:return "眨眼的秘密"
     if g.mode=="companion" or g.mode=="act":return "两只小花猫" if g.book.flour_dab==2 else "我和麦粒"
-    if g.mode=="fountain":return "海风汽水"
+    if g.mode=="fountain":return "小蜜号" if g.fizz.pollen.active else "海风汽水"
+    if g.mode=="lantern":return "一百扇窗" if g.lantern.flight.active else "顾先生的小戏箱"
+    if g.mode=="film" and g.film.palms.active:return "开张邮戳"
     if g.mode=="petals":return "帽檐上的花" if g.blooms.self_pin else "给妈妈的花"
     if g.mode=="film" and g.film.animation=="pocket":return "去年那朵"
     if g.mode=="post":
@@ -141,6 +143,10 @@ func where():
     if g.mode=="tram":return "乘风车"
     if g.mode=="kite":return "和阿珠的飞鱼风筝"
     if g.mode=="shade":return "沙滩上的搬家日"
+    if g.mode=="cycle" and g.milk.parcels.cat.watching:return "第一百袋的纸猫"
+    if g.mode=="supper" and g.supper.picture.close and g.supper.picture.placed:return "把海往旁边挪一点"
+    if g.mode=="supper" and g.supper.picture.active:return "头班车的五位乘客"
+    if g.mode=="supper" and g.supper.coach.active:return "陶叔的头班车"
     if g.mode=="cycle":return "麦粒也来兜风" if g.milk.carrying else "早安，晴岚镇"
     if g.mode=="supper":return "风铃号的试吃班车"
     if g.mode=="patio":return "长桌上的午饭"
@@ -151,6 +157,9 @@ func where():
     if g.loft.active:return "面包房阁楼"
     if g.hero.glide>.1:return "顺风飞"
     if g.mode in ["field","photo"]:
+        for j in g.town.line.anchor.size():
+            if g.town.line.anchor[j].distance_to(g.hero.body.position)<2.13:
+                return g.town.line.STOPS[j]+"站"
         var round_=g.flower_round
         if round_.age>.453 and round_.age<3.434 and round_.rack.is_visible_in_tree():
             if g.lens.cam.is_position_in_frustum(g.crowd.eye("su")):return "阿穗吹来的风"

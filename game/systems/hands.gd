@@ -265,7 +265,7 @@ func down(i,p,alt,finger):
             hidden=false
             contact.erase(i)
             return
-        if not alt and g.supper.phase=="platform" and g.supper.drag!=-1:
+        if not alt and (g.supper.phase=="platform" or g.supper.picture.close) and g.supper.drag!=-1:
             contact.erase(i)
             return
         if not alt and g.supper.down(i,p,h):
@@ -848,11 +848,11 @@ func press(code,shifted=false):
     if code==KEY_F1:
         if g.modal in ["","pause","help"]: g.panel("help")
         return
-    if code==KEY_F2 and g.trips.live>=0 and not g.taking_picture:
+    if code==KEY_F2 and (g.trips.live>=0 or g.book.introduced and g.mode!="title") and not g.taking_picture:
         if g.modal=="pause":g.back()
         elif g.modal=="" and contact.is_empty():g.panel("pause")
         return
-    if code==KEY_J and ((g.mode=="title" and g.modal=="") or g.modal=="pause"):
+    if code==KEY_J and ((g.mode=="title" and g.modal=="") or g.modal in ["pause","printing"]):
         g.passage.open()
         return
     if g.craft.pointer!=-1: return
@@ -1215,8 +1215,13 @@ func gamepad(button,pressed):
             JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_DPAD_DOWN:advance_tab(1)
             JOY_BUTTON_LEFT_SHOULDER:press(KEY_LEFT)
             JOY_BUTTON_RIGHT_SHOULDER:press(KEY_RIGHT)
-            JOY_BUTTON_X:press(KEY_O)
+            JOY_BUTTON_RIGHT_STICK:
+                if g.passage.photo.possible(g.passage):press(KEY_R)
+            JOY_BUTTON_X:press(KEY_C if g.passage.photo.possible(g.passage) else KEY_O)
             JOY_BUTTON_Y:press(KEY_P)
+        return
+    if g.modal=="printing" and button==JOY_BUTTON_Y:
+        press(KEY_J)
         return
     if g.modal=="mail" and button==JOY_BUTTON_Y and g.moments.can_read():
         invoke("stamp_view")

@@ -194,14 +194,17 @@ func choose_bedside_frame():
     var x=cx-576.
     var y=cy-272.
     word("留在阁楼的夏天",x,y+12.,41,PINE,PEN)
-    var subtitle=m.pending.place+"    ·    第 %d 天"%m.pending.day
-    word(subtitle,x+633.,y+13.,22+large,MUD,SONG,RIGHT)
+    # Make the date independent of the length of the photographer's caption.
+    var subtitle="第 %d 天"%m.pending.day
+    var day_width=measure(subtitle,22+large,SONG)
+    word(subtitle,x+632.,y+13.,22+large,MUD,SONG,RIGHT,0,CLEAR,252.)
+    flower(x+606.-minf(252.,day_width),y+14.,10.5,HONEY,IVORY)
     draw_set_transform(Vector2(x+317.,cy-4.),-.021,Vector2.ONE)
     box(-333.,-197.,666.,420.,IVORY,6,LINE,2,8)
     print_in(m.pending_texture,Rect2(-317.,-182.,634.,356.))
     for j in [-1.,1.]:
         box(j*264.-36.,-209.,72.,25.,Color("d9bc80b5"),2)
-    middle("晴岚镇    ·    小满的相片",0.,197.,23,MUD,PEN)
+    middle(m.pending.place,0.,197.,27+large,MUD,PEN,0,CLEAR,592.)
     canvas_reset()
     var start=cx+132.
     var tip="挑一只床头相框" if touch else "选相框   ·   "+("方向键" if pad else "1   2   3")
@@ -221,13 +224,25 @@ func choose_bedside_frame():
             star(start+91.,by+55.,16.,PARCH)
             dot(start+91.,by+55.,5.21,HONEY)
         word(m.formats[i],start+196.,by+33.,25+large,SUNNY if current else PINE,SONG)
-        word(m.caption(i) if m.records[i] else "还空着",start+196.,by+76.,19+large,IVORY if current else MUD,BOLD,LEFT,0,CLEAR,229.)
+        var detail=IVORY if current else MUD
+        if m.records[i]:
+            word(m.records[i].place,start+196.,by+64.,19+large,detail,BOLD,LEFT,0,CLEAR,237.)
+            word("第 %d 天"%m.records[i].day,start+196.,by+91.,17+large/2,detail,REG,LEFT,0,CLEAR,237.)
+        else:word("还空着",start+196.,by+76.,19+large,detail)
         if current:star(start+409.,by+31.,11.,SUNNY)
         register(id,panel)
     var stage="换掉这一张" if m.records[m.selection] else "挂起来"
     if not touch:stage+="    "+("A" if pad else "E")
-    button("attach",stage,start+217.,cy+235.,419.,69.,3,"",26+large)
+    if g.book.introduced and not g.saving_disabled:
+        var share="印成票"+("" if touch else "   Y" if pad else "   J")
+        button("ticketcase",share,start+91.,cy+235.,188.,67.,1,"",22+large)
+        button("attach",stage,start+322.,cy+235.,242.,67.,3,"",23+large)
+    else:button("attach",stage,start+217.,cy+235.,419.,69.,3,"",26+large)
     var info=m.latest_error
-    if not info:info="照片只留在这个浏览器里。" if OS.has_feature("web") else "照片只留在这台电脑里。"
+    if not info:
+        if g.trips.live>=0:info="试乘结束就会收起相框。"
+        else:info="相框保存在这个浏览器里。" if OS.has_feature("web") else "相框保存在这台电脑里。"
+        if g.book.introduced and not g.saving_disabled and not m.records[m.selection]:info+=" 印成票就能带走。"
+
     if m.records[m.selection] and not m.latest_error:info+="  更换会覆盖旧相片。"
     middle(info,x+314.,cy+268.,21+large,MUD if not m.latest_error else RUST)

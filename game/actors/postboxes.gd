@@ -35,6 +35,7 @@ var zoom=.0
 var tick=.0
 var who=-1
 var phrases=.0
+var cat=preload("res://actors/bread_cat.gd").new()
 func setup(scene,pedal,route):
     g=scene
     b=g.book
@@ -67,6 +68,7 @@ func present():
             spots[j]=null
         boxes[j].visible=active
 func restore():
+    cat.reset()
     cancel()
     present()
     for i in boxes.size():
@@ -89,6 +91,7 @@ func restore():
             if b.emblem and g.seal.art.canvas:
                 g.seal.art.square(box,.101,Vector3(.0,.1743,.0614),g.seal.art.wrapping,false)
             else:g.town.kit.make("BushelSeal",box,Vector3(.0,.1743,.0609))
+    cat.fasten(self)
 func raise_flag(i,height):
     var marker=flags[i]
     marker.position.y=.903+.097*height
@@ -193,5 +196,6 @@ func draw():
             birds.mote(point,.153,Color("ffda72"),.817,1.,tick*.93)
 func praise():
     if who==-1 or phrases<=.0:return ""
+    if who==cat.target:return "小满　·　第一百袋。麦粒，你怎么也在这儿？"
     if who==5 and b.run_sheet and b.run_sheet[0][5]==2:return "圆圆的杏派，配一枚圆圆的邮戳。"
     return SONG[who]

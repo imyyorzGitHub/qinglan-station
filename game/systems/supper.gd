@@ -7,8 +7,10 @@ const Guest=preload("res://actors/passenger.gd")
 const OUT=127.281
 const FORWARD=24.731
 const HOME=13.173
+var coach=preload("res://systems/first_coach.gd").new()
 var car=preload("res://actors/dining.gd").new()
 var breeze=preload("res://actors/station_breeze.gd").new()
+var picture=preload("res://systems/seaside_portrait.gd").new()
 var service=preload("res://actors/bread_rail.gd").new()
 var driver=preload("res://systems/toy_driver.gd").new()
 var exchange=preload("res://systems/slip_swap.gd").new()
@@ -137,6 +139,7 @@ func open(resume=false):
             say(6,"明早的订单封好啦。这趟再试试别的客人吧。",4.731)
         elif breeze.shown and not breeze.complete:
             say(6,"信箱里沙沙响。拨拨风车，看看谁藏在里头？",4.431)
+        elif coach.prompt(self):pass
         elif first_run:
             say(0,"请山坡和港口都来尝尝，捎回明早的订单。",5.08)
         else:notice("各挑一张试吃券。来的人会把明早的订数捎回来。",3.631)
@@ -149,7 +152,9 @@ func notice(words,secs=2.033):
 func header():
     return "小满" if speaker==6 else Book.NAMES[speaker] if speaker>=0 else ""
 func reset_input():
-    if phase=="platform" and drag!=-1:
+    coach.cancel()
+    picture.finger=-1
+    if (phase=="platform" or picture.close) and drag!=-1:
         # Escape can precede the physical release by a frame or more.
         # Suppress the old press so the release cannot cycle the ticket.
         g.hands.contact.erase(drag)
@@ -179,7 +184,7 @@ func remember():
     prior.append(picks.duplicate())
     if prior.size()>48:prior.pop_front()
 func pick(i,k):
-    if phase!="platform" or i<0 or i>=6 or busy() or k<0 or k>2:return false
+    if phase!="platform" or coach.active or i<0 or i>=6 or busy() or k<0 or k>2:return false
     if exchange.active() or drag!=-1:return false
     focus=i
     if k and not Book.quantity(b.day,i,k):
@@ -207,7 +212,7 @@ func changes():
         Book.remember(b,picks)
         g.save_game(false)
 func rewind(clear=false):
-    if busy() or phase!="platform":return
+    if busy() or phase!="platform" or coach.active:return
     if exchange.active():
         reset_input()
         return
@@ -224,7 +229,7 @@ func rewind(clear=false):
 func turn(i,d=1):
     if i>=0 and i<6:pick(i,Book.turns(b.day,i,picks[i],d))
 func depart(resume=false):
-    if phase!="platform" or not resume and busy():return
+    if phase!="platform" or coach.active or not resume and busy():return
     if not summary.ok:
         notice(summary.why[0],2.884)
         g.sound.play("pat",-1.61,.841)
@@ -233,6 +238,7 @@ func depart(resume=false):
     reset_input()
     exchange.paper.stow(self)
     breeze.stow()
+    coach.stow(self)
     row=Book.layout(picks)
     phase="boarding"
     car.pose(track.stations[1],.0,.0)
@@ -252,7 +258,7 @@ func depart(resume=false):
     scene_time=.0
     mood=.0
     late_seat=-1
-    wishes=Mail.farewell(picks)
+    wishes=coach.Seats.farewell(self)
     waved=false
     farewell=0
     frame(0,true)
@@ -294,6 +300,7 @@ func ring(people_too=true):
         mood=2.33
         if not service.guest:
             for j in people:
+                if picture.active and j.i==picture.PAINTER:continue
                 if j.seat>=0 and (j.i%2==0 or j.i==6):
                     j.body.pose("wave",1.787+.154*cos(j.sway))
 func first_free():
@@ -336,6 +343,7 @@ func end_orders():
         b.rides+=1
         g.save_game(false)
     else:bills=0
+    if coach.Seats.invited(self) and g.flag(picture.KEEP):g.save_game(false)
     phase="departed"
     age=.0
     gate=.356
@@ -371,6 +379,7 @@ func drive(dt):
     var rate=(OUT-s)*6.*t*(1.-t)*speed/span
     car.pose(headway,rate,dt)
 func people_at_table(dt):
+    if picture.active:picture.stage(self,dt)
     for j in people:
         if service.guest and (j.i==6 or j==service.guest):continue
         var glance=Vector3.ZERO
@@ -388,7 +397,9 @@ func people_at_table(dt):
             glance=g.lens.cam.position if view!=3 else car.world(Vector3(.0,2.,-5.1))
         elif service.guest!=null and absf(j.seat-service.slot)<=1 and absf(car.x-car.SEATS[j.seat])<1.133:
             glance=car.world(car.tray_pos()+Vector3.UP*.082)
-        j.ridden(dt,glance,talks,.0,.0,glow)
+        if picture.active and j.seat>=0:picture.passenger(self,j,dt,glance,talks,glow)
+        else:j.ridden(dt,glance,talks,.0,.0,glow)
+    if picture.active:picture.hands(self,dt)
 func live(dt):
     drive(dt)
     if phase=="ride":
@@ -419,10 +430,11 @@ func live(dt):
         age=.0
         gate=.251
         frame(1,true)
+        picture.start(self)
         greeting()
     elif phase=="portrait":
         if cue<=.0 and farewell<wishes.size():greeting()
-        elif cue<=.0 and not waved:
+        elif cue<=.0 and not waved and not picture.close:
             waved=true
             ring()
     elif phase=="return" and trip_time>=HOME:
@@ -495,6 +507,9 @@ func framing(dt):
     return [car.world(eye),car.world(aim),fov]
 func focus_frame(dt):
     if phase=="platform":return
+    if picture.close:
+        picture.frame_page(self,dt)
+        return
     var frame_data=framing(dt)
     g.lens.track(frame_data[0],frame_data[1],frame_data[2])
 func step(dt):
@@ -508,7 +523,12 @@ func step(dt):
     gate=maxf(.0,gate-dt)
     mood=maxf(.0,mood-dt)
     if phase=="platform":
+        if coach.active:
+            if picture.close:picture.frame_page(self,dt)
+            else:coach.step(self,dt)
+            return
         if absf(platform_height-g.get_viewport().get_visible_rect().size.y)>.5:platform_lens()
+        coach.fare.turn(self,dt)
         exchange.paper.prepare(self,dt)
         breeze.attend()
         for j in people:j.attend(dt,j.i==focus,j.i==speaker and cue>.0)
@@ -520,6 +540,7 @@ func step(dt):
     if active():focus_frame(dt)
 func head_home():
     if phase!="portrait":return
+    picture.finish(self)
     phase="return"
     age=.0
     trip_time=.0
@@ -528,6 +549,8 @@ func head_home():
     ring(false)
     notice("叮当，下一站，风车坡。",2.981)
 func cut():
+    picture.finish(self)
+    coach.stow(self)
     phase=""
     reset_input()
     frozen=false
@@ -567,6 +590,12 @@ func arrive(complete=true):
         g.tell("试吃券还在。想好了就来风车坡找我吧。",2.991)
 func back():
     if not active():return
+    if picture.close:
+        picture.back(self)
+        return
+    if coach.active:
+        coach.back(self)
+        return
     if drag!=-1 or driver.active() or exchange.active():
         reset_input()
         return
@@ -589,6 +618,12 @@ func revisit():
     g.panel("breakfast")
 func confirm():
     if busy():return
+    if picture.close:
+        picture.back(self)
+        return
+    if coach.active:
+        coach.press(self,KEY_E)
+        return
     if exchange.key(self,KEY_E,-1):return
     if phase=="platform":depart()
     elif phase=="ride":
@@ -615,8 +650,17 @@ func press(key,number=-1,shift=false):
     if key==KEY_H:g.hands.hidden=not g.hands.hidden;return
     if key==KEY_P:g.picture();return
     if key==KEY_Q:
-        if phase!="platform" and phase!="boarding":g.picture(true)
+        if picture.close or phase not in ["platform","boarding"]:g.picture(true)
         else:g.picture()
+        return
+    if picture.close:
+        picture.press(self,key,number)
+        return
+    if (key==KEY_J or (key==KEY_G and phase=="portrait")) and picture.available(self):
+        picture.open(self)
+        return
+    if coach.active:
+        coach.press(self,key,number)
         return
     if exchange.key(self,key,number):return
     if ok:confirm();return
@@ -634,6 +678,8 @@ func press(key,number=-1,shift=false):
         elif key in [KEY_Z,KEY_BACKSPACE]:rewind()
         elif key in [KEY_R,KEY_DELETE]:rewind(true)
         elif key==KEY_V:breeze.catch_wind(self)
+        elif key==KEY_G:coach.show(self)
+        elif key==KEY_C:command("total")
         elif key==KEY_B and Book.today(b):g.panel("breakfast")
         return
     if phase=="boarding":return
@@ -651,17 +697,17 @@ func pad(button):
     if button==JOY_BUTTON_B:g.back()
     elif button==JOY_BUTTON_A:press(KEY_E)
     elif button==JOY_BUTTON_X:press(KEY_X if frozen else KEY_SPACE)
-    elif button==JOY_BUTTON_Y:press(KEY_Z if phase=="platform" else KEY_F)
+    elif button==JOY_BUTTON_Y:press(KEY_J if picture.available(self) else (KEY_Z if phase=="platform" else KEY_F))
     elif button==JOY_BUTTON_RIGHT_SHOULDER:press(KEY_R)
     elif button==JOY_BUTTON_LEFT_SHOULDER:press(KEY_F if exchange.available(self) else KEY_B)
     elif button==JOY_BUTTON_BACK:press(KEY_V if breeze.shown else KEY_B)
     elif button==JOY_BUTTON_LEFT_STICK:press(KEY_H)
-    elif button==JOY_BUTTON_RIGHT_STICK:press(KEY_Q)
+    elif button==JOY_BUTTON_RIGHT_STICK:press(KEY_G if coach.available(self) and not coach.active else KEY_Q)
     elif button in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
         press([KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT][button-JOY_BUTTON_DPAD_UP])
 
 func hit_person(p):
-    if phase=="platform":
+    if phase=="platform" and not coach.active:
         var best=INF
         var who=-1
         for i in 6:
@@ -676,6 +722,8 @@ func hit_person(p):
     return -1
 func down(id,p,h):
     if frozen or busy() or drag!=-1 or driver.active():return false
+    if picture.close:return picture.down(self,id,p,h)
+    if coach.active:return coach.down(self,id,p,h)
     if phase=="ride" and driver.allowed() and driver.hit(p):
         if not driver.begin(driver.FINGER,p):return false
         drag=id
@@ -698,6 +746,12 @@ func dragged(id,p):
     if id!=drag:return
     moved=true
     cursor=p
+    if picture.close:
+        picture.dragged(self,p)
+        return
+    if coach.active:
+        coach.dragged(self,p)
+        return
     if driver.active():
         driver.drag(p)
         return
@@ -709,6 +763,12 @@ func dragged(id,p):
     if offer>=0:focus=offer
 func release(id,p,cancel):
     if id!=drag:return
+    if picture.close:
+        picture.release(self,p,cancel)
+        return
+    if coach.active:
+        coach.release(self,p,cancel)
+        return
     if driver.active():
         if moved:driver.drag(p)
         driver.drop(cancel)
@@ -728,7 +788,21 @@ func release(id,p,cancel):
     elif guest>=0:pick(guest,k)
 func command(arg):
     if g.modal!="" or not active():return
+    if picture.close:
+        picture.command(self,arg)
+        return
+    if arg=="showbook":
+        picture.open(self)
+        return
+    if coach.active:
+        coach.command(self,arg)
+        return
     match arg:
+        "coach":press(KEY_G)
+        "total":
+            if coach.fare.possible(self) and phase=="platform" and not busy() and not exchange.active():
+                say(6,coach.fare.memory(self),4.72)
+                g.sound.play("notepaper",-4.1,1.187)
         "abort":
             if frozen:arrive(false)
         "ok":

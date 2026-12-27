@@ -639,7 +639,8 @@ func panel(next):
     if old=="map":
         hands.tab=""
         hands.hovering=""
-    if old=="printing":prints.forget_pending()
+    if old=="printing" and next!=passage.PANEL:prints.forget_pending()
+    if old==passage.PANEL and parent_menu=="printing" and next!="printing":prints.forget_pending()
     if old==passage.PANEL:passage.close()
     if old==pocket.PANEL:pocket.leave()
     if next!="" and old=="":
@@ -649,6 +650,7 @@ func panel(next):
             hands.clear()
             quest.auto_tag=""
     if next in ["options","help","reset",passage.PANEL,trips.BOARD] and old=="pause": parent_menu="pause"
+    elif old=="printing" and next==passage.PANEL:parent_menu="printing"
     elif next in ["mail","tickets","honeybook","cargo","banquet","breakfast"] and old=="ledger": parent_menu="ledger"
     else: parent_menu=""
     if next=="ledger":

@@ -97,7 +97,7 @@ func open():
         g.panel(BOARD)
         g.hands.tab=""
         g.hands.hovering=""
-        pick=maxi(0,live)
+        pick=live if live in range(ALL.size()) else 0
         previous=-1
         last_pick=-1.
 func select(n):
@@ -126,6 +126,25 @@ func depart():
             tree.remove_meta(NEXT)
             g.panel("pause")
             g.tell("换乘没赶上。回标题再试一次吧。")
+func borrow(pending):
+    # A personal ticket is a plain, validated ledger. It has no stop
+    # index and cannot choose an introductory action. Use the standard
+    # resume path. Only the built-in invitations run the staging below.
+    if g.mode!="title" or g.modal!=g.passage.PANEL or live>=0:return false
+    var data=Book.parse_text(JSON.stringify(pending))
+    if not data.get("introduced",false):return false
+    g.panel("")
+    wait_car=false
+    live=ALL.size()
+    pick=0
+    previous=-1
+    last_pick=-1.
+    g.prints.disk=false
+    g.saved=data
+    g.hands.clear()
+    g.play(true)
+    return true
+
 func begin(n):
     if g.mode!="title" or n<0 or n>=ALL.size():return
     var data=record(ALL[n])

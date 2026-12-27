@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Partition this project's unencrypted Godot 4.7.2 Web export.
 
-Keep scene data and imported audio byte-for-byte. The second package is
+Keep scene data, textures and imported audio byte-for-byte. The second package is
 always mounted before player input. Godot can set up the town and compile
 its first frame while that last shipment is crossing the network.
 
@@ -24,10 +24,11 @@ import struct
 ROOT = Path(__file__).resolve().parents[1]
 SCENES = set("""
 airletter apron attic biscuit cabinet confluence courier dinghy dining firstferry flowerboat goodmorning
-keepsakecity lastsummer milkround parlour peal pressed presshands pressure
+keepsakecity lastsummer milkround oldcoach sea_book parlour peal pressed presshands pressure
 printing railway rockpool sailor signallamp silverwing skywhale summer
 sunveil swallow tallybox twilight wetday windtheatre workshop
 """.split())
+ILLUSTRATIONS = {"move_the_sea"}
 SCORES = {"kitchen","evening","coda","lee","nocturne","bunting","tealight","handinhand"}
 HEADER = struct.Struct('<4sIIIIIQQ')
 UINT = struct.Struct('<I')
@@ -60,7 +61,7 @@ def index(raw):
     return rows
 
 def selection(rows):
-    mesh, audio, later=set(), set(), set()
+    mesh, audio, art, later=set(), set(), set(), set()
     for name in rows:
         if not name.startswith('.godot/imported/'):
             continue
@@ -72,8 +73,12 @@ def selection(rows):
         if base in SCORES and ext.startswith('ogg-') and ext.endswith('.oggvorbisstr'):
             audio.add(base)
             later.add(name)
-    require(mesh==SCENES and audio==SCORES and len(later)==len(mesh)+len(audio),
-            f'Missing or ambiguous stock. Scenes {SCENES-mesh}, music {SCORES-audio}')
+        if base in ILLUSTRATIONS and ext.startswith('png-') and ext.endswith('.ctex'):
+            art.add(base)
+            later.add(name)
+    require(mesh==SCENES and audio==SCORES and art==ILLUSTRATIONS and
+            len(later)==len(mesh)+len(audio)+len(art),
+            f'Missing or ambiguous stock. Scenes {SCENES-mesh}, music {SCORES-audio}, art {ILLUSTRATIONS-art}')
     return later
 
 def family(item):

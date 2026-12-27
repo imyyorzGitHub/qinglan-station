@@ -28,6 +28,9 @@ var drop_root=""
 var file=""
 var stamp=-1.
 var counter=0
+var photo=preload("res://systems/ticket_photo.gd").new()
+var issuing=false
+var leaf=preload("res://systems/ticket_turn.gd").new()
 
 func setup(game):
     g=game
@@ -49,11 +52,16 @@ func last_record():
 func slot():
     return before if pending.is_empty() else pending
 func open():
-    if active or (g.mode!="title" and g.modal!="pause"):return
+    if active or (g.mode!="title" and g.modal not in ["pause","printing"]):return
+    if g.mode!="title" and g.saving_disabled:return
+    if g.modal=="printing" and not g.prints.pending:return
     if g.mode!="title" and not g.book.introduced:
         g.tell("等小满拿到海盐包，就能把旅程带走了。")
         return
     if g.mode!="title":g.save_game(false)
+    photo.clear()
+    if g.mode!="title":photo.motif=Paper.Letter.context(g)
+    if g.modal=="printing":photo.use_print(g)
     active=true
     selecting=false
     before=g.saved.duplicate(true)
@@ -72,6 +80,10 @@ func open():
     index=0 if before.is_empty() else (before.day-1)%3
     reprint()
 func close():
+    counter+=1
+    issuing=false
+    photo.clear()
+    leaf.clear()
     if bridge!=null:bridge.allow(false)
     selecting=false
     active=false
@@ -88,6 +100,8 @@ func back():
     if pending.is_empty():g.panel(g.parent_menu)
     else:
         pending={}
+        photo.received=false
+        photo.motif=-1
         recall=false
         g.hands.tab=""
         g.sound.play("letter",-3.8,.89)
@@ -97,16 +111,19 @@ func message(s,bad=false):
     error=bad
     text=s
 func reprint():
+    leaf.clear()
     counter+=1
+    issuing=false
     ink=.0
     elapsed=.0
     text=""
     error=false
     stamp=-1.
     invitation=-1 if not pending or recall else g.trips.match_visit(pending)
-    printer.print_face(slot(),index,invitation)
+    printer.print_face(slot(),index,invitation,photo)
 func flip(by):
     if pending:return
+    photo.turn_over()
     index=posmod(index+by,3)
     g.sound.play("letter",-5.,1.124 if by>0 else .941)
     reprint()
@@ -114,6 +131,7 @@ func printable():
     return not before.is_empty() and pending.is_empty()
 func tick(dt):
     if not active:return
+    leaf.tick(self,dt)
     elapsed+=dt
     ink=move_toward(ink,1.,dt*3.16)
     notice=maxf(.0,notice-dt)
@@ -172,6 +190,8 @@ func check(candidate,from_desk=false,extra={}):
     pending=candidate.duplicate(true)
     recall=from_desk
     index=extra.get("view",(pending.day-1)%3)
+    photo.received=not from_desk and extra.get("photo",false)==true
+    photo.motif=extra.get("motif",-1) if photo.received else -1
     g.hands.reset_press()
     reprint()
     g.sound.play("switch",-1.92,1.114)
@@ -186,6 +206,11 @@ func store(data,backup:bool):
 func visit():
     if not standby() or not active or not pending or elapsed<.274 or invitation<0:return
     g.trips.begin(invitation)
+func can_borrow():
+    return active and not selecting and standby() and g.modal==PANEL and pending and not recall and invitation<0
+func borrow():
+    if not can_borrow() or elapsed<.274:return
+    if not g.trips.borrow(pending):message("没能试乘。请检查原图。",true)
 func adopt():
     if pending.is_empty() or not standby() or not active or elapsed<.274:return
     if not before.is_empty():
@@ -241,16 +266,20 @@ func save_as(b:PackedByteArray):
 func print_now():
     if not active or not printable() or stamp>=.0 and stamp<1.1:return
     if DisplayServer.get_name()=="headless":return
+    if issuing or photo.winding:return
     var version=counter
-    if elapsed<.083:
+    if not printer.drawn or elapsed<.083:
+        issuing=true
         await RenderingServer.frame_post_draw
         if not active or version!=counter:return
+        issuing=false
+        if not printer.drawn:return
     if not active or version!=counter or not printable():return
-    var photo=printer.board.get_texture().get_image()
-    if photo==null or photo.is_empty():
+    var sheet=printer.board.get_texture().get_image()
+    if sheet==null or sheet.is_empty():
         message("墨水还没干，再按一次试试。",true)
         return
-    var issued=Codec.issue(photo.save_png_to_buffer(),before,index)
+    var issued=Codec.issue(sheet.save_png_to_buffer(),before,index,photo.showing,photo.motif)
     if issued.is_empty() or Codec.read_ticket(issued).is_empty():
         message("没能核对票面。请保留本机的进度。",true)
         return
@@ -266,8 +295,11 @@ func action(what):
         "left":flip(-1)
         "right":flip(1)
         "issue":print_now()
+        "shot":photo.choose(self)
+        "over":leaf.open(self)
         "load":request()
         "recall":check(previous,true)
+        "borrow":borrow()
         "adopt":adopt()
         "visit":visit()
         "cancel":back()
@@ -280,10 +312,15 @@ func key(code):
         KEY_W,KEY_UP:g.hands.advance_tab(-1)
         KEY_S,KEY_DOWN:g.hands.advance_tab(1)
         KEY_P:print_now()
+        KEY_C:photo.choose(self)
+        KEY_V:borrow()
         KEY_O:
-            if pending and invitation>=0:adopt()
+            if can_borrow():borrow()
+            elif pending and invitation>=0:adopt()
             else:request()
-        KEY_R:check(previous,true)
+        KEY_R:
+            if photo.possible(self):leaf.open(self)
+            else:check(previous,true)
         KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
             if pending and invitation>=0:visit()
             elif not pending.is_empty():adopt()

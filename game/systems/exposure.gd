@@ -29,12 +29,12 @@ static func lighting(scene:Viewport,camera:Camera3D)->Environment:
     result.adjustment_enabled=true
     return result
 
-static func plate(game,pin:bool):
+static func plate(game,pin:bool,independent=false):
     var scene=game.get_viewport()
     var film=dimensions(scene.size,pin)
     if film==Vector2i.ZERO:return null
     var resolved=Vector2(scene.size)*scene.scaling_3d_scale
-    if resolved.x>=film.x-.1 and resolved.y>=film.y-.1:return null
+    if not independent and resolved.x>=film.x-.1 and resolved.y>=film.y-.1:return null
     var camera=scene.get_camera_3d()
     if not camera:return null
     var sheet:SubViewport=SubViewport.new()

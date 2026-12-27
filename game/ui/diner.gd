@@ -81,6 +81,179 @@ func vouchertop(trip):
         button("supper@clear","撤销"+shortcut("Z","Y"),W-87.,52.,126.,51.,2,"",n)
     else:
         middle("试吃",cx-411.,49.,24,IVORY,PEN,4,UNDER)
+func brass_flower(x,y,r,on):
+    var c=SUNNY if on else Color("587776")
+    dot(x,y,r*1.09,UNDER)
+    dot(x,y,r,c)
+    dot(x,y,r*.914,Color("b54a17") if on else DINNER)
+    for i in 6:
+        var a=i*PI/3.
+        oval(x+r*.502*cos(a),y+r*.502*sin(a),r*.339,r*.19,PARCH if on else Color("638080"),a,11)
+    dot(x,y,r*.268,c)
+
+func clockwork_button(t,n):
+    var text=("头班车" if t.coach.Seats.solved(t) else "拧发条")+shortcut("G","R3")
+    var w=maxf(159.,measure(text,n)+81.)
+    var x=28.
+    var y=121.
+    var id="supper@coach"
+    var high=hover(id)
+    box(x,y-25.,w,50.,SUNNY if high else DINNER,26,SUNNY,1.49,4.)
+    var k=Vector2(x+28.,y)
+    var a=1.074 if g.prefs.reduced else 1.062+.253*cos(t.clock*2.034)
+    var tint=DINNER if high else SUNNY
+    var bg=SUNNY if high else DINNER
+    line(k-Vector2(14.,.0),k+Vector2(10.,.0),tint,4.54)
+    for s in [-1.,1.]:
+        var p=k+Vector2(7.,.0)+Vector2.from_angle(a)*s*8.1
+        dot(p.x,p.y,9.713,tint)
+        dot(p.x,p.y,5.317,bg)
+    middle(text,x+w*.5+21.,y-1.,n,PINE if high else IVORY,BOLD)
+    register(id,Rect2(x-5.,y-29.,w+10.,58.))
+    if t.coach.fare.possible(t) and t.coach.fare.target>=0:brass_counter(t,x,192.)
+
+func page_plate(t,n):
+    var p=t.picture
+    var y=H-56.
+    var high=touch
+    var tip="翻回去" if p.shelf else "看大家"
+    icon_button("back","back",54.,54.,28.)
+    icon_button("capture","camera",W-54.,54.,28.,false,"" if touch or pad else "P")
+    icon_button("hide","hide",W-124.,54.,28.,false,"" if touch or pad else "H")
+    var z=57. if high else 51.
+    if t.cue>.0:dinertalk(t,58.)
+    shade(.0,H-124.,W,124.,CLEAR,Color("142c25ac"))
+    button("supper@ok",tip+shortcut("E","A"),W-142.,y,212.,z+5.,3,"",n)
+    button("supper@pin","留作照片"+shortcut("Q","R3"),149.,y,217.,z+2.,2,"camera",n)
+    if not p.placed:return
+    if p.over!=-1 or p.yaw.length()>.019:
+        button("supper@centre","看全幅"+shortcut("R","RB"),cx,y,218.,z+2.,2,"",n)
+    elif g.prefs.hints:
+        var hint="点画里的人，听听那天的事。"
+        if not touch:hint="左右听故事　摇杆转动" if pad else "按 1–5 或点画里的人，拖动转一转。"
+        middle(hint,cx,y,n,IVORY,BOLD,4,UNDER,minf(547.,W-735.))
+    for side in [-1.,1.]:
+        var dest="supper@left" if side<.0 else "supper@right"
+        var x=cx+side*minf(344.,W*.235)
+        var hi=hover(dest)
+        dot(x,y,34.,UNDER)
+        dot(x,y,32.,SUNNY if hi else DINNER)
+        arrow(x+1.*side,y,12.4,PINE if hi else PARCH,.0 if side>0. else PI,true)
+        register(dest,Rect2(x-38.,y-38.,76.,76.))
+
+func visit_page(t,n,inside):
+    if not t.picture.available(t):return
+    var label="看画" if inside or t.picture.placed else "走近看"
+    var words=label+shortcut("J" if inside else "G","Y")
+    var x=W-287. if inside else 447.
+    button("supper@showbook",words,x,54.,197.,54.,3 if not inside else 2,"book",n)
+
+func little_train(t):
+    var c=t.coach
+    var n=21+large/2
+    shade(.0,.0,W,123.,Color("102c35b2"),CLEAR)
+    icon_button("back","back",53.,53.,28.)
+    var status=0
+    for lamp in c.lit:
+        if lamp:status+=1
+    box(96.,26.,203.,54.,DINNER,27,Color("fbd790c2"),1.372,4.)
+    brass_flower(125.,53.,16.142,status>0)
+    word("头班车",151.,52.,24,PARCH,PEN)
+    middle(str(status)+" / 4",258.,52.,n,SUNNY,BOLD)
+    icon_button("capture","camera",W-55.,53.,28.,false,"" if touch or pad else "P")
+    icon_button("hide","hide",W-126.,53.,28.,false,"" if touch or pad else "H")
+    if t.cue>.0:dinertalk(t,54.)
+    visit_page(t,n,true)
+    var picked=c.cursor
+    if not touch and not pad and not c.dragging and over.begins_with(c.CHAIR):picked=int(over.right(1))
+    for i in 4:
+        var bounds=c.seat_area(t,i)
+        register(c.CHAIR+str(i),bounds)
+        if picked==i and not (c.unveiling() or c.moving() or hands.hidden or c.solved or c.dragging):
+            var height=bounds.position.y-14.
+            if not g.prefs.reduced:height+=3.881*sin(now*3.476)
+            if c.grasp==i:height-=bounds.size.y*.171
+            var px=bounds.get_center().x
+            var py=maxf(118.,height)
+            if c.grasp==i:
+                var j=c.order[i]
+                px=g.lens.cam.unproject_position(c.toy.trays[j].global_position).x
+            arrow(px,py+3.,13.74,UNDER,PI*.5,true)
+            arrow(px,py+1.,11.124,SUNNY,PI*.5,true)
+            if not pad and not touch:
+                dot(px,py-15.,16.8,SUNNY)
+                dot(px,py-15.,14.36,DINNER)
+                middle(str(i+1),px,py-16.,19,SUNNY,BOLD)
+    register("supper@child",c.seat_area(t,4))
+    register("supper@wheel",c.crank_area(t))
+    if c.fare.cat and c.fare.cat.watching:register("supper@sixth",c.fare.address(t))
+    var y=H-(61. if touch else 53.)
+    shade(.0,H-163.,W,163.,CLEAR,Color("122827eb"))
+    var hint=""
+    var verb="拿起来"
+    if c.unveiling():
+        verb="下一句"
+    elif c.solved:
+        verb="回站台"
+        if t.cue<=.0:hint="点点木偶，听听那天车上的事。"
+        if not touch:hint="左右听故事    X 拧发条" if pad else "数字 1–5 听故事　空格拧发条"
+        if c.fare.cat and c.fare.cat.watching:
+            hint="点点车头，和新来的小司机打声招呼。"
+            if not touch:hint="左右听故事    X 逗纸猫" if pad else "数字 1–5 听故事　6 逗纸猫"
+    elif c.moving():pass
+    elif c.grasp>=0:
+        verb="放回去" if c.grasp==c.cursor else "换座位"
+        if c.dragging:hint="松手，两个木偶换座。"
+        elif touch:hint="点另一个木偶换座，点原位放回。"
+        elif pad:hint="左右选座    A 换座    B 放回"
+        else:hint="点木偶或按 1–4 换座，Esc 放回。"
+    else:
+        hint="拿起木偶听它说话，拖给另一个换座。"
+        if not touch:hint="左右选木偶    A 拿起或换座" if pad else "按 1–4 拿木偶，再按另一个号码换座。也可以拖动。"
+        if c.flips>0 and t.cue<=.0 and not pad:hint="坐在喜欢的位置，木偶脚下的灯花就会亮。"
+    if hint and (g.prefs.hints or c.grasp>=0):
+        middle(hint,cx,y,n,IVORY,BOLD,4,UNDER,W-562.)
+    if c.solved and not c.unveiling():
+        button("supper@return","重新排"+shortcut("R","RB"),145.,y,219.,60.,2,"",n)
+    else:
+        button("supper@wheel","拧发条"+shortcut("空格","X"),144.,y,216.,60.,2,"",n)
+    if not c.moving():
+        button("supper@ok",verb+shortcut("E","A"),W-149.,y,223.,62.,3,"",n+1)
+
+
+func brass_counter(t,left,y):
+    var c=t.coach.fare
+    var id="supper@total"
+    var stamped=c.target>=c.Goal
+    var high=stamped or hover(id)
+    var paper=Color("ffedb7") if high else Color("f9d491")
+    var outline=Color("ffdd83") if high else Color("9e5a23")
+    var face=Color("138061") if stamped else Color("143734")
+    var w=185.
+    # The folded end of a cat-shaped platform ticket turns into two ears.
+    for s in [-1.,1.]:
+        var a=Vector2(left+26.,y-17.)
+        var p=a+Vector2(18.*s,-17.)
+        poly([p,a+Vector2(16.*s,13.),a+Vector2(1.*s,3.)],outline)
+        poly([p+Vector2(-1.*s,3.),a+Vector2(15.*s,12.),a+Vector2(3.*s,3.)],paper)
+    box(left,y-21.,w,46.,paper,10,outline,1.73,5.)
+    for s in [-1.,1.]:dot(left+w-29.,y+2.+s*22.,4.,DINNER)
+    for j in range(5):dot(left+w-29.,y+float(j-2)*6.7,1.,Color("9e5a23"))
+    art("cat",left+26.,y+3.,18.5,face,paper)
+    for i in 3:
+        var drum=c.wheels[i]
+        var fraction=drum-floorf(drum)
+        var fold=1.-2.*minf(fraction,1.-fraction)
+        var x=left+57.+i*25.
+        box(x-11.,y-15.,23.,34.,face,4)
+        var a=roundi(drum)
+        draw_set_transform(Vector2(x,y+1.),.0,Vector2(1.,.24+.76*fold))
+        middle(str(a),.0,.0,24,SUNNY if high else IVORY,BOLD)
+        draw_set_transform(Vector2.ZERO)
+        line(Vector2(x-11.,y+1.),Vector2(x+12.,y+1.),Color("16535353"),1.019)
+    middle("/100",left+136.,y,18,face,BOLD,0,CLEAR,35.)
+    middle("袋",left+171.,y,18,face,BOLD)
+    register(id,Rect2(left-4.,y-23.,w+8.,54.))
 func conduct(trip):
     vouchertop(trip)
     var n=21+large/2
@@ -121,6 +294,8 @@ func conduct(trip):
         dot(l,span+3.,15.66,Color("466639") if i<3 else Color("29607c"))
         middle(place,l,span+3.,17+large/2,IVORY,BOLD)
         middle(tag,x+14.,span+2.,n,PINE if light else IVORY,BOLD,0,CLEAR,width-43.)
+        if not swapping and trip.coach.Seats.solved(trip) and trip.coach.Seats.anniversary(trip) and i in trip.coach.Seats.ACTORS:
+            brass_flower(x+width*.5-6.,span-17.,11.3,row>0)
         for k in [1,2]:
             var id="supper@"+str(i*3+k)
             var amount=Tickets.quantity(b.day,i,k)
@@ -197,6 +372,8 @@ func conduct(trip):
         var tally="%d 袋"%report.bags
         if trade.choice and trade.choice.report:tally+="   →   %d 袋"%trade.choice.report.bags
         toast_label(("试排    " if trip.replay else "预订    ")+tally,cx,123.,n+2,true)
+    if not swapping and trip.coach.available(trip):
+        clockwork_button(trip,n)
     if trade.available(trip):
         var action="放回" if swapping else "递券"
         button("supper@exchange",action+shortcut(("Esc" if swapping else "F"),("B" if swapping else "LB")),W-91.,121.,144.,51.,1 if swapping else 2,"",n)
@@ -279,6 +456,12 @@ func dining_car():
         button("supper@abort","回站台"+shortcut("X","X"),cx-146.,H-63.,235.,58.,1,"",n+1)
         button("supper@ok","继续坐车"+shortcut("E","A"),cx+132.,H-63.,255.,63.,3,"",n+2)
         return
+    if t.picture.close:
+        page_plate(t,n)
+        return
+    if t.coach.active:
+        little_train(t)
+        return
     if t.phase=="platform":
         conduct(t)
         return
@@ -297,6 +480,7 @@ func dining_car():
     elif t.replay:top_text="风铃号   ·   再游"
     else:top_text="明早   ·   %d 袋"%t.now
     toast_label(top_text,209.,54.,n+1,true)
+    if not ride:visit_page(t,n,false)
     if t.till>.0 and t.late_seat>=0:
         var i=t.row[t.late_seat]
         var amount=Tickets.quantity(b.day,i,t.picks[i])

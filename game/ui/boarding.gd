@@ -24,9 +24,10 @@ func ticket_desk():
     for s in [-1.,1.]:
         ear(cx+s*(measure(head,42,PEN)*.5+23.),top-42.,.87,HONEY,s)
     draw_set_transform(origin,angle,Vector2.ONE)
-    box(-width_card*.5+2.,-height_card*.5+4.,width_card,height_card,Color("865633"),19,Color("654427"),3,17)
-    draw_texture_rect(f.printer.board.get_texture(),Rect2(-width_card*.5,-height_card*.5,width_card,height_card),false)
+    f.leaf.draw(self,f,width_card,height_card)
     canvas_reset()
+    if waiting and f.photo.possible(f):
+        register("passage@over",Rect2(origin-Vector2(width_card,height_card)*.5,Vector2(width_card,height_card)))
     if waiting:
         for s in [-1.,1.]:
             var id="passage@left" if s<.0 else "passage@right"
@@ -55,6 +56,14 @@ func ticket_desk():
             button("passage@visit",ticket_key("试乘这站","E","A"),cx,cy+314.,341.,63.,3,"play",23+large)
             button("passage@adopt",ticket_key("留作进度","O","X"),cx+348.,cy+314.,306.,63.,1,"book",23+large)
             return
+        if f.can_borrow():
+            if not info:
+                info="临时试乘不改本机进度。选「继续并保存」会把原有旅程备份，再换成这张票。" if f.before else "临时试乘不会自动保存。选「继续并保存」，就能在这台设备上接着玩。"
+            middle(info,cx,top+height_card+48.,22+large,SUNNY if f.error else IVORY,BOLD,0,UNDER,W-145.)
+            button("passage@cancel","先不换",cx-342.,cy+314.,247.,63.,1,"back",23+large)
+            button("passage@borrow",ticket_key("临时试乘","V","X"),cx-29.,cy+314.,323.,63.,3,"play",23+large)
+            button("passage@adopt",ticket_key("继续并保存","E","A"),cx+328.,cy+314.,339.,63.,1,"book",23+large)
+            return
         if not info:
             if f.before:
                 var other=f.before
@@ -65,10 +74,16 @@ func ticket_desk():
         button("passage@adopt",ticket_key("从这张票继续","E","A"),cx+172.,cy+314.,351.,63.,3,"check",23+large)
         return
     if not info:
-        if actual:info="把进度和手刻的店章带走。相框照片与设置留在本机。"
+        if f.leaf.letter:info="导出的是票面和旅程。读票时，小满会从账本里找出这几句话。"
+        elif actual and f.photo.showing:info="票面会印上这张留影。读票时只取回旅程，照片留在 PNG 原图里。"
+        elif actual:info="把进度和手刻的店章带走。相框照片与设置留在本机。"
         else:info="有回程票吗？选一张 PNG 原图，或拖到这里，就能接着玩。"
     middle(info,cx,top+height_card+58.,22+large,SUNNY if f.text or f.error else IVORY,BOLD,0,UNDER,W-80.)
     var options=[]
+    if actual and f.photo.possible(f):
+        var action="看票面" if f.leaf.letter else "看票背"
+        options.append(["over",ticket_key(action,"R","R3"),"turn",1])
+        options.append(["shot",ticket_key(f.photo.title(),"C","X"),"camera",1])
     if actual:options.append(["issue",ticket_key("导出回程票","P","Y"),"mail",3])
     if left:
         options.append(["load",ticket_key("读入回程票","O","X"),"book",1 if actual else 3])

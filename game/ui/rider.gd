@@ -60,8 +60,9 @@ func post_sign(ride):
     var near=i==ride.reachable()
     var bg=SUNNY if near else PARCH
     var pen=PINE if near else INK
-    var s=ride.parcels.BAG[i]
+    var s=ride.parcels.BAG[i]+("  ·  第一百袋" if ride.parcels.cat.target==i else "")
     var w=measure(s,19)+61.
+    if q0.x<w*.5+9. or q0.x>W-w*.5-9.:return
     box(q0.x-.5*w,q0.y-23.,w,43.,bg,20,GREEN,1.8,4)
     biscuit(b.run_sheet[0][i],q0.x-.5*w+22.,q0.y-2.,12.)
     middle(s,q0.x+14.,q0.y-2.,19,pen)
@@ -92,8 +93,10 @@ func bike_controls(ride):
     if not underway:
         var greet=ride.call_at()>=0
         var sing=ride.chorus.invited(ride)
+        var kitten=ride.parcels.cat.present(ride)
         var label="叫风铃" if sing else ("问声早" if greet else ("送到啦" if near else "按铃"))
-        button("rider@ring",label+shortcut("空格","X"),W-151.,y,243.,h,3 if near or greet or sing else 1,"bell",n+1)
+        if kitten:label="逗纸猫"
+        button("rider@ring",label+shortcut("空格","X"),W-151.,y,243.,h,3 if near or greet or sing or kitten else 1,"bell",n+1)
         if not near:
             var name="自己骑" if moving else ("回店" if ride.focus==Lane.SHOP else "带路")
             button("rider@guide",name+shortcut("T","Y"),W-382.,y,184.,h,0 if moving else 2,"pin" if not moving else "",n)
@@ -113,6 +116,21 @@ func bicycle():
         middle("今早的货款已经收好。",cx,H-132.,21+large,REDINK,BOLD,5,UNDER)
         button("rider@back","我自己来"+shortcut("Esc","B"),cx-145.,H-61.,253.,63.,2,"",23+large)
         button("rider@entrust","拜托了"+shortcut("E","A"),cx+145.,H-61.,253.,63.,3,"",23+large)
+        return
+    if ride.ready() and ride.parcels.cat.watching:
+        var cat=ride.parcels.cat
+        for i in [2,0,1,3]:
+            var p=g.lens.cam.unproject_position(cat.tap(i))
+            var r=[53.,53.,81.,44.][i]*maxf(.86,H/810.)
+            register("rider@"+["paw0","paw1","kitten","chime"][i],Rect2(p-Vector2.ONE*r,Vector2.ONE*2.*r))
+        var y=H-(77. if touch else 61.)
+        icon_button("pause","pause",W-55.,57.,28.)
+        icon_button("hide","hide",W-127.,57.,28.)
+        icon_button("capture","camera",W-199.,57.,28.,false,"" if touch or pad else "P")
+        button("rider@ring","摸鼻子"+shortcut("空格","X"),W-151.,y,243.,70. if touch else 58.,3,"bell",22+large/2)
+        var road="回店" if ride.focus==Lane.SHOP else "接着送"
+        button("rider@guide",road+shortcut("T","Y"),W-382.,y,191.,70. if touch else 58.,2,"pin",22+large/2)
+        button("rider@back","回去"+shortcut("Esc","B"),117.,y,174.,70. if touch else 58.,2,"",22+large/2)
         return
     if ride.ready() and ride.chorus.looking:
         # Keep the shutter and exit available without the route, speed,

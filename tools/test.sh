@@ -245,6 +245,21 @@ for day in 2 3 4 5;do
     include festival "after day=$day" "after day=$day touch large slow few" \
         "after day=$day pad fine" "after day=$day reduced --software"
 done
+# A local day pass, a picture in the post, two days of trading and the
+# hundredth customer. Explicitly cover all six possible delivery addresses.
+include summer trip_notes 'borrowed empty' 'borrowed indoor pad reduced' 'borrowed touch large --software'
+include summer 'travel_photo pad reduced' 'travel_photo indoor touch large' \
+    'travel_photo pier' 'travel_photo flowerboat touch --software large' 'travel_photo theatre empty pad'
+include summer 'clockwork_car day=3 unavailable' 'clockwork_car day=4 morning drag slow touch' \
+    'clockwork_car day=5 family math' 'clockwork_car day=5 family again pad reduced --software slow' \
+    'clockwork_car day=5 family early remember touch large emblem slow' 'clockwork_car day=5 family short pad' \
+    'clockwork_car day=5 family ride morning slow'
+include summer 'hundredth study guide touch large' 'hundredth pad leave sixth' \
+    'hundredth timeout reduced --software' 'hundredth entrust' \
+    'hundredth later guest=0 unmet' 'hundredth later guest=1 pad fps=12' \
+    'hundredth later guest=2 print touch' 'hundredth later guest=3 reduced --software' \
+    'hundredth later guest=4 minimal fps=60' 'hundredth later guest=5 leave sixth'
+include summer 'two_dawns window' 'two_dawns four'
 if ((${#tests[@]}==0));then
     echo "Usage: tools/test.sh [--list] [all or one of ${suites[*]}]" >&2
     exit 2

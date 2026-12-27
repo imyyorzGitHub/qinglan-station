@@ -325,4 +325,6 @@ steering()
 pedals()
 bags()
 mailstands()
+from bellcat import paper_cat
+paper_cat()
 finish("props/milkround")

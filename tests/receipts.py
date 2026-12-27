@@ -6,7 +6,7 @@ the reference. An affordable plan and a supporting raw-material valuation
 certify a continuous maximum. Count the discrete cases separately.
 """
 from fractions import Fraction as Q
-from itertools import product
+from itertools import product, permutations
 import json
 from pathlib import Path
 import re
@@ -156,6 +156,61 @@ def trams(fairs, passes):
     require(passes['echo']['bags'] == target[0] and divmod(target[0], unit) == (12, 1),
             'carry to the next day')
     print(f'{len(scores):,} 种两晚搭配。最多 49 袋，只有一种还能走遍六户。')
+    summer(passes['echo'], choices[2], choices[3], fairs, orders[4], unit)
+
+
+def summer(echo, market, feast, fairs, demand, unit):
+    party = set(read_data('four_seats', 'ACTORS'))
+    require(party == {0, 2, 3, 4}, 'original passengers')
+    # Enumerate positions occupied by Lin, Gu, the captain and Tao. Use only
+    # their spoken wishes. Compare with the unique cast at the ticket window.
+    lit = [0]*5
+    for l, g, m, t in permutations(range(1, 5)):
+        lights = (l == 1, abs(l-g) == abs(m-g) == 1, abs(m-t) == 1, t == 4)
+        lit[sum(lights)] += 1
+        if all(lights):
+            require((l, g, m, t) == (1, 2, 3, 4), 'seat order')
+    require(lit == [6, 10, 7, 0, 1], 'brass lamps', lit)
+    initial = echo['bags']
+    require((echo['day'], initial, echo['tender']) == (4, 49, 24), 'before market')
+    old = {b for b in feast if guests(b) == party}
+    require(len(old) == 4 and max(feast[k] for k in old) == 27, 'promise')
+    combos = {(a, b): initial + market[a] + feast[b] for a, b in product(market, feast)}
+    wins = {key for key, total in combos.items() if total >= 100}
+    planned = {(a, b) for a, b in wins if b in old}
+    air = (0, 1, 0, 0, 2, 2)
+    full = (0, 1, 1, 0, 2, 1)
+    family = (1, 0, 2, 1, 2, 0)
+    extra = (1, 2, 0, 0, 2, 2)
+    require((len(combos), len(wins), len(planned)) == (7332, 34, 2), 'paired menus')
+    require(planned == {(air, family), (air, (1, 0, 2, 2, 2, 0))}, 'two warm breakfasts')
+    filled = {(p, q): n for (p, q), n in combos.items() if len(guests(p)) == 4}
+    require(max(filled.values()) == 101 and max(v for (_, q), v in filled.items() if q in old) == 99,
+            'seat or order')
+    market_sales = 2*sum(fairs[3][1:3])
+    feast_sales = 3*fairs[4][1]
+    rows = read_rows('赶集日乘客', 3)
+    for row, (p, q) in zip(rows, [(full, family), (air, family), (full, extra)]):
+        early = initial + market[p]
+        later = combos[p, q]
+        middle = echo['tender'] + market_sales + early//unit - initial//unit
+        final = middle + feast_sales + later//unit - early//unit
+        require(middle == 42, 'first payout')
+        require(row[0] == ('四人' if len(guests(p)) == 4 else '三人'), 'market riders')
+        require(row[2] == ('约好的四人' if q in old else '自由邀请'), 'second night')
+        require([int(row[i]) for i in [1, 3, 4, 5]] == [market[p], feast[q], later, final], row)
+    for first, second in planned:
+        last = initial + market[first]
+        for person, ticket in enumerate(second):
+            if not ticket:
+                continue
+            batch = demand[person][ticket-1]
+            if last < 100 <= last+batch:
+                require((person, last+1, last+batch) == (4, 92, 100), 'paper cat')
+            last += batch
+        require(last == 100, 'all packed')
+    print('24 种座次中只有 1 种点亮四盏灯。7,332 对名单中有 34 对达到一百袋，2 对还守住了约定。')
+
 
 
 def drinks():
@@ -197,7 +252,7 @@ def main():
     trays(fairs, passes)
     trams(fairs, passes)
     drinks()
-    print('三张表的数字与游戏数据相符，相关试乘票复核通过。')
+    print('四张表的数字与游戏数据相符，相关试乘票复核通过。')
 
 
 if __name__ == '__main__':

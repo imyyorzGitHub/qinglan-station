@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${BLENDER:=blender}" "${GODOT:=godot}" "${PYTHON:=python3}" "${CXX:=c++}" "${THREADS:=2}"
 mkdir -p build/logs
-workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron catering silverwing umineko shortcrust terrace rockpool printing presshands peal dining milkround goodmorning petals lastsummer seltzer pressure confluence flowerboat sunveil skywhale magiclantern windtheatre shingle skyfish planish broom florist pochade wafer marquetry homer aviary airletter swallow parlour signallamp frills headroom tallybox biscuit miniatures rooftop keepsakecity)
+workshops=(children neighbours costumes friends finches landmarks village treasures orchard distance airmail visits loft railway shoreline windcar fairs bloom market lastnight keepsakes courier rainwear hamper hearth shopfront veranda awning honeysuckle festoons dinghy citron catering silverwing umineko shortcrust terrace rockpool printing presshands peal dining milkround oldcoach sea_book goodmorning petals lastsummer seltzer pressure confluence flowerboat sunveil skywhale magiclantern windtheatre shingle skyfish planish broom florist pochade wafer marquetry homer aviary airletter swallow parlour signallamp frills headroom tallybox biscuit miniatures rooftop keepsakecity)
 make_prop() {
     local file="$1"
     local log="build/logs/blender-$file.log"
