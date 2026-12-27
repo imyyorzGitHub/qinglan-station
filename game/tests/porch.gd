@@ -75,6 +75,9 @@ func run():
     if "pad" in flags: h.pad=true
     if "reduced" in flags: g.prefs.reduced=true
     if "large" in flags: g.prefs.large=true
+    if "crossing" in flags:
+        await crossing()
+        return
     spend(.64)
     h.press(KEY_ENTER)
     check(g.mode=="chat" and f.id=="intro" and p.active,"intro")
@@ -160,4 +163,41 @@ func run():
     g.sound.stop_all()
     await create_timer(.186).timeout
     print("Porch ",calls," checks ",bad," failures")
+    quit(int(bad>0))
+
+func crossing():
+    # The shop and the passers-by are already moving behind the title.
+    # At this cadence Su pauses at the lens when Xiaoman lands.
+    for i in 51:g.advance(.115)
+    h.press(KEY_ENTER)
+    for i in 20:g.advance(.115)
+    check(p.active,"reached the bell")
+    h.press(KEY_E)
+    var su=g.crowd.people.su
+    var near=0
+    var shots=0
+    var clear=true
+    for i in 64:
+        g.advance(.115)
+        if p.active:continue
+        if f.number==0 and f.timer>2.6:h.press(KEY_ENTER)
+        var eye=su.actor.global_position+Vector3.UP*1.39
+        if eye.distance_to(g.lens.cam.global_position)>.49:continue
+        near+=1
+        shots|=1<<f.number
+        clear=clear and su.screened and not su.actor.get_child(0).visible and not su.actor.item_spot.visible
+        clear=clear and g.crowd.where("lin").get_child(0).visible and x.visible
+    print("Close passer-by ",near," frames, shots ",shots)
+    check(near>=16 and shots==3,"close passer-by across the first two lines")
+    check(clear,"keep the bell conversation clear")
+    g.back()
+    spend(.68)
+    g.lens.snap_angle(.775,.23,5.7)
+    spend(.36)
+    check(g.mode=="field" and g.book.introduced,"back in the street")
+    var in_view=g.lens.cam.is_position_in_frustum(su.actor.global_position+Vector3.UP)
+    check(in_view and not su.screened and su.actor.get_child(0).visible and su.actor.item_spot.visible,"Su reappears in side view")
+    g.sound.stop_all()
+    await process_frame
+    print("Porch crossing ",calls," checks ",bad," failures")
     quit(int(bad>0))
