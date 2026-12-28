@@ -159,6 +159,8 @@ function tomorrow(){
 function coinGap(){return max(0,10-book.coins)}
 function collecting(){return book.story>=3&&book.phase===0&&(!book.flour||book.fruit!==63)}
 function job(){
+    const morning=breakfastJob();
+    if(morning)return morning;
     if(book.story===1)return ["lin","去找外婆","她在面包房窗前等你"];
     if(book.story===2)return ["tao","给陶叔送海盐包","到南边的码头去，趁它还热"];
     if(book.phase===4){

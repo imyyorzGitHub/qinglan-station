@@ -36,6 +36,7 @@ const inkPaths={
     home:'<path d="M2 16 16 4l14 12m-24-3v14h20V13M13 26v-7h6v7"/>',
     star:'<path class="fill" d="m16 3 4 8 9 1-6 7 1 9-8-4-8 4 1-9-6-7 9-1Z"/>',
     wrench:'<path d="M5 24 17 12a8 8 0 0 1 9-9l-5 5 3 3 5-5a8 8 0 0 1-9 9L8 28q-6 1-3-4Z"/>',
+    bike:'<circle cx="8" cy="21" r="5.8"/><circle cx="24" cy="21" r="5.8"/><path d="M24 21 20 7h5M8 21l6-10 3 10H8Zm9 0L21 11h-9m-1-3h5"/>',
     note:'<path d="M5 4h22v24H5Zm5 6h12m-12 6h5m-5 6h5"/><circle cx="22" cy="21" r="2.6" class="fill"/>'
 };
 function icon(name,alt=""){

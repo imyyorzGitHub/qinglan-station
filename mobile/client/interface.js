@@ -80,7 +80,7 @@ function hudTitle(title,extra=''){
 
 function townHud(){
     const a=village,aim=job(),spot=a.nearest,top=spot&&spot.key===aim[0],moving=a.walking;
-    const hint=!book.guide?"":a.air?"拖动滑翔 · 再按收伞":moving?"拖动可接手带路":
+    const hint=!book.guide?"":onWheels()?(a.walking?"拖动可接手骑车":a.speed<.1?"点目标带路 · 拖动骑车":"骑车中 · 松手停车"):a.air?"拖动滑翔 · 再按收伞":moving?"拖动可接手带路":
          book.steps<5.86?"点地面走路 · 点目标带路":
          book.steps<20?"拖动上方看四周 · 拖动下方跑":
          book.steps<41?"长按跳跃撑起风伞":"";
@@ -100,7 +100,7 @@ function townHud(){
         '<div id="waypoint" class="fixed-point"><button type="button" data-id="beacon" aria-label="前往目标"><i>'+icon("pin")+'</i><strong id="toward"></strong></button></div>'+
         '<div class="board-bottom">'+roundButton("focus","compass","转向前方","recenter")+
         '<div class="center-hud">'+context+(hint?'<small class="trick">'+hint+'</small>':'')+'</div>'+
-        keyButton("fly",'<span>'+(a.air?(a.fly?"收伞":"撑伞"):"跳跃")+'</span>',a.air?"fly":"wind","jump")+
+        keyButton("fly",'<span>'+(onWheels()?"下车":a.air?(a.fly?"收伞":"撑伞"):"跳跃")+'</span>',onWheels()?"bike":a.air?"fly":"wind","jump")+
         '</div>';
 }
 function townPins(){
@@ -118,7 +118,7 @@ function townPins(){
             at.y=max(at.y,view.top+167);
         }else at.y-=28;
         at.y=max(view.top+136,at.y);
-        setText("toward",a.walking?ceil(pair(a,p))+" m":spotNames[p.key]||job()[1]);
+        setText("toward",a.walking?ceil(pair(a,p))+" m":onWheels()&&breakfastJob()?job()[1]:spotNames[p.key]||job()[1]);
         positionTag('waypoint',at,!hide,true);
     }
     const cur=$("cursor");

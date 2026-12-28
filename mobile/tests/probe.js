@@ -58,3 +58,4 @@ extendProbe({
     }
 });
 extendProbe({timetable,inspectList,partyOptions,serveSeat,visitDining,awake,tomorrow,railOffer,certificate,residual});
+extendProbe({pathBell,mountWheel,breakfastJob,deliveries,roadModel,goFree,onWheels});

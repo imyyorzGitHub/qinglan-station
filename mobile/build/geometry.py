@@ -268,6 +268,8 @@ TOWN = {
         Tram=690,Petals=610,Kiosk=2220,Theatre=2290,Whale=780,Lamp=80,Chart=2860,
         Stairs=602,Link=85,Steam=61,Foam=410,Swallow=890,
         **{"Rider"+str(i):218 for i in range(6)},**{"Bottle"+str(i):167 for i in range(7)}).items()},
+    "milkround":dict(RoadFrame=2790,RoadFork=1010,RoadRear=1120,RoadFront=1110,RoadCrank=570,
+                     RoadPedal=189,LoafBag1=480,LoafBag2=480,BushelSeal=146,MorningDrop=721,MilkFlag=353),
     "dining":dict(DiningCar=4530,DiningSeat0=346,DiningSeat1=346,DiningAwning=2210,DinnerFlag=218,
                   DiningStop=340,DiningSignal=110,Crease=180,SampleSlip1=201,SampleSlip2=201,PastryTender=591,ServingSlide=307),
     "kite":dict(Bogie=341,Mailwheel=341),

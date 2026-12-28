@@ -8,6 +8,8 @@ const Man = preload("res://assets/actors/man.glb")
 const Readings = preload("res://systems/readings.gd")
 const Bakery = preload("res://systems/bakery.gd")
 const Paint = preload("res://actors/palette.gd")
+const Bicycle = preload("res://actors/basket_cycle.gd")
+const Rider = preload("res://actors/pedaller.gd")
 const Ticket = preload("res://systems/vouchers.gd")
 const Soda = preload("res://systems/bottler.gd")
 const Reel = preload("res://systems/spool.gd")
@@ -117,6 +119,8 @@ class PlaceSetting:
     func pour():
         pass
 class ObjectSockets:
+    func read(_path):
+        pass
     func make(_id,where,p=Vector3.ZERO):
         var piece=Node3D.new()
         where.add_child(piece)
@@ -130,6 +134,55 @@ func track_socket(dst,object):
         dst.append(roundi(component*sign_q*16384.))
     for component in [p.x,p.y,p.z,object.basis.x.length()]:
         dst.append(roundi(component*8192.))
+func pedals():
+    # Express the solved rider in the bicycle frame so the same steering,
+    # banking and slope transform is applied to the rack, legs and hands.
+    player.free()
+    player = Actor.new()
+    root.add_child(player)
+    player.dress(Man)
+    player.terrain = Quay.new()
+    var road=Node3D.new()
+    root.add_child(road)
+    var scene={"town":road}
+    var bike=Bicycle.new()
+    bike.kit=ObjectSockets.new()
+    bike.g=scene
+    # Use an empty Node3D for the attachment points in the source bicycle.
+    bike.frame=bike.kit.make("frame",road)
+    bike.fork=bike.kit.make("fork",bike.frame,Bicycle.AXIS)
+    bike.crank=bike.kit.make("crank",bike.frame,Bicycle.HUB)
+    for side in [-1.,1.]:
+        bike.pedals.append(bike.kit.make("pedal",bike.crank,Vector3(side*Bicycle.PEDAL,side*Bicycle.CRANK,0.)))
+    bike.wheels.append(bike.kit.make("rear",bike.frame,Bicycle.REAR))
+    bike.wheels.append(bike.kit.make("front",bike.fork,Bicycle.FRONT-Bicycle.AXIS))
+    bike.stand=bike.kit.make("stand",bike.frame,Bicycle.LEVER)
+    var rider=Rider.new()
+    rider.board(player,bike)
+    for clip in ["pedal","roll_in"]:
+        var running=clip=="pedal"
+        var n=40 if running else 19
+        var poses=[]
+        for j in range(-51,n):
+            var f=float(maxi(0,j))/float(n if running else n-1)
+            var phase=f*TAU if running else .0
+            var effort=1. if running else f
+            bike.pose(Vector3.ZERO,.0,.0,.0,.0,.0,phase)
+            rider.step(1./60.,effort,effort,1.,effort)
+            var b=player.sk.get_bone_pose_rotation(0)
+            var v=player.sk.get_bone_pose_position(0)
+            var axial=player.global_transform.basis.orthonormalized().get_rotation_quaternion()
+            if j>=0:
+                player.sk.set_bone_pose_rotation(0,axial*b)
+                player.sk.set_bone_pose_position(0,player.global_transform*v)
+                poses.append(sample())
+                player.sk.set_bone_pose_rotation(0,b)
+                player.sk.set_bone_pose_position(0,v)
+        frames[clip]={"duration":.85 if running else .451,"stride":3.974 if running else 0.,"poses":poses}
+    print("Pedal contact ",rider.foot_error," m, handlebar ",rider.hand_error," m")
+    rider.step_off()
+    road.free()
+
 func verandah():
     if player:player.free()
     var origin=Node3D.new()
@@ -245,6 +298,7 @@ func roll():
     record("serve",1.54,24)
     reach()
     forge()
+    pedals()
     var tableware=verandah()
     var result = {"tea":tableware,"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE,
         "rides":{"days":Ticket.RUNS,"orders":Ticket.DEMAND,"shops":Ticket.KEYS,"labels":Ticket.SHOPS},

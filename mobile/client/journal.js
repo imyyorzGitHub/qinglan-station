@@ -11,6 +11,7 @@ function chart(){
     setStage("chart",{tab:book.home?1:0});
 }
 const pointName={
+    bike:["自行车","bike"],
     home:["晚饭","home"],loft:["阁楼小火车","coin"],table:["烘焙案板","dough"],lin:["外婆","wheat"],
     tao:["陶叔的码头","boat"],bell:["屋檐风铃","bell"],counter:["售卖窗","pie"],oven:["砖炉","flame"],
     post:["小镇信箱","mail"],su:["阿穗的汽水","fruit"],pu:["试吃餐车","roll"],gu:["灯影剧场","star"],
@@ -110,12 +111,14 @@ function chartEntries(s){
     if(s.tab===0)list=[goal,"lin","table","mill","sluice","oven","counter","tree","tao","bell","shell","zhu"];
     else if(s.tab===1)list=["loft","su","pu","gu","chimes","post","lan","yard","home"];
     else list=["lift","shell","zhu","tao","bell","lin"];
+    if(book.home&&book.expeditions.batch&&s.tab!==0)list.unshift("bike");
     return list.filter((v,i)=>list.indexOf(v)===i&&pointName[v]&&
-        (v==="yard"||v==="chimes"||missionSpot(allLocations(),v)));
+        (v==="yard"||v==="bike"||v==="chimes"||missionSpot(allLocations(),v)));
 }
 function navigateTo(key){
     const found=missionSpot(allLocations(),key);
     if(village.air){toast("等落地了再出发吧","fly");return}
+    if(key==="bike"&&book.home&&book.expeditions.batch){bikeMap();return}
     if(key==="chimes"&&book.home){curios();return}
     if(!found){toast("这一处今天已经逛过了","sun");return}
     if(!book.home&&["loft","su","gu","pu","post","lan","home"].indexOf(key)!==-1){
@@ -132,7 +135,7 @@ function chartHTML(s){
         keyButton("tab-2","散步","wind","folio-tab"+(s.tab===2?" chosen":""));
     const pins=[["mill",-15.75,-6.422,"水磨"],["pu",4.1,-10.91,"风车坡"],["tree",10.78,-.92,"杏林"],
         ["lin",-4.62,-.811,"面包房"],["su",11.61,5.2,"渡口"],["shell",-7.8,9.9,"陶贝滩"],["tao",3.3,17.495,"码头"]];
-    const rows=chartEntries(s).map(v=>keyButton("where-"+v,pointName[v][0],pointName[v][1],"place-link"+(v===goal[0]?" chosen":""))).join('');
+    const rows=chartEntries(s).map(v=>keyButton("where-"+v,v==="bike"?(onWheels()?"收起单车":"骑自行车"):pointName[v][0],pointName[v][1],"place-link"+(v===goal[0]?" chosen":""))).join('');
     const aim=keyButton("mapgoal",'<span><b>'+goal[1]+'</b><small>'+goal[2]+'</small></span>'+icon("go"),"pin","plot-goal");
     const places=pins.map(([id,x,z,label])=>{
         const handle=id==="mill"&&goal[0]==="sluice"?"sluice":id==="lin"&&["lin","counter","table","home","oven","bell"].indexOf(goal[0])>=0?goal[0]:id;

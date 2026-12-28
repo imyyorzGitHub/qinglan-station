@@ -708,6 +708,12 @@ function awake(){
     remember();
     toVillage(true);
     playCue("gull",.914);
+    const mail=deliveries();
+    if(mail&&mail.open>=0){
+        mountWheel();
+        toast(mail.night===book.day-1?"早餐装好了！收到 "+mail.paid+" 枚贝币。":"车篮里还有早餐。","bike",3.483);
+        return;
+    }
     toast(fair()[0]+" · 杏派 "+pricing(0)+" 枚，甜卷 "+pricing(1)+" 枚","sun",3.64);
 }
 function supperHtml(s){

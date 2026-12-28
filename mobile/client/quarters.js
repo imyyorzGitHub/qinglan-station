@@ -153,6 +153,7 @@ function followTo(obj,auto=true){
 function findJob(){followTo(missionSpot(allLocations()))}
 function soar(){
     const a=village;
+    if(onWheels()){mountWheel(false);return}
     if(a.gesture)return;
     if(a.air){
         a.fly=!a.fly;
@@ -175,6 +176,8 @@ function swell(){
 }
 function takeWind(){
     const a=village;
+    if(a.gesture)return;
+    if(onWheels())mountWheel(false);
     if(!a.air)soar();
     a.fly=true;a.vy=6.83;
     a.launch=gameTime;
@@ -200,6 +203,7 @@ function stepTo(x,z){
 function updateFeet(dt){
     const a=village;
     if(a.gesture){
+        if(onWheels())cycleAdvance(0,0,0,dt);
         if(gameTime-a.since>=a.length){
             const done=a.end;
             a.gesture="";a.end=null;
@@ -222,12 +226,13 @@ function updateFeet(dt){
             a.turn=angleTo(a.turn,turn,follow(2.771,dt));
         }
     }
-    const maxSpeed=a.fly?4.312:(a.walking?4.906:4.14);
-    a.speed=lerp(a.speed,intent*maxSpeed,follow(intent?13.194:26.327,dt));
+    const cycling=onWheels(),oldYaw=a.yaw;
+    const maxSpeed=cycling?(a.walking?6.595:6.21):a.fly?4.312:(a.walking?4.906:4.14);
+    a.speed=lerp(a.speed,intent*maxSpeed,follow(cycling?(intent?6.471:16.89):intent?13.194:26.327,dt));
     if(a.speed<.028&&!intent)a.speed=0;
     let travel=0;
     if(intent>0){
-        a.yaw=angleTo(a.yaw,atan2(vx,vz),follow(17.751,dt));
+        a.yaw=angleTo(a.yaw,atan2(vx,vz),follow(cycling?11.816:17.751,dt));
         const turn=max(.256,1.-abs(wrapAngle(a.yaw-atan2(vx,vz)))*.194);
         const dist=min(next?pair(a,next):3,a.speed*dt*turn);
         const sections=max(1,ceil(dist/.094));
@@ -258,13 +263,14 @@ function updateFeet(dt){
             book.steps+=travel;
             const stride=lerp(1.19,2.547,ramp(1.48,4.14,a.speed));
             a.step+=travel/stride;
-            if(!a.air&&a.step*2>a.foot+1){
+            if(!cycling&&!a.air&&a.step*2>a.foot+1){
                 a.foot=floor(a.step*2);
                 playCue("walk"+(1+a.foot%4),.63,.968+.036*sin(a.foot));
             }
         }
         if(!a.air&&!a.walking&&travel<dist*.031)a.speed=0;
     }
+    if(cycling)cycleAdvance(travel,a.speed,wrapAngle(a.yaw-oldYaw)/max(.002,dt*5.4),dt);
     if(a.air){
         a.air+=dt;
         if(input&&input.button==="fly"&&gameTime-input.at>.264&&!a.fly){
@@ -353,7 +359,8 @@ function villageActors(r,t,dt,list){
         const d=pair(p,a);
         const dir=angleTo(directions[i],atan2(a.x-p.x,a.z-p.z),ramp(4.721,1.498,d));
         const yaw=dir+.033*sin(.43*t+i);
-        const waving=mod(t+i*1.76,12.86);
+        const reply=onWheels()&&pathBell.active&&pathBell.active.wave&&atlas.rides.shops[pathBell.active.i]===who;
+        const waving=reply?(t-a.since)*1.131:mod(t+i*1.76,12.86);
         if(!inWay(p.x,p.z,.552,2.16,a)){
             showActor(r,who,p.x,heightAt(p.x,p.z),p.z,yaw,dt,
                 {action:(waving<1.745&&d<4.2)?"wave":"idle",joy:.082,phase:waving<1.745&&d<4.2?waving/1.784:undefined,close:!r.low&&d<2.686,turn:.114*sin(t*.876+i)});
@@ -361,6 +368,11 @@ function villageActors(r,t,dt,list){
     }
     if(camera.inView(a.cat.x,a.cat.y+.2,a.cat.z,.73)&&!inWay(a.cat.x,a.cat.z,.194,.466,a))
         kitten(r,a.cat.x,a.cat.y+.008,a.cat.z,a.cat.yaw,a.cat.speed,a.cat.joy,1.032);
+    if(onWheels())wheelDraw(r,t,dt,a);
+    else pedestrian(r,t,dt,a);
+    walkingTrail(r,t,a,lift);
+}
+function pedestrian(r,t,dt,a){
     const kind=book.story===2?"loaf":book.story===4&&!book.hung?"copper":book.phase===1||book.phase===2?"pan":"";
     const running=a.speed>2.538,moving=a.speed>.186;
     const action=a.gesture||(a.air?(a.fly?"float":"leap"):(kind?(moving?(running?"trot":"carry"):"hold"):
@@ -380,6 +392,8 @@ function villageActors(r,t,dt,list){
     }else if(kind&&!a.gesture)carried(r,girl,kind);
     if(book.story>=3&&book.story<5&&!a.air)
         r.prop('Basket',product(girl.bone('Chest'),trs(-.015,-.105,-.236,0,.688,-.125)));
+}
+function walkingTrail(r,t,a,lift){
     if(a.dest&&pair(a,a.dest)>.326&&dist2eye(a.dest.x,a.dest.z)>1.2){
         const turn=ramp(.62,0,mod(t,1.27));
         r.disc(trs(a.dest.x,heightAt(a.dest.x,a.dest.z)+.041,a.dest.z,t,.466+.116*turn),[1,.861,.523,-.976]);
@@ -465,6 +479,7 @@ function atSpot(p){
     a.yaw=atan2(p.x-a.x,p.z-a.z);
     remember();touchUp();
     haptic();
+    if(wheelVisit(p))return;
     if(p.key==="cat"){patCat();return}
     if(p.key==="lift"){takeWind();return}
     if(p.key==="shell"){
@@ -528,6 +543,7 @@ function closestTap(x,y,list){
 function townDown(p){
     if(p.button==="fly"){
         p.handled=true;
+        if(onWheels()){mountWheel(false);return}
         if(!village.air&&swell()>=0)takeWind();else soar();
         return;
     }
@@ -561,6 +577,7 @@ function townTap(p){
     }else if(p.view)toast("拖动画面上方转动视角","wind");
 }
 function townAction(id){
+    if(village.gesture)return;
     switch(id){
         case "goal":case "beacon":
             if(village.walking){stopWalking();toast("停下来逛一逛","seed");touchUp()}
