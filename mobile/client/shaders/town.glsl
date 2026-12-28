@@ -1,5 +1,19 @@
 uniform sampler2D sand;
+uniform vec4 subject;
+uniform sampler2D cape;
+uniform sampler2D copse;
 void main(){
+    // Keep the player visible when a door frame or branch crosses the lens.
+    if(subject.w>.5){
+        vec3 axis=subject.xyz-eye;
+        vec3 here=worldPoint-eye;
+        float t=dot(here,axis)/max(.01,dot(axis,axis));
+        if(t<.93){
+            float limit=.14+1.37*t;
+            vec3 dist=here-t*axis;
+            if(dot(dist,dist)<limit*limit&&here.y>subject.y-eye.y-.67)discard;
+        }
+    }
     vec3 normal=normalize(n);
     vec3 v=normalize(eye-worldPoint);
     vec3 base=pigment.rgb*style.rgb;
@@ -16,6 +30,20 @@ void main(){
         if(leaves.a<.402-.19*smoothstep(19.,43.,surface.y))discard;
         base*=leaves.rgb*vec3(1.11,1.17,1.076);
         lit=base*(.932+.119*dapple(worldPoint));
+    }else if(abs(kind-15.)<.47){
+        vec4 leaves=texture2D(copse,extra);
+        vec2 q=abs(fract(extra*2.)-.5);
+        if(leaves.a*(1.-smoothstep(.435,.496,max(q.x,q.y)))<.437)discard;
+        lit=leaves.rgb*base*vec3(1.21,1.18,1.15);
+        lit=mix(lit,vec3(.151,.398,.347),.16)+.084;
+        base=lit;
+    }else if(kind>17.5){
+        vec2 ground=vec2(worldPoint.x+.73*worldPoint.z,worldPoint.y+worldPoint.z*.53);
+        vec3 tint=texture2D(cape,ground*.051).rgb;
+        vec3 ridge=base*(.608+.664*tint.g);
+        ridge=mix(ridge,vec3(.157,.364,.588),.59*smoothstep(1.,13.,worldPoint.y));
+        lit=mix(ridge,base*(.826+.23*warm),1.-smoothstep(.48,.826,pigment.a));
+        base=lit;
     }else if(abs(kind-17.)<.48){
         vec2 disc=extra;
         float r=dot(disc,disc);
@@ -55,5 +83,10 @@ void main(){
         float shadeAt=shadowRate();
         lit=mix(lit,lit*vec3(.745,.798,.925)+vec3(.008,.015,.022),shadeAt*(1.-min(.9,glow)));
     }
-    gl_FragColor=vec4(day(lit,base,glow),1.);
+    vec3 painted=day(lit,base,glow);
+    if(worldPoint.y<-.42&&style.w==0.){
+        painted=mix(painted,vec3(.14,.602,.709),.54);
+        if(worldPoint.y<-.64)discard;
+    }
+    gl_FragColor=vec4(painted,1.);
 }

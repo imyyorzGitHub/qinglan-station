@@ -21,7 +21,7 @@ MODELS = {p.stem: p for p in (GAME / "assets").glob("*/*.glb")}
 # Identifiers within the 4th component of the normal, not draw calls.
 MATERIAL = {"Glass":1, "Brass":2, "Glow":3, "Leaves":4, "Hair":5,
             "Bonnet":6, "Costume":7, "Crown":8, "Canopy":9, "Portrait":10,
-            "Feather":11, "Cloth":12, "Lotus":13, "Rush":14, "Woods":15}
+            "Feather":11, "Cloth":12, "Lotus":13, "Rush":14, "Woods":15, "Far":18}
 ACTORS = ("man", "lin", "tao", "lan", "pu", "gu", "zhu", "su")
 
 
@@ -220,12 +220,12 @@ def builds(out):
 
 
 TOWN = {
-    "village": dict(Bakery=24480, Awning=1850, Oven=1410, Door=710, Worktable=1510,
-                    Cupboard=8370, Coral=4260, Fern=3560, Blue=3620, Rose=3210),
+    "village": {**{"Bakery/BakeryMid":12800,"Cupboard/CupboardLo":1540},**dict(Bakery=24480, Awning=1850, Oven=1410, Door=710, Worktable=1510,
+                    Cupboard=8370, Coral=4260, Fern=3560, Blue=3620, Rose=3210)},
     "distance": {key+"/"+key+"Lo": amt for key, amt in zip(
         "Bakery Coral Fern Blue Rose Windmill Mill Jetty Wheel".split(),
         [3310,940,880,930,910,640,1070,1080,420])},
-    "things":{**{'Bell/BellLo':1590,'Clapper/ClapperLo':442,'Hook/HookLo':590,'Pie/PieLo':1200,'Roll/RollLo':824},**dict(Parasol=2650,Bell=13790,Clapper=2410,Copper=1040,Hook=3240,
+    "things":{**{'Parasol/ParasolLo':1520,'Shell/ShellLo':292,'Saltbread/SaltbreadLo':982,'Bell/BellLo':1590,'Clapper/ClapperLo':442,'Hook/HookLo':590,'Pie/PieLo':1200,'Roll/RollLo':824},**dict(Parasol=2650,Bell=13790,Clapper=2410,Copper=1040,Hook=3240,
                   Apricotgold=670,Dough=680,Saltbread=2430,Roll=3290,Pie=5150,Pan=420,
                   Board=352,Plate=590,Rolling=550,Basket=940,Shell=980,Coin=450,Heart=210,
                   Seat=430,Daisies=520,Poppies=510,Lavender=480,Postbox=201,Camp=950,Stepladder=1410)},
@@ -233,14 +233,14 @@ TOWN = {
     "landmarks":dict(Mill=5570,Wheel=2680,Sack=610,Windmill=4510,Sails=930,Beacon=2230,
                      Sluice=2700,SluiceWheel=1780,Jetty=4700,Skiff=880,Yacht=1010,
                      Ferry=6690,Fence=136,Streetlight=480,Stripes=208),
-    "companions":dict(Buckwheat=855,Wheat=2600,Kitten=5150,EarL=490,EarR=490,Stare=890,Paw=430,Hind=530,Plume=590,
+    "companions":{**{"Wheat/WheatLo":615,"Kitten/KittenLo":1320,"Plume/PlumeLo":300},**dict(Buckwheat=855,Wheat=2600,Kitten=5150,EarL=490,EarR=490,Stare=890,Paw=430,Hind=530,Plume=590,
                       Yellow=840,Pip=840,Gull=390,SailR=140,SailL=140,ButterL=142,ButterR=142,
-                      Petal=66,Breeze=72,Post=148,Reed=430),
-    "orchard":dict(Lime=3080,Oak=3010,Golden=2950,Fruit=1170,Apricot=1480,
+                      Petal=66,Breeze=72,Post=148,Reed=430)},
+    "orchard":{**{"Lime/LimeLo":920,"Golden/GoldenLo":910,"Oak/OakLo":920,"Apricot/ApricotLo":862},**dict(Lime=3080,Oak=3010,Golden=2950,Fruit=1170,Apricot=1480,
                    Fir=550,Italian=550,Brush=258,Bush=258,Rock0=80,Rock1=80,Rock2=80,
                    Slab0=68,Slab1=68,Slab2=68,Pave0=168,Pave1=157,Gravel0=191,
                    CliffMini=960,ReefMini=414,CapeMini=877,RidgeMini=544,PigeonMini=1160,
-                   LidoMini=1370,DockyardMini=1270),
+                   LidoMini=1370,DockyardMini=1270)},
     "miniatures":dict(SmallCarp=1160,SmallSoda=1080,SmallTheatre=1120,SmallFlorist=1010,
                       SmallTram=920,SmallBench=380),
     "railway":dict(Engine=2370,Trainwheel=610,Freight0=710,Freight1=600,Freight2=600,

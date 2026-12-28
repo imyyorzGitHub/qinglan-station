@@ -23,6 +23,9 @@ func record(key, duration, n, speed = 0., carry = false, air = false):
     player.dress(Man)
     player.terrain = Quay.new()
     player.desired_load = carry
+    if carry:
+        player.vessel = 'Pan' if key.begins_with('pan_') else 'Saltbread'
+        player.vessel_size = .886 if player.vessel == 'Pan' else .947
     var airborne = key == "float" or key == "leap"
     if key == "float":
         player.flying = 1.
@@ -35,7 +38,7 @@ func record(key, duration, n, speed = 0., carry = false, air = false):
     var h = delta / substeps
     for _i in roundi(.96 / h):
         player.tick(h, speed, -.43, airborne)
-    if key in ["idle","hold","run","walk","carry","trot","leap","float"]:
+    if key.begins_with('pan_') or key in ["idle","hold","run","walk","carry","trot","leap","float"]:
         player.phase = 0.
     else: player.pose(key,duration)
     var series = []
@@ -96,11 +99,13 @@ func roll():
         return
     record("idle",3.213,36)
     record("hold",3.213,32,0.,true)
+    record("pan_hold",3.213,32,0.,true)
     # Time one full cycle using the same stride law as Performer.
     for speed in [1.55,4.15]:
         var stride = lerpf(.913+speed*.185,1.18+speed*.33,smoothstep(1.36,2.79,speed))
         for loaded in [false,true]:
             record(("carry" if loaded else "walk") if speed<2. else ("trot" if loaded else "run"),stride/speed,32,speed,loaded)
+        record("pan_carry" if speed<2. else "pan_trot",stride/speed,32,speed,true)
     record("leap",.75,14,2.81,false,true)
     record("float",2.35,25,1.33,false,true)
     for key in ["bell","wave","pat","shore","cheer","pick","shake","hand","salute","crank","knead","taste","pass","bow","listen","sale","knock","plant","stretch"]:

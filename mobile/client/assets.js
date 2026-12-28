@@ -121,7 +121,7 @@ function decodeModel(name,cap){
 }
 const pictures=Object.create(null);
 function loadPictures(){
-    for(const name of ['sky','canopy','meadow','ochre']){
+    for(const name of readyPictures){
         const img=new Image();
         img.addEventListener("load",()=>{pictures[name]=img;});
         img.src='./'+name+'.webp';

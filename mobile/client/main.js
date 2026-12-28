@@ -1,31 +1,56 @@
+function startClock(){
+    if(!raf&&!paused&&!document.hidden)raf=requestAnimationFrame(timestep);
+}
+function frame(dt){
+    cursorM=0;
+    gameTime+=dt;stage.age+=dt;uiAge+=dt;
+    const s=stage;
+    routes[s.key].frame(gfx,gameTime,dt,s);
+    if(stage!==s){
+        cursorM=0;
+        routes[stage.key].frame(gfx,gameTime,0,stage);
+    }
+    hud();tickMix(dt);
+    frames++;
+    if(!artReady){
+        artReady=true;
+        splash.style.display='none';
+    }
+}
 function timestep(now){
     raf=0;
     if(paused||document.hidden)return;
-    const dt=prevTime?min(.074,max(.001,(now-prevTime)*.001)):1/60;
+    const elapsed=prevTime?now-prevTime:0;
+    if(elapsed&&elapsed<(quality?30.6:38.9)){startClock();return}
+    const dt=prevTime?min(.085,max(.001,elapsed*.001)):1/60;
     prevTime=now;
-    cursorM=0;
-    gameTime+=dt;
-    try{
-        opening(gfx,gameTime,dt);
-        if(++frames===1)splash.style.display='none';
-    }catch(error){stop(error);return;}
-    raf=requestAnimationFrame(timestep);
+    const since=performance.now();
+    try{frame(dt);complexity(elapsed,performance.now()-since)}
+    catch(error){stop(error);return}
+    startClock();
 }
 function boot(){
     try{
         resize();
         loadPictures();
         motions();
-        initialise();
-        const first=()=>{if(!raf&&!frames)raf=requestAnimationFrame(timestep)};
-        if(document.fonts)document.fonts.load('76px Bell','风铃').then(first,first);
-        setTimeout(first,460);
+        wire();
         window.addEventListener('resize',resize);
-        document.addEventListener('visibilitychange',()=>{
-            prevTime=0;
-            if(document.hidden){cancelAnimationFrame(raf);raf=0;}
-            else if(!raf)raf=requestAnimationFrame(timestep);
+        window.addEventListener('orientationchange',()=>setTimeout(resize,80));
+        window.addEventListener('pagehide',()=>pauseGame(true));
+        window.addEventListener('pageshow',()=>pauseGame(false));
+        document.addEventListener('visibilitychange',()=>pauseGame(document.hidden));
+        canvas.addEventListener('webglcontextlost',contextLost,false);
+        canvas.addEventListener('webglcontextrestored',()=>{if(recoveries<2)repair()},false);
+        connectPort().then(()=>{
+            document.documentElement.classList.toggle('still',book.calm);
+            if(book.detail===1){quality=0;if(gfx)gfx.low=true;resize()}
+            margins();touchUp();
         });
-    }catch(error){stop(error);}
+        initialise();
+        const first=()=>{if(!frames&&!paused)startClock()};
+        if(document.fonts)document.fonts.load('76px Bell','风铃').then(first,first);
+        setTimeout(first,430);
+    }catch(error){stop(error,false)}
 }
 boot();

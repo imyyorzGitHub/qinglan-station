@@ -2,8 +2,8 @@
 // and a parcel all use the same world transform, even mid-stride.
 const cast=Object.create(null);
 const neutral=[0,0,0,1,0,0,0];
-const actorName={man:"小满",lin:"外婆",tao:"陶叔",lan:"妈妈",gu:"顾先生",pu:"阿浦",zhu:"小朱",su:"小苏"};
-const actorSizes={man:1,lin:1.043,tao:1.182,lan:1.116,pu:.904,gu:1.172,zhu:.917,su:1.08};
+const actorName={man:"小满",lin:"外婆",tao:"陶叔",lan:"妈妈",gu:"顾先生",pu:"阿浦",zhu:"阿珠",su:"阿穗",cat:"麦粒"};
+const actorSizes={man:1,lin:.99,tao:1.173,lan:1.167,pu:.896,gu:1.164,zhu:.917,su:1.048};
 class Person {
     constructor(name){
         this.name=name;
@@ -118,11 +118,13 @@ function kitten(r,x,y,z,yaw,speed=0,stroke=0,size=1){
     const back=product(base,trs(0,.207+.004*sit+.036*lift-.025*stroke,0,0,1,.046*step*walk));
     const head=product(back,trs(0,.142,.188,.181*sin(t*1.41)+.174*stroke,1,-.117+.061*sin(t*2.84)+.224*stroke,.067*sin(2.28*t)));
     r.disc(product(base,trs(0,.011,0,0,.38,0,0,1,.46)),[.09,.077,.13,.384]);
-    r.prop("Wheat",back);
-    r.prop("Kitten",head);
+    const small=dist2eye(x,z)>3.31;
+    r.prop(small?"WheatLo":"Wheat",back);
+    if(!small)r.prop("Buckwheat",product(back,trs(0,.065,.234)));
+    r.prop(small?"KittenLo":"Kitten",head);
     const close=max(stroke,1-ramp(.057,.152,abs(mod(t,4.18)-1.33)));
     r.prop("Stare",product(head,trs(0,.026*close,0,0,1,0,0,1-.883*close,1)),[1,1,1,4]);
-    r.prop("Plume",product(back,trs(0,.033,-.152,cos(t*2.74)*.26,1,-.16+.19*sin(t*2.6),sin(t*2.7)*.41)));
+    r.prop(small?'PlumeLo':"Plume",product(back,trs(0,.033,-.152,cos(t*2.74)*.26,1,-.16+.19*sin(t*2.6),sin(t*2.7)*.41)));
     for(const k of [-1,1]){
         r.prop(k<0?"EarR":"EarL",product(head,trs(.083*k,.091,-.006,0,1,
                           .074*sin(t*4+k),k*(-.055-.231*stroke+.112*pow(max(0,cos(t*4+k)),12)))));

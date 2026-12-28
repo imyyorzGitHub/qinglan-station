@@ -2,7 +2,7 @@
 // centre of the play area changes, not at the animation rate.
 const STYLE=[1,1,1,0];
 const FLAT=[-.59,.715,.397];
-const skyTints={sky:[129,207,246,255],meadow:[110,148,68,255],ochre:[222,181,121,255],canopy:[114,168,57,0]};
+const skyTints={sky:[129,207,246,255],meadow:[110,148,68,255],ochre:[222,181,121,255],canopy:[114,168,57,0],headland:[94,149,128,255],copse:[71,109,39,0]};
 const attributeNames=['aPos','aNormal','aColor','aUV','aJoint'];
 const glPrograms={
     sky:['skyplane','sky',''],prop:['mesh','sun town',''],person:['mesh','sun cloth','SKIN'],
@@ -11,7 +11,7 @@ const glPrograms={
     paper:['mesh','paper','']
 };
 const quadData=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
-const readyPictures=['sky','canopy','meadow','ochre'];
+const readyPictures=['sky','canopy','meadow','ochre','headland','copse'];
 class Harbour {
     constructor(gl,low){
         this.gl=gl;
@@ -81,6 +81,18 @@ class Harbour {
         this.programs[key]=api;
         return api;
     }
+    dispose(){
+        const gl=this.gl;
+        for(const k of Object.keys(this.programs))gl.deleteProgram(this.programs[k].id);
+        for(const k of Object.keys(this.cache)){
+            gl.deleteBuffer(this.cache[k].verts);gl.deleteBuffer(this.cache[k].faces);
+        }
+        for(const k of Object.keys(this.textures))gl.deleteTexture(this.textures[k].id);
+        for(const k of Object.keys(this.labelImages))gl.deleteTexture(this.labelImages[k]);
+        gl.deleteBuffer(this.quad);
+        gl.deleteTexture(this.atlas.tex);
+        gl.deleteRenderbuffer(this.atlas.z);gl.deleteFramebuffer(this.atlas.fb);
+    }
     makeShadow(size){
         const gl=this.gl,tex=gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -124,14 +136,15 @@ class Harbour {
         gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
         for(let i=0;i<readyPictures.length;i++){
             const name=readyPictures[i],image=pictures[name],tex=this.textures[name];
-            gl.activeTexture(gl.TEXTURE0+i);
+            gl.activeTexture(gl.TEXTURE0+(i>3?i+2:i));
             if(image&&tex.img!==image){
-                this.upload(tex.id,image,i>=2);
+                this.upload(tex.id,image,i>=2&&i<=4);
                 tex.img=image;
             }else gl.bindTexture(gl.TEXTURE_2D,tex.id);
         }
         gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.atlas.tex);
         this.shadow[3]=0;
+        this.subject=null;
     }
     canvasShadow(x,z,span,cast){
         const gl=this.gl,a=this.atlas;
@@ -163,6 +176,7 @@ class Harbour {
         if(u.vp)gl.uniformMatrix4fv(u.vp,false,camera.vp);
         if(u.eye)gl.uniform3fv(u.eye,camera.eye);
         if(u.weather)gl.uniform4fv(u.weather,this.wind);
+        if(u.subject)gl.uniform4fv(u.subject,this.subject||STYLE);
         if(u.light)gl.uniform3fv(u.light,this.sun);
         if(u.shadowOrigin)gl.uniform4fv(u.shadowOrigin,this.shadow);
         if(u.mural)gl.uniform1i(u.mural,0);
@@ -171,6 +185,8 @@ class Harbour {
         if(u.sand)gl.uniform1i(u.sand,3);
         if(u.shadowAtlas)gl.uniform1i(u.shadowAtlas,4);
         if(u.page)gl.uniform1i(u.page,5);
+        if(u.cape)gl.uniform1i(u.cape,6);
+        if(u.copse)gl.uniform1i(u.copse,7);
         return u;
     }
     uploadModel(name,m){
@@ -251,7 +267,7 @@ class Harbour {
         const gl=this.gl;
         const dist=camera.project(world[12],world[13]+1.03,world[14]).depth;
         const edge=camera.focal/max(.1,dist);
-        const tier=!detail?'Lo':actor.name==='man'&&(this.low||edge<389)?'Mid':'';
+        const tier=!detail?'Lo':actor.name==='man'&&(this.low||edge<389||stage.key==='chat'&&edge<520)?'Mid':'';
         const mesh=this.asset(actor.name+tier);
         this.streamMesh(mesh);
         const pose=actor.apply(mesh.palette);

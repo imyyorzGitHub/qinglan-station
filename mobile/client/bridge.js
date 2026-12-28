@@ -1,0 +1,136 @@
+// All account-specific information stays with the host. No sign-in prompt,
+// remote endpoint, browser storage fallback or payment code in the game.
+const port={
+    api:null,version:0,available:false,ready:false,error:"",writing:false,
+    key:"windbell.harbour.v1",next:null,confirmed:"",sent:null,revision:0,
+    rect:null,layoutId:0,store:false,warning:"",lastBuzz:-10000
+};
+function buildOf(options){
+    const env=options&&options.miniToolEnv,v=env&&env.buildVersion;
+    if((typeof v!=='number'&&typeof v!=='string')||!(/^[1-9]\d{6,}$/).test(String(v)))return 0;
+    return Number.isSafeInteger(Number(v))?floor(Number(v)/1000):0;
+}
+function bounded(task,ms){
+    return new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(Error('容器没有回应')),ms);
+        Promise.resolve(task).then(x=>{clearTimeout(timer);resolve(x)},
+                                   e=>{clearTimeout(timer);reject(e)});
+    });
+}
+function supported(minimum,method){
+    return port.version>=minimum&&!!port.api&&typeof port.api[method]==="function";
+}
+async function connectPort(){
+    const host=window.xhs;
+    try{
+        port.api=host&&host.miniTool;
+        let version=buildOf(host&&host.launchOptions);
+        if(!version&&port.api&&typeof port.api.getLaunchOptions==="function"){
+            version=buildOf(await bounded(port.api.getLaunchOptions(),1200));
+        }
+        port.version=version;
+    }catch(ignore){port.version=0}
+    port.available=supported(9460,"getStorage")&&supported(9460,"setStorage");
+    measurePort();
+    if(port.available){
+        try{
+            const stored=await bounded(port.api.getStorage({key:port.key}),2600);
+            if(!stored||!Object.prototype.hasOwnProperty.call(stored,"data")||
+              (stored.errMsg&&stored.errMsg!=="getStorage:ok"))throw Error("读取失败");
+            if(stored.data!==null&&stored.data!==""){
+                if(typeof stored.data!=="string")throw Error('存档格式有误');
+                const previous=loadDiary(JSON.parse(stored.data));
+                book=previous;
+                port.confirmed=stored.data;
+            }
+            port.store=true;
+        }catch(ignore){
+            port.error="没能读到之前的手记。旧进度会保留，这次先临时游玩。";
+            port.store=false;
+        }
+    }
+    port.ready=true;
+}
+async function measurePort(){
+    if(!supported(9490,'getWindowInfo'))return;
+    const seq=++port.layoutId;
+    try{
+        const info=await bounded(port.api.getWindowInfo(),1300);
+        if(!info||seq!==port.layoutId)return;
+        port.rect=info;
+        margins();
+    }catch(ignore){/* Keep the CSS insets and reserve the menu strip. */}
+}
+function margins(){
+    const info=port.rect||{},safe=info.safeArea||{},hot=info.gestureArea||{};
+    const frame=getComputedStyle($("safe"));
+    const valid=n=>Number.isFinite(n)?n:0;
+    const left=n=>max(0,valid(n));
+    const right=(v,n)=>valid(n)>0?max(0,v-n):0;
+    const tops=info.menuButtons||{},cap=tops.capsule;
+    const present=r=>r&&r.width>0&&r.height>0&&Number.isFinite(r.bottom);
+    const buttons=present(cap)?[cap]:[tops.back,tops.me,tops.share].filter(present);
+    const y=buttons.reduce((v,r)=>max(v,r.bottom),0);
+    const fallback=window.xhs&&!port.rect?(view.land?39:56):0;
+    view.top=ceil(clamp(max(parseFloat(frame.paddingTop)||0,left(safe.top),y,fallback),0,view.h*.34));
+    view.left=ceil(clamp(max(parseFloat(frame.paddingLeft)||0,left(safe.left),left(hot.right)),0,view.w*.22));
+    view.right=ceil(clamp(max(parseFloat(frame.paddingRight)||0,right(view.w,safe.right)),0,view.w*.22));
+    view.bottom=ceil(clamp(max(parseFloat(frame.paddingBottom)||0,right(view.h,safe.bottom)),0,view.h*.28));
+    const root=document.documentElement;
+    for(const edge of ['top','left','right','bottom']){
+        root.style.setProperty('--'+edge,view[edge]+'px');
+    }
+    root.classList.toggle("horizon",view.land);
+    root.classList.toggle("short",view.h-view.top-view.bottom<540);
+    root.classList.toggle("tight",view.w-view.left-view.right<352);
+    root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));
+}
+function syncIcon(){
+    const node=$('save-state');
+    if(node)node.textContent=saveLabel();
+}
+function saveLabel(){
+    if(port.error)return '旧手记已保护';
+    if(!port.store)return '本次临时游玩';
+    if(port.warning)return '暂未存好';
+    if(port.writing||port.next!==null)return '正在存手记';
+    return port.confirmed?"手记已保存":"自动存手记";
+}
+function checkpoint(){
+    if(!port.store||!port.ready)return;
+    const snapshot=JSON.stringify(book);
+    if(snapshot===port.confirmed&&!port.writing)return;
+    port.next=snapshot;
+    port.warning="";
+    drain();
+}
+async function drain(){
+    if(port.writing||!port.store||port.next===null)return;
+    port.writing=true;syncIcon();
+    try{
+        while(port.next!==null){
+            const raw=port.sent=port.next;
+            port.next=null;
+            let ack;
+            try{
+                // One writer. A slow write must never race a newer capture.
+                ack=await port.api.setStorage({key:port.key,data:raw});
+            }catch(ignore){}
+            if(!ack||ack.errMsg!=="setStorage:ok"){
+                if(port.next===null)port.next=raw;
+                port.warning="手记还没确认保存。请在离开前重试。";
+                break;
+            }
+            port.confirmed=raw;port.revision++;
+        }
+    }finally{
+        port.sent=null;
+        port.writing=false;
+        syncIcon();
+    }
+}
+function haptic(type="light"){
+    if(!book.haptics||!supported(9500,'vibrateShort')||performance.now()-port.lastBuzz<116)return;
+    port.lastBuzz=performance.now();
+    try{Promise.resolve(port.api.vibrateShort({type})).catch(()=>{});}catch(ignore){}
+}

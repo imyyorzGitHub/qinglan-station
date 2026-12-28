@@ -10,11 +10,14 @@ window.Pocket={
 };
 // Manually advance a single frame when comparing the same gesture on two
 // devices. This file is not part of the release program.
-Object.assign(window.Pocket,{
+function extendProbe(object){Object.defineProperties(window.Pocket,Object.getOwnPropertyDescriptors(object))}
+extendProbe({
+    get book(){return book},get stage(){return stage},get port(){return port},
+    routeTo,heightAt,validFoot,meshRoads,NAV,job,loadDiary,newDiary,best,shape,serve,reshape,
     get actor(){return person('man')},
     get t(){return gameTime}, set t(value){gameTime=value},
     render(time=1.6,opt={}){
-        const prev=camera.frame,call=showActor,set=gfx.prop,draw=opening;
+        const prev=camera.frame,call=showActor,set=gfx.prop,draw=stageBell;
         if(opt.cam)camera.frame=function(){prev.apply(camera,opt.cam)};
         if(opt.act)showActor=function(...argv){
             if(argv[1]==='man'){
@@ -27,8 +30,30 @@ Object.assign(window.Pocket,{
         if(opt.low!==undefined)gfx.low=opt.low;
         try{
             cursorM=0;
-            draw(gfx,time,.016);
+            if(opt.town){
+                const x=opt.town[0],z=opt.town[1],y=heightAt(x,z);
+                const hero={x,y,z};
+                camera.frame(x,y+1.29,z,opt.yaw||0,opt.pitch||.446,opt.range||7.37,.966,.5,.546);
+                country(gfx,time,hero,!!opt.simple,opt.light||0);
+                showActor(gfx,'man',x,y,z,opt.face||0,.016,{snap:true,action:"idle"});
+                if(opt.buddy)kitten(gfx,x+.74,y,z-.084,-.3);
+            }else draw(gfx,time,.016,{key:"cover",age:0});
             return canvas.toDataURL();
         }finally{camera.frame=prev;showActor=call;gfx.prop=set;}
+    }
+});
+extendProbe({
+    get village(){return village},get chime(){return chime},get sampling(){return sampling},
+    homeTune,firstParcel,takeDelivery,beginTrip,introDone,talkNext,atSpot,
+    setStage,landHere,toVillage,followTo,findJob,missionSpot,allLocations,nearSpot,
+    updateFeet,validFoot,swell,coast,wire,frame,hud,runAction,checkpoint,connectPort,resize,
+    paletteFor,groundHeight,point,sayLine,playCue,mixer,
+    change(d){book=loadDiary(Object.assign({},book,d));changed=true},
+    renderNow(dt=1/30){
+        frame(dt);
+        return {view:camera.look,key:stage.key,draws:gfx.draws,faces:gfx.tris,gl:gfx.gl.getError()};
+    },
+    advance(n,dt=1/30){
+        for(let j=0;j<n&&stage.key==='town';j++){gameTime+=dt;stage.age+=dt;updateFeet(dt)}
     }
 });

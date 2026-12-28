@@ -13,11 +13,12 @@ import zipfile
 import zlib
 
 from geometry import GAME, HERE
+import mix
 
 CLIENT = HERE / 'client'
 ART = GAME.parent / 'art'
 OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
-FILES = "math assets screen lighting renderer actors town sound tide markets trips stories playground journal interface control main".split()
+FILES = "math assets bridge screen renderer actors sound tide ground town quarters markets trips stories playground journal icons interface control main".split()
 
 
 def compact(data):
@@ -75,7 +76,8 @@ def newer(dest, src):
 
 def textures(work,output):
     for name,size,quality in [("sky","2048:1024",87),("canopy","1024:1024",82),
-                              ("meadow","512:512",84),("ochre","512:512",84)]:
+                              ("meadow","512:512",84),("ochre","512:512",84),
+                              ("headland","1024:1024",82),("copse","512:512",80)]:
         file = GAME/"assets"/"textures"/(name+".png")
         path = work / (name+str(quality)+".webp")
         if not newer(path,file):
@@ -146,9 +148,16 @@ def build(work,output,debug):
     cargo = Cargo(output)
     cargo.geometry(work)
     cargo.flush()
+    paths=cargo.parts.copy()+['harbour.js']
     textures(work,output)
+    if not (debug and os.environ.get("HARBOUR_MUTE_TESTS")):
+        cargo.put("volumes",mix.levels())
+        for key,track in mix.files(work):
+            cargo.put("s_"+key,spans(track.read_bytes()))
+        cargo.flush()
+        paths.extend(cargo.parts[len(paths)-1:])
     html = (CLIENT/'index.html').read_text()
-    html = html.replace('<!--scripts-->','\n'.join(map(script,cargo.parts+["harbour.js"])))
+    html = html.replace('<!--scripts-->','\n'.join(map(script,paths)))
     (output/'index.html').write_text(html)
     shutil.copyfile(CLIENT/'sea.css',output/'sea.css')
     source = js_code(output/'harbour.js',debug)
