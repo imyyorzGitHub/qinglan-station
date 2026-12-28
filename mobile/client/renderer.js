@@ -8,7 +8,7 @@ const glPrograms={
     sky:['skyplane','sky',''],prop:['mesh','sun town',''],person:['mesh','sun cloth','SKIN'],
     face:['mesh','sun cloth','SKIN FACE'],pen:['mesh','edge','SKIN LINE'],
     shade:['cast','depth',''],contact:['contact','stamp',''],soil:['mesh','sun soil',''],
-    paper:['mesh','paper',''],spring:['mesh','sun spring','']
+    lacquer:['mesh','lacquer',''],paper:['mesh','paper',''],spring:['mesh','sun spring','']
 };
 const quadData=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
 const readyPictures=['sky','canopy','meadow','ochre','headland','copse'];

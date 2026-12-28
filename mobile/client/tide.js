@@ -5,13 +5,13 @@ const goods=["杏派","甜卷"];
 const goodsMesh=["Pie","Roll"];
 const guests=["pu","su","gu","lin"];
 function blankDay(){
-    return {water:0,turns:[3,0,1],flour:0,fruit:0,fallen:0,knead:0,tray:[],trim:[],phase:0,
+    return {water:0,bloom:0,turns:[3,0,1],flour:0,fruit:0,fallen:0,knead:0,tray:[],trim:[],phase:0,
         sold:0,take:0,heat:0,shells:0,smile:0,spin:0,flights:0,visits:0,steps:0};
 }
 function newDiary(){
     return Object.assign(blankDay(),{
         format:1,day:1,story:0,coins:0,spare:0,rings:0,hung:false,choice:0,home:false,
-        garden:[],letters:0,stamps:0,pet:0,petDay:0,first:[],sails:[],memo:[],
+        garden:[],honey:0,letters:0,stamps:0,pet:0,petDay:0,first:[],sails:[],memo:[],
         position:[-.275,-.14,0],score:0,prizes:[],volume:1,haptics:true,calm:false,
         detail:0,guide:true,bonus:0,flavor:0,flags:[],night:false,
         expeditions:{},lastMarket:0

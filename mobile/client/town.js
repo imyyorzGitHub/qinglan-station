@@ -224,10 +224,7 @@ function hillside(r,t,subject=null,small=false){
         r.prop(key,at(x,z,yaw,s));
     }
     if(casting)return;
-    if(book.home)for(const [id,x,z,yaw] of book.garden){
-        if(visible(x,.861,z,1.775)&&!behind(x,z,.764,2.37))
-            r.prop(["Seat","Daisies","Poppies","Lavender","Postbox","Camp","Seat","Basket"][id],at(x,z,yaw));
-    }
+    if(book.home&&visible(plot.x,1,plot.z,6.11))renderPlot(r,t,behind);
 }
 function country(r,t,hero=null,simple=false,timeOfDay=-1){
     const dusk=timeOfDay<0?(book.phase>=4?.889:book.phase>=2?.322:.016):timeOfDay;

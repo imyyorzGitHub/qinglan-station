@@ -3,7 +3,7 @@
 const pier={x:3.2,z:17.18,scale:.89};
 const orchard=[[6.6,-1.9,1.01],[9.81,-3.4,.942],[10.6,.02,.91]];
 const beach=[[6.9,10.47],[8.7,8.76],[10.81,10.12],[13.42,8.65],[16.05,9.64],
-             [-1.13,10.83],[-4.18,9.69],[-7.5,10.044],[-10.218,9.74]];
+             [-1.13,10.83],[-4.18,9.69],[-7.5,10.044],[-10.713,10.661]];
 const lifts=[[-10.214,1.92,7.83],[2.86,-8.8,8.23],[13.7,1.68,6.4]];
 const envelopes=[[-5.94,-5.61,7.56],[-1.703,-5.34,4.87],[7.77,-12.17,7.1]];
 const streets=[
@@ -169,8 +169,8 @@ const clutter=[
     ["Poppies",-9.241,.479,-.223,.901],["Daisies",-7.485,.691,.28,.86],
     ["Lavender",-3.65,-.85,.012,.862],["Daisies",.863,-1.387,.13,.847],
     ["Daisies",3.961,6.75,-.089,1.1],["Poppies",-13.94,-2.77,.012,1.],
-    ["Seat",-7.684,4.806,.491,1.],["Camp",-13.47,8.267,-.144,.829],
-    ["Seat",-13.521,8.456,-.186,.964]
+    ["Seat",-7.684,4.806,.491,1.],["Camp",-15.674,6.537,-.144,.829],
+    ["Seat",-15.821,6.791,-.186,.964]
 ];
 function insideBuilding(x,z,pad,height=0){
     for(const v of awnings){
@@ -191,6 +191,7 @@ function validFoot(x,z,pad=.226,height=0){
     }
     if(coast(x,z)>-.386-pad)return false;
     if(insideBuilding(x,z,pad,height))return false;
+    if(book.home&&plotBlocked(x,z,pad,height))return false;
     for(const v of furniture){
         if(abs(x-v[0])<v[2]+pad&&abs(z-v[1])<v[3]+pad&&height<groundHeight(v[0],v[1])+v[4]-.08)return false;
     }

@@ -8,11 +8,12 @@ function runAction(id){
     const where=routes[stage.key];
     if(where.action)where.action(id);
 }
+function scrolling(target){return !target.closest("[data-plot]")&&!!target.closest("[data-scroll]")}
 function pointerBegin(target,x,y,id){
     if(paused||input)return;
     const control=target.closest('button');
     if(control&&control.disabled)return;
-    if(target.closest('[data-scroll]')&&!control)return;
+    if(scrolling(target)&&!control)return;
     audioReady();
     const p=input={x,y,ox:x,oy:y,px:x,py:y,button:control?control.dataset.id:"",node:control,
                    id,travel:0,at:gameTime,seq:stage.seq,scroll:!!target.closest('[data-scroll]')};
@@ -60,7 +61,7 @@ function wire(){
     if(window.PointerEvent){
         play.addEventListener("pointerdown",e=>{
             if(!e.isPrimary||e.button!==0)return;
-            if(!e.target.closest('[data-scroll]')){
+            if(!scrolling(e.target)){
                 e.preventDefault();
                 try{play.setPointerCapture(e.pointerId)}catch(ignore){}
             }
@@ -75,7 +76,7 @@ function wire(){
         play.addEventListener('lostpointercapture',e=>pointerRelease(e.pointerId,true));
     }else{
         for(const name of ['touchstart','touchmove','touchend','touchcancel'])play.addEventListener(name,e=>{
-            if(!e.target.closest('[data-scroll]'))e.preventDefault();
+            if(!scrolling(e.target))e.preventDefault();
             for(let i=0;i<e.changedTouches.length;i++){
                 const p=e.changedTouches[i];
                 if(name==='touchstart')pointerBegin(e.target,p.clientX,p.clientY,p.identifier);

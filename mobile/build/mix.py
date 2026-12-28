@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from geometry import GAME
 
-CUES="dawn kitchen evening coda nocturne bunting".split()
+CUES="dawn kitchen evening coda nocturne bunting porcelain".split()
 AMBIENCE="harbor mill hearth".split()
 FX="""walk1 walk2 walk3 walk4 flutter fluted bell chime tinkle tidebell peep
 mew purr cry laugh horn gull stand advance letter knead drop pat plump

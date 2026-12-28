@@ -133,7 +133,7 @@ class Glb:
             uv = np.zeros((len(pos),2), np.float32)
             if kind in ('Portrait','Hair') and 'TEXCOORD_1' in attr:
                 uv = self.read(attr['TEXCOORD_1'])
-            elif kind in ("Canopy", "Woods") and "TEXCOORD_0" in attr:
+            elif (kind in ("Canopy", "Woods") or self.name=="keepsakecity") and "TEXCOORD_0" in attr:
                 uv = self.read(attr['TEXCOORD_0'])
             skin = np.zeros((len(pos),3), np.uint8)
             if self.actor:
@@ -250,11 +250,25 @@ TOWN = {
                     Folds0=784,Folds1=721,Folds2=786,Folds3=697),
     "biscuit":dict(PinSpark=67),
     "wafer": dict(Streusel0=143,Streusel1=143,Streusel2=103,Drip=286),
-    "goodmorning":dict(PaperPosy=620,PaperReed=210,PaperSun=610),
+    "goodmorning":dict(PaperPosy=620,PaperSun=442,PaperFold=340,WindPost=1080),
+    "honeysuckle":dict(Apiary=1580,Honeykey=321,Bumble=307,Beefoil=97,Honeyjar=496,Dipper=471,RawHoney=374),
+    "veranda":dict(Teatable=3280,Apricottea=1690,Willowplate=490,Seabird=860,Bramble=840,Nestplate=418,
+                     ServingPieA=1310,ServingPieB=1310,ServingRollA=890,ServingRollB=890,
+                     FillingPieA=276,FillingPieB=276,FillingRollA=276,FillingRollB=276),
+    "parlour":dict(Steeped=244),
+    "attic":dict(Loft=6480,Desk=2740),
+    "airmail":dict(Scarletmail=452,Indigomail=452,Dandelionmail=452,MailR=167,MailL=167),
     "planish":dict(Tinbench=1730,Peen=1890,Handbell=1120,Flatjaw=880,Keeper=1230,Portlid=511,Bail=670,Moneypurse=1310),
     "miniatures":dict(SmallCarp=1160,SmallSoda=1080,SmallTheatre=1120,SmallFlorist=1010,
                       SmallTram=920,SmallBench=380),
-    "railway":dict(Engine=2370,Trainwheel=610,Freight0=710,Freight1=600,Freight2=600,
+    "keepsakecity":{("Carillon"+k+"/Toy"+k):v for k,v in dict(
+        Foot=6400,Key=1170,Barrel=620,Tine=43,Cog16=320,Cog11=236,Table=4010,
+        Rosette=315,Bakery=7080,Captain=730,Baker=760,Chime=259,Loaf0=184,Loaf1=184,
+        Station=2480,Market=141,Engine=841,Carriage=556,Wheels=231,Trestle=1740,
+        Tram=690,Petals=610,Kiosk=2220,Theatre=2290,Whale=780,Lamp=80,Chart=2860,
+        Stairs=602,Link=85,Steam=61,Foam=410,Swallow=890,
+        **{"Rider"+str(i):218 for i in range(6)},**{"Bottle"+str(i):167 for i in range(7)}).items()},
+    "railway":dict(Weighpost=766,Yoke=710,Suspended=810,Semaphore=811,Ready=332,Waiting=327,Tunnel=1812,Engine=3810,Trainwheel=610,Freight0=710,Freight1=600,Freight2=600,
                    Freight3=710,Freight4=710,Tariff=395,Fullcoin=330,Halfcoin=300,Modelrail=940)
 }
 
@@ -281,6 +295,7 @@ def model(opt,src,key,amount,bits):
 def animation(poses):
     binary = bytearray()
     data = json.loads(poses.read_bytes())
+    data["pins"] = json.loads((GAME/"assets/props/pins.field").read_text())
     motions = data.pop('motions')
     data["rigs"] = {name: glb(name).rig() for name in ACTORS}
     data["motion"] = {}

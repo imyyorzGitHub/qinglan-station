@@ -211,7 +211,7 @@ function conversationsFrame(r,time,dt,s){
     const heading=yaw-k*(duo?.112:.641);
     camera.frame(ax,y+high,az,heading,-.021,
         (duo?2.091:1.771)+.051*cos(time*.572),1,.5,cy);
-    const light=s.options.night===undefined?(book.phase===4?.76:.04):s.options.night;
+    const light=s.options.night===undefined?(book.night?1.681:book.phase===4?.76:.04):s.options.night;
     country(r,time,{x,y,z},true,light);
     if(s.place==='quay'&&s.npc==='lan'&&!book.home)sailHome(r,time);
     const disk=s.npc==="tao"&&s.options.bread&&s.index===2;
@@ -788,6 +788,8 @@ function afterLanding(p){
             null,"porch","说定了",{anchor:[-5.078,4.336,.313],night:book.night?1.668:book.phase===4?.881:.077});
         return;
     }
+    if(key==="yard"){yard();return}
+    if(key==="chair"||key==="bees"||key==="coffee"){useGarden(p.i);return}
     if(key==="post"){mailbag();return}
     if(key==="su"){visitSoda();return}
     if(key==="gu"){visitTheatre();return}

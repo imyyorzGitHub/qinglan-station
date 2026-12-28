@@ -10,7 +10,7 @@ const spotNames={
     lin:"找外婆",tao:"找陶叔",sluice:"转水槽",mill:"磨面粉",table:"案板",oven:"砖炉",
     counter:"售卖窗",bell:"风铃",home:"回家",tree:"摇杏树",shell:"拾陶贝",cat:"摸摸麦粒",
     lift:"乘上升风",letter:"取风信",su:"阿穗的汽水",gu:"顾先生的灯影戏",pu:"试吃餐车",
-    loft:"阁楼火车",lan:"找妈妈",post:"小镇信箱",zhu:"找阿珠",paint:"布置院子"
+    loft:"阁楼火车",lan:"找妈妈",post:"小镇信箱",zhu:"找阿珠",paint:"布置院子",yard:"海边小院",chair:"坐一会儿",bees:"收蜜",coffee:"请妈妈喝茶"
 };
 function landHere(x,z,yaw=0){
     const a=village;
@@ -70,7 +70,10 @@ function allLocations(includeDecor=true){
         location("pu",3.614,-7.412,3.327,-6.436,1.501),
         location("zhu",9.91,8.426,9.049,8.131,1.532)
     ];
-    if(book.home)list.push(location("lan",-5.242,4.326,-4.426,4.616,1.852));
+    if(book.home){
+        list.push(location("lan",-5.242,4.326,-4.426,4.616,1.852));
+        gardenLocations(list);
+    }
     for(let i=0;i<orchard.length;i++){
         const [x,z]=orchard[i];
         if((book.fruit&(3<<i*2))===(3<<i*2))continue;
@@ -406,7 +409,12 @@ function collectables(r,t){
         if(book.letters&(1<<i))continue;
         const [x,z,h]=envelopes[i],y=heightAt(x,z)+h;
         if(!camera.inView(x,y,z,.856))continue;
-        r.prop("Post",trs(x,y+.358+.14*sin(2.571*t),z,.96*t,2.036,-.285));
+        const envelope=trs(x,y+.358+.17*sin(2.571*t),z,.76*t,1.119,.146*sin(t));
+        r.prop(["Scarletmail","Indigomail","Dandelionmail"][i],envelope);
+        if(dist2eye(x,z)<16.243){
+            const angle=.14+.664*cos(t*7.051);
+            for(const sign of [-1,1])r.prop(sign===-1?"MailR":"MailL",product(envelope,trs(.303*sign,.066,0,0,1,0,sign*angle)));
+        }
     }
     for(const [x,z] of lifts){
         const base=heightAt(x,z);
@@ -564,7 +572,7 @@ function townAction(id){
         case "sound":soundToggle();break;
         case "chart":chart();break;
         case "diary":diary();break;
-        case "yard":yard();break;
+        case "yard":navigateTo("yard");break;
     }
 }
 function homeTune(){

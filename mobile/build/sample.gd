@@ -32,6 +32,7 @@ func record(key, duration, n, speed = 0., carry = false, air = false, model = Ma
         if key == "copper" or key == "petals":
             player.vessel = "Blossom" if key=="petals" else "Copper"
             player.vessel_size = 1.
+    player.seated = key=="seated" or key=="sit_taste"
     var airborne = key == "float" or key == "leap"
     if key == "float":
         player.flying = 1.
@@ -44,9 +45,9 @@ func record(key, duration, n, speed = 0., carry = false, air = false, model = Ma
     var h = delta / substeps
     for _i in roundi(.96 / h):
         player.tick(h, speed, -.43, airborne)
-    if key.begins_with('pan_') or key in ["copper","petals","idle","hold","run","walk","carry","trot","leap","float"]:
+    if key.begins_with('pan_') or key in ["seated","copper","petals","idle","hold","run","walk","carry","trot","leap","float"]:
         player.phase = 0.
-    else: player.pose(key,duration)
+    else: player.pose("taste" if key=="sit_taste" else key,duration)
     var series = []
     for _i in n:
         series.append(sample())
@@ -103,6 +104,83 @@ func reach():
     print("Fingertip gap ", start.gap)
     bell.free()
 
+# Capture the original two-person arm/hand solve and all five table props
+# together. Keep the water, camera and interactive timing live on the phone.
+const Lan = preload("res://assets/actors/lan.glb")
+class PlaceSetting:
+    extends "res://actors/tea_table.gd"
+    func frame(_delta):
+        pass
+    func pour():
+        pass
+class ObjectSockets:
+    func make(_id,where,p=Vector3.ZERO):
+        var piece=Node3D.new()
+        where.add_child(piece)
+        piece.position=p
+        return piece
+func track_socket(dst,object):
+    var q=object.basis.orthonormalized().get_rotation_quaternion()
+    var p=object.position
+    var sign_q=-1. if q.w < 0. else 1.
+    for component in [q.x,q.y,q.z,q.w]:
+        dst.append(roundi(component*sign_q*16384.))
+    for component in [p.x,p.y,p.z,object.basis.x.length()]:
+        dst.append(roundi(component*8192.))
+func verandah():
+    if player:player.free()
+    var origin=Node3D.new()
+    root.add_child(origin)
+    var people=[]
+    for body in [Man,Lan]:
+        var person=Actor.new()
+        root.add_child(person)
+        person.dress(body)
+        person.seated=true
+        person.sit_blend=1.
+        person.terrain=null
+        people.append(person)
+    var game={"town":{"kit":ObjectSockets.new()},"book":{"day":2,"paper_ship":0,"sold":[]},"crowd":{"SIZE":{"lan":1.167}}}
+    var event={"g":game,"task":0,"t":0.,"time":0.,"inclination":1.,"family":people,"speaker":-1,"running":true,"later":false}
+    var scene=PlaceSetting.new()
+    scene.prepare(event,origin,"Roll")
+    for i in 60: scene.step(1./75.)
+    var track=[]
+    var gap=0.
+    for task in 4:
+        var duration=[4.96,4.23,4.771,4.441][task]
+        var n=[70,60,74,72][task]
+        var duo=[[],[]]
+        var sockets=[]
+        var dt=duration/(5.*(n-1))
+        event.task=task
+        for i in n:
+            for j in range(5 if i else 1):
+                event.t=maxf(.0,(5*(i-1)+j+1)*dt)
+                event.time+=dt
+                scene.step(dt)
+            for side in 2:
+                player=people[side]
+                duo[side].append(sample())
+                gap=maxf(gap,scene.distance_to_grip[side])
+            var row=[]
+            for part in [scene.jug,scene.cups[0],scene.cups[1],scene.pieces[0],scene.pieces[1]]:
+                track_socket(row,part)
+            row.append(roundi(scene.flow*4096))
+            row.append(roundi(scene.heights[0]*8192.))
+            row.append(roundi(scene.heights[1]*8192.))
+            sockets.append(row)
+        for side in 2:
+            var key=("lan_" if side else "")+"tea"+str(task)
+            frames[key]={"duration":duration,"stride":0.,"poses":duo[side]}
+        track.append(sockets)
+    print("Tea grip deviation ",gap)
+    scene.clear()
+    origin.free()
+    for p in people:p.free()
+    player=null
+    return track
+
 func forge():
     # The mallet head is a live hinge. Solve each reachable grip using
     # the same dimensions as the coppersmith's vice and the desktop actor.
@@ -158,9 +236,14 @@ func roll():
     record("copper",2.56,24,0.,true,false,Tao,"tao_")
     record("copper",2.56,24,0.,true)
     record("petals",2.61,24,0.,true)
+    record("seated",3.36,24)
+    record("sit_taste",1.87,28)
+    record("receive",1.54,24)
+    record("serve",1.54,24)
     reach()
     forge()
-    var result = {"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE}
+    var tableware=verandah()
+    var result = {"tea":tableware,"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE}
     var out = FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE)
     out.store_string(JSON.stringify(result))
     out.close()

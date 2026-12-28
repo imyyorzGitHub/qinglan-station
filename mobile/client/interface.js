@@ -87,11 +87,13 @@ function townHud(){
     const context=spot&&!a.gesture&&!moving?
         action("interact",top?aim[1]:spotNames[spot.key],spot.key==='cat'?'cat':spot.key==='lift'?'wind':spot.key==='shell'?'shell':'go',"context"):"";
     const money=book.coins+book.spare;
+    const pending=a.pending;
+    const walkingWhere=pending?pending.key===aim[0]?aim[1]:spotNames[pending.key]:"散步";
     const guide=moving?"停一停":aim[1];
     return '<div class="map-wash"></div><div class="board-top">'+
         '<div class="row-status"><span class="day">'+icon(book.night?'star':'sun')+'第 '+book.day+' 天<span></span>'+fair()[0]+'</span>'+
         (book.story>=3?currency():'')+'</div>'+
-        keyButton("goal",'<span><b>'+guide+'</b><small>'+escapeText(moving?'正在前往 · '+aim[1]:aim[2])+'</small></span>'+icon('go'),moving?"close":"compass","goal")+
+        keyButton("goal",'<span><b>'+guide+'</b><small>'+escapeText(moving?'正在前往 · '+walkingWhere:aim[2])+'</small></span>'+icon('go'),moving?"close":"compass","goal")+
         '</div><nav class="menu-top">'+roundButton("chart","map","小镇地图")+
         roundButton("diary","book","店长手记")+(book.home?roundButton("yard","home","整理小院"):"")+'</nav>'+
         '<div id="cursor" class="fixed-point"><span></span></div>'+
@@ -102,7 +104,7 @@ function townHud(){
         '</div>';
 }
 function townPins(){
-    const a=village,p=a.active;
+    const a=village,p=a.walking?a.pending:a.active;
     if(!p||!book.guide||a.gesture){positionTag('waypoint',{x:0,y:0},false)}
     else{
         const at=spotProjection(p);

@@ -311,8 +311,9 @@ function benchPanel(s){
                      keyButton("merge","合成一派","pie","small"):"";
         main=change+keyButton("remove","撤下","minus","small");
     }else if(limit)main=action("pack","端去烤","flame","gold");
-    else main=keyButton('reveal',book.tray.length?"再做一份":"看配方","note","small");
-    return hudTitle("摆烤盘",meter("预计 "+b.amount+" 枚","coin"))+
+    else main=keyButton("recipe-book","试配方","book","small");
+    return hudTitle("摆烤盘",meter("预计 "+b.amount+" 枚","coin")+
+       (limit?roundButton("recipe-book","book","试配方","bench-book"):""))+
       '<div id="left-flour" class="fixed-point source-count">'+icon("dough")+'面团 '+b.dough+'</div>'+
       '<div id="left-fruit" class="fixed-point source-count">'+icon("fruit")+'杏 '+b.fruit+'</div>'+
       '<section class="work-orders"><div class="counter-text">'+tableHint(s,b)+'</div>'+racks+
@@ -327,11 +328,7 @@ function benchAction(id){
     const s=stage,focus=s.focus;
     if(id==="undo")undoDough();
     if(id==="remove"&&focus!==-1)kneadOne(-1,focus);
-    if(id==="reveal"){
-        const b=balance();
-        if(b.dough&&b.fruit)toast("轻点下方的杏派或甜卷，用一份面团","dough",2.46);
-        return;
-    }
+    if(id==="recipe-book"){diary(1);return}
     if(id==="split"&&focus!==-1)splitRoll(focus);
     if(id==="merge"&&focus!==-1)splitRoll(focus,book.tray.findIndex((k,j)=>j!==focus&&k===1));
     if(id==="stamp"||id==="finish-seal"){
