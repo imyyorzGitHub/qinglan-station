@@ -95,7 +95,11 @@ function boot(){
         loadPictures();
         // The simulator can inject its CSS cutouts after deferred scripts.
         // An inset change need not resize the layout viewport.
-        document.addEventListener('DOMContentLoaded',margins,{once:true});
+        document.addEventListener('DOMContentLoaded',()=>{
+            margins();
+            // A map or letter can sleep while the last audio files arrive.
+            if(mixer.unlocked&&artReady)startClock();
+        },{once:true});
         window.addEventListener('load',margins,{once:true});
         window.addEventListener('resize',()=>{resize();margins()});
         window.addEventListener('orientationchange',()=>setTimeout(resize,80));

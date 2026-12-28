@@ -7,8 +7,9 @@ const mixer={
     decoded:0,missing:0,canStream:null
 };
 function audioReady(firstControl=""){
-    const song=cargo.s_dawn;
-    if(!song||book.volume===0)return;
+    // This may be the only gesture before a long cutscene. Authorize the
+    // audio context now, even if the last local sound script is still loading.
+    if(book.volume===0)return;
     if(mixer.canStream===null){
         try{
             const audio=new Audio();
@@ -114,7 +115,10 @@ function tickMix(dt){
     for(let i=0;i<2;i++){
         const layer=mixer.loops[i],wish=i?mixer.ambient:mixer.track;
         const target=i?(wish==="hearth"?.188:.217):(mixer.base||0);
-        if(wish!==layer.name&&layer.level<.014){
+        // A silent layer with the requested name can be waiting for its
+        // deferred data. Recheck only the current scene, never replay old cues.
+        const arrived=wish&&!layer.url&&cargo["s_"+wish];
+        if((wish!==layer.name||arrived)&&layer.level<.014){
             // Very fast visits can change scene again before the local
             // audio decoder has opened. Coalesce these into the last cue.
             // A stalled or unsupported source must never hold up a scene.
@@ -122,7 +126,7 @@ function tickMix(dt){
                 performance.now()-layer.started<180;
             if(!opening)loadLayer(layer,wish);
         }
-        const active=layer.name===wish&&wish;
+        const active=layer.name===wish&&wish&&layer.url;
         const to=active?(soft?target*.43:target):0;
         layer.level=lerp(layer.level,to,follow(active?2.6:7.17,dt));
         if((wish||"")!==(layer.name||"")||abs(layer.level-to)>.002)mixer.blending=true;

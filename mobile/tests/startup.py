@@ -32,7 +32,14 @@ def wait(p,predicate):
 def cold(b,url,model,sound):
     errors=[]
     p=mobile(b,(390,844),1,errors)
-    p.add_init_script(HOST)
+    p.add_init_script(HOST+"""
+        window.loops=new Set();
+        const play=HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play=function(){
+            if(this.loop)window.loops.add(this);
+            return play.call(this);
+        };
+    """)
     delayed={}
     for file in (model,sound):
         p.route("**/"+file,lambda route:delayed.update({route.request.url.split("/")[-1]:route}))
@@ -50,10 +57,15 @@ def cold(b,url,model,sound):
     wait(p,"!!document.querySelector('[data-id=begin]')")
     assert p.evaluate("reads===1&&!writes&&document.readyState!=='complete'")
     print("PASS interactive before the held audio response")
+    box=p.locator('[data-id=tickets]').bounding_box()
+    p.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
+    wait(p,"!!document.querySelector('[data-id=depart]')")
+    assert p.evaluate("!Tides.s_dawn&&!Tides.s_hearth&&!window.loops.size")
     delayed[sound].continue_()
     p.wait_for_load_state()
-    p.locator('[data-id=tickets]').tap()
-    p.locator('[data-id=depart]').wait_for()
+    assert p.evaluate("!!Tides.s_dawn&&!!Tides.s_hearth")
+    wait(p,"window.loops.size===2 && Array.from(window.loops).every(el=>!el.paused&&el.readyState>=2&&el.currentTime>0)")
+    print("PASS music and ambience after delayed sound, no second tap")
     p.locator('[data-id=tickets-back], [data-id=leave]').first.wait_for()
     assert p.evaluate("reads===1&&!writes")
     assert not errors,errors
