@@ -145,8 +145,16 @@ def resting(b,url):
     tap(p,'[data-id="leaf-1"]')
     wait(p,"P.stage.tab===1&&!!document.querySelector('.trial-art')&&!P.raf")
     assert p.evaluate("P.frames")>at
+    # Even the *first* rotated paint must discard the old top/right edges.
+    p.evaluate("""() => {
+        window.onTurn=null;
+        window.addEventListener("resize",()=>{
+            requestAnimationFrame(()=>window.onTurn=[P.view.top,P.view.right]);
+        },{once:true})
+    }""")
     p.set_viewport_size(dict(width=820,height=377))
-    wait(p,"P.view.land&&!P.raf")
+    wait(p,"P.view.land&&window.onTurn&&!P.raf")
+    assert p.evaluate("window.onTurn")==[48,0]
     tap(p,'[data-id="leaf-0"]')
     wait(p,"P.stage.tab===0&&!P.raf")
     tap(p,'[data-id="chart"]')

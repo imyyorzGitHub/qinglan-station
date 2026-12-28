@@ -1,3 +1,14 @@
+// Carry the deadline forward on irregular refresh rates. A fixed 38.9 ms
+// elapsed-time test would throw away the second refresh at 60 Hz and
+// halve a 30 Hz WebView. Both quality tiers target 30 submissions per s.
+const framePeriod=1000/30;
+let nextFrame=0;
+function readyForFrame(now,elapsed){
+    if(prevTime&&(elapsed<23.8||now+3.4<nextFrame))return false;
+    // Restart the cadence after a stall. Never replay skipped frames.
+    nextFrame=(!prevTime||now-nextFrame>=25?now:nextFrame)+framePeriod;
+    return true;
+}
 function startClock(){
     if(gfx&&port.ready&&!raf&&!paused&&!sleeping&&!document.hidden)raf=requestAnimationFrame(timestep);
 }
@@ -28,7 +39,7 @@ function timestep(now){
         catch(error){stop(error);return}
     }
     const elapsed=prevTime?now-prevTime:0;
-    if(elapsed&&elapsed<(quality?30.6:38.9)){startClock();return}
+    if(!readyForFrame(now,elapsed)){startClock();return}
     const dt=prevTime?min(.085,max(.001,elapsed*.001)):1/60;
     prevTime=now;
     const since=performance.now();

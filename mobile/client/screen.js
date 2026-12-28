@@ -7,7 +7,8 @@ const sampling={thin:false,count:0,bad:0,draws:0,faces:0,cpu:0,deltas:[],rebuild
 function resize(){
     const w=play.clientWidth||window.innerWidth,h=play.clientHeight||window.innerHeight;
     const layout=w!==view.w||h!==view.h;
-    view.w=w;view.h=h;view.land=w>h*1.13;
+    const land=w>h*1.13,turned=view.w>0&&land!==view.land;
+    view.w=w;view.h=h;view.land=land;
     view.dpr=min(quality?1.5:book.detail===0&&sampling.thin?.794:1,window.devicePixelRatio||1,sqrt((quality?2000000:1000000)/(w*h)));
     const a=round(w*view.dpr),b=round(h*view.dpr);
     if(a!==canvas.width||b!==canvas.height){
@@ -17,6 +18,14 @@ function resize(){
     }
     if(layout){
         inputCancel();
+        // A portrait safe-area rectangle gives wrong right/bottom edges
+        // in landscape. Never leave the rotated menu there for a debounce
+        // interval. Ask for its new location now and again once it settles.
+        if(turned){
+            port.rect=null;
+            port.layoutId++;
+            if(port.version)measurePort();
+        }
         margins();
         clearTimeout(lensTimer);
         lensTimer=setTimeout(()=>{if(port.ready)measurePort()},93);
