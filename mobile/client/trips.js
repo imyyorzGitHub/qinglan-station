@@ -254,7 +254,7 @@ function proofCard(day,a,b){
        '<p>换一盘试试。'+best(day).plans.map(v=>v[0]+" 派 "+v[1]+" 卷").join("、")+'，正好能收满。原料的上界和烤盘的收入对上了。</p></div>';
 }
 routes.ticket={
-    frame(){},hud:layPage,
+    still:true,frame(){},hud:layPage,
     html(s){
         const [a,b]=split();
         const proofs=s.proof?proofCard(book.day,a,b):

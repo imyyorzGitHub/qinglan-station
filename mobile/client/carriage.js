@@ -244,7 +244,7 @@ function receiptComparison(s){
       leafToggle("leave","回到餐车",true),"","writing");
 }
 routes.stubs={
-    frame(){},html:s=>receiptComparison(s.returnTo),hud:layPage,
+    still:true,frame(){},html:s=>receiptComparison(s.returnTo),hud:layPage,
     action(id){if(id==="leave")setStage("dining",{resume:stage.returnTo})}
 };
 function seatX(index){return 1.84-.92*index}

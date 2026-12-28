@@ -251,7 +251,7 @@ routes.stage={
     }
 };
 routes.playbill={
-    frame(){},hud:layPage,
+    still:true,frame(){},hud:layPage,
     html(s){
         const act=s.origin.part;
         const lines=[

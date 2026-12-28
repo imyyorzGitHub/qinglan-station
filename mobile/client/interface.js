@@ -4,6 +4,7 @@ function toast(text,mark='',length=2.38){
     banner.innerHTML=(mark?icon(mark):"")+escapeText(text);
     banner.classList.add("lit");
     toastEnd=gameTime+length;
+    if(artReady)startClock();
 }
 function scatter(x,y,large=false){
     if(book.calm)return;

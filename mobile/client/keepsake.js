@@ -255,7 +255,7 @@ function eveningSheet(s){
 }
 routes.hundred={
     enter(s){s.full=true;s.pledge=true},
-    html:eveningSheet,frame(){},hud:layPage,
+    html:eveningSheet,still:true,frame(){},hud:layPage,
     action(id){
         const s=stage;
         if(id==="leave"){setStage("relic",{fromDining:s.fromDining});return}

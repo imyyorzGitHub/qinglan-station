@@ -167,7 +167,7 @@ function chartTap(p){
     toast("带麦粒去这儿看看","pin");
 }
 routes.chart={
-    frame(){},html:chartHTML,hud:fitMap,up:chartTap,
+    still:true,frame(){},html:chartHTML,hud:fitMap,up:chartTap,
     action(id){
         if(id==="diary")diary();
         else if(id==="leave")stageExit();
@@ -414,7 +414,7 @@ function changeSettings(id,s){
         book.detail=n;
         quality=n===1?0:1;
         if(gfx)gfx.low=!quality;
-        sampling.bad=0;resize();
+        sampling.bad=0;sampling.thin=false;resize();
     }else if(id==="save"){remember();syncIcon()}
     else if(id==="j-cover"){
         remember();hush();
@@ -463,7 +463,7 @@ function journalAction(id){
     if(id.startsWith("roll"))trialPlan(s,s.pie,s.roll+step);
 }
 routes.diary={
-    html:journalHTML,frame(){},hud:layPage,action:journalAction,
+    html:journalHTML,still:true,frame(){},hud:layPage,action:journalAction,
     down(p){
         const el=document.querySelector(".trial-art");
         if(p.button||!el)return;
@@ -513,7 +513,7 @@ function mailHTML(s){
     return pageShell("小镇信箱",meter(postLetters.filter((v,i)=>postEnabled(i)).length+" 封","mail"),body,"","writing");
 }
 routes.mail={
-    frame(){},html:mailHTML,hud:layPage,
+    still:true,frame(){},html:mailHTML,hud:layPage,
     action(id){
         const s=stage;
         if(id.startsWith("mail-")){

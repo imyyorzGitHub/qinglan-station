@@ -1,14 +1,14 @@
 const $=id=>document.getElementById(id);
 const panel=$("hud"),canvas=$("sea"),splash=$('splash'),play=$("play");
 let gfx=null,quality=1,frames=0,gameTime=0,prevTime=0,raf=0,paused=false;
-let problem=false,recoveries=0,returnDeadline=0,artReady=false,lensTimer=0;
+let problem=false,sleeping=false,recoveries=0,returnDeadline=0,artReady=false,lensTimer=0;
 const failures=[];
-const sampling={count:0,bad:0,draws:0,faces:0,cpu:0,deltas:[],rebuild:0,peakDraws:0,peakFaces:0};
+const sampling={thin:false,count:0,bad:0,draws:0,faces:0,cpu:0,deltas:[],rebuild:0,peakDraws:0,peakFaces:0};
 function resize(){
     const w=play.clientWidth||window.innerWidth,h=play.clientHeight||window.innerHeight;
     const layout=w!==view.w||h!==view.h;
     view.w=w;view.h=h;view.land=w>h*1.13;
-    view.dpr=min(quality?1.5:1,window.devicePixelRatio||1,sqrt((quality?2000000:1000000)/(w*h)));
+    view.dpr=min(quality?1.5:book.detail===0&&sampling.thin?.794:1,window.devicePixelRatio||1,sqrt((quality?2000000:1000000)/(w*h)));
     const a=round(w*view.dpr),b=round(h*view.dpr);
     if(a!==canvas.width||b!==canvas.height){
         sampling.rebuild++;
@@ -70,7 +70,7 @@ function repair(manual=false){
         artReady=false;prevTime=0;
         for(const id of ["compat","restart"])if($(id))$(id).remove();
         splash.querySelector("span").textContent="小镇的灯亮起来了…";
-        quietAudio(document.hidden);
+        quietAudio(sleeping||document.hidden);
         startClock();
     }catch(e){stop(e,false)}
 }
@@ -94,7 +94,7 @@ function contextLost(e){
     },5500);
 }
 function pauseGame(hide){
-    prevTime=0;
+    sleeping=hide;prevTime=0;
     if(hide){
         inputCancel();
         if(paused){quietAudio(true);return}
@@ -113,12 +113,14 @@ function complexity(dt,cost){
     p.draws=gfx.draws;p.faces=gfx.tris;
     p.peakDraws=max(p.peakDraws,p.draws);p.peakFaces=max(p.peakFaces,p.faces);
     p.cpu=cost;
-    if(dt>0&&dt<450){
+    if(dt>0&&dt<4600&&!routes[stage.key].still){
         p.deltas[p.count++%180]=dt;
-        if(frames>12)p.bad=clamp(p.bad+(dt>54?1:-.54),0,28);
+        const threshold=quality?54:90;
+        if(frames>4)p.bad=clamp(p.bad+(dt>190?5:dt>106?2:dt>threshold?1:-.81),0,28);
     }
-    if(book.detail===0&&quality&&p.bad>=25){
-        quality=0;gfx.low=true;resize();
+    if(book.detail===0&&p.bad>=25){
+        if(quality){quality=0;gfx.low=true;resize()}
+        else if(!p.thin){p.thin=true;resize()}
         p.bad=0;
     }
 }

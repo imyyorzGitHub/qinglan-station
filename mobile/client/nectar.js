@@ -73,7 +73,7 @@ function blossomsReturn(s){
     else{diary(s.diaryTab);stage.station=s.station||"town"}
 }
 routes.blossoms={
-    html:embroiderPanel,frame(){},hud:layPage,
+    html:embroiderPanel,still:true,frame(){},hud:layPage,
     action(id){
         const s=stage;
         if(id==="leave"){blossomsReturn(s);return}

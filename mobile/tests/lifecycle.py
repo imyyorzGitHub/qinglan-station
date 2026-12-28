@@ -28,7 +28,7 @@ def snap(p,name):
 
 
 def tap(p,selector):
-    loc=p.locator(selector)
+    loc=p.locator(selector).first
     bb=loc.bounding_box()
     assert bb and not loc.is_disabled(),selector
     x=bb['x']+bb['width']*.5
@@ -131,6 +131,33 @@ def loss(b,url):
     p.close()
 
 
+def resting(b,url):
+    errors=[]
+    p=mobile(b,(375,812),1,errors)
+    p.add_init_script(CHROME)
+    p.goto(url)
+    wait(p,"window.Pocket && Pocket.frames>=1",24)
+    p.evaluate("window.P=Pocket;P.diary(0)")
+    wait(p,"P.stage.key==='diary'&&!P.raf",8)
+    at=p.evaluate("P.frames")
+    p.wait_for_timeout(208)
+    assert p.evaluate("P.frames")==at
+    tap(p,'[data-id="leaf-1"]')
+    wait(p,"P.stage.tab===1&&!!document.querySelector('.trial-art')&&!P.raf")
+    assert p.evaluate("P.frames")>at
+    p.set_viewport_size(dict(width=820,height=377))
+    wait(p,"P.view.land&&!P.raf")
+    tap(p,'[data-id="leaf-0"]')
+    wait(p,"P.stage.tab===0&&!P.raf")
+    tap(p,'[data-id="chart"]')
+    wait(p,"P.stage.key==='chart'&&!P.raf")
+    tap(p,'[data-id="leave"]')
+    wait(p,"P.stage.key==='town'&&P.raf",12)
+    assert not errors,errors
+    print("PASS diary and map sleep and wake by touch or resize")
+    p.close()
+
+
 def minimum(b,url):
     errors=[]
     p=mobile(b,(392,788),2,errors)
@@ -178,3 +205,5 @@ if __name__=="__main__":
                 loss(b,url)
             if args.only in (None,'min'):
                 minimum(b,url)
+            if args.only in (None,'rest'):
+                resting(b,url)

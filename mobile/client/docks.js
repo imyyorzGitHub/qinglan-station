@@ -127,7 +127,7 @@ function editRates(s){
 }
 function backToBill(s){setStage("soda",{returnTo:s.source})}
 routes.tariff={
-    html:editRates,hud:layPage,frame(){},
+    html:editRates,hud:layPage,still:true,frame(){},
     action(id){
         const s=stage;
         if(id==="leave"){backToBill(s);return}

@@ -652,3 +652,22 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
     .horizon .flower-sale .task-hint{display:none}
     .horizon .flower-sale .task-hint:only-child{display:block}
 }
+
+/* The first HTML frame stays readable while the WebView mounts the
+   archive, loads the diary and links programs. */
+#splash{background-color:#18798b;background-image:linear-gradient(170deg,#08527390,#2082a64f 35%,#106478b8 58%,#104753f7 96%),url(./sky.webp);background-size:cover;background-position:12% 50%;text-align:center;padding:var(--top) var(--right) var(--bottom) var(--left);overflow:hidden}
+#splash:not(.rest):before,#splash:not(.rest):after{position:absolute;content:"";width:120%;height:13%;bottom:-5%;left:-10%;background:rgba(36,102,109,.51);transform:rotate(-4deg);border-radius:100% 49% 0 0;border-top:2px solid #98dbcc47}
+#splash:not(.rest):after{border-radius:84% 88% 0 0;bottom:-6%;transform:rotate(6deg);background:#133f4980}
+.dawn-bell{width:51vmin;max-width:247px;height:28vh;max-height:231px;margin:1.7vh 0;filter:drop-shadow(0 4px 0 #71412336)}
+.bell-rope{transform-origin:110px 9px;animation:bell-draft 2.359s ease-in-out infinite alternate}
+@keyframes bell-draft{from{transform:rotate(7deg)}to{transform:rotate(-11deg)}}
+#splash strong{font-size:12vmin;line-height:1.3;letter-spacing:.035em}
+.dawn-label{font-size:13px;letter-spacing:.19em;font-weight:600;text-shadow:0 1px 5px #112f39}
+#splash p{font-size:14px;line-height:1.85;max-width:90%;text-shadow:0 2px 2px #1b3c45;margin:1.4vh 0 3.6vh}
+#splash span{font-size:13px;border:1px solid #ffdd9796;border-radius:40px;line-height:1.65;background:#143f4c85;padding:6px 19px;margin:0}
+#splash.rest .dawn-label,#splash.rest p,#splash.rest .dawn-bell{display:none}
+#splash.rest span{margin-top:14px}
+#splash noscript{background:#fff6d9;color:#093b3a;padding:10px 17px;border-radius:20px;margin-top:6px;font-size:14px}
+@media(min-width:760px) and (min-height:760px){#splash strong{font-size:81px}}
+@media(max-height:480px){.dawn-bell{height:24vh;margin:1vh 0}#splash strong{font-size:9.9vmin}#splash p{font-size:13px;margin:.55vh auto 2vh}.dawn-label{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.bell-rope{animation:none}}

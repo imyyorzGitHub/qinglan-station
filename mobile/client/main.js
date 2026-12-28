@@ -1,16 +1,18 @@
 function startClock(){
-    if(gfx&&port.ready&&!raf&&!paused&&!document.hidden)raf=requestAnimationFrame(timestep);
+    if(gfx&&port.ready&&!raf&&!paused&&!sleeping&&!document.hidden)raf=requestAnimationFrame(timestep);
 }
 function frame(dt){
     cursorM=0;
     gameTime+=dt;stage.age+=dt;uiAge+=dt;
     const s=stage;
+    gfx.arrive(s.key);
     routes[s.key].frame(gfx,gameTime,dt,s);
     if(stage!==s){
         cursorM=0;
+        gfx.arrive(stage.key);
         routes[stage.key].frame(gfx,gameTime,0,stage);
     }
-    gfx.finishBlock();gfx.finishSky();
+    gfx.finishBlock();gfx.finishSky();gfx.trim();
     hud();tickMix(dt);
     frames++;
     if(!artReady){
@@ -20,7 +22,11 @@ function frame(dt){
 }
 function timestep(now){
     raf=0;
-    if(paused||document.hidden)return;
+    if(paused||sleeping||document.hidden||!gfx)return;
+    if(!artReady){
+        try{if(!gfx.prime()){startClock();return}}
+        catch(error){stop(error);return}
+    }
     const elapsed=prevTime?now-prevTime:0;
     if(elapsed&&elapsed<(quality?30.6:38.9)){startClock();return}
     const dt=prevTime?min(.085,max(.001,elapsed*.001)):1/60;
@@ -28,6 +34,13 @@ function timestep(now){
     const since=performance.now();
     try{frame(dt);complexity(elapsed,performance.now()-since)}
     catch(error){stop(error);return}
+    const then=stage.key==="soda"&&/^(note|logbook|trade)$/.test(stage.mode);
+    // A paper map, letter or receipt can sleep indefinitely. DOM scrolling
+    // is native. Input, resize, scene changes and foregrounding wake it up.
+    if((routes[stage.key].still||then)&&!changed&&!toastEnd&&!mixer.blending){
+        prevTime=0;
+        return;
+    }
     startClock();
 }
 function boot(){

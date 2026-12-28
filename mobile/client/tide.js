@@ -128,8 +128,9 @@ function setStage(key,data={}){
     changed=true;uiAge=0;
     const route=routes[key];
     if(route.enter)route.enter(stage);
+    if(artReady)startClock();
 }
-function touchUp(){changed=true}
+function touchUp(){changed=true;if(artReady)startClock()}
 function count(bits){
     let n=0;
     while(bits>0){n++;bits&=bits-1}

@@ -54,6 +54,7 @@ function cue(track,ambient,volume=.388){
     mixer.track=track||"";mixer.ambient=ambient||"";mixer.base=volume;
 }
 function tickMix(dt){
+    mixer.blending=false;
     if(!mixer.unlocked||mixer.muted||!book.volume)return;
     const soft=!!mixer.voice||stage.key==="chat";
     for(let i=0;i<2;i++){
@@ -75,6 +76,7 @@ function tickMix(dt){
         const active=layer.name===wish&&wish;
         const to=active?(soft?target*.43:target):0;
         layer.level=lerp(layer.level,to,follow(active?2.6:7.17,dt));
+        if((wish||"")!==(layer.name||"")||abs(layer.level-to)>.002)mixer.blending=true;
         if(layer.gain)layer.gain.gain.value=layer.level;
         else layer.audio.volume=clamp(layer.level*book.volume);
     }

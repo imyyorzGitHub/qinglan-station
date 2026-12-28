@@ -13,13 +13,18 @@ const glPrograms={
     lacquer:['mesh','lacquer',''],paper:['mesh','paper',''],spring:['mesh','sun spring','']
 };
 const quadData=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
+const firstView=["shade","castGroup","soil","prop","paper","sky","contact","person","face"];
 const readyPictures=['sky','canopy','meadow','ochre','headland','copse'];
 class Harbour {
     constructor(gl,low){
         this.gl=gl;
         this.low=low;
         this.programs=Object.create(null);
+        this.linking=Object.create(null);
+        this.parallel=gl.getExtension('KHR_parallel_shader_compile');
+        this.opening=0;this.warmAt=0;
         this.cache=Object.create(null);
+        this.resident=0;this.sinceTrim=0;this.room="";
         this.textures=Object.create(null);
         this.labelImages=Object.create(null);
         this.draws=0;this.tris=0;this.passes=0;
@@ -56,8 +61,8 @@ class Harbour {
         gl.bindBuffer(target,b); gl.bufferData(target,data,gl.STATIC_DRAW);
         return b;
     }
-    program(key){
-        if(this.programs[key])return this.programs[key];
+    link(key){
+        if(this.linking[key]||this.programs[key])return;
         const gl=this.gl,def=glPrograms[key],p=gl.createProgram();
         const defs=def[2].split(" ").filter(Boolean).map(s=>"#define "+s+" 1\n").join("")+
                                "#define NROWS "+this.cap*3+"\n#define PARTS "+this.batchSize+"\n";
@@ -75,6 +80,12 @@ class Harbour {
         }
         for(let j=0;j<attributeNames.length;j++)gl.bindAttribLocation(p,j,attributeNames[j]);
         gl.linkProgram(p);
+        this.linking[key]=p;
+    }
+    program(key){
+        if(this.programs[key])return this.programs[key];
+        this.link(key);
+        const gl=this.gl,p=this.linking[key];
         if(!gl.getProgramParameter(p,gl.LINK_STATUS)){
             const reasons=gl.getAttachedShaders(p).map(o=>gl.getShaderInfoLog(o));
             throw Error(key+' '+gl.getProgramInfoLog(p)+' '+reasons.join(" "));
@@ -84,12 +95,14 @@ class Harbour {
             const e=gl.getActiveUniform(p,i);
             api[e.name.replace('[0]','')]=gl.getUniformLocation(p,e.name);
         }
+        delete this.linking[key];
         this.programs[key]=api;
         return api;
     }
     dispose(){
         const gl=this.gl;
         for(const k of Object.keys(this.programs))gl.deleteProgram(this.programs[k].id);
+        for(const k of Object.keys(this.linking))gl.deleteProgram(this.linking[k]);
         for(const k of Object.keys(this.cache)){
             gl.deleteBuffer(this.cache[k].verts);gl.deleteBuffer(this.cache[k].faces);
         }
@@ -117,7 +130,7 @@ class Harbour {
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
         return {fb,z,tex,size,ok,x:Infinity,y:Infinity};
     }
-    upload(tex,image,repeat=false){
+    upload(tex,image,repeat=false,mipmap=true){
         const gl=this.gl;
         gl.bindTexture(gl.TEXTURE_2D,tex);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
@@ -125,12 +138,13 @@ class Harbour {
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
         }
-        const pot=!(image.width&(image.width-1))&&!(image.height&(image.height-1));
+        const pot=mipmap&&!(image.width&(image.width-1))&&!(image.height&(image.height-1));
         if(pot)gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,pot?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
     }
-    fitPicture(image){
-        const limit=this.low?min(1024,this.textureLimit):this.textureLimit;
+    fitPicture(image,key){
+        const size=this.low?(key==="sky"?1024:512):this.textureLimit;
+        const limit=min(this.textureLimit,size);
         const raw=max(image.width,image.height);
         if(raw<=limit)return image;
         // Keep the dimension ratio and power-of-two repeat support.
@@ -142,6 +156,41 @@ class Harbour {
         if(!g)throw Error("贴图缩放暂时不可用");
         g.drawImage(image,0,0,c.width,c.height);
         return c;
+    }
+    // Link independent programs before asking for the first result. Driver
+    // work overlaps image transfer. Yield between long uploads, even where
+    // KHR_parallel_shader_compile isn't implemented.
+    prime(){
+        const gl=this.gl,start=performance.now();
+        if(!this.opening){
+            this.opening=start||.01;
+            for(const name of firstView)this.link(name);
+            gl.flush();
+        }
+        const slack=start-this.opening<1460;
+        while(this.warmAt<readyPictures.length){
+            const j=this.warmAt++;
+            if(pictures[readyPictures[j]])this.photo(j);
+            if(slack&&performance.now()-start>7)return false;
+        }
+        for(const key of firstView){
+            const p=this.linking[key];
+            if(!p)continue;
+            if(slack&&this.parallel&&!gl.getProgramParameter(p,this.parallel.COMPLETION_STATUS_KHR))return false;
+            this.program(key);
+            if(slack&&performance.now()-start>7)return false;
+        }
+        return true;
+    }
+    photo(i){
+        const gl=this.gl,name=readyPictures[i],image=pictures[name],tex=this.textures[name];
+        gl.activeTexture(gl.TEXTURE0+(i>3?i+2:i));
+        if(image&&(tex.img!==image||(tex.low!==this.low&&max(image.width,image.height)>512))){
+            const fitted=this.fitPicture(image,name);
+            this.upload(tex.id,fitted,i>=2&&i<=4,i!==0);
+            tex.width=fitted.width;tex.low=this.low;tex.img=image;
+            if(fitted!==image)fitted.width=fitted.height=1;
+        }else gl.bindTexture(gl.TEXTURE_2D,tex.id);
     }
     start(time,evening,night,light=FLAT){
         const gl=this.gl;
@@ -158,16 +207,12 @@ class Harbour {
         gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
         gl.clearColor(.519,.783,.93,1);
         gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
-        for(let i=0;i<readyPictures.length;i++){
-            const name=readyPictures[i],image=pictures[name],tex=this.textures[name];
-            gl.activeTexture(gl.TEXTURE0+(i>3?i+2:i));
-            if(image&&(tex.img!==image||(tex.low!==this.low&&max(image.width,image.height)>1024))){
-                const fitted=this.fitPicture(image);
-                this.upload(tex.id,fitted,i>=2&&i<=4);
-                tex.width=fitted.width;tex.low=this.low;tex.img=image;
-                if(fitted!==image)fitted.width=fitted.height=1;
-            }else gl.bindTexture(gl.TEXTURE_2D,tex.id);
+        if(this.atlas.size!==min(this.textureLimit,this.low?512:1024)){
+            const prev=this.atlas;
+            this.atlas=this.makeShadow(min(this.textureLimit,this.low?512:1024));
+            gl.deleteTexture(prev.tex);gl.deleteRenderbuffer(prev.z);gl.deleteFramebuffer(prev.fb);
         }
+        for(let i=0;i<readyPictures.length;i++)this.photo(i);
         gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.atlas.tex);
         this.shadow[3]=0;
         this.subject=null;
@@ -217,16 +262,56 @@ class Harbour {
         if(u.copse)gl.uniform1i(u.copse,7);
         return u;
     }
+    releaseMesh(name){
+        const entry=this.cache[name];
+        if(!entry)return;
+        if(this.stream===entry)this.stream=null;
+        this.gl.deleteBuffer(entry.verts);this.gl.deleteBuffer(entry.faces);
+        this.resident-=entry.byteSize;
+        delete this.cache[name];
+    }
+    arrive(room){
+        const old=this.room;
+        if(room===old)return;
+        this.room=room;
+        if(old==="tea")this.releaseMesh("blackTea");
+        if(old==="shop"||old==="glaze"){
+            this.releaseMesh("gold");
+            if(room!=="shop")for(let n=0;n<3;n++)this.releaseMesh("drizzle"+n);
+        }
+        const key=old==="soda"?"seltzer":old==="honey"?"honeyBoat":old==="dining"?"dining":"";
+        if(key&&this.labelImages[key]){
+            this.gl.deleteTexture(this.labelImages[key]);delete this.labelImages[key];
+        }
+        this.sinceTrim=71;
+    }
+    trim(){
+        if(++this.sinceTrim<72)return;
+        this.sinceTrim=0;
+        const budget=(this.low?9:13)*1048576;
+        if(this.resident<=budget)return;
+        const entries=Object.keys(this.cache).filter(k=>atlas.meshes[k]&&this.cache[k].used<frames-2);
+        entries.sort((a,b)=>this.cache[a].used-this.cache[b].used);
+        for(const k of entries){
+            this.releaseMesh(k);
+            if(this.resident<=budget*.91)break;
+        }
+    }
     uploadModel(name,m){
         const gl=this.gl;
         this.stream=null;
         const record={verts:this.buffer(gl.ARRAY_BUFFER,m.data),faces:this.buffer(gl.ELEMENT_ARRAY_BUFFER,m.idx),
                       stride:m.stride,count:m.idx.length,palette:m.palette,body:m.body,uv:m.hasUV};
+        record.used=frames;
+        record.byteSize=m.data.byteLength+m.idx.byteLength;
+        this.resident+=record.byteSize;
         this.cache[name]=record;
         return record;
     }
     asset(name){
-        return this.cache[name]||this.uploadModel(name,decodeModel(name,this.cap));
+        const entry=this.cache[name]||this.uploadModel(name,decodeModel(name,this.cap));
+        entry.used=frames;
+        return entry;
     }
     bindMask(mask){
         const gl=this.gl,diff=mask^this.attributes;
