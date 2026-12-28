@@ -541,8 +541,8 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .ledger-toggles{display:flex;flex-wrap:wrap;justify-content:space-evenly}
 .tight #hud .booking-actions .primary{min-width:100px;font-size:15px;padding:6px 12px}
 .tight #hud .booking-actions>*+*{margin-left:7px!important}
-.tight #hud .mode-breadcat .shortcuts .round{width:39px;height:39px}
-.tight #hud .mode-breadcat .shortcuts .primary{min-width:69px}
+.tight #hud.mode-breadcat .shortcuts .round{width:39px;height:39px}
+.tight #hud.mode-breadcat .shortcuts .primary{min-width:69px}
 
 .soda-story{position:absolute;top:calc(var(--top) + 68px);left:calc(var(--left) + 15px);right:calc(var(--right) + 15px);max-width:499px;margin:auto;text-align:center;line-height:1.45;font-size:14px;color:#fffae9;padding:8px 13px;border-radius:17px;background:var(--slate)}
 .soda-panel{position:absolute;bottom:calc(var(--bottom) + 14px);left:calc(var(--left) + 9px);right:calc(var(--right) + 9px);display:flex;flex-direction:column;max-width:518px;margin:auto}
@@ -773,3 +773,184 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .readings p{font-size:13px;line-height:1.62;color:#6b5a45}
 .tight .readings>div{font-size:13px}
 .readings button.leaf-toggle .symbol{height:18px;margin-right:6px}
+
+/* Narrow landscape and half-size sheets. Work inside the host safe
+   rectangle, not the glass width. Keep the diorama and exit in view. */
+.compact #hud .trip-close{left:6px;top:6px;width:39px;height:39px}
+.compact #hud .trip-label{left:50px;top:7px;transform:none;font-size:14px;min-height:35px;padding:0 10px}
+.compact #hud .trip-label .symbol{display:none}
+.compact .roundtrip{padding:5px 6px;justify-content:center}
+.compact .trip-route{min-height:39px}
+.compact #hud .stub-arrow{width:36px;height:37px}
+.compact .pass-detail{line-height:1.1}
+.compact .pass-detail b{font-size:11px}
+.compact .pass-detail h2{font-size:16px;line-height:1.23;white-space:nowrap}
+.compact .roundtrip p{font-size:12px;padding:1px 5px;line-height:1.36}
+.compact .trip-index{margin:2px 0}
+.compact #hud .crowded .pick-stop{height:37px}
+.compact #hud .crowded .pick-stop .symbol{width:32px;height:32px;padding:5px}
+.compact .trip-foot{padding:3px 4px 0;margin:1px 0 0}
+.compact .trip-foot small{line-height:1.1;white-space:nowrap}
+.compact #hud .crowded .trip-foot button{min-width:81px;font-size:15px;padding:4px;min-height:39px}
+.compact .toolbar{left:calc(var(--left) + 6px);top:calc(var(--top) + 6px);right:calc(var(--right) + 6px)}
+.compact #hud .toolbar .round{width:39px;height:39px;flex-shrink:0}
+.compact #hud .tour-tag{font-size:13px;min-height:39px;padding:0 8px;white-space:nowrap}
+.compact .toolbar .wallet,.compact .toolbar .bar-title{white-space:nowrap;font-size:13px;min-height:32px;padding:4px 8px}
+.compact #hud .toolbar .symbol{width:19px;height:19px}
+
+/* When the stage is shorter than a phone, put both the bill and the
+   heading above the model. Keep the entire order form in the other half. */
+.shallow .side-title,.columns .mode-soda .side-title{right:54%}
+.compact .side-title,.compact .mode-dining .side-title,.compact .mode-soda .side-title,.compact .mode-rail .side-title{right:calc(var(--right) + var(--desk) + 10px)}
+.compact #hud .side-title .wallet{position:absolute;margin:0!important;top:44px;left:0;min-height:28px;font-size:12px}
+.compact .mode-rail .rail-panel,.compact .soda-panel,.compact .booking,.compact .stage-board,.compact .work-orders{left:auto;width:var(--desk);right:calc(var(--right) + 6px);bottom:calc(var(--bottom) + 8px)}
+.compact .mode-rail .rail-panel{bottom:var(--bottom);width:calc(var(--desk) + 12px)}
+.compact #hud .price-pad .round{width:34px;height:42px;flex-shrink:0}
+.compact .price-pad{padding:1px}
+.compact .dual-prices .price-display{min-width:0;font-size:11px;white-space:normal}
+.compact #hud .price-display b{font-size:12px;white-space:nowrap}
+.compact .mode-rail .rail-panel .judge{font-size:12px;line-height:1.38;padding:5px 6px}
+.compact #hud .rail-trip button{padding:6px 8px}
+.compact #hud .rail-trip .primary{min-width:95px;font-size:14px}
+.compact .offer-lamp{font-size:12px;padding:4px 7px}
+.compact .offer-lamp>span{padding:0 2px}
+.compact .mode-rail .price-line{padding:4px 6px}
+.compact .mode-rail .price-line b{margin-right:6px}
+.compact .mode-rail .price-line .symbol{display:none}
+.shallow .booking{bottom:calc(var(--bottom) + 7px)}
+.compact .passbook{padding:2px}
+.compact .booking .stock{font-size:11px;padding:6px 2px}
+.compact #hud .coupon{height:48px;font-size:13px;padding:3px 0;min-width:0}
+.compact #hud .coupon .symbol{height:14px;width:14px;margin-right:1px}
+.compact .street-row strong{width:17px;font-size:12px}
+.compact .booking p{padding:3px 6px;font-size:12px;margin:4px auto;min-height:28px}
+.compact #hud .booking-actions .round{width:38px;height:39px;flex-shrink:0}
+.compact #hud .booking-actions .primary{min-width:76px;font-size:14px;padding:3px 7px}
+.compact #hud .booking-actions>*+*{margin-left:4px!important}
+.compact .act-data{padding:6px;line-height:1.3}
+.compact .stage-board p{font-size:13px;line-height:1.47}
+.compact #hud .show-buttons .round{width:39px;height:40px;flex-shrink:0}
+.compact #hud .show-buttons>*+*{margin-left:4px}
+.compact #hud .show-buttons .small,.compact #hud .show-buttons .primary{font-size:13px;white-space:nowrap;padding:5px 7px;min-width:0}
+.compact .show-buttons :not(.round) .symbol{display:none}
+.horizon #hud .source-count{font-size:12px;padding:3px 8px}
+.horizon #hud .source-count .symbol{width:16px;height:16px;margin-right:3px}
+.shallow .mode-bench .toolbar{top:calc(var(--top) + 5px)}
+.shallow #hud.mode-bench .toolbar .round{width:39px;height:39px}
+.shallow .mode-bench .toolbar .wallet{font-size:12px;padding:3px 8px}
+.shallow .work-orders{bottom:calc(var(--bottom) + 11px)}
+.shallow .work-orders .counter-text,.compact .work-orders .counter-text{font-size:12px;padding:4px 6px;min-height:27px}
+.shallow .choices,.shallow .moulds,.compact .choices,.compact .moulds{margin:6px 0 10px}
+.shallow #hud .recipe,.compact #hud .recipe{padding:5px 2px}
+.shallow .recipe-main b,.shallow .recipe-main strong,.compact .recipe-main b,.compact .recipe-main strong{font-size:15px}
+.shallow .recipe-needs,.compact .recipe-needs{white-space:nowrap;font-size:11px}
+.compact #hud .source-count{font-size:12px;padding:4px 7px}
+.compact #hud .source-count .symbol{display:none}
+.compact #hud .work-tools .round{width:42px;height:42px;flex-shrink:0}
+.compact #hud .work-tools .primary,.compact #hud .work-tools .small{min-width:53px;padding:4px 9px;font-size:14px;min-height:42px}
+.compact .work-tools .primary{white-space:nowrap}
+.compact #hud .moulds button{padding:3px;font-size:12px;min-width:0}
+.horizon .soda-request{width:43%;line-height:1.35}
+.shallow .soda-request{width:43%;top:calc(var(--top) + 61px);padding:4px 6px;font-size:12px}
+.compact .soda-panel .soda-tanks{font-size:12px;padding:6px 3px}
+.compact .soda-taps{padding:4px 2px 0}
+.compact #hud .soda-taps .tap-label{font-size:13px;min-width:0;min-height:43px;padding:3px 1px;line-height:1.32}
+.compact #hud .tap-label small{white-space:nowrap;letter-spacing:-.03em}
+.compact #hud .soda-dial .penny{width:36px;height:39px;flex-shrink:0}
+.compact #hud .soda-dial .clean{font-size:12px;min-width:36px}
+.compact #hud .soda-dial .readout{min-width:54px;font-size:12px}
+.compact #hud .soda-dial .readout strong{font-size:14px}
+.compact #hud .soda-buttons .round{width:37px;height:39px;flex-shrink:0}
+.compact #hud .soda-buttons .small,.compact #hud .soda-buttons .primary{font-size:13px;min-width:0;white-space:nowrap;padding:5px 8px}
+.compact #hud .soda-buttons>*+*{margin-left:4px}
+.compact .soda-buttons .primary .symbol{display:none}
+.compact .soda-line{font-size:11px;padding:4px 6px;margin:4px 0}
+.compact .soda-name{padding:2px 3px;line-height:1.22}
+.compact .soda-mark{padding:2px 3px;min-width:21px;font-size:12px}
+
+/* Long labels in the toy carriage and the courtyard must not squeeze
+   the knob and turn button into slivers on a 320 px portrait screen. */
+.short:not(.horizon) .toyshelf p{position:relative;width:100%;bottom:auto;left:auto;font-size:13px;line-height:1.4;padding:7px 10px;margin-bottom:5px}
+.short:not(.horizon) .wood-row,.short:not(.horizon) .wood-hint{position:relative;left:auto;bottom:auto;width:100%}
+.short:not(.horizon) .wood-actions{margin-left:0}
+.short:not(.horizon) .wood-hint{font-size:12px;margin:6px 0;text-align:center}
+.short:not(.horizon) #hud .wood-actions .primary .symbol{margin-right:3px}
+.short:not(.horizon) #hud .wood-actions .small .symbol{display:none}
+.short:not(.horizon) #hud .wood-actions .primary{min-width:89px;padding:5px 9px}
+.short:not(.horizon) #hud .wood-actions button{min-height:42px}
+.compact .wood-actions>*+*{margin-left:5px!important}
+.compact #hud .wood-actions .symbol{display:none}
+.compact #hud .wood-actions .round{width:37px;height:40px;flex-shrink:0}
+.compact #hud .wood-actions .round .symbol{display:block}
+.compact #hud .wood-actions .small,.compact #hud .wood-actions .primary{padding:4px 7px;font-size:13px;min-width:0;white-space:nowrap}
+.compact #hud .wood{margin:2px 1px 0;padding:2px 0;min-width:0;min-height:42px;font-size:12px}
+.compact #hud .wood b{top:-11px}
+.compact #hud .wood .symbol{position:absolute;width:14px;height:14px;right:-2px;top:-10px;color:#fff1ae}
+.compact .wood-hint{font-size:12px;line-height:1.26;padding:4px 6px}
+.compact .toyshelf p{font-size:12px;line-height:1.35;padding:6px}
+.compact .yard-panel{left:calc(var(--left) + 4px);right:calc(var(--right) + 4px);bottom:calc(var(--bottom) + 6px);padding:6px calc(var(--desk) + 1px) 6px 5px}
+.compact .yard-panel header{flex-direction:column;align-items:flex-start}
+.compact .yard-panel header strong{font-size:13px}
+.compact .yard-panel header small{margin-left:0;font-size:11px}
+.compact .yard-panel .yard-actions{margin-top:4px;justify-content:space-evenly}
+.compact #hud .yard-actions .round{width:35px;height:38px}
+.compact #hud .yard-actions .small,.compact #hud .yard-actions .primary{font-size:13px;min-width:0;white-space:nowrap;padding:4px 6px;min-height:39px}
+.compact .yard-actions .primary .symbol{display:none}
+.compact .yard-row{right:1px;width:var(--desk);padding:1px;align-items:center}
+.compact #hud .yard-row .round{width:35px;height:42px;flex-shrink:0}
+.compact #hud button.decoration{font-size:11px;min-width:0;padding:5px 1px;min-height:59px;flex-grow:1}
+.compact .soda-request{display:block;width:calc(100% - var(--left) - var(--right) - var(--desk) - 18px);left:calc(var(--left) + 6px);top:calc(var(--top) + 78px);padding:4px;font-size:12px;line-height:1.28}
+.compact .soda-name{display:none}
+.compact .tap-label small.rate{color:#94452d;font-size:11px}
+.compact .tap-label.here small.rate{color:#ffda86}
+
+
+/* Half-height phone sheet. Leave the middle strip to the 3D controls.
+   Repeat the rate with each tap, away from the moving bottle gauge. */
+.low .toolbar{top:calc(var(--top) + 6px);left:calc(var(--left) + 8px);right:calc(var(--right) + 8px)}
+.low #hud .toolbar .round{width:41px;height:41px}
+.low .toolbar .wallet{font-size:13px;min-height:29px;padding:4px 8px}
+.low #hud .source-count{padding:4px 7px;font-size:12px}
+.low .source-count .symbol{display:none}
+.low .work-orders{bottom:calc(var(--bottom) + 8px)}
+.low .work-orders .counter-text{min-height:25px;padding:4px 6px;font-size:12px}
+.low .choices,.low .moulds{margin:5px auto 9px;width:100%}
+.low #hud .recipe{padding:4px 2px}
+.low #hud .work-tools .primary,.low #hud .work-tools .small{min-height:43px}
+.low .soda-request{top:calc(var(--top) + 53px);line-height:1.35;padding:5px 10px;font-size:12px}
+.low .soda-panel{bottom:calc(var(--bottom) + 6px)}
+.low .soda-tanks{padding:5px 3px;font-size:12px}
+.low .soda-taps{padding:3px 5px 0}
+.low #hud .tap-label{font-size:14px;line-height:1.3;padding:4px 0}
+.low #hud .tap-label small{font-size:11px}
+.low .soda-name{display:none}
+.low .tap-label small.rate{color:#94452d}
+.low .tap-label.here small.rate{color:#ffda86}
+.low .soda-dial{padding:1px 4px}
+.low #hud .soda-buttons .primary{min-height:43px}
+.low .soda-buttons{margin-top:4px}
+.low .soda-line{font-size:12px;padding:4px 7px;margin:3px auto 0}
+.shortest .soda-line{display:none}
+.shortest .roundtrip{padding:4px 10px}
+.shortest .trip-index{margin:3px 0}
+.shortest #hud .crowded .pick-stop{height:35px}
+.shortest #hud .crowded .pick-stop .symbol{width:31px;height:31px;padding:4px}
+.shortest .crowded .trip-route{min-height:39px}
+.shortest .crowded .trip-foot{padding:3px 5px 1px}
+.shortest .crowded p{font-size:12px;line-height:1.36}
+.shortest #hud .trip-close{top:6px;width:40px;height:40px}
+.shortest #hud .trip-label{top:7px;min-height:36px;font-size:15px}
+.shortest #hud .coupon{height:45px}
+.shortest .booking .stock{font-size:12px;padding:5px}
+.shortest .booking p{margin:4px 0}
+.shortest .booking{bottom:calc(var(--bottom) + 6px)}
+.shortest .mode-rail .judge{font-size:12px;line-height:1.3;padding:4px 7px}
+.shortest #hud .rail-trip .primary{min-height:41px}
+.shortest .price-line{padding:4px 9px}
+.shortest .rail-panel{bottom:calc(var(--bottom) + 8px)}
+.shortest .dual-prices{margin-top:4px}
+.compact #hud.mode-breadcat .task-foot{flex-direction:column;bottom:calc(var(--bottom) + 8px)}
+.compact #hud.mode-breadcat .task-actions{margin:4px 0 0}
+.compact #hud.mode-breadcat .task-hint{padding:3px 6px;font-size:12px}
+.compact #hud.mode-breadcat .round{width:40px;height:40px}
+.compact #hud.mode-breadcat .primary{min-width:80px;font-size:14px}

@@ -92,8 +92,21 @@ function margins(){
         root.style.setProperty('--'+edge,view[edge]+'px');
     }
     root.classList.toggle("horizon",view.land);
-    view.columns=view.land&&view.w-view.left-view.right>=522&&view.h-view.top-view.bottom<540;
+    const w=view.w-view.left-view.right,h=view.h-view.top-view.bottom;
+    view.columns=view.land&&h<540;
+    // Keep a usable number pad even on split-screen phones. The camera
+    // uses the same measure as CSS so controls cannot cover a dial.
+    view.desk=round(clamp(w*.51,207,406));
+    view.space=w-view.desk-11;
+    root.style.setProperty("--desk",view.desk+"px");
     root.classList.toggle("columns",view.columns);
+    view.compact=view.land&&w<522;
+    root.classList.toggle("compact",view.compact);
+    root.classList.toggle("shallow",view.land&&h<300);
+    view.low=!view.land&&h<610;
+    view.shortest=view.low&&h<421;
+    root.classList.toggle("low",view.low);
+    root.classList.toggle("shortest",view.shortest);
     root.classList.toggle("short",view.h-view.top-view.bottom<540);
     root.classList.toggle("tight",view.w-view.left-view.right<352);
     root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));

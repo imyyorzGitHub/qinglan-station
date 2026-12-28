@@ -192,7 +192,7 @@ routes.sluice={
         if(!s.exit)return;
         for(let i=0;i<s.targets.length;i++){
             const a=s.targets[i];
-            positionTag("gate"+i,{x:a.x+(i?1:-1)*s.scale*.375,y:a.y-s.scale*.343,depth:a.depth},s.connected!==3);
+            positionTag("gate"+i,{x:a.x+(i?1:-1)*s.scale*.375,y:a.y-s.scale*.343+(view.compact&&i===2?8:0),depth:a.depth},s.connected!==3);
         }
         positionTag("target-to",s.exit,!view.land&&s.exit.y<view.h-view.bottom-121);
     },

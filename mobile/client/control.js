@@ -1,9 +1,23 @@
 // Most activities own one pointer. Only the 3D walk allows a second
 // independent thumb, so a recipe drag or sale can never be duplicated.
-let buttonStamp=0;
+// The host can synthesize a zero-detail click *after* touchend, with
+// the coordinates of the finger. A timestamp of the last button action
+// misses gesture-owned controls (sluice, jump, mallet) and slow frames.
+// Remember both thumbs, never the element or its detached subtree.
+const recentLifts=[];
+function noteLift(x,y){
+    if(recentLifts.length===2)recentLifts.shift();
+    recentLifts.push({x,y,at:performance.now()});
+}
+function repeatsTouch(e){
+    // Keep keyboard and assistive activation, including button.click().
+    if(!e.clientX&&!e.clientY)return false;
+    const now=performance.now();
+    return recentLifts.some(lift=>now-lift.at<850&&
+        abs(lift.x-e.clientX)<8&&abs(lift.y-e.clientY)<8);
+}
 function runAction(id){
     if(!id||paused)return;
-    buttonStamp=performance.now();
     if(id==="tickets-back"){leaveTrip();return}
     if(id==='sound'){soundToggle();return}
     const where=routes[stage.key];
@@ -91,7 +105,10 @@ function legacyTouchStart(event){
                 if(t.identifier!==id)continue;
                 if(!scrolling(target)&&e.cancelable)e.preventDefault();
                 if(e.type==="touchmove")pointerMove(t.clientX,t.clientY,id);
-                else pointerRelease(id,e.type==="touchcancel");
+                else{
+                    pointerRelease(id,e.type==="touchcancel");
+                    noteLift(t.clientX,t.clientY);
+                }
                 return;
             }
         };
@@ -116,6 +133,7 @@ function wire(){
             const f=finger(e.pointerId);
             if(f&&(f.x!==e.clientX||f.y!==e.clientY))pointerMove(e.clientX,e.clientY,e.pointerId);
             pointerRelease(e.pointerId);
+            noteLift(e.clientX,e.clientY);
         });
         play.addEventListener('pointercancel',e=>pointerRelease(e.pointerId,true));
         play.addEventListener('lostpointercapture',e=>pointerRelease(e.pointerId,true));
@@ -127,7 +145,7 @@ function wire(){
     }
     play.addEventListener('click',e=>{
         const node=e.target.closest('button');
-        if(paused||!node||node.disabled||e.detail!==0||performance.now()-buttonStamp<68)return;
+        if(paused||!node||node.disabled||e.detail!==0||repeatsTouch(e))return;
         audioReady();
         runAction(node.dataset.id);
     });

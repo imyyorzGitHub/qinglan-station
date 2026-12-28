@@ -210,8 +210,17 @@ function tableHint(s,b){
     return "点下方配方做点心，叠两只卷也能合成派";
 }
 function workSlot(viewport=view){
-    if(viewport.land)return centreScreen(35,36,.335,.515);
+    if(viewport.compact){
+        const h=viewport.h-viewport.top-viewport.bottom;
+        return {width:viewport.space*1.25,height:h-58,x:viewport.left+viewport.space*.5,y:viewport.top+53+(h-53)*.54};
+    }
+    if(viewport.land)return centreScreen(48,36,.335,.515);
     const h=viewport.h-viewport.top-viewport.bottom;
+    if(viewport.low){
+        const height=max(121,h-209);
+        return {width:viewport.w-viewport.left-viewport.right,height,
+            x:viewport.left+(viewport.w-viewport.left-viewport.right)*.5,y:viewport.top+55+height*.53};
+    }
     const foot=h<595?151:h<706?166:192;
     const slot=centreScreen(72,foot,.5,.527);
     return slot;
@@ -221,7 +230,7 @@ function workSlot(viewport=view){
 function benchFrame(r,t,dt,s){
     if(s.note&&s.age-s.noteTime>4.2){s.note="";touchUp()}
     const slot=workSlot();
-    const scale=min(slot.width/(view.land?2.27:1.329),slot.height/(view.land?1.78:1.654));
+    const scale=min(slot.width/(view.compact?1.74:view.land?2.27:1.329),slot.height/(view.land?1.78:1.654));
     clothScene(r,t,0,.011,3.486,1.243,-.016,scale,slot);
     s.ppm=scale;
     const b=balance();
@@ -410,7 +419,10 @@ routes.bench={
         if(!s.ingredients)return;
         ["left-flour","left-fruit"].forEach((id,i)=>{
             const p=s.ingredients[i];
-            positionTag(id,{x:p.x,y:p.y-s.ppm*.239,depth:1});
+            const mid=(s.ingredients[0].x+s.ingredients[1].x)*.5;
+            const gap=view.compact||view.low?29:view.land?39:47;
+            const x=mid+(i?1:-1)*max(gap,abs(p.x-mid));
+            positionTag(id,{x,y:p.y-s.ppm*.239,depth:1});
         });
     },
     down:benchStart,move(p){

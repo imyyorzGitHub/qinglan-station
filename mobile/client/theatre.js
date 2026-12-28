@@ -131,7 +131,8 @@ function showBox(r,t,dt,s){
     const i=s.part,board=i>=5;
     const slot=centreScreen(view.land?77:151,view.land?112:207,.5,view.land?.537:.466);
     if(view.land){
-        slot.x=view.left+slot.width*.291;slot.width*=.563;slot.height=(view.h-view.top-view.bottom)*.802;
+        slot.x=view.left+(view.compact?view.space*.5:slot.width*.291);
+        slot.width=view.compact?view.space:slot.width*.563;slot.height=(view.h-view.top-view.bottom)*.802;
         slot.y=lerp(view.top,view.h-view.bottom,.578);
     }
     const px=min(slot.width/2.337,slot.height/1.423);

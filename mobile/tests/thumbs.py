@@ -165,6 +165,41 @@ def test(b,url,size,legacy,shots):
     g.step(.06)
     g.expect("town")
     clear()
+    # The local phone emulator dispatches an extra detail=0 click with
+    # the same coordinates after a tap. It can arrive after a slow frame,
+    # even on controls whose release handler already ran the whole action.
+    def echo(name, x, y):
+        p.evaluate("""([id,x,y])=>{
+            const e=document.querySelector('[data-id="'+id+'"]');
+            e.dispatchEvent(new MouseEvent("click",{bubbles:true,detail:0,clientX:x,clientY:y}));
+        }""",[name,round(x),round(y)])
+
+    restart()
+    xy=at("goal")
+    p.touchscreen.tap(*xy)
+    p.wait_for_timeout(112)
+    g.check("P.village.walking")
+    echo('goal',*xy)
+    g.check("P.village.walking")
+    # A real independent second tap is still allowed to stop the walk.
+    p.touchscreen.tap(*xy)
+    g.check("!P.village.walking")
+    p.evaluate("P.change({story:3});P.setStage('sluice')")
+    g.step(.13)
+    for i in (0,1,1,2):
+        name="gate"+str(i)
+        xy=at(name)
+        before=p.evaluate("P.stage.moved")
+        p.touchscreen.tap(*xy)
+        echo(name,*xy)
+        assert p.evaluate("P.stage.moved")==before+1,(size,legacy,name)
+        g.step(.12)
+    g.check("P.stage.connected===3")
+    restart()
+    # Zero-coordinate activations via Enter must continue to work.
+    p.locator('[data-id=goal]').first.focus()
+    p.keyboard.press("Enter")
+    g.check("P.village.walking")
     assert not g.errors,g.errors
     print("PASS",size,"touch fallback" if legacy else "pointer events","two thumbs, one thumb, orbit, pinch, blur and rotation")
     p.close()

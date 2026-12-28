@@ -79,8 +79,8 @@ function currency(fruit=false){
     return '<span class="wallet">'+icon('coin')+gap+(fruit?icon('fruit')+count(book.fruit)+'/6':
               !book.home&&book.spare?icon('shell')+book.spare:"")+'</span>';
 }
-function hudTitle(title,extra=''){
-    return '<div class="toolbar">'+homeButton()+(daypass.home?ticketMark():'<div class="bar-title">'+title+'</div>')+extra+'</div>';
+function hudTitle(title,extra='',layout=''){
+    return '<div class="toolbar'+(layout?' '+layout:'')+'">'+homeButton()+(daypass.home?ticketMark():'<div class="bar-title">'+title+'</div>')+extra+'</div>';
 }
 
 function townHud(){

@@ -75,6 +75,10 @@ function tinScene(r,t,slot,ppm,cameraHeight){
 }
 function tinFrame(r,t,dt,s){
     const slot=centreScreen(94,view.land?113:244,.5,.493);
+    if(!view.land&&view.h-view.top-view.bottom<540){
+        const h=view.h-view.top-view.bottom;
+        slot.height=max(82,h-259);slot.y=view.top+62+slot.height*.5;
+    }
     const px=min(slot.width/.527,slot.height/.227);
     s.wind=lerp(s.wind,0,follow(1.946,dt));
     s.crank+=s.wind*dt;

@@ -41,13 +41,19 @@ function counterSoda(r,t,dt,s){
     const done=s.mode==="embark"?s.age-s.done:0;
     const focus=using?book.calm?1:ramp(0,.639,s.age-s.open):0;
     const slot=centreScreen(108,view.land?90:236,.5,.466);
+    if(view.low&&!using){
+        const head=103,foot=view.shortest?186:217;
+        const available=max(69,view.h-view.top-view.bottom-head-foot);
+        slot.height=available*1.36;
+        slot.y=view.top+head+available*.41;
+    }
     if(view.land&&using){
         slot.height=(view.h-view.top-view.bottom)*.663;
         slot.y=lerp(view.top,view.h-view.bottom,.491);
     }
     if(view.land&&!using){
-        slot.width*=.528;slot.x=view.left+slot.width*.486;
-        slot.y=lerp(view.top,view.h-view.bottom,.588);
+        slot.width=view.compact?view.space:slot.width*.528;slot.x=view.left+slot.width*.486;
+        slot.y=lerp(view.top,view.h-view.bottom,view.compact?.762:.628);
         slot.height=(view.h-view.bottom-view.top)*.762;
     }
     const px=min(slot.width/1.974,slot.height/.937);
@@ -123,14 +129,15 @@ function sodaPanel(s){
     const sum=priceOf(s.ship,s.q),total=s.proof.z/10;
     const left=costOf(s.q).map((v,i)=>volumeTag(s.card.qty[i]-v));
     const current=atlas.syrup.drinks[n];
-    return hudTitle("第 "+(s.ship+1)+" 船",meter((s.practice?"试调 ":"")+billTag(sum)+" / "+billTag(total),"coin"))+
-        '<div class="soda-story">'+cruises[s.ship]+' · '+menus[s.ship]+'</div>'+
+    return hudTitle("第 "+(s.ship+1)+" 船",meter((s.practice?"试调 ":"")+billTag(sum)+" / "+billTag(total),"coin"),"side-title")+
+        '<div class="soda-story soda-request">'+(view.compact||view.low?"":cruises[s.ship]+' · ')+menus[s.ship]+'</div>'+
         [0,1,2,3].map(j=>axisLabel(s,j)).join("")+
         '<div class="task-fade"></div><section class="soda-panel">'+
         '<div class="soda-tanks"><span>余柠檬 '+left[0]+' 勺</span><span>余花蜜 '+left[1]+' 勺</span></div>'+
         '<div class="soda-taps">'+
         [0,1,2,3].map(j=>keyButton("tap"+j,'<b>'+atlas.syrup.drinks[j]+'</b><small>'+
-            (j===3&&!s.ship?"第二船开":recipeLabel[j])+'</small>',"","tap-label"+(s.pick===j?" here":""),j===3&&!s.ship?"disabled":"")).join("")+'</div>'+
+            (j===3&&!s.ship?"第二船开":recipeLabel[j])+'</small>'+
+            (view.compact||view.low?'<small class="rate">'+(j<s.card.limit?billTag(s.card.rates[j])+' 枚':'待开')+'</small>':""),"","tap-label"+(s.pick===j?" here":""),j===3&&!s.ship?"disabled":"")).join("")+'</div>'+
         '<div class="soda-dial">'+roundButton("less","minus","减少一个刻度","penny")+
         keyButton("empty","归零","","clean")+
         keyButton("litre",'<b>'+current+'</b><strong>'+volumeTag(s.q[n])+' 升</strong>',"","readout")+

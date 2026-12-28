@@ -229,10 +229,10 @@ function ticketModel(r,t,dt,lift){
 }
 function boothFrame(r,t,dt,s){
     const h=view.h-view.bottom-view.top,w=view.w-view.left-view.right;
-    const left=view.left+(view.land?w*.232:w*.5);
     const box=tripBox();
+    const space=view.land?box.x-box.width*.5:w;
     const inset=view.land?h:box.y-box.height*.5;
-    const pane={width:w*(view.land?.451:.927),height:inset-52,x:left,y:view.top+inset*.5+31};
+    const pane={width:space*(view.land?.966:.927),height:inset-52,x:view.left+space*.5,y:view.top+inset*.5+31};
     const ppm=min(pane.width/.868,pane.height/.708);
     const step=book.calm?1:follow(7.163,dt);
     s.spin=lerp(s.spin,0,step);
@@ -260,18 +260,22 @@ function boothFrame(r,t,dt,s){
 
 function tripBox(){
     const h=view.h-view.top-view.bottom,w=view.w-view.left-view.right;
+    if(view.compact){
+        const width=min(w-106,max(239,w*.564));
+        return {width,height:min(310,h-13),x:w-6-width*.5,y:h*.5};
+    }
     const width=view.land?min(w*.514,443):min(w-22,431);
-    const height=view.land?min(326,h-18):min(336,max(247,(h-70)*.521));
+    const height=view.land?min(326,h-18):min(336,max(view.shortest?217:247,(h-70)*.521));
     return {height,width,x:view.land?w*.723:w*.5,y:view.land?h*.504:h-height*.5-min(h*.039,24)};
 }
 function ticketHTML(s){
     const i=daypass.index,entry=outings[i],box=tripBox();
     const pad='style="left:'+box.x+'px;top:'+box.y+'px;width:'+box.width+'px;height:'+box.height+'px"';
-    const when=box.height<281,small=box.width<327;
+    const when=box.height<281||view.compact,small=box.width<327;
     const stations=outings.map(([title,place,picture],k)=>keyButton("pick-"+k,"",picture,
         "pick-stop"+(i===k?" now":""),'aria-label="'+escapeText(place+"，"+title)+'" aria-pressed="'+(i===k)+'"')).join("");
     const head=roundButton("leave","back","回到封面","trip-close")+
-        '<div class="trip-label">'+icon("ticket")+'一 日 试 乘</div>';
+        '<div class="trip-label">'+icon("ticket")+(view.compact?'试乘':'一 日 试 乘')+'</div>';
     const route=keyButton("previous","","back","stub-arrow",'aria-label="上一站"')+
         '<div class="pass-detail"><b>'+entry[1]+'</b><h2>'+entry[0]+'</h2></div>'+
         keyButton("next","","go","stub-arrow",'aria-label="下一站"');

@@ -203,7 +203,7 @@ function couponHtml(s){
 function diningHtml(s){
     const seat=s.mode==="seats",dine=s.mode==="dine";
     const log=book.expeditions,qty=s.row.orders;
-    const title=hudTitle(s.practice?"餐车试乘":"纸鸢号",meter(seat?"预订 "+qty+" 袋":dine?"送到 "+count(s.served)+" / "+s.row.seats:qty+" 袋","roll"));
+    const title=hudTitle(s.practice?"餐车试乘":"纸鸢号",meter(seat?"预订 "+qty+" 袋":dine?"送到 "+count(s.served)+" / "+s.row.seats:qty+" 袋","roll"),seat?"side-title":"");
     if(seat)return title+couponHtml(s);
     if(dine){
         const choices=s.layout.map(i=>i<0||i===6||s.served&(1<<i)?"":tapPoint("meal"+i,actorName[s.line.shops[i]],s.picks[i]===1?"roll":"pie","meal"+(s.focus===i?" token-here":""))).join("");
@@ -327,11 +327,13 @@ function dineFrame(r,t,dt,s){
     if(choosing){
         if(inset){
             const w=view.w-view.left-view.right;
-            slot={x:view.left+w*.246,y:view.top+available*.551,width:w*.489,height:available*.796};
+            const panel=view.compact?view.space:w*.489;
+            slot={x:view.left+panel*.5,y:view.top+available*(view.compact?.633:.551),
+                width:panel,height:available*(view.compact?.631:.796)};
         }else{
             const height=available-(available<612?242:297)-70;
-            slot.height=max(112,height);
-            slot.y=view.top+69+slot.height*.521;
+            slot.height=max(75,height);
+            slot.y=view.top+(view.low?50:69)+slot.height*.513;
         }
     }
     const zoom=book.calm||choosing?.0:ramp(.019,1.446,elapsed)*.294;

@@ -130,14 +130,19 @@ function locomotive(r,m,key,x,scale,run=0,z=0){
 function railFrame(r,t,dt,s){
     const passed=s.running||s.arrived?s.age-s.start:0;
     const slot=centreScreen(81,view.columns?105:215,.5,.576);
+    if(view.low&&!s.running&&!s.arrived){
+        const available=view.h-view.top-view.bottom;
+        slot.height=max(71,available-275);
+        slot.y=view.top+94+slot.height*.486;
+    }
     if(view.columns){
         // Share the safe width with the quote controls until departure.
         const slide=s.arrived?1:book.calm?s.running?1:0:ramp(0,.62,passed);
         const h=view.h-view.top-view.bottom;
-        slot.x=lerp(view.left+slot.width*.247,slot.x,slide);
-        slot.y=lerp(view.top+101+(h-101)*.505,slot.y,slide);
+        slot.x=lerp(view.left+(view.compact?view.space*.5:slot.width*.247),slot.x,slide);
+        slot.y=lerp(view.top+(view.compact?124+(h-124)*.51:101+(h-101)*.505),slot.y,slide);
         slot.height=lerp((h-100)*1.237,slot.height,slide);
-        slot.width*=.46+slide*.54;
+        slot.width=lerp(view.compact?view.space:slot.width*.46,slot.width,slide);
     }
     const ride=book.calm?0:ramp(.07,1.06,passed)*(1-ramp(4.05,5.31,passed));
     const ppm=min(slot.width/3.068,slot.height/2.153)*(1+.973*ride);
@@ -194,7 +199,7 @@ function quotePad(s,v){
 }
 function railHtml(s){
     const f=s.offer;
-    const head=hudTitle("阁楼火车",meter(fair()[0]+" · "+count(book.expeditions.tickets||0)+" / 5","star"));
+    const head=hudTitle("阁楼火车",meter(fair()[0]+" · "+count(book.expeditions.tickets||0)+" / 5","star"),"side-title");
     if(s.arrived)return head+promptTray("一袋四份面团，六颗杏。"+f.total+" 枚能收齐，烤成点心也收不到更多。",
         keyButton("proof","翻开车票","book","small")+action("leave","回小镇","wind","gold"));
     if(s.running)return head+promptTray("收好"+fair()[0]+"的车票，听，火车开啦！");
@@ -222,6 +227,18 @@ routes.rail={
         for(let i=0;i<2;i++){
             const p=s.beams[i];
             const mid=view.left+(view.w-view.left-view.right)*(view.columns?.247:.5);
+            if(view.low){
+                p.x=mid+(i?1:-1)*min(77,(mid-view.left)*.5);
+                p.y=view.top+72;
+                positionTag("scale"+i,p,true);
+                continue;
+            }
+            if(view.compact){
+                p.x=view.left+view.space*.5;
+                p.y=view.top+95+i*26;
+                positionTag("scale"+i,p,true);
+                continue;
+            }
             if(view.columns){
                 const gap=min(71,(mid-view.left)*.5);
                 p.x=mid+(i?gap:-gap);
