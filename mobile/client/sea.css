@@ -423,10 +423,22 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .tight .price-display .symbol{display:none}
 .tight .price-line{font-size:11px}
 .tight .price-line b{font-size:14px}
-.short .rail-panel{max-width:none;right:calc(50% + 1px);bottom:calc(var(--bottom) + 11px)}
-.short .rail-panel .judge{position:fixed;bottom:calc(var(--bottom) + 72px);left:51%;width:46%;font-size:13px}
-.short .rail-trip{position:fixed;bottom:calc(var(--bottom) + 13px);left:51%;width:46%}
+.short.horizon .rail-panel{max-width:none;right:calc(50% + 1px);bottom:calc(var(--bottom) + 11px)}
+.short.horizon .rail-panel .judge{position:fixed;bottom:calc(var(--bottom) + 72px);left:51%;right:calc(var(--right) + 10px);font-size:13px}
+.short:not(.horizon) .rail-panel .judge{margin-top:6px;font-size:13px;padding:5px 8px}
+.short:not(.horizon) .rail-trip{margin-top:6px}
+.short:not(.horizon) #hud .rail-trip .primary{min-height:43px}
+.short:not(.horizon) .rail-panel{bottom:calc(var(--bottom) + 8px)}
+.short.horizon .rail-trip{position:fixed;bottom:calc(var(--bottom) + 13px);left:51%;right:calc(var(--right) + 9px)}
 .short .rail-trip button{white-space:nowrap}
+.columns .mode-rail .toolbar{right:51%}
+.columns .mode-rail .bar-title{font-size:13px;padding:5px 9px}
+.columns .mode-rail .wallet{font-size:12px;padding:4px 6px}
+.columns .mode-rail .rail-panel{top:var(--top);bottom:var(--bottom);left:50%;right:calc(var(--right) + 10px);justify-content:center;max-width:412px}
+.columns .mode-rail .rail-panel .judge,.columns .mode-rail .rail-trip{position:static;margin:8px 0 0;min-height:43px;display:flex;align-items:center}
+.columns .mode-rail .price-pad+.price-pad{margin-left:4px}
+.columns #hud .price-pad .round{width:41px;height:43px}
+.columns #hud .price-display{font-size:12px;min-height:45px}
 .short #hud .rail-trip .primary{padding:4px 9px;font-size:15px;min-width:97px}
 .short .rail-trip .small .symbol,.short .price-display .symbol{display:none}
 .short .price-pad{padding:2px;font-size:12px}
@@ -474,6 +486,9 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .short #hud .booking-actions .primary{min-height:42px}
 .short #hud .coupon .symbol{width:17px;height:17px}
 .short.horizon .mode-dining .toolbar{right:50%}
+.horizon .booking-actions>*+*{margin-left:6px!important}
+.horizon #hud .booking-actions .primary{min-width:105px;padding:3px 6px;font-size:15px;white-space:nowrap}
+.horizon #hud .booking-actions .primary .symbol{display:none}
 .short.horizon .mode-dining .bar-title{font-size:13px}
 .short.horizon .mode-dining .wallet{font-size:12px}
 
@@ -671,3 +686,52 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 @media(min-width:760px) and (min-height:760px){#splash strong{font-size:81px}}
 @media(max-height:480px){.dawn-bell{height:24vh;margin:1vh 0}#splash strong{font-size:9.9vmin}#splash p{font-size:13px;margin:.55vh auto 2vh}.dawn-label{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.bell-rope{animation:none}}
+
+/* The ticket case and wind-up models share the warm paper and lacquer
+   of the ledger. The numbers and the legend stay clear of host controls. */
+#hud .tour-cover,#hud .tour-tag,#hud .trip-label{border:1.5px solid #ffe1a4;background:#153e39ee;color:#fff1c7;min-height:43px;padding:0 11px;box-shadow:0 3px 3px #32181444;font-size:14px;border-radius:16px;white-space:nowrap}
+#hud .tour-cover{position:absolute;left:13px;bottom:calc(5% + 8px);flex-direction:column;font-size:11px;border-radius:15px;min-height:50px;min-width:48px;padding:0 5px}
+#hud .tour-tag{color:#331f16;background:linear-gradient(#ffefb1,#ffc365);border:1px solid #fff6cb;border-radius:14px;min-height:40px;font-weight:700}
+#hud .tour-tag .symbol,.tour-cover .symbol{color:#a5492e;width:22px;height:22px;margin-right:4px}
+#hud .tour-cover .symbol{margin:0 0 2px;color:#ffdb87}
+.horizon #hud .tour-cover{left:auto;right:12px;bottom:calc(5% + 61px)}
+#hud .toolbar .tour-tag{margin-left:7px}
+#hud .toolbar .tour-tag+*{margin-left:auto!important}
+.tight #hud .tour-tag{min-height:39px;padding:0 8px;font-size:13px}
+#hud .trip-close{position:absolute;top:10px;left:12px}
+#hud .trip-label{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;padding:0 17px;font-size:17px;letter-spacing:.06em;border-radius:29px}
+#hud .trip-label .symbol{margin-right:7px;color:#ffd572}
+.horizon #hud .trip-label{left:calc(23% + 21px);padding:0 11px;font-size:15px}
+.roundtrip{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:stretch;border-radius:19px 17px 15px 18px;font-size:15px;letter-spacing:.01em;line-height:1.4;color:#1a3e39;box-shadow:0 4px 0 #cc8d4d,0 10px 19px #20120647;padding:10px 14px 9px;background:linear-gradient(#fff6d8,#fff0c8 75%,#ffe2a4);border:2px solid #fffbdf}
+.roundtrip:before{content:"";pointer-events:none;position:absolute;left:4px;top:4px;right:4px;bottom:4px;border:1px solid #bf853e7a;border-radius:15px 13px 11px 14px}
+.trip-route,.trip-foot,.trip-index{display:flex;align-items:center;justify-content:space-between}
+.trip-route{min-height:57px}
+.pass-detail{text-align:center}
+.pass-detail b{letter-spacing:.22em;font-size:13px;color:#a04428}
+.pass-detail h2{margin:0;font:normal 26px/1.25 Bell,serif;color:#1b4642}
+#hud .stub-arrow{width:44px;height:44px;color:#9b422a;border-radius:50%;flex:none}
+#hud .stub-arrow .symbol{width:24px;height:24px;stroke-width:2.7px}
+.roundtrip p{color:#6a4830;margin:auto 0;font-size:15px;padding:1px 8px;line-height:1.46}
+.trip-index{flex-wrap:wrap;margin:4px 0}
+#hud .pick-stop{width:16.66%;height:49px;position:relative;color:#215047}
+#hud .pick-stop .symbol{width:39px;height:39px;background:#f6dfb4;padding:7px;border-radius:13px 10px 12px;color:#735337;box-shadow:inset 0 -2px 0 #9a492318}
+#hud .pick-stop.now .symbol{color:#fff2cf;background:#21615a;box-shadow:0 2px 0 #153e39,0 0 0 2px #efb74c;width:41px;height:41px}
+#hud .pick-stop.now:before{content:"";position:absolute;border-radius:50%;background:#ffe8a6;border:2px solid #b55033;top:2px;right:12%;width:6px;height:6px}
+.trip-foot{padding:10px 6px 4px;border-top:2px dashed #c3894f88;margin:5px 0 0}
+.trip-foot b,.trip-foot small{display:block}
+.trip-foot b{font-size:15px;letter-spacing:.08em;color:#98432b}
+.trip-foot small{font-size:12px;color:#614523;margin-top:2px}
+#hud .trip-foot button{min-width:126px;min-height:47px}
+.roundtrip.crowded{padding:6px 13px}
+.crowded .trip-route{min-height:42px}
+.crowded .pass-detail h2{font-size:22px;line-height:1.06}
+.crowded .pass-detail b{font-size:11px}
+.crowded p{font-size:13px;line-height:1.35}
+.crowded .trip-foot{padding:5px 7px 3px;margin-top:2px}
+#hud .crowded .pick-stop{height:41px}
+#hud .crowded .pick-stop .symbol{width:35px;height:35px;padding:6px}
+#hud .crowded .trip-foot button{min-height:42px;min-width:109px;padding:3px 14px}
+.narrow .pass-detail h2{font-size:18px}
+.narrow p{font-size:13px;padding:0 4px}
+.narrow .trip-foot small{font-size:11px}
+.narrow .trip-foot b{font-size:13px}

@@ -275,10 +275,11 @@ function giveHoney(s){
 }
 function glazePanel(s){
     const complete=s.traces.length===s.need;
-    const status=complete?"淋好啦！递到手里才扣蜜":s.trace?"顺着杏子的香气，画个花样":"手指在"+goods[s.k]+"上画，或轻点淋蜜";
+    const status=complete?"淋好啦！递到手里才扣蜜":s.trace?"顺着杏子的香气，画个花样":
+          s.traces.length?"还差 "+(s.need-s.traces.length)+" 勺，再画一笔或点「淋一勺」":"手指在"+goods[s.k]+"上画，或点「淋一勺」";
     const tool=complete?action("pass","送给"+actorName[s.who],"heart","gold"):
         keyButton("pour-gold","淋一勺","fruit","primary gold",s.trace?"disabled":"");
-    return hudTitle("蜜糖小画",meter("第 "+min(s.traces.length+1,s.need)+" / "+s.need+" 勺","fruit"))+
+    return hudTitle("蜜糖小画",meter("已淋 "+s.traces.length+" / "+s.need+" 勺","fruit"))+
         '<div class="honey-tools">'+(!complete?tabRow(["爱心","杏花","漩涡"],s.pattern,"pattern-"):"")+
         promptTray(status,roundButton("clean","again","从头画")+tool)+'</div>';
 }

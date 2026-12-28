@@ -92,12 +92,15 @@ function margins(){
         root.style.setProperty('--'+edge,view[edge]+'px');
     }
     root.classList.toggle("horizon",view.land);
+    view.columns=view.land&&view.w-view.left-view.right>=522&&view.h-view.top-view.bottom<540;
+    root.classList.toggle("columns",view.columns);
     root.classList.toggle("short",view.h-view.top-view.bottom<540);
     root.classList.toggle("tight",view.w-view.left-view.right<352);
     root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));
-    if(artReady&&(top0!==view.top||left0!==view.left||right0!==view.right||bottom0!==view.bottom))startClock();
+    if(artReady&&(top0!==view.top||left0!==view.left||right0!==view.right||bottom0!==view.bottom))touchUp();
 }
 function storageHelp(){
+    if(daypass.home)return "一日票不存进度。轻点「换一站」就能换一张，再从票亭回到封面。";
     return port.error||port.warning||(!port.store?"这里没能连接小红书存档。本次可以完整游玩，关闭页面后进度会清空。":"进度保存在小红书提供的本地空间。清理缓存或更换设备可能丢失手记。");
 }
 function syncIcon(){
@@ -107,6 +110,7 @@ function syncIcon(){
     if(line)line.textContent=storageHelp();
 }
 function saveLabel(){
+    if(daypass.home)return '正在试乘';
     if(port.error)return '旧手记已保护';
     if(!port.store)return '本次临时游玩';
     if(port.warning)return '暂未存好';
@@ -114,6 +118,7 @@ function saveLabel(){
     return port.confirmed?"手记已保存":"自动存手记";
 }
 function checkpoint(){
+    if(daypass.home)return;
     if(!port.store||!port.ready)return;
     const snapshot=JSON.stringify(book);
     if(snapshot===port.confirmed&&port.next===null&&!port.writing)return;

@@ -128,8 +128,17 @@ function locomotive(r,m,key,x,scale,run=0,z=0){
 
 
 function railFrame(r,t,dt,s){
-    const slot=centreScreen(81,view.land?105:215,.5,.576);
     const passed=s.running||s.arrived?s.age-s.start:0;
+    const slot=centreScreen(81,view.columns?105:215,.5,.576);
+    if(view.columns){
+        // Share the safe width with the quote controls until departure.
+        const slide=s.arrived?1:book.calm?s.running?1:0:ramp(0,.62,passed);
+        const h=view.h-view.top-view.bottom;
+        slot.x=lerp(view.left+slot.width*.247,slot.x,slide);
+        slot.y=lerp(view.top+101+(h-101)*.505,slot.y,slide);
+        slot.height=lerp((h-100)*1.237,slot.height,slide);
+        slot.width*=.46+slide*.54;
+    }
     const ride=book.calm?0:ramp(.07,1.06,passed)*(1-ramp(4.05,5.31,passed));
     const ppm=min(slot.width/3.068,slot.height/2.153)*(1+.973*ride);
     const yaw=.249*ride*sin(passed*1.187);
@@ -212,7 +221,14 @@ routes.rail={
         if(s.arrived||s.running)return;
         for(let i=0;i<2;i++){
             const p=s.beams[i];
-            p.x=clamp(p.x,view.left+64,view.w-view.right-64);
+            const mid=view.left+(view.w-view.left-view.right)*(view.columns?.247:.5);
+            if(view.columns){
+                const gap=min(71,(mid-view.left)*.5);
+                p.x=mid+(i?gap:-gap);
+                p.y=view.top+88;
+            }else{
+                p.x=i?clamp(p.x,mid+70,view.w-view.right-64):clamp(p.x,view.left+64,mid-70);
+            }
             positionTag("scale"+i,p,true,true);
         }
     },

@@ -4,6 +4,7 @@ let buttonStamp=0;
 function runAction(id){
     if(!id||paused)return;
     buttonStamp=performance.now();
+    if(id==="tickets-back"){leaveTrip();return}
     if(id==='sound'){soundToggle();return}
     const where=routes[stage.key];
     if(where.action)where.action(id);

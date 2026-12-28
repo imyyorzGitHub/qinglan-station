@@ -367,7 +367,7 @@ function settingsPage(s){
     const detail=book.detail===1?"省电":book.detail===2?"精细":quality?"自动 · 精细":"自动 · 省电";
     const vib=supported(9500,"vibrateShort");
     return '<div class="storage-hint"><b id="save-state">'+saveLabel()+'</b>'+
-      (port.store?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
+      (daypass.home?ticketMark():port.store?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
       '<h3>声音</h3>'+sel("volume-",["静音","轻声","自然"],!book.volume?0:book.volume===1?2:1)+
       '<h3>画面　<small>'+detail+'</small></h3>'+sel("detail-",["自动","省电","精细"],book.detail)+
       '<div class="switch-book">'+leafToggle("calm","减弱动效",book.calm)+leafToggle("tips","路标提示",book.guide)+
@@ -376,7 +376,7 @@ function settingsPage(s){
       '<p class="note-p">点地面散步。拖动下方自由跑，拖动上方看四周。双指捏合或张开放大缩小，左下角的罗盘能复位。点左上角的目标，小满会自己找路，再点一次停下。</p>'+
       '<p class="note-p">跑步时另一只手能跳跃或转视角。单手也可以长按跳跃撑伞，接着滑动转向。白色风圈能把你托上屋顶，再点一次就能收伞。想逛别处，打开海图点地名。</p>'+
       '<p class="note-p">案板上的点心可以拖动。原料还没用完时，拿面团碰一只派，试试能不能拆成甜卷。压花只改变模样，不会涨价。</p>'+
-      '<p class="note-p">键盘也能用方向键或 WASD 走路，空格跳跃，E 互动。点下方可回到封面，手记会跟着你。</p>'+
+      '<p class="note-p">键盘也能用方向键或 WASD 走路，空格跳跃，E 互动。点下方可回到封面。</p>'+
       keyButton("j-cover","回到封面","bell","small")+
       '<h3>关于晴岚港</h3><p class="note-p">风铃面包房 · 第一章。立体模型、角色动作和配音来自这座小镇的原作。手写标题使用马善政毛笔楷体（SIL OFL）。</p>';
 }
@@ -417,6 +417,7 @@ function changeSettings(id,s){
         sampling.bad=0;sampling.thin=false;resize();
     }else if(id==="save"){remember();syncIcon()}
     else if(id==="j-cover"){
+        if(daypass.home){leaveTrip(true);return}
         remember();hush();
         chime.angle=0;chime.pressed=false;
         setStage("cover");cue("dawn","harbor",.21);return;
