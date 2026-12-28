@@ -23,6 +23,7 @@ class Harbour {
         this.textures=Object.create(null);
         this.labelImages=Object.create(null);
         this.draws=0;this.tris=0;this.passes=0;
+        this.textureLimit=gl.getParameter(gl.MAX_TEXTURE_SIZE);
         this.cap=gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)>=214?62:34;
         this.batchSize=this.cap===62?42:24;
         this.blocks=new PaintedTown();
@@ -40,7 +41,7 @@ class Harbour {
             gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(skyTints[name]));
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         }
-        this.atlas=this.makeShadow(low?512:1024);
+        this.atlas=this.makeShadow(min(this.textureLimit,low?512:1024));
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.CULL_FACE);
         gl.depthFunc(gl.LEQUAL);
@@ -128,6 +129,20 @@ class Harbour {
         if(pot)gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,pot?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
     }
+    fitPicture(image){
+        const limit=this.low?min(1024,this.textureLimit):this.textureLimit;
+        const raw=max(image.width,image.height);
+        if(raw<=limit)return image;
+        // Keep the dimension ratio and power-of-two repeat support.
+        let divisor=2;
+        while(raw/divisor>limit)divisor*=2;
+        const c=document.createElement("canvas");
+        c.width=max(1,image.width/divisor);c.height=max(1,image.height/divisor);
+        const g=c.getContext("2d");
+        if(!g)throw Error("贴图缩放暂时不可用");
+        g.drawImage(image,0,0,c.width,c.height);
+        return c;
+    }
     start(time,evening,night,light=FLAT){
         const gl=this.gl;
         this.wind[0]=time;this.wind[1]=evening;this.wind[2]=night;this.wind[3]=0;
@@ -146,9 +161,11 @@ class Harbour {
         for(let i=0;i<readyPictures.length;i++){
             const name=readyPictures[i],image=pictures[name],tex=this.textures[name];
             gl.activeTexture(gl.TEXTURE0+(i>3?i+2:i));
-            if(image&&tex.img!==image){
-                this.upload(tex.id,image,i>=2&&i<=4);
-                tex.img=image;
+            if(image&&(tex.img!==image||(tex.low!==this.low&&max(image.width,image.height)>1024))){
+                const fitted=this.fitPicture(image);
+                this.upload(tex.id,fitted,i>=2&&i<=4);
+                tex.width=fitted.width;tex.low=this.low;tex.img=image;
+                if(fitted!==image)fitted.width=fitted.height=1;
             }else gl.bindTexture(gl.TEXTURE_2D,tex.id);
         }
         gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.atlas.tex);

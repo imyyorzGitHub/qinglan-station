@@ -68,3 +68,10 @@ extendProbe({supplierTrial,honeyMargin,adjustMixture});
 extendProbe({theatreTill,turnScene,hasPlayed,nextScene});
 
 extendProbe({haptic,remember,pauseGame,buildOf,storageHelp,measurePort,saveLabel,savePlot,marks,split,balance,canPack,breakfastCredit,storePreorder});
+
+extendProbe({
+    paper,retryButtons,decodeEffect,
+    get recoveries(){return recoveries},get paused(){return paused},get problem(){return problem},
+    get input(){return input},get quality(){return quality},get raf(){return raf},
+    get glPrograms(){return glPrograms}
+});

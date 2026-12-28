@@ -42,7 +42,7 @@ function boot(){
         window.addEventListener('pageshow',()=>pauseGame(false));
         document.addEventListener('visibilitychange',()=>pauseGame(document.hidden));
         canvas.addEventListener('webglcontextlost',contextLost,false);
-        canvas.addEventListener('webglcontextrestored',()=>{if(recoveries<2)repair()},false);
+        canvas.addEventListener('webglcontextrestored',()=>{if(recoveries<2||$("paper-bakery"))repair()},false);
         connectPort().then(()=>{
             document.documentElement.classList.toggle('still',book.calm);
             if(book.detail===1){quality=0;if(gfx)gfx.low=true;resize()}

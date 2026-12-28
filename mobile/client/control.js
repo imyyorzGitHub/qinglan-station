@@ -60,7 +60,7 @@ function handleKeys(){
 function wire(){
     if(window.PointerEvent){
         play.addEventListener("pointerdown",e=>{
-            if(!e.isPrimary||e.button!==0)return;
+            if(paused||!e.isPrimary||e.button!==0)return;
             if(!scrolling(e.target)){
                 e.preventDefault();
                 try{play.setPointerCapture(e.pointerId)}catch(ignore){}
@@ -76,6 +76,7 @@ function wire(){
         play.addEventListener('lostpointercapture',e=>pointerRelease(e.pointerId,true));
     }else{
         for(const name of ['touchstart','touchmove','touchend','touchcancel'])play.addEventListener(name,e=>{
+            if(paused)return;
             if(!scrolling(e.target))e.preventDefault();
             for(let i=0;i<e.changedTouches.length;i++){
                 const p=e.changedTouches[i];
@@ -90,7 +91,7 @@ function wire(){
     }
     play.addEventListener('click',e=>{
         const node=e.target.closest('button');
-        if(!node||node.disabled||e.detail!==0||performance.now()-buttonStamp<68)return;
+        if(paused||!node||node.disabled||e.detail!==0||performance.now()-buttonStamp<68)return;
         audioReady();
         runAction(node.dataset.id);
     });
@@ -98,7 +99,7 @@ function wire(){
     window.addEventListener('blur',inputCancel);
     window.addEventListener("keydown",e=>{
         const key=e.key.toLowerCase();
-        if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+        if(paused||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
         keys[key]=true;
         if(/^(w|a|s|d|shift|arrow(left|right|down|up))$/.test(key)){
             handleKeys();return;

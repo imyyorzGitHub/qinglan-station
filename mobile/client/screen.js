@@ -8,7 +8,7 @@ function resize(){
     const w=play.clientWidth||window.innerWidth,h=play.clientHeight||window.innerHeight;
     const layout=w!==view.w||h!==view.h;
     view.w=w;view.h=h;view.land=w>h*1.13;
-    view.dpr=min(quality?1.5:1,window.devicePixelRatio||1,sqrt(2000000/(w*h)));
+    view.dpr=min(quality?1.5:1,window.devicePixelRatio||1,sqrt((quality?2000000:1000000)/(w*h)));
     const a=round(w*view.dpr),b=round(h*view.dpr);
     if(a!==canvas.width||b!==canvas.height){
         sampling.rebuild++;
@@ -41,9 +41,9 @@ function retryButtons(){
     el.id="restart";el.className="primary";el.textContent="重试画面";
     el.addEventListener("click",()=>repair(true));
     splash.appendChild(el);
-    if(typeof paperMode==="function"){
+    {
         const alt=document.createElement("button");
-        alt.className="small";alt.id="compat";alt.textContent="进入轻量模式";
+        alt.className="small";alt.id="compat";alt.textContent="玩一局纸上面包房";
         alt.addEventListener("click",paperMode);
         splash.appendChild(alt);
     }
@@ -56,6 +56,10 @@ function initialise(){
 }
 function repair(manual=false){
     if(!problem)return;
+    if($("paper-bakery")){
+        if(!manual){$("back-to-harbour").textContent="回到小镇";return}
+        $("paper-bakery").remove();
+    }
     clearTimeout(returnDeadline);
     if(manual||++recoveries>1)quality=0;
     try{
@@ -64,19 +68,24 @@ function repair(manual=false){
         resize();
         touchUp();problem=false;paused=false;
         artReady=false;prevTime=0;
+        for(const id of ["compat","restart"])if($(id))$(id).remove();
+        splash.querySelector("span").textContent="小镇的灯亮起来了…";
         quietAudio(document.hidden);
         startClock();
     }catch(e){stop(e,false)}
 }
 function contextLost(e){
     e.preventDefault();
+    // All handles became invalid. Never dispose them in a new context.
+    gfx=null;
     if(problem)return;
     problem=true;paused=true;
     cancelAnimationFrame(raf);raf=0;inputCancel();quietAudio(true);
     splash.style.display="flex";
+    splash.className="rest";
     splash.querySelector("span").textContent="正在恢复小镇的画面…";
     clearTimeout(returnDeadline);
-    if(recoveries>=2)retryButtons();
+    if(recoveries>=2){splash.querySelector("span").textContent="画面再次中断，请手动恢复。";retryButtons()}
     else returnDeadline=setTimeout(()=>{
         if(problem){
             splash.querySelector("span").textContent="暂时没能恢复三维画面。";
@@ -88,6 +97,7 @@ function pauseGame(hide){
     prevTime=0;
     if(hide){
         inputCancel();
+        if(paused){quietAudio(true);return}
         if(stage.key==='town')remember();
         else if(book.story)checkpoint();
         cancelAnimationFrame(raf);raf=0;
