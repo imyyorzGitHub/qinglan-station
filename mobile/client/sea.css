@@ -117,6 +117,28 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon .menu-top button+button{margin:0 0 0 7px!important}
 .horizon .trick{margin-top:5px}
 .horizon .board-bottom{bottom:calc(var(--bottom) + 10px)}
+.horizon.short .center-hud{flex-direction:row-reverse;align-items:center;margin:0 15px;min-height:52px}
+.horizon.short #hud .context{flex:none;min-height:48px;font-size:15px;padding:6px 13px}
+.horizon.short .trick{flex:1;margin:4px 8px}
+@media(max-height:373px){
+    .horizon #hud .goal{min-height:47px;max-width:201px;padding:6px 7px 6px 7px;margin-top:5px}
+    .horizon .goal .symbol{width:21px;margin:0 5px 0 0}
+    .horizon .goal .symbol:last-child{width:12px;margin:0 0 0 3px}
+    .horizon .goal small{font-size:11px}
+}
+@media(max-height:373px) and (max-width:606px){
+    .horizon #hud .goal{padding:5px 7px 5px 6px;max-width:194px}
+    .horizon .goal .symbol{width:19px;margin-right:4px}
+    .horizon .goal .symbol:last-child{display:none}
+    .horizon.short .center-hud{margin:0 12px}
+    .horizon.short #hud .context{max-width:68%;font-size:14px;padding:5px 10px}
+}
+@media(max-width:546px) and (max-height:319px){
+    .horizon .board-top{top:calc(var(--top) + 4px)}
+    .horizon #hud .goal{min-height:44px;margin-top:3px;padding-top:4px;padding-bottom:4px}
+    .horizon .board-bottom{bottom:calc(var(--bottom) + 6px)}
+    .horizon.short #hud .context{min-height:44px}
+}
 .horizon #hud .dialogue{bottom:calc(var(--bottom) + 15px);min-height:95px;padding:21px 20px 18px}
 .horizon .speaker{min-height:32px;font-size:15px;top:-18px}
 .horizon .speech{font-size:16px;line-height:1.53;padding-bottom:9px}

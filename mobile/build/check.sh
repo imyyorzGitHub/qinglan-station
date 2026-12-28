@@ -45,6 +45,7 @@ run_case webkit run_kit tests/release.py "$archive" --out "$results/webkit"
 run_case packets python3 -u tests/startup.py "$archive"
 run_case packets-webkit run_kit tests/startup.py "$archive"
 run_case touches python3 -u tests/thumbs.py "$target" --shots "$results/touches"
+run_case framing python3 -u tests/framing.py "$target"
 run_case recovery python3 -u tests/lifecycle.py "$target" --frames "$results/recovery"
 run_case chapter python3 -u tests/chapter.py "$target" --route split --shots "$results/chapter"
 if [[ "${1:-}" != "--quick" ]]; then
