@@ -85,8 +85,6 @@ def textures(work,output):
                     "-vf","scale="+size+":flags=lanczos","-c:v","libwebp",
                     "-compression_level","6","-q:v",str(quality),path],check=True)
         shutil.copyfile(path,output/(name+".webp"))
-    if (CLIENT/"dawn.webp").is_file():
-        shutil.copyfile(CLIENT/"dawn.webp",output/"dawn.webp")
 
 
 def typeset(work,output,phrase):
@@ -178,6 +176,9 @@ def build(work,output,debug):
         cargo.flush()
         paths.extend(cargo.parts[len(paths)-1:])
     html = (CLIENT/'index.html').read_text()
+    # Chrome can fetch the implicit website icon long after the host went offline.
+    icon = base64.b64encode((CLIENT/'bell.svg').read_bytes()).decode("ascii")
+    html = html.replace('href="./bell.svg"', 'href="data:image/svg+xml;base64,'+icon+'"')
     html = html.replace('<!--scripts-->','\n'.join(map(script,paths)))
     (output/'index.html').write_text(html)
     shutil.copyfile(CLIENT/'sea.css',output/'sea.css')

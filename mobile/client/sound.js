@@ -38,7 +38,7 @@ function audioReady(){
                 }catch(ignore){}
             }
         }
-        if(layer.audio.paused&&layer.url&&!layer.pending)tryPlay(layer);
+        if(layer.audio.paused&&layer.url&&!layer.pending&&!layer.audio.error)tryPlay(layer);
     }
     if(!mixer.track)cue("dawn","harbor");
     tickMix(.016);
@@ -50,6 +50,39 @@ function tryPlay(layer){
         Promise.resolve(layer.audio.play()).catch(()=>{}).then(()=>{layer.pending=false});
     }catch(ignore){layer.pending=false}
 }
+function releaseLayer(layer){
+    layer.audio.onerror=null;
+    if(!layer.url)return;
+    layer.audio.pause();
+    layer.audio.removeAttribute("src");
+    layer.audio.load();
+    if(layer.object)URL.revokeObjectURL(layer.url);
+    layer.object=false;
+    layer.url=null;
+}
+function loadLayer(layer,wish,inline=false){
+    releaseLayer(layer);
+    layer.name=wish;
+    const data=cargo["s_"+wish];
+    if(!wish||!data)return;
+    // Some WebKit hosts pass even local blob: requests through the offline
+    // network gate. Reuse the encoded bytes as a media source in that case.
+    // Every non-final part is a multiple of three bytes (no base64 padding).
+    if(!inline&&navigator.onLine!==false&&window.URL&&URL.createObjectURL){
+        try{
+            const blob=new Blob([decodeSpans(data)],{type:"audio/mpeg"});
+            layer.url=URL.createObjectURL(blob);
+            layer.object=true;
+        }catch(ignore){}
+    }
+    if(layer.object){
+        layer.audio.onerror=()=>{
+            if(layer.object&&layer.name===wish&&layer.audio.error)loadLayer(layer,wish,true);
+        };
+    }else layer.url="data:audio/mpeg;base64,"+data.join("");
+    layer.audio.src=layer.url;
+    tryPlay(layer);
+}
 function cue(track,ambient,volume=.388){
     mixer.track=track||"";mixer.ambient=ambient||"";mixer.base=volume;
 }
@@ -60,19 +93,7 @@ function tickMix(dt){
     for(let i=0;i<2;i++){
         const layer=mixer.loops[i],wish=i?mixer.ambient:mixer.track;
         const target=i?(wish==="hearth"?.188:.217):(mixer.base||0);
-        if(wish!==layer.name&&layer.level<.014){
-            if(layer.url){
-                layer.audio.pause();layer.audio.removeAttribute('src');layer.audio.load();
-                URL.revokeObjectURL(layer.url);
-                layer.url=null;
-            }
-            if(wish&&cargo['s_'+wish]){
-                const blob=new Blob([decodeSpans(cargo['s_'+wish])],{type:"audio/mpeg"});
-                layer.url=URL.createObjectURL(blob);layer.audio.src=layer.url;
-                tryPlay(layer);
-            }
-            layer.name=wish;
-        }
+        if(wish!==layer.name&&layer.level<.014)loadLayer(layer,wish);
         const active=layer.name===wish&&wish;
         const to=active?(soft?target*.43:target):0;
         layer.level=lerp(layer.level,to,follow(active?2.6:7.17,dt));

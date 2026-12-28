@@ -47,7 +47,12 @@ class Entry(HTMLParser):
             self.viewport="width=device-width" in d["content"]
         for k,v in attrs:
             assert not k.lower().startswith("on")
-            if k in ("src","href","xlink:href"):self.reference(v)
+            if k=="href" and tag=="link" and d.get("rel")=="icon":
+                assert v.startswith("data:image/svg+xml;base64,")
+                svg=base64.b64decode(v.split(",",1)[1],validate=True)
+                assert svg.startswith(b"<svg") and len(svg)<2048
+                assert not re.search(br"<script|\shref=|\bon\w+=",svg,re.I)
+            elif k in ("src","href","xlink:href"):self.reference(v)
             assert "javascript:" not in (v or "").lower()
 
     def handle_endtag(self,tag):
@@ -120,6 +125,8 @@ def inspect_bundle(src):
             if key in ('deck','volumes'):continue
             spans=record if key.startswith('s_') else record[1]
             decoded=[base64.b64decode(chunk,validate=True) for chunk in spans]
+            assert all(len(part)%3==0 for part in decoded[:-1])
+            if key.startswith("s_"):assert sum(map(len,decoded))<=MiB
             blobs.extend(map(len,decoded))
             data=b''.join(decoded)
             if key.startswith('s_'):
