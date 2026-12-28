@@ -1,10 +1,16 @@
-let toastEnd=0,shakeEnd=0,uiVersion=0;
+let toastEnd=0,toastTime=0,shakeEnd=0,uiVersion=0;
 const banner=$("toast"),shower=$("petals");
 function toast(text,mark='',length=2.38){
     banner.innerHTML=(mark?icon(mark):"")+escapeText(text);
     banner.classList.add("lit");
     toastEnd=gameTime+length;
+    toastTime=performance.now()+length*1000;
     if(artReady)startClock();
+}
+function hideToast(){
+    if(!toastEnd)return;
+    banner.classList.remove("lit");
+    toastEnd=0;
 }
 function scatter(x,y,large=false){
     if(book.calm)return;
@@ -33,9 +39,7 @@ function hud(){
         uiAge=0;
     }
     if(current.hud)current.hud(stage);
-    if(toastEnd&&gameTime>toastEnd){
-        banner.classList.remove("lit");toastEnd=0;
-    }
+    if(toastEnd&&(gameTime>toastEnd||performance.now()>toastTime))hideToast();
 }
 function positionTag(id,pos,visible=true,clamped=false){
     const node=typeof id==='string'?$(id):id;

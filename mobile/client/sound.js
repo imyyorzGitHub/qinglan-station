@@ -3,7 +3,7 @@
 const mixer={
     context:null,master:null,bus:null,unlocked:false,muted:false,
     cache:new Map(),playing:new Set(),voice:null,line:0,nextBird:8.9,
-    loops:[{level:0},{level:0}],track:"",ambient:"",speech:null,asked:0,
+    loops:[{level:0},{level:0}],track:null,ambient:"",speech:null,asked:0,
     decoded:0,missing:0
 };
 function audioReady(){
@@ -40,7 +40,7 @@ function audioReady(){
         }
         if(layer.audio.paused&&layer.url&&!layer.pending&&!layer.audio.error)tryPlay(layer);
     }
-    if(!mixer.track)cue("dawn","harbor");
+    if(mixer.track===null)cue("dawn","harbor");
     tickMix(.016);
 }
 function tryPlay(layer){

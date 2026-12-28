@@ -127,6 +127,7 @@ function setStage(key,data={}){
     stage=Object.assign({key,age:0,seq:stage.seq+1},data);
     changed=true;uiAge=0;
     const route=routes[key];
+    if(route.still)hideToast();
     if(route.enter)route.enter(stage);
     if(artReady)startClock();
 }

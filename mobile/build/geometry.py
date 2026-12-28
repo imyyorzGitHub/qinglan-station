@@ -71,6 +71,34 @@ class Simplify:
         return [np.concatenate(c)[gather] for c in arrays[:-1]] + [lookup[idx]]
 
 
+def islands(size,idx):
+    owner=np.arange(size,dtype=np.int32)
+    tri=idx.reshape(-1,3)
+    for _ in range(size):
+        root=owner[tri].min(axis=1)
+        last=owner.copy()
+        for edge in tri.T:np.minimum.at(owner,edge,root)
+        owner=owner[owner]
+        if np.array_equal(owner,last):return owner
+    raise ValueError("mesh island grouping did not converge")
+
+
+def warm_material(mat,skin,rig,color,idx):
+    # The exported Costume combines sleeves, bare forearms and fingers.
+    # Resolve whole connected surfaces before simplifying. Wrist and finger
+    # bends then keep a common material, with no tint seam at their joints.
+    names=np.take([row[0] for row in rig],skin[:,0])
+    owner=islands(len(mat),idx)
+    hands=np.isin(names,['HandL','HandR'])
+    key=np.median(color[hands,:3],axis=0)
+    warm=np.unique(owner[hands|(names=="Neck")]).tolist()
+    legs=np.isin(names,['CalfL','CalfR','ThighL','ThighR'])
+    for mesh in np.unique(owner[legs]):
+        rgb=np.median(color[owner==mesh,:3],axis=0)
+        if np.linalg.norm(key-rgb)<.035:warm.append(mesh)
+    mat[np.isin(owner,warm),0]=16
+
+
 class Glb:
     def __init__(self, name):
         self.name = name
@@ -156,6 +184,8 @@ class Glb:
                 skin[skin[:,2]==0,1] = skin[skin[:,2]==0,0]
             idx = self.read(primitive["indices"]).astype(np.uint32).reshape(-1)
             assert len(idx)%3 == 0 and np.isfinite(pos).all() and idx.max()<len(pos)
+            if self.actor and kind=="Costume":
+                warm_material(mat,skin,self.rig(),color,idx)
             yield pos, normal, color, mat, uv, skin, idx
 
 

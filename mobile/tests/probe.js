@@ -77,3 +77,4 @@ extendProbe({
 });
 
 extendProbe({useGarden,embroidery,flowerPlan,canGlaze,planEmbroidery,diary,traceShape,measurePort,goods,pricing,costOf,freeMarks});
+extendProbe({audioReady,cue,tickMix,setAudioVolume,quietAudio,hush,loadLayer});

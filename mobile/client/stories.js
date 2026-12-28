@@ -67,11 +67,18 @@ function stageBell(r,t,dt,s){
     chime.point=camera.project(chimeX,2.493,chimeZ);
     if(close||parts){
         const grip=chime.grip;
-        let pose={action:'reach',phase:.45+.157*sin(t*1.612),once:true,close:true,
-                   eyes:.317,up:.129,hope:.65,joy:.051};
+        const rise=mild?.69:.5+.5*sin(t*1.39+.157);
+        const reach=.534+.339*rise;
+        // Follow the rim with the eyes. Lift the chin just a little later,
+        // then let the hopeful grin go as the silent bell swings back.
+        const grin=(intro?1-ramp(.16,.601,when):1)*(.583+.417*rise);
+        let pose={action:'reach',phase:reach,once:true,close:true,
+                  eyes:.494+.476*chime.angle,up:.311+.057*rise,
+                  tilt:.108+.055*(1-rise),turn:-.124+.047*chime.angle,
+                  mouth:.486*grin,hope:.543,joy:.191*grin};
         if(grip>.023){
             const reaching=grip<.92;
-            pose.phase=reaching?lerp(.485,1.,grip/.92):clamp((chime.angle+.23)/.495);
+            pose.phase=reaching?lerp(reach,1.,grip/.92):clamp((chime.angle+.23)/.495);
             pose.action=reaching?'reach':'ring';
             pose.motion=41;
         }

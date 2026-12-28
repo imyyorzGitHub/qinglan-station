@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from zipfile import ZipFile
 
 from archive import inspect_bundle
+from host_contract import wait
 from mobile_page import browser, mobile
 
 
@@ -36,6 +37,9 @@ def exercise(client, url, portrait, out):
         button(name).wait_for()
         assert button(name).is_visible()
     def shot(name):
+        if name in ("cover","talk"):
+            sel=".brand" if name=="cover" else ".speech"
+            wait(p,f"Number(getComputedStyle(document.querySelector('{sel}')).opacity)>.98")
         print(name,p.locator("#hud").inner_text().replace("\n"," · ")[:110],flush=True)
         if out:
             out.mkdir(parents=True,exist_ok=True)
@@ -74,7 +78,7 @@ def exercise(client, url, portrait, out):
         assert '杏派' in p.locator("#spread").inner_text()
         tap("market-next")
         p.set_viewport_size(dict(width=portrait[1],height=portrait[0]))
-        p.wait_for_function("innerWidth>innerHeight")
+        wait(p,"innerWidth>innerHeight")
         p.wait_for_timeout(380)
         assert all(fit())
         shot("recipe")
@@ -88,11 +92,11 @@ def exercise(client, url, portrait, out):
         tap("leave")
         has("goal")
         p.set_viewport_size(dict(width=portrait[0],height=portrait[1]))
-        p.wait_for_function("innerWidth<innerHeight")
+        wait(p,"innerWidth<innerHeight")
         p.wait_for_timeout(370)
         assert all(fit())
         tap("goal")
-        p.wait_for_function("""() => /正在前往|陶叔|递给/.test(document.getElementById('hud').innerText)""")
+        wait(p,"/正在前往/.test(document.getElementById('hud').innerText)")
         shot("walking")
         new=[u for u in requests[before:] if not u.startswith(("blob:","data:"))]
         assert not new,new

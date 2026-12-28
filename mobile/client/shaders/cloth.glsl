@@ -54,6 +54,14 @@ void main(){
         float weave=cos(rib)+.77*cos(89.*angle+1.78*sin(rib));
         lit+=vec3(.044,.037,.021)*weave*straw*fine;
         lit+=vec3(.079,.037,.011)*max(-normal.y,.0)*straw;
+    }else if(abs(kind-16.)<.48){
+        // A warm reflected light on palms, arms and under the chin keeps
+        // adjacent skin tones continuous, away from the twill shader.
+        float plane=smoothstep(-.35,.33,sun);
+        lit=base*mix(vec3(.934,.821,.849),vec3(1.031,1.012,.987),plane);
+        lit+=vec3(.051,.018,.007)*(.46+.54*plane)+vec3(.091,.067,.041)*edge*noon;
+        lit*=mix(vec3(1.),vec3(.959,.875,.86),hatShade);
+        hole*=.69;
     }else{
         lit+=vec3(.137,.122,.086)*backlight;
         lit*=mix(vec3(1.),vec3(.79,.779,.812),hatShade);
