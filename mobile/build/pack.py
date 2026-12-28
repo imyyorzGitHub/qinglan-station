@@ -146,7 +146,9 @@ def js_code(out,debug):
     shaders['ink'] = (GAME/"shaders"/"strokes.gdshaderinc").read_text()
     shaders = {name:re.sub(r'(?m)^\s*//[^\n]*', '', shader) for name,shader in shaders.items()}
     raw = '(()=>{"use strict";\n'+vendor+'\nconst GLSL='+compact(shaders)+';\n'+programs+"})();\n"
-    if not debug:
+    if debug:
+        sp.run(["node","--check"],input=raw,text=True,check=True)
+    else:
         raw = sp.run(["terser","--ecma","2017","--mangle","--compress","passes=2"],
                      input=raw,text=True,stdout=sp.PIPE,check=True).stdout
     out.write_text("/*! tiny-inflate\n"+lic+"\nBrush face\n"+type_lic+"*/\n"+raw)

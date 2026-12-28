@@ -9,7 +9,7 @@ from geometry import GAME
 
 CUES="dawn kitchen evening coda nocturne bunting porcelain".split()
 AMBIENCE="harbor mill hearth".split()
-FX="""walk1 walk2 walk3 walk4 flutter fluted bell chime tinkle tidebell peep
+FX="""runner walk1 walk2 walk3 walk4 flutter fluted bell chime tinkle tidebell peep
 mew purr cry laugh horn gull stand advance letter knead drop pat plump
 tap_shell land unhook parasol wisp cog1 cog2 cog3 jam sugarroll
 powder thump spark peg strike peen2 peen4 punch icing roller pop ding coin

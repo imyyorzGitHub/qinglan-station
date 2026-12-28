@@ -117,11 +117,12 @@ function loadDiary(record){
 }
 let book=newDiary();
 let stage={key:"cover",age:0,seq:0};
-let changed=true, input=null, uiAge=0;
+let changed=true, input=null, partner=null, uiAge=0;
 const flowerNames=['白雏菊','虞美人','薰衣草'];
 function setStage(key,data={}){
     if(!routes[key])throw Error('缺少场景 '+key);
-    input=null;
+    forgetFinger(input);forgetFinger(partner);
+    input=null;partner=null;
     const leave=routes[stage.key].leave;
     if(leave)leave(stage);
     stage=Object.assign({key,age:0,seq:stage.seq+1},data);

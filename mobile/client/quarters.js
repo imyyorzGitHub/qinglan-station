@@ -26,9 +26,10 @@ function landHere(x,z,yaw=0){
     Object.assign(pet,{x:x+.786*left,z,y:heightAt(x+.786*left,z),speed:0,yaw:yaw-.7});
     stopWalking();
 }
-function stopWalking(){
+function stopWalking(keepThumb=false){
     village.trail=[];village.dest=null;village.pending=null;
-    village.walking=false;village.held=null;
+    village.walking=false;
+    if(!keepThumb)village.held=null;
 }
 function remember(){
     const a=village;
@@ -159,7 +160,7 @@ function soar(){
         a.fly=!a.fly;
         if(a.fly){a.vy=max(-1.15,a.vy+.616);playCue('parasol',1.09)}
     }else{
-        stopWalking();
+        stopWalking(true);
         a.air=.001;a.vy=5.17;
         playCue('runner',.764);
         haptic();
@@ -182,12 +183,14 @@ function takeWind(){
     a.fly=true;a.vy=6.83;
     a.launch=gameTime;
     playCue('parasol',1.125);
-    toast("拖动带路，再点一次伞收起","wind",2.25);
+    toast("拖动控制方向，再点一次收伞","wind",2.25);
     touchUp();
 }
-function goFree(dx,dz,amount){
+function goFree(dx,dz,amount,relative=false){
+    const reroute=village.walking;
     stopWalking();
-    village.held={dx,dz,amount};
+    village.held={dx,dz,amount,relative};
+    if(reroute)touchUp();
 }
 function stepTo(x,z){
     const a=village;
@@ -217,6 +220,10 @@ function updateFeet(dt){
     let next=a.trail[0];
     if(held){
         vx=held.dx;vz=held.dz;intent=held.amount;
+        if(held.relative){
+            const c=cos(a.turn),s=sin(a.turn);
+            vx=held.dx*c+held.dz*s;vz=held.dz*c-held.dx*s;
+        }
     }else if(next){
         const d=pair(a,next);
         vx=(next.x-a.x)/max(.00001,d);vz=(next.z-a.z)/max(.00001,d);
@@ -226,9 +233,13 @@ function updateFeet(dt){
             a.turn=angleTo(a.turn,turn,follow(2.771,dt));
         }
     }
+    // Keep a little of the takeoff speed when the running thumb lifts.
+    // Vertical jumps still come down in place.
+    const coastAir=a.air&&!next&&!held&&a.speed>.119;
+    if(coastAir){vx=sin(a.yaw);vz=cos(a.yaw);intent=.001}
     const cycling=onWheels(),oldYaw=a.yaw;
     const maxSpeed=cycling?(a.walking?6.595:6.21):a.fly?4.312:(a.walking?4.906:4.14);
-    a.speed=lerp(a.speed,intent*maxSpeed,follow(cycling?(intent?6.471:16.89):intent?13.194:26.327,dt));
+    a.speed=lerp(a.speed,intent*maxSpeed,follow(coastAir?(a.fly?2.754:1.949):cycling?(intent?6.471:16.89):intent?13.194:26.327,dt));
     if(a.speed<.028&&!intent)a.speed=0;
     let travel=0;
     if(intent>0){
@@ -273,7 +284,8 @@ function updateFeet(dt){
     if(cycling)cycleAdvance(travel,a.speed,wrapAngle(a.yaw-oldYaw)/max(.002,dt*5.4),dt);
     if(a.air){
         a.air+=dt;
-        if(input&&input.button==="fly"&&gameTime-input.at>.264&&!a.fly){
+        const lift=townFinger("canopy");
+        if(lift&&!a.fly&&(gameTime-lift.at>.264||performance.now()-lift.downTime>277)){
             a.fly=true;playCue("parasol",1.);touchUp();
         }
         const wind=swell();
@@ -540,33 +552,79 @@ function closestTap(x,y,list){
     }
     return pick;
 }
+// A held jump can also steer when it is the only direction input. A
+// second thumb can take the wheel without releasing the jump button.
+function townFinger(key){
+    return input&&input[key]?input:partner&&partner[key]?partner:null;
+}
+function pairThumbs(p,next){
+    if(p.pinch||village.gesture||onWheels()&&(p.button||next))return false;
+    if(p.button&&p.button!=="fly"||next&&next!=="fly")return false;
+    return !(p.button&&next);
+}
 function townDown(p){
+    const other=p===input?partner:input;
+    if(other)p.paired=other.paired=true;
     if(p.button==="fly"){
         p.handled=true;
         if(onWheels()){mountWheel(false);return}
+        p.canopy=!village.air;
         if(!village.air&&swell()>=0)takeWind();else soar();
         return;
     }
     if(p.button)return;
     p.view=p.y<view.top+.318*(view.h-view.top-view.bottom);
+    if(other&&!other.button){
+        if(other.travel<9&&hypot(p.x-other.x,p.y-other.y)>34){
+            // Pinch with two resting fingers. Once a run or pan starts,
+            // adding the other thumb never changes the zoom by surprise.
+            const span=hypot(p.x-other.x,p.y-other.y);
+            p.pinch=other.pinch={span,zoom:village.zoom};
+            return;
+        }
+        p.view=!other.view;
+    }else if(other&&other.steer){
+        p.view=true;
+    }
     p.startTurn=village.turn;p.pitch=village.pitch;
 }
 function townDrag(p){
-    if(p.button||p.travel<9||village.gesture)return;
     const a=village;
+    if(village.gesture)return;
+    if(p.pinch){
+        if(input&&partner&&input.pinch===partner.pinch){
+            const d=hypot(input.x-partner.x,input.y-partner.y);
+            a.zoom=clamp(p.pinch.zoom*p.pinch.span/max(d,12),.74,1.298);
+        }
+        return;
+    }
+    if(p.button&&p.button!=="fly"||p.travel<9)return;
     if(p.view){
         a.turn=p.startTurn-(p.x-p.ox)*.00671;
         a.pitch=clamp(p.pitch+(p.y-p.oy)*.003,.147,.946);
-        a.walking=false;
-    }else{
-        const dx=p.x-p.ox,dy=p.y-p.oy,d=max(.001,hypot(dx,dy)),turn=a.turn;
-        goFree((dx*cos(turn)+dy*sin(turn))/d,(dy*cos(turn)-dx*sin(turn))/d,clamp((d-4)/52,.12,1));
+        if(a.walking){a.walking=false;touchUp()}
+        return;
     }
+    if(p.button&&!a.air&&!p.steer)return;
+    const other=p===input?partner:input;
+    if(other&&other.steer)return;
+    if(!p.steer){p.padX=p.ox;p.padY=p.oy;p.steer=true}
+    const dx=p.x-p.padX,dy=p.y-p.padY,d=max(.001,hypot(dx,dy));
+    // Let the base follow a long swipe. Reversing direction only takes
+    // one small movement even if the thumb has travelled across the screen.
+    if(d>63){
+        p.padX=p.x-dx*63/d;p.padY=p.y-dy*63/d;
+    }
+    if(d<5){a.held=null;return}
+    goFree(dx/d,dy/d,clamp((d-4)/52,.12,1),true);
+}
+function townEnd(p){
+    if(p.steer)village.held=null;
 }
 function townTap(p){
+    townEnd(p);
     const a=village;
-    if(p.button||a.gesture)return;
-    if(p.travel>9){a.held=null;return}
+    if(p.button||p.paired||a.gesture||p.travel>=9)return;
     const obj=closestTap(p.x,p.y,a.anchors);
     if(obj){followTo(obj);return}
     const point=groundRay(p.x,p.y);
@@ -585,7 +643,7 @@ function townAction(id){
             break;
         case "interact":atSpot(village.nearest||village.active);break;
         case "fly":soar();break;
-        case "focus":village.turn=angleTo(village.turn,village.yaw-Math.PI,1);village.pitch=.392;break;
+        case "focus":village.turn=angleTo(village.turn,village.yaw-Math.PI,1);village.pitch=.392;village.zoom=1;break;
         case "sound":soundToggle();break;
         case "chart":chart();break;
         case "diary":diary();break;
@@ -602,5 +660,5 @@ routes.town={
     enter(){homeTune();village.walkTick=gameTime;village.nearest=null;village.active=null},
     html:()=>townHud(),frame:villageFrame,hud:()=>townPins(),
     down:townDown,move:townDrag,up:townTap,action:townAction,
-    cancel(){village.held=null},leave(){village.held=null}
+    cancel:townEnd,leave(){village.held=null}
 };

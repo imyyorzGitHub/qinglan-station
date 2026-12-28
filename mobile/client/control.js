@@ -1,5 +1,5 @@
-// One captured pointer per gesture. A release, system interruption, scene
-// change or browser blur cannot leave the child walking on her own.
+// Most activities own one pointer. Only the 3D walk allows a second
+// independent thumb, so a recipe drag or sale can never be duplicated.
 let buttonStamp=0;
 function runAction(id){
     if(!id||paused)return;
@@ -9,20 +9,26 @@ function runAction(id){
     if(where.action)where.action(id);
 }
 function scrolling(target){return !target.closest("[data-plot]")&&!!target.closest("[data-scroll]")}
+function finger(id){
+    return input&&input.id===id?input:partner&&partner.id===id?partner:null;
+}
 function pointerBegin(target,x,y,id){
-    if(paused||input)return;
+    if(paused||partner||finger(id))return;
     const control=target.closest('button');
     if(control&&control.disabled)return;
     if(scrolling(target)&&!control)return;
+    const button=control?control.dataset.id:"";
+    if(input&&(stage.key!=="town"||!pairThumbs(input,button)))return;
     audioReady();
-    const p=input={x,y,ox:x,oy:y,px:x,py:y,button:control?control.dataset.id:"",node:control,
-                   id,travel:0,at:gameTime,seq:stage.seq,scroll:!!target.closest('[data-scroll]')};
+    const p={x,y,ox:x,oy:y,px:x,py:y,button,node:control,id,travel:0,
+             at:gameTime,downTime:performance.now(),seq:stage.seq,scroll:!!target.closest('[data-scroll]')};
+    if(input)partner=p;else input=p;
     if(p.node)p.node.classList.add('pressed');
     const route=routes[stage.key];
     if(route.down)route.down(p);
 }
 function pointerMove(x,y,id){
-    const p=input;
+    const p=finger(id);
     if(!p||p.id!==id||p.seq!==stage.seq)return;
     p.px=p.x;p.py=p.y;
     p.x=x;p.y=y;
@@ -31,11 +37,17 @@ function pointerMove(x,y,id){
     const route=routes[stage.key];
     if(route.move)route.move(p);
 }
-function pointerRelease(id,cancel=false){
-    if(!input||input.id!==id)return;
-    const p=input;
-    input=null;
+function forgetFinger(p){
+    if(!p)return;
+    if(p.detach)p.detach();
     if(p.node)p.node.classList.remove('pressed');
+}
+function pointerRelease(id,cancel=false){
+    const p=finger(id);
+    if(!p)return;
+    if(p===input)input=partner;
+    partner=null;
+    forgetFinger(p);
     if(p.seq!==stage.seq)return;
     const route=routes[stage.key];
     if(cancel){if(route.cancel)route.cancel(p);return}
@@ -43,6 +55,7 @@ function pointerRelease(id,cancel=false){
     if(!p.handled&&p.seq===stage.seq&&p.button&&p.travel<24)runAction(p.button);
 }
 function inputCancel(){
+    if(partner)pointerRelease(partner.id,true);
     if(input)pointerRelease(input.id,true);
     village.held=null;
     for(const k of Object.keys(keys))delete keys[k];
@@ -57,10 +70,39 @@ function handleKeys(){
         goFree((x*cos(turn)+z*sin(turn))/d,(z*cos(turn)-x*sin(turn))/d,keys.shift?.55:1);
     }else village.held=null;
 }
+// Before Pointer Events, changedTouches stay attached to the *original*
+// element. Replacing a jump button while the thumb is down disconnects it
+// from the HUD. Listen directly until this exact touch ends or is cancelled.
+function legacyTouchStart(event){
+    if(paused)return;
+    if(!scrolling(event.target)&&event.cancelable)event.preventDefault();
+    for(let i=0;i<event.changedTouches.length;i++){
+        const point=event.changedTouches[i],id=point.identifier,target=point.target||event.target;
+        if(finger(id))continue;
+        pointerBegin(target,point.clientX,point.clientY,id);
+        const slot=finger(id);
+        if(!slot)continue;
+        const kinds=["touchmove","touchend","touchcancel"];
+        const handle=e=>{
+            for(let j=0;j<e.changedTouches.length;j++){
+                const t=e.changedTouches[j];
+                if(t.identifier!==id)continue;
+                if(!scrolling(target)&&e.cancelable)e.preventDefault();
+                if(e.type==="touchmove")pointerMove(t.clientX,t.clientY,id);
+                else pointerRelease(id,e.type==="touchcancel");
+                return;
+            }
+        };
+        slot.detach=()=>{
+            for(const k of kinds)target.removeEventListener(k,handle);
+        };
+        for(const k of kinds)target.addEventListener(k,handle,{passive:false});
+    }
+}
 function wire(){
     if(window.PointerEvent){
         play.addEventListener("pointerdown",e=>{
-            if(paused||!e.isPrimary||e.button!==0)return;
+            if(paused||e.button!==0||(!e.isPrimary&&stage.key!=="town"))return;
             if(!scrolling(e.target)){
                 e.preventDefault();
                 try{play.setPointerCapture(e.pointerId)}catch(ignore){}
@@ -69,22 +111,14 @@ function wire(){
         });
         play.addEventListener('pointermove',e=>pointerMove(e.clientX,e.clientY,e.pointerId));
         play.addEventListener('pointerup',e=>{
-            if(input&&(input.x!==e.clientX||input.y!==e.clientY))pointerMove(e.clientX,e.clientY,e.pointerId);
+            const f=finger(e.pointerId);
+            if(f&&(f.x!==e.clientX||f.y!==e.clientY))pointerMove(e.clientX,e.clientY,e.pointerId);
             pointerRelease(e.pointerId);
         });
         play.addEventListener('pointercancel',e=>pointerRelease(e.pointerId,true));
         play.addEventListener('lostpointercapture',e=>pointerRelease(e.pointerId,true));
     }else{
-        for(const name of ['touchstart','touchmove','touchend','touchcancel'])play.addEventListener(name,e=>{
-            if(paused)return;
-            if(!scrolling(e.target))e.preventDefault();
-            for(let i=0;i<e.changedTouches.length;i++){
-                const p=e.changedTouches[i];
-                if(name==='touchstart')pointerBegin(e.target,p.clientX,p.clientY,p.identifier);
-                else if(name==='touchmove')pointerMove(p.clientX,p.clientY,p.identifier);
-                else pointerRelease(p.identifier,name==='touchcancel');
-            }
-        },{passive:false});
+        play.addEventListener("touchstart",legacyTouchStart,{passive:false});
         play.addEventListener("mousedown",e=>pointerBegin(e.target,e.clientX,e.clientY,0));
         window.addEventListener("mousemove",e=>pointerMove(e.clientX,e.clientY,0));
         window.addEventListener("mouseup",()=>pointerRelease(0));

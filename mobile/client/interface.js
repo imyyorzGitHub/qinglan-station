@@ -85,7 +85,7 @@ function hudTitle(title,extra=''){
 
 function townHud(){
     const a=village,aim=job(),spot=a.nearest,top=spot&&spot.key===aim[0],moving=a.walking;
-    const hint=!book.guide?"":onWheels()?(a.walking?"拖动可接手骑车":a.speed<.1?"点目标带路 · 拖动骑车":"骑车中 · 松手停车"):a.air?"拖动滑翔 · 再按收伞":moving?"拖动可接手带路":
+    const hint=!book.guide?"":onWheels()?(a.walking?"拖动可接手骑车":a.speed<.1?"点目标带路 · 拖动骑车":"骑车中 · 松手停车"):a.air?(a.fly?"拖动滑翔 · 再按收伞":"长按撑伞 · 滑动转向"):moving?"拖动可接手带路":
          book.steps<5.86?"点地面走路 · 点目标带路":
          book.steps<20?"拖动上方看四周 · 拖动下方跑":
          book.steps<41?"长按跳跃撑起风伞":"";
@@ -128,11 +128,11 @@ function townPins(){
     }
     const cur=$("cursor");
     if(!cur)return;
-    const on=input&&!input.button&&!input.view&&input.travel>11;
-    if(on){
-        const p=input,dx=p.x-p.ox,dy=p.y-p.oy,d=max(1,hypot(dx,dy));
+    const pad=townFinger("steer");
+    if(pad){
+        const dx=pad.x-pad.padX,dy=pad.y-pad.padY,d=max(1,hypot(dx,dy));
         const k=min(d,28)/d;
-        positionTag(cur,{x:p.ox,y:p.oy,depth:1});
+        positionTag(cur,{x:pad.padX,y:pad.padY,depth:1});
         cur.firstChild.style.transform='translate3d('+dx*k+'px,'+dy*k+'px,0)';
     }else cur.style.visibility="hidden";
 }
