@@ -31,7 +31,7 @@ class Server(http.server.SimpleHTTPRequestHandler):
 
 
 @contextlib.contextmanager
-def browser(directory, *, webgl=True):
+def browser(directory, *, webgl=True, engine="chromium"):
     handler=functools.partial(Server,directory=str(Path(directory).resolve()))
     server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)
     thread=threading.Thread(target=server.serve_forever,daemon=True)
@@ -42,12 +42,17 @@ def browser(directory, *, webgl=True):
         args.append("--disable-webgl")
     try:
         with sync_playwright() as driver:
-            chromium=driver.chromium.launch(executable_path=os.environ.get("CHROMIUM","/usr/bin/chromium"),
-                                           headless=True,args=args)
+            if engine=="chromium":
+                client=driver.chromium.launch(executable_path=os.environ.get("CHROMIUM","/usr/bin/chromium"),
+                                              headless=True,args=args)
+            elif engine=="webkit" and webgl:
+                client=driver.webkit.launch(headless=True)
+            else:
+                raise ValueError(engine)
             try:
-                yield chromium,"http://127.0.0.1:%d/index.html" % server.server_port
+                yield client,"http://127.0.0.1:%d/index.html" % server.server_port
             finally:
-                chromium.close()
+                client.close()
     finally:
         server.shutdown()
         server.server_close()

@@ -1,5 +1,5 @@
 function startClock(){
-    if(!raf&&!paused&&!document.hidden)raf=requestAnimationFrame(timestep);
+    if(gfx&&port.ready&&!raf&&!paused&&!document.hidden)raf=requestAnimationFrame(timestep);
 }
 function frame(dt){
     cursorM=0;
@@ -34,7 +34,6 @@ function boot(){
     try{
         resize();
         loadPictures();
-        motions();
         wire();
         window.addEventListener('resize',resize);
         window.addEventListener('orientationchange',()=>setTimeout(resize,80));
@@ -43,15 +42,21 @@ function boot(){
         document.addEventListener('visibilitychange',()=>pauseGame(document.hidden));
         canvas.addEventListener('webglcontextlost',contextLost,false);
         canvas.addEventListener('webglcontextrestored',()=>{if(recoveries<2||$("paper-bakery"))repair()},false);
+        // A slow WebGL driver can block the event loop while shaders link.
+        // Finish the two host reads first. Otherwise the overdue JS timeout
+        // can win over an already successful native storage response.
+        if(window.xhs)splash.querySelector("span").textContent="外婆正在翻手记…";
         connectPort().then(()=>{
             document.documentElement.classList.toggle('still',book.calm);
-            if(book.detail===1){quality=0;if(gfx)gfx.low=true;resize()}
+            if(book.detail===1){quality=0;resize()}
+            splash.querySelector("span").textContent="晴岚港的灯亮起来了…";
             margins();touchUp();
-        });
-        initialise();
-        const first=()=>{if(!frames&&!paused)startClock()};
-        if(document.fonts)document.fonts.load('76px Bell','风铃').then(first,first);
-        setTimeout(first,430);
+            motions();
+            initialise();
+            const first=()=>{if(!frames&&!paused)startClock()};
+            if(document.fonts)document.fonts.load('76px Bell','风铃').then(first,first);
+            setTimeout(first,430);
+        }).catch(error=>stop(error,false));
     }catch(error){stop(error,false)}
 }
 boot();

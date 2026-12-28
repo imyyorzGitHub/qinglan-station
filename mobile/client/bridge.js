@@ -2,7 +2,7 @@
 // remote endpoint, browser storage fallback or payment code in the game.
 const port={
     api:null,version:0,available:false,ready:false,error:"",writing:false,
-    key:"windbell.harbour.v1",next:null,confirmed:"",sent:null,revision:0,
+    reading:"",elapsed:0,key:"windbell.harbour.v1",next:null,confirmed:"",sent:null,revision:0,
     rect:null,layoutId:0,store:false,warning:"",lastBuzz:-10000
 };
 function buildOf(options){
@@ -31,24 +31,31 @@ async function connectPort(){
         port.version=version;
     }catch(ignore){port.version=0}
     port.available=supported(9460,"getStorage")&&supported(9460,"setStorage");
-    measurePort();
+    const layout=measurePort();
     if(port.available){
+        const started=performance.now();
         try{
+            port.reading="request";
             const stored=await bounded(port.api.getStorage({key:port.key}),2600);
+            port.reading="format";
             if(!stored||!Object.prototype.hasOwnProperty.call(stored,"data")||
               (stored.errMsg&&stored.errMsg!=="getStorage:ok"))throw Error("读取失败");
             if(stored.data!==null&&stored.data!==""){
                 if(typeof stored.data!=="string")throw Error('存档格式有误');
+                port.reading="decode";
                 const previous=loadDiary(JSON.parse(stored.data));
                 book=previous;
                 port.confirmed=stored.data;
             }
-            port.store=true;
+            port.store=true;port.reading="ready";
         }catch(ignore){
+            if(ignore&&ignore.message==="容器没有回应")port.reading="timeout";
             port.error="没能读到之前的手记。旧进度会保留，这次先临时游玩。";
             port.store=false;
         }
+        port.elapsed=round(performance.now()-started);
     }
+    await layout;
     port.ready=true;
 }
 async function measurePort(){

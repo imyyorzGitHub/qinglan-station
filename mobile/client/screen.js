@@ -19,7 +19,7 @@ function resize(){
         inputCancel();
         margins();
         clearTimeout(lensTimer);
-        lensTimer=setTimeout(measurePort,93);
+        lensTimer=setTimeout(()=>{if(port.ready)measurePort()},93);
         touchUp();
     }
 }
@@ -103,7 +103,7 @@ function pauseGame(hide){
         cancelAnimationFrame(raf);raf=0;
         quietAudio(true);
     }else{
-        resize();measurePort();
+        resize();if(port.ready)measurePort();
         if(!paused){if(port.warning)checkpoint();quietAudio(false);startClock()}
     }
 }
