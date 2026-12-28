@@ -1,0 +1,306 @@
+"""Offline geometry compiler. Read the same Blender exports as Godot.
+
+Spatial units and joint axes are unchanged. Each actor has a palette, a
+lower-detail travel model and a closeup, all driven by the same poses.
+Only this build step depends on native meshoptimizer (never on the device).
+"""
+import argparse
+import ctypes as C
+from functools import lru_cache
+import json
+import struct
+from pathlib import Path
+import zlib
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parents[1]
+GAME = HERE.parent / "game"
+MODELS = {p.stem: p for p in (GAME / "assets").glob("*/*.glb")}
+
+# Identifiers within the 4th component of the normal, not draw calls.
+MATERIAL = {"Glass":1, "Brass":2, "Glow":3, "Leaves":4, "Hair":5,
+            "Bonnet":6, "Costume":7, "Crown":8, "Canopy":9, "Portrait":10,
+            "Feather":11, "Cloth":12, "Lotus":13, "Rush":14, "Woods":15}
+ACTORS = ("man", "lin", "tao", "lan", "pu", "gu", "zhu", "su")
+
+
+class Simplify:
+    def __init__(self, lib):
+        opt = C.CDLL(str(lib))
+        p, u, s, f = C.c_void_p, C.c_uint, C.c_size_t, C.c_float
+        self.simplify = opt.meshopt_simplifyWithAttributes
+        self.simplify.argtypes = [p,p,s,p,s,s,p,s,p,s,p,s,f,u,p]
+        self.simplify.restype = s
+        self.cache = opt.meshopt_optimizeVertexCache
+        self.cache.argtypes = [p,p,s,s]
+        self.cache.restype = None
+
+    def reduce(self, part, budget):
+        pos, normal, color, mat, uv, joints, idx = part
+        if 0 < budget < len(idx) // 3:
+            out = np.empty_like(idx)
+            # Weight creases and colour borders. Prune disconnected crumbs,
+            # permitting lone corners on Blender's hard-normal splits to weld.
+            attr = np.ascontiguousarray(np.column_stack([normal, color]), np.float32)
+            weights = np.array([.025]*3 + [.058]*3 + [.019], np.float32)
+            count = self.simplify(out.ctypes.data, idx.ctypes.data, idx.size, pos.ctypes.data,
+                                  len(pos), 12, attr.ctypes.data, 28, weights.ctypes.data,
+                                  len(weights), None, int(budget)*3, .56, 8|32|64, None)
+            if count >= 9:
+                idx = out[:count]
+        return pos, normal, color, mat, uv, joints, idx
+
+    def combine(self, parts):
+        # Compact and arrange the vertices in the order they will be used.
+        cursor = 0
+        arrays = [[] for _ in range(7)]
+        for part in parts:
+            for group, col in zip(arrays[:-1], part[:-1]):
+                group.append(col)
+            arrays[-1].append(part[-1] + cursor)
+            cursor += len(part[0])
+        raw = np.concatenate(arrays[-1]).astype(np.uint32)
+        idx = np.empty_like(raw)
+        self.cache(idx.ctypes.data, raw.ctypes.data, len(raw), cursor)
+        used, first = np.unique(idx, return_index=True)
+        gather = used[first.argsort()]
+        lookup = np.empty(cursor, np.uint32)
+        lookup[gather] = np.arange(len(gather))
+        assert len(gather) <= 65535
+        return [np.concatenate(c)[gather] for c in arrays[:-1]] + [lookup[idx]]
+
+
+class Glb:
+    def __init__(self, name):
+        self.name = name
+        raw = MODELS[name].read_bytes()
+        assert raw[:4] == b'glTF'
+        size = struct.unpack_from("<I", raw, 12)[0]
+        self.d = json.loads(raw[20:20+size])
+        self.buf = raw[28+size:]
+        self.groups = {}
+        self.nodes = self.d['nodes']
+        for n in self.nodes:
+            if "mesh" not in n:
+                continue
+            assert not {"scale","rotation","matrix","translation"}.intersection(n), n["name"]
+            key = n["name"].partition("_")[0]
+            for p in self.d["meshes"][n["mesh"]]["primitives"]:
+                self.groups.setdefault(key, []).append((n["name"],p))
+        self.actor = name in ACTORS
+
+    def rig(self):
+        bones = self.d["skins"][0]["joints"]
+        lookup = {i:j for j,i in enumerate(bones)}
+        parent = {c:i for i,n in enumerate(self.nodes) for c in n.get("children", [])}
+        rig = []
+        for i, bone in enumerate(bones):
+            node = self.nodes[bone]
+            assert not {"rotation","scale","matrix"}.intersection(node)
+            up = lookup.get(parent.get(bone), -1)
+            assert up < i
+            rig.append([node["name"], up] +
+                       [round(x,6) for x in node.get("translation",[0.,0.,0.])])
+        return rig
+
+    def read(self, i):
+        a = self.d['accessors'][i]
+        v = self.d['bufferViews'][a['bufferView']]
+        dt = {5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a["componentType"]]
+        length = {"VEC2":2,"VEC3":3,"VEC4":4,"SCALAR":1}[a["type"]]
+        step = np.dtype(dt).itemsize
+        offset = v.get("byteOffset",0)+a.get("byteOffset",0)
+        arr = np.ndarray((a["count"],length), dt, self.buf, offset,
+                         (v.get("byteStride", length*step),step))
+        if a.get("normalized"):
+            return arr.astype(np.float32) / np.float32(np.iinfo(dt).max)
+        return np.ascontiguousarray(arr)
+
+    def group(self, name):
+        for surf, primitive in self.groups[name]:
+            attr = primitive["attributes"]
+            pos = self.read(attr["POSITION"])
+            normal = self.read(attr["NORMAL"])
+            color = self.read(attr["COLOR_0"])
+            if color.shape[1] == 3:
+                color = np.column_stack([color, np.ones(len(pos), np.float32)])
+            # Keep the same colour space as our unshaded Godot shaders.
+            color = color.copy()
+            color[:,:3] = np.maximum(0., 1.055*np.maximum(1e-7,color[:,:3])**(1./2.4)-.055)
+            kind = surf if self.actor else surf.partition("_")[2].split(".")[0]
+            mat = np.full((len(pos),1), MATERIAL.get(kind,0), np.uint8)
+            uv = np.zeros((len(pos),2), np.float32)
+            if kind in ('Portrait','Hair') and 'TEXCOORD_1' in attr:
+                uv = self.read(attr['TEXCOORD_1'])
+            elif kind in ("Canopy", "Woods") and "TEXCOORD_0" in attr:
+                uv = self.read(attr['TEXCOORD_0'])
+            skin = np.zeros((len(pos),3), np.uint8)
+            if self.actor:
+                j = self.read(attr["JOINTS_0"])
+                w = self.read(attr["WEIGHTS_0"])
+                order = np.argsort(-w,axis=1)[:,:2]
+                top = np.take_along_axis(w,order,1)
+                skin[:,:2] = np.take_along_axis(j,order,1)
+                skin[:,2] = np.rint(top[:,1]*255/np.maximum(top.sum(1),1e-6)).astype(np.uint8)
+                skin[skin[:,2]==0,1] = skin[skin[:,2]==0,0]
+            idx = self.read(primitive["indices"]).astype(np.uint32).reshape(-1)
+            assert len(idx)%3 == 0 and np.isfinite(pos).all() and idx.max()<len(pos)
+            yield pos, normal, color, mat, uv, skin, idx
+
+
+@lru_cache(maxsize=12)
+def glb(name):
+    return Glb(name)
+
+
+def delta16(a):
+    d = np.diff(a.astype(np.int32), axis=0, prepend=np.int32(0))
+    d = (d + 32768) % 65536 - 32768
+    # Zigzag followed by byte planes. Keep the decoder small for WebView.
+    q = ((d<<1) ^ (d>>31)).astype("<u2")
+    return q.astype('u1').T.tobytes() + (q >> 8).astype('u1').T.tobytes()
+
+
+def bounds(pos):
+    lo = np.floor(pos.min(axis=0).astype(float)*1e5)/1e5
+    hi = np.ceil(pos.max(axis=0).astype(float)*1e5)/1e5
+    return lo,hi
+
+
+def encode(part, actor, bits):
+    pos,norm,color,mat,uv,skin,idx = part
+    lo,hi = bounds(pos)
+    lim = (1<<bits)-1
+    scale = np.maximum((hi-lo) / lim, 1e-7)
+    xyz = delta16(np.rint((pos-lo)/scale))
+    # Octahedral normal; preserve hard edges and artist-painted colours.
+    unit = norm / np.maximum(np.abs(norm).sum(1,keepdims=True),1e-6)
+    o = np.where(unit[:,2:3]<0.,
+                 (1.-abs(unit[:,1::-1])) * np.where(unit[:,:2]>=0.,1.,-1.),unit[:,:2])
+    rgb = np.clip(np.rint(color*255),0,255).astype(np.uint8)
+    # A few bits of ambient occlusion suffice under the painterly light.
+    rgb[:,3] = np.minimum(255, np.rint(rgb[:,3]/8)*8)
+    cols = [np.rint(o*127).astype('i1').view('u1'), rgb, mat]
+    if actor:
+        cols.append(skin)
+    has_uv = bool(uv.any())
+    stream = xyz + np.column_stack(cols).T.tobytes()
+    if has_uv:
+        stream += delta16(np.clip(np.rint(uv*16383),0,16383))
+    stream += delta16(idx)
+    spec = [len(pos),len(idx),lo.tolist(),[round(v,12) for v in scale],
+            int(bool(actor))+2*int(has_uv)]
+    return spec, stream
+
+
+# Relative triangle budgets. The original materials remain in the same model.
+HERO = dict(Costume=16400,Hair=12440,Trimming=2700,Bonnet=3760,
+            Accents=3630,Findings=3760,Features=190,Portrait=3270)
+PERCH = dict(Costume=7700,Hair=5840,Trimming=1100,Bonnet=2320,
+             Accents=1600,Findings=1430,Features=160,Portrait=2160)
+WALK = dict(Costume=2630,Hair=2120,Trimming=370,Bonnet=830,
+            Accents=470,Findings=560,Features=54,Portrait=580)
+FRIEND = dict(Costume=6270,Hair=1290,Trimming=380,Bonnet=530,
+              Accents=340,Findings=840,Features=150,Portrait=1660)
+FAR = dict(Costume=910,Hair=312,Trimming=85,Bonnet=170,
+           Accents=72,Findings=185,Features=18,Portrait=240)
+
+def builds(out):
+    # (asset library, group name, display name, faces, position bits)
+    for name in ACTORS:
+        for lod in [False,True]:
+            budget = (WALK if lod else HERO) if name=="man" else (FAR if lod else FRIEND)
+            yield name, None, name+("Lo" if lod else ""),budget,14 if not lod else 12
+    yield 'man', None, 'manMid', PERCH, 14
+    for src, bulk in TOWN.items():
+        for entry, amount in bulk.items():
+            key,_,alias = entry.partition("/")
+            yield src,key,alias or key,amount,14 if amount>=6000 else 12
+
+
+TOWN = {
+    "village": dict(Bakery=24480, Awning=1850, Oven=1410, Door=710, Worktable=1510,
+                    Cupboard=8370, Coral=4260, Fern=3560, Blue=3620, Rose=3210),
+    "distance": {key+"/"+key+"Lo": amt for key, amt in zip(
+        "Bakery Coral Fern Blue Rose Windmill Mill Jetty Wheel".split(),
+        [3310,940,880,930,910,640,1070,1080,420])},
+    "things":{**{'Bell/BellLo':1590,'Clapper/ClapperLo':442,'Hook/HookLo':590,'Pie/PieLo':1200,'Roll/RollLo':824},**dict(Parasol=2650,Bell=13790,Clapper=2410,Copper=1040,Hook=3240,
+                  Apricotgold=670,Dough=680,Saltbread=2430,Roll=3290,Pie=5150,Pan=420,
+                  Board=352,Plate=590,Rolling=550,Basket=940,Shell=980,Coin=450,Heart=210,
+                  Seat=430,Daisies=520,Poppies=510,Lavender=480,Postbox=201,Camp=950,Stepladder=1410)},
+    "awning":dict(Sashtrack=1280,Sashturn=870,Sashcord=240,Sashpull=415,Sashhead=1630,Sashfoot=1390),
+    "landmarks":dict(Mill=5570,Wheel=2680,Sack=610,Windmill=4510,Sails=930,Beacon=2230,
+                     Sluice=2700,SluiceWheel=1780,Jetty=4700,Skiff=880,Yacht=1010,
+                     Ferry=6690,Fence=136,Streetlight=480,Stripes=208),
+    "companions":dict(Buckwheat=855,Wheat=2600,Kitten=5150,EarL=490,EarR=490,Stare=890,Paw=430,Hind=530,Plume=590,
+                      Yellow=840,Pip=840,Gull=390,SailR=140,SailL=140,ButterL=142,ButterR=142,
+                      Petal=66,Breeze=72,Post=148,Reed=430),
+    "orchard":dict(Lime=3080,Oak=3010,Golden=2950,Fruit=1170,Apricot=1480,
+                   Fir=550,Italian=550,Brush=258,Bush=258,Rock0=80,Rock1=80,Rock2=80,
+                   Slab0=68,Slab1=68,Slab2=68,Pave0=168,Pave1=157,Gravel0=191,
+                   CliffMini=960,ReefMini=414,CapeMini=877,RidgeMini=544,PigeonMini=1160,
+                   LidoMini=1370,DockyardMini=1270),
+    "miniatures":dict(SmallCarp=1160,SmallSoda=1080,SmallTheatre=1120,SmallFlorist=1010,
+                      SmallTram=920,SmallBench=380),
+    "railway":dict(Engine=2370,Trainwheel=610,Freight0=710,Freight1=600,Freight2=600,
+                   Freight3=710,Freight4=710,Tariff=395,Fullcoin=330,Halfcoin=300,Modelrail=940)
+}
+
+
+def model(opt,src,key,amount,bits):
+    lib = glb(src)
+    parts = []
+    if lib.actor:
+        for name, budget in amount.items():
+            if name in lib.groups:
+                for part in lib.group(name):
+                    parts.append(opt.reduce(part,budget))
+    else:
+        group = list(lib.group(key))
+        total = sum(len(m[-1]) for m in group)
+        for part in group:
+            budget = max(10,round(amount*len(part[-1])/total))
+            if part[3][0,0] == MATERIAL['Canopy']:
+                budget = 0  # crossed planes hold a painted alpha texture
+            parts.append(opt.reduce(part,budget))
+    return encode(opt.combine(parts),lib.actor,bits)
+
+
+def animation(poses):
+    binary = bytearray()
+    data = json.loads(poses.read_bytes())
+    motions = data.pop('motions')
+    data["rigs"] = {name: glb(name).rig() for name in ACTORS}
+    data["motion"] = {}
+    for name,m in motions.items():
+        values = np.array(m["poses"], np.int16)
+        moving = np.max(abs(values[:,:,4:]),axis=(0,2))
+        shift = np.where(moving>0)[0]
+        rows = np.concatenate([values[:,:,:4].reshape(len(values),-1),
+                               values[:,shift,4:].reshape(len(values),-1)],axis=1)
+        data["motion"][name] = [len(values), m["duration"], m["stride"],shift.tolist()]
+        binary.extend(delta16(rows))
+    return data,binary
+
+
+def compile_all(work):
+    opt = Simplify(work / "libmeshopt.so")
+    data,raw = animation(work / "poses.json")
+    data["meshes"] = {}
+    print("movement", len(raw), len(zlib.compress(raw,9)))
+    for src, key, label, amount, bits in builds(work):
+        assert label not in data["meshes"]
+        spec, buf = model(opt,src,key,amount,bits)
+        data["meshes"][label] = spec
+        raw.extend(buf)
+        print(label, spec[0], spec[1]//3, len(buf),len(zlib.compress(buf,6)))
+    (work/"sculpt.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",",":")))
+    (work/"sculpt.dat").write_bytes(raw)
+    print("models",len(data["meshes"]),"raw",len(raw),"deflate",len(zlib.compress(raw,9)))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work",type=Path)
+    compile_all(ap.parse_args().work.resolve())

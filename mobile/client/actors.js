@@ -1,0 +1,132 @@
+// Pose interpolation on the original joint hierarchy. Body, eyes, accessories
+// and a parcel all use the same world transform, even mid-stride.
+const cast=Object.create(null);
+const neutral=[0,0,0,1,0,0,0];
+const actorName={man:"小满",lin:"外婆",tao:"陶叔",lan:"妈妈",gu:"顾先生",pu:"阿浦",zhu:"小朱",su:"小苏"};
+const actorSizes={man:1,lin:1.043,tao:1.182,lan:1.116,pu:.904,gu:1.172,zhu:.917,su:1.08};
+class Person {
+    constructor(name){
+        this.name=name;
+        this.size=actorSizes[name];
+        this.rig=atlas.rigs[name];
+        const profile=atlas.people[name];
+        this.features=[profile[0],profile[1],profile[2],0];
+        this.iris=color(profile[3]);
+        this.brows=color(profile[4]);
+        this.gaze=[0,0,0,0];this.face=[0,0,0,0];this.sense=[0,0,0,0];
+        this.wink=0;this.dab=0;
+        this.brim=[0,0,0,0];
+        this.bind=[];
+        this.global=[];
+        this.local=[];
+        this.q=[];
+        this.joints={};this.mapping=[];
+        this.phase=(atlas.people[name][0]*7.12)%1;
+        for(const [bone,id,x,y,z] of this.rig){
+            this.mapping.push(atlas.bones.indexOf(bone));
+            this.joints[bone]=this.bind.length;
+            const prev=id>=0?this.bind[id]:[0,0,0];
+            this.bind.push([x+prev[0],y+prev[1],z+prev[2]]);
+            this.local.push(new Float32Array(16));
+            this.global.push(new Float32Array(16));
+            this.q.push(neutral.slice());
+        }
+        this.initial=true;
+        this.count=0;
+    }
+    apply(palette){
+        if(this.count!==palette.bones.length){
+            this.count=palette.bones.length;
+            this.rows=new Float32Array(12*this.count);
+        }
+        let p=0;
+        for(const k of palette.bones){
+            const a=this.global[k],t=this.bind[k];
+            for(let j=0;j<3;j++){
+                this.rows[p++]=a[j];
+                this.rows[p++]=a[j+4];
+                this.rows[p++]=a[j+8];
+                this.rows[p++]=a[12+j]-a[j]*t[0]-a[j+4]*t[1]-a[j+8]*t[2];
+            }
+        }
+        return this.rows;
+    }
+    bone(tag){
+        const k=this.joints[tag];
+        return product(this.world,this.global[k===undefined?this.joints.Head:k]);
+    }
+    animate(world,time,dt,opt){
+        this.world=world;
+        const clip=clips[opt.action||"idle"];
+        const tick=opt.phase===undefined?mod(time/clip.duration+this.phase,1):opt.phase;
+        const frames=clip.frames,len=frames.length;
+        const f=clamp(tick)* (opt.once?len-1:len),a=floor(f)%len,b=(a+1)%len;
+        const transition=this.initial||opt.snap?1:follow(opt.motion||26,dt);
+        const qa=frames[a],qb=frames[b],temp=[0,0,0,1,0,0,0];
+        for(let i=0;i<this.rig.length;i++){
+            const rig=this.rig[i],id=this.mapping[i];
+            if(id!==-1){
+                slerpFast(temp,qa[id],qb[id],f-floor(f));
+                slerpFast(this.q[i],this.q[i],temp,transition);
+            }
+            const q=this.q[i],m=this.local[i];
+            quatToMatrix(m,q,rig[2]+q[4],rig[3]+q[5],rig[4]+q[6]);
+            let local=m;
+            if(rig[0]==='Head'&&(opt.tilt||opt.turn||opt.cock)){
+                local=product(m,trs(0,0,0,opt.turn||0,1,opt.tilt||0,opt.cock||0));
+            }
+            if(rig[1]<0)this.global[i].set(local);
+            else product(this.global[rig[1]],local,this.global[i]);
+        }
+        if(this.name==='man'){
+            this.brim=point(this.bone('Hat'),0,.015,0);
+            this.brim.push(1);
+        }
+        const day=time+10*this.phase;
+        const blink=1-ramp(.018,.117,abs(mod(day,3.83)-1.68));
+        const pupil=mod(day,3.9)<.85?-.181:.061;
+        const breathe=.026*sin(day*3.56);
+        const joy=opt.joy||0;
+        this.gaze[0]=(opt.eyes||0)+pupil;this.gaze[1]=(opt.up||0)+breathe;
+        this.gaze[2]=max(opt.blink||0,blink);
+        this.gaze[3]=joy;
+        this.face[0]=opt.mouth||0;this.face[1]=opt.purse||0;
+        this.face[2]=opt.wonder||0;this.face[3]=opt.focus||0;
+        this.sense[0]=opt.worry||0;this.sense[1]=opt.will||0;this.sense[2]=opt.hope||0;
+        this.sense[3]=opt.beat||0;
+        this.wink=opt.wink||0;
+        this.dab=opt.flour||0;
+        this.initial=false;
+    }
+}
+function person(id){
+    return cast[id]||(cast[id]=new Person(id));
+}
+function showActor(r,id,x,y,z,yaw,dt,opt={}){
+    const actor=person(id),s=actor.size*(opt.size||1);
+    const m=trs(x,y,z,yaw,s,opt.pitch||0,opt.lean||0);
+    actor.animate(m,r.wind[0],dt,opt);
+    if(!opt.noShadow)r.disc(trs(x,y+.012,z,yaw,.531*s,0,0,1,.4*s),[.142,.072,.14,.477]);
+    r.actor(actor,m,!!opt.close);
+    return actor;
+}
+function kitten(r,x,y,z,yaw,speed=0,stroke=0,size=1){
+    const t=r.wind[0],sit=sin(2.7*t);
+    const walk=clamp(speed*.7);
+    const step=sin(t*12),lift=abs(step)*walk;
+    const base=trs(x,y,z,yaw,size);
+    const back=product(base,trs(0,.207+.004*sit+.036*lift-.025*stroke,0,0,1,.046*step*walk));
+    const head=product(back,trs(0,.142,.188,.181*sin(t*1.41)+.174*stroke,1,-.117+.061*sin(t*2.84)+.224*stroke,.067*sin(2.28*t)));
+    r.disc(product(base,trs(0,.011,0,0,.38,0,0,1,.46)),[.09,.077,.13,.384]);
+    r.prop("Wheat",back);
+    r.prop("Kitten",head);
+    const close=max(stroke,1-ramp(.057,.152,abs(mod(t,4.18)-1.33)));
+    r.prop("Stare",product(head,trs(0,.026*close,0,0,1,0,0,1-.883*close,1)),[1,1,1,4]);
+    r.prop("Plume",product(back,trs(0,.033,-.152,cos(t*2.74)*.26,1,-.16+.19*sin(t*2.6),sin(t*2.7)*.41)));
+    for(const k of [-1,1]){
+        r.prop(k<0?"EarR":"EarL",product(head,trs(.083*k,.091,-.006,0,1,
+                          .074*sin(t*4+k),k*(-.055-.231*stroke+.112*pow(max(0,cos(t*4+k)),12)))));
+        r.prop("Paw",product(base,trs(.056*k,.206+max(0,cos(t*12)*k)*.063*walk,.114,0,1,k*step*.526*walk)));
+        r.prop("Hind",product(base,trs(.062*k,.21+max(0,-cos(t*12)*k)*.063*walk,-.119,0,1,-k*step*.526*walk)));
+    }
+}

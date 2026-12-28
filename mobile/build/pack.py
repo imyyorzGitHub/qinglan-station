@@ -1,0 +1,185 @@
+"""Build a self-contained, deterministic, classic-script mini tool archive."""
+from pathlib import Path
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import shutil
+import subprocess as sp
+import tempfile
+import zipfile
+import zlib
+
+from geometry import GAME, HERE
+
+CLIENT = HERE / 'client'
+ART = GAME.parent / 'art'
+OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
+FILES = "math assets screen lighting renderer actors town sound tide markets trips stories playground journal interface control main".split()
+
+
+def compact(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",",":"))
+
+
+def spans(raw):
+    n = 72*1024
+    return [base64.b64encode(raw[i:i+n]).decode("ascii") for i in range(0,len(raw),n)]
+
+
+class Cargo:
+    """Local typed data; the decompressor never handles executable code."""
+    def __init__(self,output):
+        self.parts = []
+        self.buffer = []
+        self.size = 0
+        self.output = output
+
+    def put(self,key,code):
+        source = "window.Tides["+compact(key)+"]="+compact(code)+";\n"
+        if len(source) + self.size > 420*1024 and self.buffer:
+            self.flush()
+        self.buffer.append(source)
+        self.size += len(source)
+
+    def put_bytes(self,key,raw):
+        blob = zlib.compress(raw,9)[2:-4]
+        self.put(key,[len(raw),spans(blob)])
+
+    def flush(self):
+        path = "cargo%02d.js" % (len(self.parts)+1)
+        pre = "" if self.parts else "window.Tides=Object.create(null);\n"
+        (self.output/path).write_text(pre+"".join(self.buffer))
+        self.parts.append(path)
+        self.size = 0
+        self.buffer = []
+
+    def geometry(self,work):
+        data = json.loads((work/"sculpt.json").read_bytes())
+        buf = (work/"sculpt.dat").read_bytes()
+        self.put("deck",data)
+        offset = sum(n * (len(data['bones'])*4+3*len(shift))*2 for n,_,_,shift in data['motion'].values())
+        self.put_bytes("steps",buf[:offset])
+        for key,(nv,ni,_,_,fmt) in data["meshes"].items():
+            end = offset + nv*(13+3*(fmt&1)+2*(fmt&2))+ni*2
+            self.put_bytes(key,buf[offset:end])
+            offset = end
+        assert offset == len(buf)
+
+
+def newer(dest, src):
+    return dest.is_file() and dest.stat().st_mtime_ns > src.stat().st_mtime_ns
+
+
+def textures(work,output):
+    for name,size,quality in [("sky","2048:1024",87),("canopy","1024:1024",82),
+                              ("meadow","512:512",84),("ochre","512:512",84)]:
+        file = GAME/"assets"/"textures"/(name+".png")
+        path = work / (name+str(quality)+".webp")
+        if not newer(path,file):
+            sp.run(["ffmpeg","-loglevel","error","-nostdin","-y","-i",file,
+                    "-vf","scale="+size+":flags=lanczos","-c:v","libwebp",
+                    "-compression_level","6","-q:v",str(quality),path],check=True)
+        shutil.copyfile(path,output/(name+".webp"))
+    if (CLIENT/"dawn.webp").is_file():
+        shutil.copyfile(CLIENT/"dawn.webp",output/"dawn.webp")
+
+
+def typeset(work,output,phrase):
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    import hashlib
+    # The brush subset is for the signboard and titles. Simplified Chinese
+    # running text uses the device's UI font.
+    glyphs = ''.join(sorted(set(re.findall(r"[\u3000-\u9fffA-Za-z0-9]",phrase))))
+    target = work / ("seal-"+hashlib.sha256(glyphs.encode()).hexdigest()[:16]+".woff2")
+    if not target.exists():
+        font = TTFont(ART/"fonts"/"MaShanZheng-Regular.ttf",recalcTimestamp=False)
+        cfg = subset.Options()
+        cfg.name_IDs = ['*']
+        cfg.name_languages = ['*']
+        pick = subset.Subsetter(options=cfg)
+        pick.populate(text=glyphs)
+        pick.subset(font)
+        font.flavor = 'woff2'
+        font.save(target)
+    shutil.copyfile(target,output/"seal.woff2")
+
+
+def script(path):
+    return '<script defer src="./'+path+'"></script>'
+
+
+def js_code(out,debug):
+    tiny = Path(sp.check_output(["node","-p",'require.resolve("tiny-inflate")'],text=True).strip())
+    vendor = tiny.read_text().split("module.exports")[0]
+    lic = (tiny.parent/"LICENSE").read_text()
+    type_lic = (GAME.parent/'licenses'/'MaShanZheng-OFL.txt').read_text()
+    files = [CLIENT/(fn+".js") for fn in FILES]
+    if debug:
+        files.append(HERE/'tests'/'probe.js')
+    programs = "\n".join(f.read_text() for f in files if f.exists())
+    shaders = {p.stem:p.read_text() for p in sorted((CLIENT/"shaders").glob("*.glsl"))}
+    shaders['ink'] = (GAME/"shaders"/"strokes.gdshaderinc").read_text()
+    shaders = {name:re.sub(r'(?m)^\s*//[^\n]*', '', shader) for name,shader in shaders.items()}
+    raw = '(()=>{"use strict";\n'+vendor+'\nconst GLSL='+compact(shaders)+';\n'+programs+"})();\n"
+    if not debug:
+        raw = sp.run(["terser","--ecma","2017","--mangle","--compress","passes=2"],
+                     input=raw,text=True,stdout=sp.PIPE,check=True).stdout
+    out.write_text("/*! tiny-inflate\n"+lic+"\nBrush face\n"+type_lic+"*/\n"+raw)
+    return programs
+
+
+def zip_output(bundle,target):
+    with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as archive:
+        for file in sorted(bundle.rglob("*")):
+            if file.is_file():
+                info = zipfile.ZipInfo(file.relative_to(bundle).as_posix(),(2026,1,1,0,0,0))
+                info.external_attr = 0o100644 << 16
+                archive.writestr(info,file.read_bytes(),zipfile.ZIP_DEFLATED,9)
+
+
+def build(work,output,debug):
+    work.mkdir(exist_ok=True,parents=True)
+    cargo = Cargo(output)
+    cargo.geometry(work)
+    cargo.flush()
+    textures(work,output)
+    html = (CLIENT/'index.html').read_text()
+    html = html.replace('<!--scripts-->','\n'.join(map(script,cargo.parts+["harbour.js"])))
+    (output/'index.html').write_text(html)
+    shutil.copyfile(CLIENT/'sea.css',output/'sea.css')
+    source = js_code(output/'harbour.js',debug)
+    typeset(work,output,html+source)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work",type=Path)
+    ap.add_argument("directory",type=Path)
+    ap.add_argument("--probe",action="store_true",help="development-only instrumentation")
+    ap.add_argument("--archive",type=Path)
+    args = ap.parse_args()
+    dest = args.directory.resolve()
+    dest.mkdir(parents=True,exist_ok=True)
+    assert not args.probe or not args.archive
+    with tempfile.TemporaryDirectory(dir=args.work) as temp:
+        output = Path(temp)
+        build(args.work.resolve(),output,args.probe)
+        marker = args.work/(dest.name+'.mobile-files')
+        current = [p.name for p in output.iterdir()]
+        if marker.exists() and json.loads(marker.read_text())[0]==str(dest):
+            for previous in json.loads(marker.read_text())[1]:
+                if previous not in current and Path(previous).name==previous:
+                    (dest/previous).unlink(missing_ok=True)
+        for name in current:
+            shutil.copyfile(output/name, dest/name)
+        marker.write_text(compact([str(dest),current]))
+        total = sum(p.stat().st_size for p in output.iterdir())
+        print(f"{dest}: {len(current)} local files, {total:,} bytes")
+        if args.archive:
+            args.archive.parent.mkdir(parents=True,exist_ok=True)
+            zip_output(output,args.archive)
+            print(f"{args.archive}: {args.archive.stat().st_size:,} bytes")

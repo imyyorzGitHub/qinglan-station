@@ -1,0 +1,46 @@
+precision highp float;
+varying vec3 direction;
+uniform vec4 weather;
+uniform vec3 light;
+uniform sampler2D mural;
+uniform sampler2D brush;
+uniform vec3 eye;
+float speck(vec2 v){
+    vec2 cell=floor(v);
+    float seed=fract(sin(dot(cell,vec2(12.9898,78.233)))*435.1232);
+    return step(.935,seed)*(1.-smoothstep(.01,.138,length(fract(v)-.5)));
+}
+void main(){
+    vec3 d=normalize(direction);
+    float az=atan(d.z,d.x)/6.2831853+.5;
+    float up=asin(clamp(d.y,-1.,1.));
+    float x=fract(az*2.+.148+weather.x*.00112)*.889;
+    float arc=min(up,.525)+.207*(1.-exp(-max(.0,up-.525)/.207));
+    float y=clamp(.977-1.32*arc,.001,.998);
+    vec3 c=texture2D(mural,vec2(x,y)).rgb;
+    if(x<.111)c=mix(texture2D(mural,vec2(x+.889,y)).rgb,c,smoothstep(.0,.111,x));
+    c=mix(c,vec3(.105,.426,.818),smoothstep(.553,.966,up));
+    float sky=1.-smoothstep(-.08,.88,up);
+    float cloud=smoothstep(.276,.982,c.r);
+    vec3 dusk=mix(vec3(.218,.337,.618),vec3(1.,.669,.388),sky*sky);
+    dusk=mix(dusk,vec3(1.,.828,.637),cloud*.93);
+    dusk+=vec3(.25,.138,.025)*pow(clamp(dot(d,light),.0,1.),10.);
+    c=mix(c,dusk,weather.y);
+    vec3 eve=mix(vec3(.033,.066,.18),vec3(.352,.366,.566),sky*sky)+cloud*.063;
+    c=mix(c,eve+.85*speck(vec2(az*321.,up*53.)),weather.z);
+    if(d.y<-.0001&&eye.y>-.41){
+        float far=(-.42-eye.y)/d.y;
+        vec2 p=eye.xz+far*d.xz;
+        float tide=sin(p.y*2.9+.24*sin(p.x*1.176+.343*weather.x)+weather.x);
+        vec2 uv=p*vec2(.039,.166)+vec2(.037*tide,.025*weather.x);
+        float streak=texture2D(brush,uv).g-.086+.021*tide;
+        vec3 sea=mix(vec3(.073,.574,.706),vec3(.231,.809,.781),smoothstep(.427,.772,streak));
+        sea=mix(sea,vec3(.021,.409,.675),smoothstep(12.,64.,far));
+        sea+=vec3(.769,.719,.518)*smoothstep(.798,.883,streak);
+        sea+=vec3(.169,.134,.098)*smoothstep(.716,.76,streak);
+        sea=mix(sea,sea*vec3(.97,.702,.814)+vec3(.231,.102,.056),weather.y);
+        sea=mix(sea,vec3(.039,.15,.289)+.161*sea,weather.z);
+        c=mix(sea,c,smoothstep(44.,151.,far));
+    }
+    gl_FragColor=vec4(c,1.);
+}

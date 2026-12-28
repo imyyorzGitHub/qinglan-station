@@ -1,0 +1,129 @@
+// Decompress one resource on demand. Only the source is retained after
+// gl.bufferData, so context recovery doesn't require another network load.
+const cargo=window.Tides, atlas=cargo.deck;
+const clips=Object.create(null);
+function decodeSpans(spans){
+    const end=spans[spans.length-1];
+    const len=spans.reduce((n,s)=>n+s.length,0)*.75-(end.endsWith('==')?2:end.endsWith('=')?1:0);
+    const data=new Uint8Array(len);
+    let cursor=0;
+    for(const piece of spans){
+        const s=atob(piece);
+        for(let i=0;i<s.length;i++)data[cursor++]=s.charCodeAt(i);
+    }
+    return data;
+}
+class Stream{
+    constructor(key){
+        const pair=cargo[key];
+        this.src=tinf_uncompress(decodeSpans(pair[1]),new Uint8Array(pair[0]));
+        this.cursor=0;
+        if(this.src.length!==pair[0])throw Error("模型不完整 "+key);
+    }
+    deltas(rows,cols){
+        const result=new Uint16Array(rows*cols);
+        const m=this.cursor,hi=m+rows*cols;
+        let p=0;
+        for(let ch=0;ch<cols;ch++){
+            let value=0;
+            for(let i=0,j=ch;i<rows;i++,p++,j+=cols){
+                const d=this.src[m+p]+(this.src[hi+p]<<8);
+                value+=(d>>>1)^(-(d&1));
+                result[j]=value;
+            }
+        }
+        this.cursor=hi+p;
+        return result;
+    }
+}
+function motions(){
+    const io=new Stream('steps'),n=atlas.bones.length;
+    for(const name of Object.keys(atlas.motion)){
+        const def=atlas.motion[name],nframes=def[0],shift=def[3],stride=4*n+3*shift.length;
+        const raw=new Int16Array(io.deltas(nframes,stride).buffer);
+        const frames=[];
+        for(let i=0;i<nframes;i++){
+            const row=[];
+            let p=i*stride;
+            for(let b=0;b<n;b++,p+=4)row.push([raw[p]/16384,raw[p+1]/16384,
+                                         raw[p+2]/16384,raw[p+3]/16384,0,0,0]);
+            for(const b of shift)for(let j=4;j<7;j++)row[b][j]=raw[p++]/8192;
+            frames.push(row);
+        }
+        clips[name]={frames,duration:def[1],stride:def[2]};
+    }
+    delete cargo.steps;
+}
+// Systems with a 128-vector vertex uniform limit keep all motion tracks,
+// but distal knuckles share their nearest palm matrix during rasterisation.
+function paletteFor(name,cap){
+    const rig=atlas.rigs[name],map=[],bones=[];
+    for(let i=0;i<rig.length;i++){
+        const bone=rig[i][0];
+        if(cap<rig.length && /^(Index|Little|Middle|Ring|Thumb|Look|Brow|Happy|Mouth|Blink|Lip|Wisp|Temple)/.test(bone))
+            map.push(map[rig[i][1]]);
+        else{
+            map.push(bones.length);
+            bones.push(i);
+        }
+    }
+    if(bones.length>cap)throw Error("关节上限不足");
+    return {map,bones};
+}
+function decodeModel(name,cap){
+    const meta=atlas.meshes[name],io=new Stream(name),total=meta[0],nidx=meta[1];
+    const isSkin=meta[4]&1,hasUV=meta[4]&2;
+    const palette=isSkin?paletteFor(name.replace(/(Lo|Mid)$/,''),cap):null;
+    const xyz=io.deltas(total,3),n=io.cursor,src=io.src,t=total;
+    io.cursor+=total*(isSkin?10:7);
+    const uv=hasUV?io.deltas(total,2):null;
+    const idx=io.deltas(nidx,1);
+    const stride=20+(hasUV?4:0)+(isSkin?4:0);
+    const vbuf=new ArrayBuffer(stride*total);
+    const f32=new Float32Array(vbuf),u16=new Uint16Array(vbuf),u8=new Uint8Array(vbuf);
+    for(let i=0,v=0;i<total;i++,v+=stride){
+        for(let j=0;j<3;j++)f32[(v>>2)+j]=meta[2][j]+meta[3][j]*xyz[3*i+j];
+        let a=(src[n+i]<<24>>24)/127,b=(src[n+t+i]<<24>>24)/127;
+        const z=1-abs(a)-abs(b);
+        if(z<0){
+            const x=a;
+            a=(1-abs(b))*(x<0?-1:1);b=(1-abs(x))*(b<0?-1:1);
+        }
+        const s=127/sqrt(a*a+b*b+z*z);
+        u8[v+12]=round(a*s);u8[v+13]=round(b*s);u8[v+14]=round(z*s);
+        u8[v+15]=src[n+6*t+i];
+        for(let k=0;k<4;k++)u8[v+16+k]=src[n+(k+2)*t+i];
+        if(hasUV){
+            u16[(v+20)>>1]=uv[i*2]<<2;u16[(v+22)>>1]=uv[i*2+1]<<2;
+        }
+        if(isSkin){
+            const q=v+stride-4;
+            u8[q]=palette.map[src[n+7*t+i]];
+            u8[q+1]=palette.map[src[n+8*t+i]];
+            u8[q+2]=src[n+9*t+i];
+        }
+    }
+    let body=nidx;
+    // Only the face gets the detailed, antialiased pen shader.
+    if(isSkin){
+        let tail=idx.length;
+        const sorted=new Uint16Array(tail);
+        body=0;
+        for(let i=0;i<idx.length;i+=3){
+            const isFace=u8[idx[i]*stride+15]===10;
+            const dst=isFace?(tail-=3):body;
+            sorted[dst]=idx[i];sorted[dst+1]=idx[i+1];sorted[dst+2]=idx[i+2];
+            if(!isFace)body+=3;
+        }
+        idx.set(sorted);
+    }
+    return {data:vbuf,idx,stride,hasUV,palette,body};
+}
+const pictures=Object.create(null);
+function loadPictures(){
+    for(const name of ['sky','canopy','meadow','ochre']){
+        const img=new Image();
+        img.addEventListener("load",()=>{pictures[name]=img;});
+        img.src='./'+name+'.webp';
+    }
+}

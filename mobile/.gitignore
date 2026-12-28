@@ -1,0 +1,14 @@
+# Local platform integrations live next to the development sources only.
+.agents/
+AGENTS.md
+skills-lock.json
+.redapp/
+.redminitool/
+.mcp.json
+.codex/
+minitool.config.json
+node_modules/
+dist/
+*.zip
+*.tmp
+.private/

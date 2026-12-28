@@ -1,0 +1,11 @@
+@font-face{font-family:Bell;src:url(./seal.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body,#play{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html{background:#84cfe5;color:#fff7df;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+#play,#sea,#hud,#splash,#safe{position:absolute;top:0;left:0;width:100%;height:100%}
+#safe{visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#splash{display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(160deg,#4187a6,#087477);color:#fff7da}
+#splash strong{font:normal 12vmin Bell,serif;text-shadow:0 4px 0 #204e53}
+#splash span{font-size:14px;margin-top:20px;letter-spacing:.07em}
+#hud{pointer-events:none}
+button{pointer-events:auto;cursor:pointer;font:inherit;touch-action:none}
