@@ -19,6 +19,7 @@ const daypass={home:null,index:0,mode:1};
 function keepComfort(from,to){
     for(const k of ["volume","calm","detail","haptics","guide"])to[k]=from[k];
 }
+function boothMusic(){cue("porcelain","hearth",.357)}
 function openBooth(){
     if(!port.ready||daypass.home)return;
     playCue("fold",.81);
@@ -289,7 +290,7 @@ function selectTrip(value,dir){
     s.spin=book.calm?0:dir*.985;touchUp();
 }
 routes.booth={
-    enter(s){s.spin=0;cue("porcelain","hearth",.357)},
+    enter(s){s.spin=0;boothMusic()},
     html:ticketHTML,frame:boothFrame,
     action(id){
         const n=daypass.index;

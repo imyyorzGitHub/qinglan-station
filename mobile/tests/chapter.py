@@ -36,7 +36,7 @@ window.xhs={
 class Touch:
     def __init__(self,b,url,size,fast,dest=None,scale=1):
         self.errors=[]
-        self.page=p=mobile(b,size,scale,self.errors)
+        self.page=p=mobile(b,size,scale,self.errors,watch_audio=True)
         self.driver=p.context.new_cdp_session(p)
         self.url=url
         self.fast=fast

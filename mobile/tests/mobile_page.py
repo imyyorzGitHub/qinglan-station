@@ -59,7 +59,7 @@ def browser(directory, *, webgl=True, engine="chromium"):
         thread.join()
 
 
-def mobile(browser, size=(390,844), scale=1, errors=None):
+def mobile(browser, size=(390,844), scale=1, errors=None, *, watch_audio=False):
     page=browser.new_page(viewport=dict(zip(("width","height"),size)), device_scale_factor=scale,
                           has_touch=True,is_mobile=True,locale="zh-CN")
     def log(t):
@@ -68,5 +68,28 @@ def mobile(browser, size=(390,844), scale=1, errors=None):
             errors.append(str(t))
     page.on("pageerror",lambda e:log(e.stack))
     page.on("console",lambda msg:log(msg.text) if msg.type=="error" else None)
-    page.on("requestfailed",lambda req:log("failed "+req.url))
+    retired=set()
+    if watch_audio:
+        # Streaming a local recording may still have an open range request
+        # even after it has started playing. Only recognise cancellation
+        # *after* an explicit disposal by the mixer, never load/decode errors.
+        page.add_init_script("""(()=>{
+            const old=HTMLMediaElement.prototype.removeAttribute;
+            HTMLMediaElement.prototype.removeAttribute=function(name){
+                if(name==="src"&&this.src.startsWith("blob:"))
+                    console.info("retiring-media "+this.src);
+                return old.apply(this,arguments)
+            };
+        })()""")
+        def retiring(message):
+            if message.type=="info" and message.text.startswith("retiring-media blob:"):
+                retired.add(message.text.split(" ",1)[1])
+        page.on("console",retiring)
+
+    def failed(req):
+        if req.url in retired and req.failure in ("net::ERR_ABORTED","Load request cancelled"):
+            print("Observed cancellation after audio source disposal",req.failure)
+            return
+        log("failed "+req.resource_type+" "+str(req.failure)+" "+req.url[:160])
+    page.on("requestfailed",failed)
     return page

@@ -56,6 +56,7 @@ def day(g):
     g.settle()
     g.reload()
     g.tap("begin")
+    g.check("!P.mixer.canStream||P.mixer.loops[0].name===P.mixer.track")
     g.drive()
     g.expect("shop")
     g.check("P.book.honey===3&&P.book.rosettes===2&&P.book.poured===1&&P.stage.sale===1")

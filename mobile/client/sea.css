@@ -735,3 +735,15 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .narrow p{font-size:13px;padding:0 4px}
 .narrow .trip-foot small{font-size:11px}
 .narrow .trip-foot b{font-size:13px}
+
+/* Short, local readout for tuning graphics settings. */
+.readings{max-width:460px;margin:0 auto;padding:2px 1px 22px;color:#624328}
+.readings .surface{background:#226660;color:#ffefc8;padding:14px 16px;border-radius:16px 16px 16px 3px}
+.readings .surface b{display:flex;align-items:center;color:#fff0b6;font-size:17px}
+.readings .surface b svg{margin-right:8px;width:25px}
+.readings .surface p{color:#fff7da;font-size:15px;line-height:1.5;margin:6px 0 0}
+.readings>div{display:flex;font-size:14px;align-items:baseline;justify-content:space-between;margin:0;padding:8px 0;border-bottom:1px dashed #c6a36f}
+.readings>div>b{color:#18564f;font-variant-numeric:tabular-nums;margin-left:6px;text-align:right}
+.readings p{font-size:13px;line-height:1.62;color:#6b5a45}
+.tight .readings>div{font-size:13px}
+.readings button.leaf-toggle .symbol{height:18px;margin-right:6px}

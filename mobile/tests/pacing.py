@@ -17,7 +17,7 @@ let simulation=0;
 const min=Math.min,max=Math.max,abs=Math.abs;
 const performance={now:()=>now};
 const frame=(dt)=>{simulation+=dt;frames++};
-const complexity=()=>{};
+const complexity=()=>{},measureSubmission=()=>{};
 const stop=e=>{throw e};
 const requestAnimationFrame=next=>{
     if(queued!==null)throw Error("multiple rAF callbacks");

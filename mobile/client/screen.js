@@ -84,7 +84,7 @@ function repair(manual=false){
     }catch(e){stop(e,false)}
 }
 function contextLost(e){
-    e.preventDefault();
+    e.preventDefault();gauge.loss++;
     // All handles became invalid. Never dispose them in a new context.
     gfx=null;
     if(problem)return;
@@ -103,6 +103,8 @@ function contextLost(e){
     },5500);
 }
 function pauseGame(hide){
+    if(hide&&!sleeping)gauge.pauses++;
+    gauge.previous=gauge.down=0;
     sleeping=hide;prevTime=0;
     if(hide){
         inputCancel();
@@ -128,8 +130,8 @@ function complexity(dt,cost){
         if(frames>4)p.bad=clamp(p.bad+(dt>190?5:dt>106?2:dt>threshold?1:-.81),0,28);
     }
     if(book.detail===0&&p.bad>=25){
-        if(quality){quality=0;gfx.low=true;resize()}
-        else if(!p.thin){p.thin=true;resize()}
+        if(quality){quality=0;gfx.low=true;gauge.drops++;resize()}
+        else if(!p.thin){p.thin=true;gauge.drops++;resize()}
         p.bad=0;
     }
 }

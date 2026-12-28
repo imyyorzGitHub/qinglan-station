@@ -18,7 +18,7 @@ import mix
 CLIENT = HERE / 'client'
 ART = GAME.parent / 'art'
 OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
-FILES = "math assets bridge screen renderer batches actors sound tide ground town quarters markets nectar trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal daypass icons interface control paper main".split()
+FILES = "math assets bridge screen readings renderer batches actors sound tide ground town quarters markets nectar trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal daypass icons interface control paper main".split()
 
 
 def compact(data):

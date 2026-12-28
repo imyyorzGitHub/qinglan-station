@@ -28,7 +28,7 @@ ALL_EFFECTS = """async()=>{
 
 def test(client,url,offline):
     errors=[]
-    page=p=mobile(client,(360,720),errors=errors)
+    page=p=mobile(client,(360,720),errors=errors,watch_audio=True)
     p.add_init_script("window.requestAnimationFrame=()=>1")
     p.goto(url)
     p.evaluate("window.P=Pocket;true")

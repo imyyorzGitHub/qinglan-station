@@ -38,6 +38,7 @@ def resume(g):
     g.settle()
     g.reload()
     g.tap('begin')
+    g.check("!P.mixer.canStream||P.mixer.loops[0].name===P.mixer.track")
     g.expect('town')
 
 

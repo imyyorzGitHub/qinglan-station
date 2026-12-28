@@ -6,7 +6,7 @@ const mixer={
     loops:[{level:0},{level:0}],track:null,ambient:"",speech:null,asked:0,
     decoded:0,missing:0,canStream:null
 };
-function audioReady(){
+function audioReady(firstControl=""){
     const song=cargo.s_dawn;
     if(!song||book.volume===0)return;
     if(mixer.canStream===null){
@@ -50,18 +50,28 @@ function audioReady(){
         }
         if(layer.audio.paused&&layer.url&&!layer.pending&&!layer.audio.error)tryPlay(layer);
     }
-    if(mixer.track===null)cue("dawn","harbor");
+    // On the first tap of a resumed session the user gesture must unlock
+    // *today's* two layers. Starting the title track only to discard it on
+    // release can cancel an in-flight local media decode on a slow WebView.
+    if(mixer.track===null){
+        if(firstControl==="begin"&&book.story)homeTune();
+        else if(firstControl==="tickets")boothMusic();
+        else cue("dawn","harbor");
+    }
     tickMix(.016);
 }
 function tryPlay(layer){
     if(!layer.audio||!layer.url||mixer.muted||!book.volume)return;
     try{
+        const src=layer.url;
         layer.pending=true;
-        Promise.resolve(layer.audio.play()).catch(()=>{}).then(()=>{layer.pending=false});
+        Promise.resolve(layer.audio.play()).catch(()=>{}).then(()=>{
+            if(layer.url===src)layer.pending=false;
+        });
     }catch(ignore){layer.pending=false}
 }
 function releaseLayer(layer){
-    layer.audio.onerror=null;
+    layer.audio.onerror=null;layer.pending=false;
     if(!layer.url)return;
     layer.audio.pause();
     layer.audio.removeAttribute("src");
@@ -90,6 +100,7 @@ function loadLayer(layer,wish,inline=false){
             if(layer.object&&layer.name===wish&&layer.audio.error)loadLayer(layer,wish,true);
         };
     }else layer.url="data:audio/ogg;base64,"+data.join("");
+    layer.started=performance.now();
     layer.audio.src=layer.url;
     tryPlay(layer);
 }
@@ -103,7 +114,14 @@ function tickMix(dt){
     for(let i=0;i<2;i++){
         const layer=mixer.loops[i],wish=i?mixer.ambient:mixer.track;
         const target=i?(wish==="hearth"?.188:.217):(mixer.base||0);
-        if(wish!==layer.name&&layer.level<.014)loadLayer(layer,wish);
+        if(wish!==layer.name&&layer.level<.014){
+            // Very fast visits can change scene again before the local
+            // audio decoder has opened. Coalesce these into the last cue.
+            // A stalled or unsupported source must never hold up a scene.
+            const opening=layer.url&&!layer.audio.error&&layer.audio.readyState<2&&
+                performance.now()-layer.started<180;
+            if(!opening)loadLayer(layer,wish);
+        }
         const active=layer.name===wish&&wish;
         const to=active?(soft?target*.43:target):0;
         layer.level=lerp(layer.level,to,follow(active?2.6:7.17,dt));

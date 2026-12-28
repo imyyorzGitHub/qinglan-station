@@ -48,7 +48,9 @@ function timestep(now){
     const then=stage.key==="soda"&&/^(note|logbook|trade)$/.test(stage.mode);
     // A paper map, letter or receipt can sleep indefinitely. DOM scrolling
     // is native. Input, resize, scene changes and foregrounding wake it up.
-    if((routes[stage.key].still||then)&&!changed&&!toastEnd&&!mixer.blending){
+    const still=routes[stage.key].still||then;
+    measureSubmission(!still);
+    if(still&&!changed&&!toastEnd&&!mixer.blending){
         prevTime=0;
         return;
     }

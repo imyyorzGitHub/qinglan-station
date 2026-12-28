@@ -20,7 +20,8 @@ function pointerBegin(target,x,y,id){
     if(scrolling(target)&&!control)return;
     const button=control?control.dataset.id:"";
     if(input&&(stage.key!=="town"||!pairThumbs(input,button)))return;
-    audioReady();
+    if(!routes[stage.key].still&&!gauge.down)gauge.down=performance.now();
+    audioReady(stage.key==="cover"?button:"");
     const p={x,y,ox:x,oy:y,px:x,py:y,button,node:control,id,travel:0,
              at:gameTime,downTime:performance.now(),seq:stage.seq,scroll:!!target.closest('[data-scroll]')};
     if(input)partner=p;else input=p;

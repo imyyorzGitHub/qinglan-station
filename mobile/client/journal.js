@@ -372,6 +372,7 @@ function settingsPage(s){
       '<h3>画面　<small>'+detail+'</small></h3>'+sel("detail-",["自动","省电","精细"],book.detail)+
       '<div class="switch-book">'+leafToggle("calm","减弱动效",book.calm)+leafToggle("tips","路标提示",book.guide)+
       (vib?leafToggle("buzz","轻振反馈",book.haptics):"")+'</div>'+
+      linkRow("meter","画面自检","查看帧间隔与触控响应","wind")+
       '<h3>带麦粒出门</h3>'+
       '<p class="note-p">点地面散步。拖动下方自由跑，拖动上方看四周。双指捏合或张开放大缩小，左下角的罗盘能复位。点左上角的目标，小满会自己找路，再点一次停下。</p>'+
       '<p class="note-p">跑步时另一只手能跳跃或转视角。单手也可以长按跳跃撑伞，接着滑动转向。白色风圈能把你托上屋顶，再点一次就能收伞。想逛别处，打开海图点地名。</p>'+
@@ -381,6 +382,7 @@ function settingsPage(s){
       '<h3>关于晴岚港</h3><p class="note-p">风铃面包房 · 第一章。立体模型、角色动作和配音来自这座小镇的原作。手写标题使用马善政毛笔楷体（SIL OFL）。</p>';
 }
 function journalHTML(s){
+    if(s.meter)return pageShell("画面自检",keyButton("meter-exit","设置","book","small"),readingSheet(),"","writing");
     const body=[dailyJournal,trialSpread,tillPage,settingsPage][s.tab](s);
     const more=s.station==="bench"?keyButton("leave","案板","dough","small"):keyButton("chart","海图","map","small");
     return pageShell("店长手记",more,body,tabRow(["今天","配方","小票","设置"],s.tab),"writing");
@@ -427,6 +429,16 @@ function changeSettings(id,s){
 }
 function journalAction(id){
     const s=stage;
+    if(s.meter){
+        if(id==="meter-clear"){clearWindow();haptic()}
+        else if(id==="leave"||id==="meter-exit"){s.meter=false;s.scroll=s.bookmark}
+        else return;
+        playCue("fold",.57);touchUp();return;
+    }
+    if(id==="meter"&&s.tab===3){
+        s.bookmark=$("spread").scrollTop;s.scroll=0;s.meter=true;
+        playCue("fold",.72);touchUp();return;
+    }
     if(id==="leave"){leaveDiary(s);return}
     if(id==="chart"){chart();return}
     if(id==="journal-go"){navigateTo(job()[0]);return}
