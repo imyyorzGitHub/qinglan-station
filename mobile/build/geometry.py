@@ -211,6 +211,8 @@ def builds(out):
     for name in ACTORS:
         for lod in [False,True]:
             budget = (WALK if lod else HERO) if name=="man" else (FAR if lod else FRIEND)
+            if name in ('tao','pu','lan'):
+                budget=dict(budget,Bonnet=(384 if lod else 0 if name=="tao" else 1670),Hair=(488 if lod else 1910))
             yield name, None, name+("Lo" if lod else ""),budget,14 if not lod else 12
     yield 'man', None, 'manMid', PERCH, 14
     for src, bulk in TOWN.items():
@@ -246,8 +248,10 @@ TOWN = {
     "shortcrust":dict(Rollboard=930,Braiding=2980,Spiral=2220,PinDust=528),
     "shopfront":dict(Ledgercase=2050,Cashdrawer=701,Cipherring=974,Giltcat=1250,Doily=157,
                     Folds0=784,Folds1=721,Folds2=786,Folds3=697),
+    "biscuit":dict(PinSpark=67),
     "wafer": dict(Streusel0=143,Streusel1=143,Streusel2=103,Drip=286),
-    "planish":dict(Tinbench=1730,Peen=1890,Handbell=1120,Flatjaw=880,Keeper=1230,Moneypurse=1310),
+    "goodmorning":dict(PaperPosy=620,PaperReed=210,PaperSun=610),
+    "planish":dict(Tinbench=1730,Peen=1890,Handbell=1120,Flatjaw=880,Keeper=1230,Portlid=511,Bail=670,Moneypurse=1310),
     "miniatures":dict(SmallCarp=1160,SmallSoda=1080,SmallTheatre=1120,SmallFlorist=1010,
                       SmallTram=920,SmallBench=380),
     "railway":dict(Engine=2370,Trainwheel=610,Freight0=710,Freight1=600,Freight2=600,

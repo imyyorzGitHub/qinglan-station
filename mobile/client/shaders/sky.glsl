@@ -25,6 +25,11 @@ void main(){
     vec3 dusk=mix(vec3(.218,.337,.618),vec3(1.,.669,.388),sky*sky);
     dusk=mix(dusk,vec3(1.,.828,.637),cloud*.93);
     dusk+=vec3(.25,.138,.025)*pow(clamp(dot(d,light),.0,1.),10.);
+    vec3 sun=normalize(vec3(.142,.127,.981));
+    float solar=clamp(dot(sun,d),0.,1.);
+    float firelight=pow(solar,31.);
+    dusk+=vec3(.267,.123,.029)*firelight;
+    dusk=mix(dusk,vec3(1.,.994,.838),smoothstep(.9984,.99874,solar)*(1.-.437*cloud));
     c=mix(c,dusk,weather.y);
     vec3 eve=mix(vec3(.033,.066,.18),vec3(.352,.366,.566),sky*sky)+cloud*.063;
     c=mix(c,eve+.85*speck(vec2(az*321.,up*53.)),weather.z);
@@ -42,6 +47,10 @@ void main(){
         sea+=vec3(.769,.719,.518)*smoothstep(.749,.833,streak);
         sea+=vec3(.169,.134,.098)*smoothstep(.659,.714,streak);
         sea=mix(sea,sea*vec3(.97,.702,.814)+vec3(.231,.102,.056),weather.y);
+        float track=dot(normalize(d.xz+vec2(.00001)),normalize(sun.xz));
+        float shimmer=pow(max(0.,track),115.)*smoothstep(-.611,-.048,d.y);
+        vec3 gold=mix(vec3(.863,.345,.144),vec3(1.,.893,.469),smoothstep(.514,.671,streak));
+        sea=mix(sea,gold,weather.y*shimmer*(.519+.432*smoothstep(.454,.691,streak)));
         sea=mix(sea,vec3(.039,.15,.289)+.161*sea,weather.z);
         c=mix(sea,c,smoothstep(44.,151.,far));
     }

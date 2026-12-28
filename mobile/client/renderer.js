@@ -286,7 +286,7 @@ class Harbour {
             }
             this.draw(count,offset);
         };
-        if(detail&&!this.low&&tier!=='Mid'){
+        if(detail&&!this.low&&tier!=='Mid'&&edge>165){
             gl.cullFace(gl.FRONT);
             draw('pen',0,mesh.count);
             gl.cullFace(gl.BACK);

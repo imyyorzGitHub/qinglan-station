@@ -324,6 +324,10 @@ function parcel(actor,sheet=false){
 }
 function carried(r,girl,type){
     const m=parcel(girl,type==="pan");
+    if(type==="copper"){
+        r.prop("Copper",product(m,trs(0,.014,0,0,1.022)));
+        return;
+    }
     if(type==="loaf"){
         r.prop('SaltbreadLo',product(m,trs(0,0,0,0,.947)));
         return;
@@ -354,11 +358,11 @@ function villageActors(r,t,dt,list){
     }
     if(camera.inView(a.cat.x,a.cat.y+.2,a.cat.z,.73)&&!inWay(a.cat.x,a.cat.z,.194,.466,a))
         kitten(r,a.cat.x,a.cat.y+.008,a.cat.z,a.cat.yaw,a.cat.speed,a.cat.joy,1.032);
-    const kind=book.story===2?"loaf":book.phase===1||book.phase===2?"pan":"";
+    const kind=book.story===2?"loaf":book.story===4&&!book.hung?"copper":book.phase===1||book.phase===2?"pan":"";
     const running=a.speed>2.538,moving=a.speed>.186;
     const action=a.gesture||(a.air?(a.fly?"float":"leap"):(kind?(moving?(running?"trot":"carry"):"hold"):
         moving?(running?"run":"walk"):"idle"));
-    const opts={action:kind==="pan"&&!a.gesture&&!a.air?"pan_"+action:action,phase:a.gesture?clamp((t-a.since)/a.length):a.air?(a.fly?mod(t/2.35,1):clamp(a.air/.821)):moving?mod(a.step,1):undefined,
+    const opts={action:kind==="copper"&&action==="hold"?"copper":kind==="pan"&&!a.gesture&&!a.air?"pan_"+action:action,phase:a.gesture?clamp((t-a.since)/a.length):a.air?(a.fly?mod(t/2.35,1):clamp(a.air/.821)):moving?mod(a.step,1):undefined,
         once:!!a.gesture||(a.air&&!a.fly),close:!r.low&&a.zoom<.858,
         flour:book.knead?.855:0,joy:a.gesture==="pat"?.827:a.fly?.175:.026,tilt:a.gesture==="pat"?.427:.021,
         turn:!moving&&a.nearest?.096*sin(t):0,noShadow:a.air>0};

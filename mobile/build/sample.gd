@@ -2,10 +2,13 @@ extends SceneTree
 ## Sample the actual game rig, in metres, for the offline renderer. Do not bake the
 ## face or fingers into a flipbook. In-game props still attach to moving bones.
 const Actor = preload("res://actors/performer.gd")
+const Tao = preload("res://assets/actors/tao.glb")
+const Lin = preload("res://assets/actors/lin.glb")
 const Man = preload("res://assets/actors/man.glb")
 const Readings = preload("res://systems/readings.gd")
 const Bakery = preload("res://systems/bakery.gd")
 const Paint = preload("res://actors/palette.gd")
+const Smith = preload("res://actors/coppersmith.gd")
 const Breeze = preload("res://actors/first_breeze.gd")
 var player
 var names = []
@@ -16,16 +19,19 @@ class Quay:
 func _initialize():
     call_deferred("roll")
 
-func record(key, duration, n, speed = 0., carry = false, air = false):
+func record(key, duration, n, speed = 0., carry = false, air = false, model = Man, prefix = ""):
     if player: player.free()
     player = Actor.new()
     root.add_child(player)
-    player.dress(Man)
+    player.dress(model)
     player.terrain = Quay.new()
     player.desired_load = carry
     if carry:
         player.vessel = 'Pan' if key.begins_with('pan_') else 'Saltbread'
         player.vessel_size = .886 if player.vessel == 'Pan' else .947
+        if key == "copper" or key == "petals":
+            player.vessel = "Blossom" if key=="petals" else "Copper"
+            player.vessel_size = 1.
     var airborne = key == "float" or key == "leap"
     if key == "float":
         player.flying = 1.
@@ -38,19 +44,23 @@ func record(key, duration, n, speed = 0., carry = false, air = false):
     var h = delta / substeps
     for _i in roundi(.96 / h):
         player.tick(h, speed, -.43, airborne)
-    if key.begins_with('pan_') or key in ["idle","hold","run","walk","carry","trot","leap","float"]:
+    if key.begins_with('pan_') or key in ["copper","petals","idle","hold","run","walk","carry","trot","leap","float"]:
         player.phase = 0.
     else: player.pose(key,duration)
     var series = []
     for _i in n:
         series.append(sample())
         for _s in substeps:player.tick(h, speed, -.43, airborne)
-    frames[key] = {"duration":duration, "stride":duration * speed, "poses":series}
+    frames[prefix+key] = {"duration":duration, "stride":duration * speed, "poses":series}
     print(key," ",series.size()," frames, stride ",speed*duration," m, phase ",player.phase)
 
 func sample():
     var pose = []
-    for b in names.size():
+    for tag in names:
+        var b=player.sk.find_bone(tag)
+        if b<0:
+            pose.append([0,0,0,16384,0,0,0])
+            continue
         var q = player.sk.get_bone_pose_rotation(b).normalized()
         var t = player.sk.get_bone_pose_position(b) - player.sk.get_bone_rest(b).origin
         var r = -1. if q.w < .0 else 1.
@@ -93,6 +103,39 @@ func reach():
     print("Fingertip gap ", start.gap)
     bell.free()
 
+func forge():
+    # The mallet head is a live hinge. Solve each reachable grip using
+    # the same dimensions as the coppersmith's vice and the desktop actor.
+    player.free()
+    player = Actor.new()
+    root.add_child(player)
+    player.dress(Tao)
+    player.scale=Vector3.ONE*1.173
+    player.terrain = Quay.new()
+    var op = Smith.new()
+    op.close=true
+    op.place=1.
+    op.extended=1.
+    op.age=.807
+    op.mallet=Node3D.new()
+    op.jaw=Node3D.new()
+    op.rivet=Node3D.new()
+    op.stem=Node3D.new()
+    root.add_child(op.jaw)
+    root.add_child(op.mallet)
+    var series=[]
+    for i in 64:
+        player.tick(1./90.,0.,0.,false)
+    for i in 33:
+        op.lift=float(i)/32.
+        op.pose(.0)
+        player.tick(1./90.,0.,0.,false)
+        op.direct(player)
+        series.append(sample())
+    print("Tao's peen and handle grip offset ",op.max_gap)
+    frames["forge"]={"duration":.493,"stride":.0,"poses":series}
+    for m in [op.jaw,op.mallet,op.rivet,op.stem]:m.free()
+
 func roll():
     if OS.get_cmdline_user_args().size() != 1:
         quit(2)
@@ -110,7 +153,13 @@ func roll():
     record("float",2.35,25,1.33,false,true)
     for key in ["bell","wave","pat","shore","cheer","pick","shake","hand","salute","crank","knead","taste","pass","bow","listen","sale","knock","plant","stretch"]:
         record(key,1.32 if key not in ["wave","pat","knead"] else 1.8,26,0.,key in ["taste","pass"])
+    record("hold",3.213,24,0.,true,false,Tao,"tao_")
+    record("hold",3.213,24,0.,true,false,Lin,"lin_")
+    record("copper",2.56,24,0.,true,false,Tao,"tao_")
+    record("copper",2.56,24,0.,true)
+    record("petals",2.61,24,0.,true)
     reach()
+    forge()
     var result = {"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE}
     var out = FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE)
     out.store_string(JSON.stringify(result))

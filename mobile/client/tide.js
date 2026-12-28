@@ -10,7 +10,7 @@ function blankDay(){
 }
 function newDiary(){
     return Object.assign(blankDay(),{
-        format:1,day:1,story:0,coins:0,spare:0,rings:0,choice:0,home:false,
+        format:1,day:1,story:0,coins:0,spare:0,rings:0,hung:false,choice:0,home:false,
         garden:[],letters:0,stamps:0,pet:0,petDay:0,first:[],sails:[],memo:[],
         position:[-.275,-.14,0],score:0,prizes:[],volume:1,haptics:true,calm:false,
         detail:0,guide:true,bonus:0,flavor:0,flags:[],night:false,
@@ -151,7 +151,7 @@ function tomorrow(){
     book.day++;
     Object.assign(book,blankDay());
     if(book.day>1){book.water=3;book.turns=[0,2,0]}
-    book.position=[-2.2,.56,.071];book.night=false;
+    book.position=[-2.975,2.534,.071];book.night=false;
     book.bonus=0;
     checkpoint();
 }
@@ -165,7 +165,7 @@ function job(){
             if(coinGap()>book.spare)return ["shell","去海边找陶贝","还差 "+(coinGap()-book.spare)+" 枚，一只陶贝能换一枚"];
             return ["tao","去码头换铃舌","带上十枚贝币和麦粒"];
         }
-        if(book.story===4)return ["bell","让风铃响三声","把杏花朝向海面"];
+        if(book.story===4)return ["bell",book.rings===3?"去看归航的船":"让风铃响三声",book.hung?"还要再摇 "+(3-book.rings)+" 声":"把杏花朝向海面"];
         return ["home","回家吃晚饭","也可以再逛逛，或者布置小院"];
     }
     if(book.water!==3)return ["sluice","接通山上的水槽","转动三段木槽，把水引向磨坊"];

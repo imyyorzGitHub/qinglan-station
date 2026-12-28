@@ -57,7 +57,8 @@ class Person {
     }
     animate(world,time,dt,opt){
         this.world=world;
-        const clip=clips[opt.action||"idle"];
+        const key=opt.action||'idle';
+        const clip=clips[this.name+'_'+key]||clips[key];
         const tick=opt.phase===undefined?mod(time/clip.duration+this.phase,1):opt.phase;
         const frames=clip.frames,len=frames.length;
         const f=clamp(tick)* (opt.once?len-1:len),a=floor(f)%len,b=(a+1)%len;
@@ -77,6 +78,9 @@ class Person {
             }
             if(rig[1]<0)this.global[i].set(local);
             else product(this.global[rig[1]],local,this.global[i]);
+            // The brass rivet compresses after each impact. Follow its new
+            // height before the fingers inherit the wrist position.
+            if(opt.rivet&&rig[0]==="HandR")this.global[i][13]-=opt.rivet/this.size;
         }
         if(this.name==='man'){
             this.brim=point(this.bone('Hat'),0,.015,0);

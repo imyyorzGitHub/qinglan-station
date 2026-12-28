@@ -226,3 +226,29 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon .order,.horizon .receipt{left:auto;right:calc(var(--right) + 18px);top:calc(var(--top) + 88px);width:29%;font-size:14px}
 .horizon .order:after{left:-9.5px;top:44%;bottom:auto;transform:rotate(135deg)}
 .horizon .receipt-row{font-size:12px}
+
+/* A living family photograph at the end of each day. */
+.portrait-card{position:absolute;left:0;top:0;right:0;bottom:0;text-align:center;color:#fff5d7;background:linear-gradient(#172c3980,transparent 39%,transparent 57%,#381c16c7 91%);text-shadow:0 2px 7px #33170bb3}
+.family-title{position:absolute;left:var(--left);right:var(--right);top:calc(var(--top) + 5.4%)}
+.family-title small{font-size:15px;letter-spacing:.2em}
+.family-title .symbol{color:#ffdb82;margin:0 13px}
+.family-title h2{font:normal calc(46px * var(--unit))/1.2 Bell,serif;letter-spacing:.04em;margin:9px 0}
+.family-bottom{position:absolute;left:calc(var(--left) + 10px);right:calc(var(--right) + 10px);bottom:calc(var(--bottom) + 5%)}
+.family-bottom p{font-size:17px;letter-spacing:.025em;font-weight:650;margin:12px auto;line-height:1.48}
+.family-bottom small{font-size:14px;color:#ffdc9e}
+.family-actions{display:flex;justify-content:center;align-items:center;margin:25px auto 0;text-shadow:none}
+#hud .family-actions .small{margin-right:13px}
+.tight #hud .family-actions button{font-size:14px;padding:6px 11px}
+@media(max-height:626px){
+.family-title{top:calc(var(--top) + 9px)}
+.family-title h2{font-size:29px;margin:2px auto}
+.family-bottom{bottom:calc(var(--bottom) + 13px)}
+.family-bottom p{font-size:14px;margin:5px auto}
+.family-actions{margin-top:9px}
+}
+@media(orientation:landscape) and (max-height:530px){
+.family-title{right:auto;width:26%;left:calc(var(--left) + 11px)}
+.family-title small{font-size:12px}
+.family-title .symbol{width:16px;margin:0 3px}
+.family-bottom small{display:none}
+}

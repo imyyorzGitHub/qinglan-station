@@ -214,22 +214,30 @@ function conversationsFrame(r,time,dt,s){
     const light=s.options.night===undefined?(book.phase===4?.76:.04):s.options.night;
     country(r,time,{x,y,z},true,light);
     if(s.place==='quay'&&s.npc==='lan'&&!book.home)sailHome(r,time);
-    const handover=s.options.bread;
-    const his=handover&&(s.npc==='tao'||s.index<2);
-    const receiving=handover&&!his;
+    const disk=s.npc==="tao"&&s.options.bread&&s.index===2;
+    const handover=s.options.bread||s.options.copper||s.options.flower;
+    const his=handover&&(s.options.copper?s.index===0:s.options.flower?s.index>=1:s.index<2);
+    const receiving=handover&&!his&&(!s.options.bread||s.npc!=="tao");
     const pose=(id,side,carries)=>{
         const mood=faceOf(id,s,side);
-        if(carries)Object.assign(mood,{action:"hold",once:false,phase:mod(time*.302,1),motion:38});
+        if(carries)Object.assign(mood,{action:s.options.copper?"copper":s.options.flower?"petals":"hold",once:false,phase:mod(time*.302,1),motion:38});
         if(s.age<.1)mood.snap=true;
         return mood;
     };
     const girl=player||duo?showActor(r,'man',x1,heightAt(x1,z1),z1,yaw+1.208,dt,pose("man",1,receiving)):null;
-    const friend=!player||duo?showActor(r,s.npc,x2,heightAt(x2,z2),z2,yaw-1.216,dt,pose(s.npc,-1,his)):null;
-    if(s.options.bread){
+    const offer=pose(s.npc,-1,his);
+    if(disk)Object.assign(offer,{action:"copper",phase:mod(time*.302,1),motion:35});
+    const friend=!player||duo?showActor(r,s.npc,x2,heightAt(x2,z2),z2,yaw-1.216,dt,offer):null;
+    if(friend&&disk)r.prop("Blossom",product(parcel(friend),trs(0,.039,0,0,1.1)));
+    if(s.options.bread&&(his||receiving)){
         const car=his?friend:girl;
         if(car)r.prop('Saltbread',product(parcel(car),trs(0,0,0,0,.947)));
     }
-    if(friend&&s.options.copper)r.prop("Copper",product(friend.bone("HandR"),trs(0,-.046,.017,0,1.084,.83)));
+    const gift=his?friend:girl;
+    if(gift){
+        if(s.options.copper)r.prop("Copper",product(parcel(gift),trs(0,.021,0,-.052,1.029)));
+        if(s.options.flower)r.prop("PaperPosy",product(parcel(gift),trs(0,.004,-.062,0,2.616,-.168)));
+    }
 }
 routes.chat={
     enter:talkStage,html:talkHtml,frame:conversationsFrame,leave:hush,
@@ -339,4 +347,451 @@ function visit(p){
     }
     if(!book.home){toast("等妈妈回来再说吧","bell");return}
     afterLanding(p);
+}
+
+function forgeBell(){
+    if(book.story!==3||book.phase!==4||coinGap()>book.spare)return;
+    const short=coinGap();
+    const price=short?book.coins+" 枚贝币，"+short+" 只陶贝，一共十枚！":"十枚贝币，一枚也不少！";
+    dialogue("tao",[
+        say("man",price,"hand","laugh"),
+        say("tao","我就知道你会来。你听，磨圆的铜片，也有自己的声音。","listen"),
+        say("tao","我拿锤，你来指挥。把这颗小铆钉敲平，杏花就不会掉了。","hand")
+    ],()=>setStage("smith"),"quay","去敲铜片");
+}
+function payCopper(){
+    if(book.story!==3||book.phase!==4||coinGap()>book.spare)return false;
+    const shells=coinGap();
+    book.coins-=10-shells;book.spare-=shells;
+    if(shells)note("shell-bell");
+    book.story=4;
+    playCue("paid",1.214);remember();
+    return true;
+}
+function pickCopper(){
+    if(!payCopper()){toVillage(true);return}
+    dialogue("tao",[
+        say("tao","拿稳喽。刻着杏花的那一面，朝着海。","pass"),
+        say("man","妈妈小时候的杏花……和今天的，开得一模一样。","listen")
+    ],()=>{toVillage(true);toast("收到杏花铃舌","bell")},"quay","回面包房",{copper:true});
+}
+function raiseHammer(){
+    const s=stage;
+    if(s.blows>=3||s.swing)return;
+    s.swing=true;s.go=s.age;
+    s.launch=s.power;
+}
+function hammerStep(s,t,dt){
+    if(s.swing){
+        const v=s.age-s.go;
+        if(v<.18)s.power=lerp(s.launch,1,ramp(0,.18,v));
+        else if(v<.317)s.power=1-ramp(.18,.317,v);
+        else{
+            s.power=0;s.blows++;s.swing=false;s.gleam=s.age;
+            playCue(s.blows===2?"peen4":"peen2",1.194,.913+.053*s.blows);
+            haptic("medium");touchUp();
+            if(s.blows===3)playCue("tinkle",.946);
+        }
+    }else{
+        const move=input&&input.mallet;
+        const amount=move?min(1,.31+max(0,(input.oy-input.y)/s.dragLength)+.783*(gameTime-input.at)):0;
+        s.power=lerp(s.power,amount,follow(17,dt));
+    }
+}
+function smithFrame(r,t,dt,s){
+    hammerStep(s,t,dt);
+    const ready=s.blows===3?ramp(.082,.997,s.age-s.gleam):0;
+    const aim=centreScreen(72,view.land?69:125,.519,.551);
+    const scale=min(aim.width/.998,(aim.height+(view.land?33:0))/.897);
+    const x=3.13,y=.052,z=18.282,axis=2.983;
+    const m=trs(x,y,z,axis);
+    const target=point(m,-.047,1.024+ready*.18,.537);
+    frameAt(...target,axis+.362-.144*ready,.849-.449*ready,1.626,scale*(1+.244*ready),aim);
+    country(r,t,null,true,.72);
+    r.prop("Tinbench",m);
+    const formed=s.blows/3,steel=[1.039,.921,.876,0];
+    r.prop("Handbell",product(m,trs(-.26,1.735,.76,0,1,0,.055*sin(4.81*t))));
+    const v=s.power;
+    const peenHead=[-.179-.037*v,1.032+.0158*(1-.59*formed)+.138*v,.526-.021*v];
+    const head=trs(0,0,0,.192*v,1,-.792*v,.066*v);
+    const grip=[0,.0727,-.224],where=point(head,...grip);
+    for(let j=0;j<3;j++)head[j+12]=peenHead[j]+grip[j]-where[j];
+    const peen=product(m,head);
+    r.prop("Peen",peen);
+    r.prop("Flatjaw",product(m,trs(-.016,1.001,.526)));
+    const p=product(m,trs(-.105,1.001,.526));
+    if(ready<=.01){
+        r.prop("Blossom",product(p,trs(0,0,-.03,0,1,-Math.PI/2)));
+        r.prop("Bail",p);
+        r.prop("Keeper",product(p,trs(-.074,.031,0,0,1+.55*formed,0,0,1-.59*formed)),steel);
+    }
+    s.shine=projectM(p,-.074,.075,0);
+    s.dragLength=max(58,.211*scale);
+    showActor(r,"tao",x,y,z,axis,dt,{action:"forge",rivet:.0158*.59*formed,phase:v,once:true,snap:true,close:true,tilt:.327-.209*ready,turn:-.056,eyes:-.231,up:-.572});
+    if(ready>.001){
+        const k=sin(ready*Math.PI);
+        r.prop("Clapper",product(m,trs(-.044,1.03+.521*ready,.555+.213*ready,0,.829,Math.PI*-.5*(1-ready),.073*k)));
+    }
+    for(let j=0;j<10;j++){
+        const k=ramp(-.13+.044*j,.164+.044*j,s.age);
+        if(k<.01)continue;
+        const shell=j>=10-coinGap();
+        r.prop(shell?"Shell":"Coin",product(m,trs(.264+(j%5-2)*.0626,.8471+.213*(1-k),
+                 .6793+(j<5?-.0317:.0317),.368*sin(j),shell?.228:.255,shell?0:-Math.PI/2)));
+    }
+    const flash=s.age-s.gleam;
+    if(flash>=0&&flash<.217){
+        const k=clamp(flash/.217);
+        r.prop("PinSpark",product(p,trs(-.074,.076+.057*k,.036,.362,1.56*(1-k),-.669,2.82*k)));
+    }
+}
+routes.smith={
+    enter(s){
+        Object.assign(s,{blows:0,gleam:-8,go:-1,power:0,launch:0,swing:false});
+        cue("evening","harbor",.302);
+    },
+    frame:smithFrame,
+    html(s){
+        return hudTitle("陶叔的铜匠铺",meter(s.blows+" / 3","wrench"))+
+        promptTray(s.blows<3?"向上提锤，松手落下。轻敲三次":"杏花已经铆好，铜片成了铃舌",
+            s.blows<3?action("hammer","敲一下","wrench"):action("take-copper","付十枚 · 收下铃舌","coin","gold"));
+    },
+    down(p){if(!p.button||p.button==="hammer")p.mallet=true},
+    up(p){if(p.mallet){p.handled=true;raiseHammer()}},
+    action(id){
+        if(workshopButton(id))return;
+        if(id==="hammer")raiseHammer();
+        if(id==="take-copper"&&stage.blows===3)pickCopper();
+    }
+};
+
+
+function mountChime(){
+    if(book.rings>=3){returning();return}
+    setStage("chime");
+}
+function playChime(){setStage("chime",{free:true})}
+function tieRibbon(){
+    const s=stage;
+    if(s.tied||s.lifting)return;
+    s.from=s.slide;s.lifting=true;s.place=s.age;
+    playCue("lanyard",.96);haptic();
+}
+function clash(side){
+    const s=stage;
+    if(s.answer||s.cool>0)return;
+    s.count++;
+    s.cool=.579;s.wobble+=side*1.373;
+    s.angle=side*.59568;s.velocity=-side*2.594;
+    s.finger=false;s.flash=s.age;
+    s.side=-side;
+    if(!s.free){book.rings=s.count;checkpoint()}
+    playCue("strike",.84+.127*min(3,s.count),.976+.017*(s.count%3));
+    haptic(s.count===3?"medium":"light");
+    if(s.tongue)scatterAt(s.tongue,s.count===3);
+    if(!s.free&&s.count===3)s.answer=true;
+    touchUp();
+}
+function leadChime(){
+    const s=stage;
+    if(!s.tied)return tieRibbon();
+    if(s.cool>0||s.answer)return;
+    s.velocity=s.side*6.015;
+    s.finger=false;
+}
+function swingBell(s,dt){
+    if(!s.tied){
+        if(s.lifting){
+            const u=ramp(0,.486,s.age-s.place);
+            s.slide=lerp(s.from,1,u);
+            if(u>.999){
+                s.tied=true;s.lifting=false;
+                book.hung=true;remember();
+                playCue("latch",1.);
+                haptic();touchUp();
+            }
+        }else if(!input)s.slide=lerp(s.slide,0,follow(13,dt));
+        return;
+    }
+    const steps=max(1,ceil(dt*103)),delta=dt/steps;
+    for(let i=0;i<steps;i++){
+        s.cool=max(0,s.cool-delta);
+        const drive=s.finger&&!s.answer&&s.cool<=0;
+        s.velocity+=delta*(drive?(s.desired-s.angle)*128-14*s.velocity:
+            -31*sin(s.angle)-3.15*s.velocity);
+        s.angle+=delta*s.velocity;
+        if(abs(s.angle)>=.59568){
+            const side=s.angle<0?-1:1;
+            if(s.cool<=0&&!s.answer)clash(side);
+            else{s.angle=side*.5956;s.velocity*=-.153}
+        }
+        s.wobble+=delta*(-38*sin(s.sway)-4.66*s.wobble);
+        s.sway+=s.wobble*delta;
+    }
+}
+function chimeFrame(r,t,dt,s){
+    swingBell(s,dt);
+    const area=centreScreen(59,view.land?62:127,.493,.497);
+    const k=s.tied?1:s.slide;
+    const swing=s.tied?s.sway:.016*sin(t*2.213);
+    const x=chimeX-.117*(1-k),y=chimeY-.563-.128*(1-k);
+    const zoom=min(area.width/1.163,(area.height+39)/(s.tied?1.165:1.49));
+    frameAt(x,y,chimeZ,.928-.118*k,-.441,1.798,zoom,area);
+    r.start(t,.88,0);
+    r.canvasShadow(0,-1,12,()=>bakery(r,t,0,0,false,true));
+    r.backdrop();vista(r,t);
+    r.prop("Golden",trs(-7.67,0,.31,.06,1.066));
+    const bell=bakery(r,t,.913,swing,false);
+    const lag=1-k;
+    const pos=product(bell,trs(-.273*lag,-.304-.388*lag,.203*lag,0,1,-.02,
+                    s.tied?s.angle:-.088+.032*sin(3.77*t)));
+    r.prop("Clapper",pos);
+    s.tongue=projectM(pos,0,-.246,0);
+    s.strip=projectM(pos,0,-.526,0);
+    s.hook=projectM(bell,0,-.423,0);
+    s.distance=max(64,zoom*.377);
+    if(s.answer&&s.age-s.flash>1.565)returning();
+}
+
+
+routes.chime={
+    enter(s){
+        const tied=!!(book.hung||s.free);
+        Object.assign(s,{count:s.free?0:book.rings,tied,slide:tied?1:0,finger:false,desired:0,angle:0,
+                         velocity:0,sway:0,wobble:0,side:1,cool:0,answer:false});
+        cue("evening","harbor",.171);
+    },
+    frame:chimeFrame,
+    html(s){
+        const next=s.count+1;
+        const label=s.tied?s.free?"再摇一次":"第"+["","一","二","三"][next]+"声":"挂上铃舌";
+        const help=s.count===0?"拨动红纸条，让铃舌碰到铃壁":
+            s.count===1?"第一声，传到码头":s.count===2?"第二声，越过防波堤":"听，海那边有回音。";
+        return hudTitle("屋檐下的风铃",meter(s.count+(s.free?" 声":" / 3"),"bell"))+
+            promptTray(s.tied?help:"把杏花铃舌向上推，挂回风铃",
+              s.answer?"":action("ring",label,"bell","gold"));
+    },
+    down(p){
+        if(p.button||stage.answer)return;
+        p.lift=!stage.tied;p.owned=true;
+    },
+    move(p){
+        if(!p.owned||stage.answer)return;
+        const s=stage;
+        if(p.lift){
+            if(!s.lifting&&!s.tied){
+                s.slide=clamp((p.oy-p.y)/s.distance);
+                if(s.slide>.66)tieRibbon();
+            }
+        }else if(p.travel>8&&s.cool<=0){
+            s.finger=true;
+            s.desired=clamp((p.x-p.ox)/s.distance*1.244,-.801,.801);
+        }
+    },
+    up(p){
+        if(!p.owned)return;
+        const s=stage;
+        if(p.lift){if(p.travel<=18||s.slide>.36)tieRibbon();return}
+        s.finger=false;
+        if(s.cool>0)return;
+        if(p.travel<12)leadChime();
+        else if(abs(p.x-p.ox)>s.distance*.244)s.velocity=p.x<p.ox?-5.346:5.346;
+    },
+    cancel(){stage.finger=false},
+    action(id){if(id==='leave')stageExit();if(id==='ring')leadChime()}
+};
+
+
+function returning(){
+    setStage("returning");
+}
+function dockWelcome(){
+    tintCurtain(0);
+    landHere(3.059,19.694,-2.834);
+    dialogue("lan",[
+        say("man","妈妈，你在船上听见了吗？","listen","ask"),
+        say("lan","第一声很轻。第二声，船上的人都把头探出了窗。","wave"),
+        say("man","那第三声呢？","listen","ask"),
+        say("lan","第三声，我在甲板上喊了你的名字。","cheer","laugh"),
+        say("man","欢迎回家，船长。","salute","laugh")
+    ],flowerWelcome,"quay","递给她一朵纸花",{night:.952,anchor:[3.26,21.56,3.169]});
+}
+function flowerWelcome(){
+    dialogue("lan",[
+        say("man","我照着铃舌上的杏花，折了一朵。像不像你小时候刻的？","hand"),
+        say("lan","去年你送我的那一朵，还在我的海图里呢。","listen"),
+        say("lan","我把它夹在回家这条航线上。翻到这页，我就知道快到了。","listen"),
+        say("man","那今天这朵呢？","listen","ask"),
+        say("lan","今天这朵，陪我在这儿过夏天。","hand"),
+        say("man","那……明天早上，船长想吃什么？","cheer","laugh"),
+        say("lan","店长做什么，我就吃什么。","listen","laugh")
+    ],dayOneDone,"quay","一起回家",{flower:true,night:1.043,anchor:[3.143,21.7,3.151]});
+}
+
+
+function crossing(r,t,dt,s){
+    const a=s.age,h=clamp(a/7.96);
+    const motion=book.calm?.14:1;
+    const ship=lerp(.511,.999,ease(h));
+    const x=lerp(-23.61,3.105,ship),z=lerp(33.65,26.24,ship);
+    const portrait=view.w/view.h<.88;
+    if(a<3.69){
+        const k=ramp(0,3.74,a)*motion;
+        const at=centreScreen(49,62,.52,.559);
+        const fit=min((view.w+21)/10.61,(view.h+58)/7.436);
+        frameAt(x-.41+2.01*k,1.814,z,3.096+.476*k,.075+.091*k,17.674-k*3.43,fit*(.887+.234*k),at);
+    }else if(a<6.276){
+        const k=ramp(3.69,6.355,a)*motion;
+        camera.frame(x+2.143,2.308-.114*k,z-.361,Math.PI+.536-.338*k,.006,portrait?2.781-.621*k:2.342,1,.533,.494);
+    }else{
+        const k=ramp(6.27,8.41,a)*motion;
+        camera.frame(3.312+.521*k,1.287+.067*k,21.199,2.893+.138*k,.032,.821*(portrait?5.118:5.067)-.73*k,
+            .818,.506,.557);
+    }
+    r.start(t,.981,.019);
+    r.backdrop();
+    vista(r,t);
+    if(a>=6.276){
+        r.prop("Jetty",trs(pier.x,-.006,pier.z,0,pier.scale));
+        showActor(r,"man",3.109,.052,20.861,.343,dt,{action:"wave",phase:mod(a*.421,1),close:true,joy:.763,tilt:-.186});
+        kitten(r,2.376,.064,21.184,.389,0,.831,1.081);
+    }
+    const base=sailHome(r,t,ship);
+    const p=point(base,2.141,1.266,-.491);
+    showActor(r,"lan",p[0],p[1],p[2],3.309,dt,{action:a>2.119?"wave":"idle",phase:mod((a-2.119)*.479,1),
+        close:a>=3.69&&a<6.276,joy:.627,mouth:a>4.677&&a<5.516?.52+.268*sin(a*11.76):.051});
+    birds(r,t,true);
+    if(!s.horn&&a>.432){s.horn=true;playCue("horn",1.461)}
+    if(!s.wav&&a>3.561){s.wav=true;playCue("gull",.922)}
+    if(!s.hello&&a>6.271){s.hello=true;playCue("mew",1.22)}
+    const d=min(abs(a-3.69),abs(a-6.276),a);
+    tintCurtain(book.calm?0:.657*(1.-ramp(.0,.336,d)));
+    if(a>=8.583)dockWelcome();
+}
+routes.returning={
+    enter(){cue("coda","harbor",.351)},
+    html(){return skipButton()+'<div id="line" class="subtitles"></div>'},
+    frame:crossing,
+    hud(s){setText("line",s.age<.941?"":s.age<3.686?"远处有一声汽笛。":s.age<4.6?"":s.age<6.276?"小满——！":"妈妈！")},
+    action(id){if(id==="skip")dockWelcome()},
+    leave(){tintCurtain(0)}
+};
+
+
+// The first night is an unlocked memory. Later dinners use the same yard,
+// with a new market and a line from the family to bring the next day in.
+function dayOneDone(){
+    if(book.story===4){
+        book.story=5;book.home=true;
+        landHere(-2.761,2.297,.171);
+        note("together");
+    }
+    supper(true);
+}
+const lullabies=[
+    "“听，风铃。明天又有一班船要靠岸了。”",
+    "“明天去野餐，甜卷可以放进我的水手兜。”",
+    "“杏花开了。外婆，你的花模借我用一下。”",
+    "“赶集要早起。小满，今天换我来叫你。”",
+    "“明天是长夏节。海上能看见整条街的灯。”"
+];
+function supper(first=false){
+    if(!book.home||book.phase!==4){toast("卖完今天的点心，一起吃晚饭","home");return}
+    book.night=true;
+    remember();
+    setStage("supper",{first});
+}
+function awake(){
+    if(book.phase!==4||!book.home)return;
+    tomorrow();
+    landHere(...book.position);
+    remember();
+    toVillage(true);
+    playCue("gull",.914);
+    toast(fair()[0]+" · 杏派 "+pricing(0)+" 枚，甜卷 "+pricing(1)+" 枚","sun",3.64);
+}
+function supperHtml(s){
+    const first=s.first;
+    return '<div class="portrait-card">'+
+        '<div class="family-title"><small>'+icon("wheat")+(first?" 第一章 · 完 ":" 第 "+book.day+" 天 ")+icon("wheat")+'</small>'+
+        '<h2>'+(first?'等风铃响':'晚饭时间')+'</h2></div>'+
+        '<div class="family-bottom">'+
+        '<p>'+(first?'“明天的第一炉，留给我好吗？”':lullabies[book.day%5])+'</p>'+
+        (first?'<small>一家人，在晴岚港的第一个夏夜</small>':'<small>今天收了 '+book.take+' 枚贝币 · 明天是'+fair(book.day+1)[0]+'</small>')+
+        '<div class="family-actions">'+keyButton("wander",first?"再逛一逛":"回到镇上","wind","small")+
+        action("morning","睡到明早","sun","gold")+'</div></div></div>';
+}
+function familyFrame(r,t,dt,s){
+    const slot=centreScreen(view.land?44:107,view.land?99:158,.5,.503);
+    const k=book.calm?1:ramp(0,3.634,s.age);
+    const scale=min(slot.width/2.806,slot.height/2.306)*(1.023-.056*k);
+    const x=-1.62,z=1.985;
+    frameAt(x,1.044,z,.013,.057-.044*k,4.887,scale,slot);
+    country(r,t,{x,y:0,z},true,1.111+.441*k);
+    const start=s.photo===undefined?s.age:s.age-s.photo;
+    const pose=clamp(start/2.072);
+    const moment=pose===1?.244:.815;
+    const opt={close:false,joy:moment,hope:.333};
+    showActor(r,"lin",x-.747,heightAt(x-.747,z),z,.364,dt,Object.assign({},opt,
+        {close:true,action:"idle",tilt:.142,turn:.266,lean:-.031}));
+    showActor(r,"lan",x+.786,heightAt(x+.786,z),z,-.396,dt,Object.assign({},opt,
+        {close:!r.low,action:pose===1?"idle":"salute",phase:pose===1?undefined:pose,tilt:.055,lean:.048}));
+    showActor(r,"man",x,heightAt(x,z+.424),z+.424,.04,dt,Object.assign({},opt,
+        {close:!r.low,action:pose===1?"idle":"cheer",phase:pose===1?undefined:pose,joy:.92,flour:.644,cock:.088}));
+    kitten(r,x-.558,.021+heightAt(x-.558,z+.576),z+.576,.63,.0,.914,1.111);
+    if(s.photo!==undefined&&start>.68&&!s.taken){
+        s.taken=true;
+        haptic("medium");playCue("shutter",.734);
+        scatter(slot.x,slot.y-slot.height*.236,true);
+    }
+    const fade=s.photo===undefined?.97*(1.-ramp(0,.684,s.age)):
+        .673*ramp(.56,.67,start)*(1-ramp(.67,1.04,start));
+    tintCurtain(book.calm?0:fade);
+}
+routes.supper={
+    enter(s){cue(s.first?"coda":"nocturne","harbor",.213);playCue("tidebell",.934)},
+    frame:familyFrame,html:supperHtml,
+    action(id){
+        if(id==="morning")awake();
+        else if(id==="wander"||id==="leave"){
+            toVillage();
+            if(book.day===1)toast("地图上有街坊的新邀约啦","map",3.17);
+        }
+    },
+    up(p){
+        if(p.button||p.travel>19||stage.age-(stage.photo||-3)<1.399)return;
+        stage.photo=stage.age;stage.taken=false;
+        playCue("mew",.672);
+    },
+    leave(){tintCurtain(0)}
+};
+
+
+function afterLanding(p){
+    const key=p.key;
+    if(key==="home"){
+        if(book.phase===4){supper();return}
+        dialogue("lin",[
+            say("lin","炖菜还要焖一会儿，收了摊再回来吧。我给你留一碗。","listen")],null,"porch","再去转转");
+        return;
+    }
+    if(key==="lan"){
+        const lines=[
+            "第三声风铃响的时候，我差一点儿把望远镜掉进了海里。可别告诉我的水手。",
+            "有一天你也会出海的。到时候，就换我在这里摇铃。",
+            "阁楼里的小火车还跑得动吗？我小时候，外婆让我用它往城里运杏子。",
+            "在海上，每到夜里，我就看北边那颗最亮的星。知道家在哪儿，就不会慌。",
+            "今天让麦粒当大副吧。可得有人守着鱼干，连船长也不许偷吃！"
+        ];
+        dialogue("lan",[say("lan",lines[(book.day-1)%5],"listen","laugh"),
+            say("man","等我收了摊，一起去海边散步吧！","cheer","laugh")],
+            null,"porch","说定了",{anchor:[-5.078,4.336,.313],night:book.night?1.668:book.phase===4?.881:.077});
+        return;
+    }
+    if(key==="post"){mailbag();return}
+    if(key==="su"){visitSoda();return}
+    if(key==="gu"){visitTheatre();return}
+    if(key==="loft"){visitRail();return}
+    if(key==="pu"){visitDining();return}
+    toast("沿着海岸散散步吧","wind");
 }

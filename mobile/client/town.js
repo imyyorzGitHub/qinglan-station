@@ -121,8 +121,9 @@ function vista(r,t){
 }
 function sailHome(r,t,move=1){
     const wav=t*1.091,x=lerp(-23.61,3.105,move),z=lerp(33.65,26.24,move);
-    if(camera.inView(x,1.47,z,5.39))
-        r.prop('Ferry',trs(x,-.376+.084*sin(wav),z,.08,1.063,.014*cos(wav),.021*sin(wav)));
+    const m=trs(x,-.376+.084*sin(wav),z,.08,1.063,.014*cos(wav),.021*sin(wav));
+    if(camera.inView(x,1.47,z,5.39))r.prop('Ferry',m);
+    return m;
 }
 function birds(r,t,near=false){
     for(let j=0;j<(near?3:r.low?2:5);j++){
@@ -145,7 +146,7 @@ function hillside(r,t,subject=null,small=false){
     if(visible(shopX,3,shopZ,7.23)&&(!behind(-3.962,-5.31,4.696,7.28)||casting)&&
        (stage.key!=='shop'||casting)){
         const far=low||dist2eye(-2.37,-2.73)>15.49;
-        bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.story>=4,far,true);
+        bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.hung||book.home,far,true);
     }
     if(visible(-6.7,1,-.47,2.8)){
         if(!behind(-8.29,-1.18,.89,2.17)&&stage.key!=="oven"){
@@ -236,7 +237,7 @@ function country(r,t,hero=null,simple=false,timeOfDay=-1){
     r.canvasShadow(x,z,r.low?19:23,()=>hillside(r,t,null,true));
     r.backdrop();
     vista(r,t);
-    if(book.home)sailHome(r,t);
+    if(book.home&&stage.key!=="returning")sailHome(r,t);
     drawGround(r,!simple);
     hillside(r,t,hero,simple);
     // Clip foreground buildings only. Keep hands and parcels intact.
