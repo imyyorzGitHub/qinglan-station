@@ -25,7 +25,22 @@ void main(){
     float edge=pow(clamp(1.-dot(normal,v),0.,1.),3.4);
     float glow=0.;
     vec3 lit;
-    if(abs(kind-9.)<.48){
+    if(style.w < -1.5){
+        // Tinted syrup with a moving meniscus and rising soda beads. A
+        // shared volume shader also follows the hand pump's fill level.
+        float h=-style.w-2.-worldPoint.y;
+        float u=normal.x+.31*normal.z;
+        vec2 r=vec2(u*4.11,(worldPoint.y-.087*weather.x)*25.+2.41*u);
+        float seed=cos(floor(r.x)*19.37+floor(r.y)*7.983);
+        vec2 bead=fract(r)-.5;
+        float sparkle=(1.-smoothstep(.037,.123,length(bead)))*smoothstep(-.3,.73,seed);
+        float shine=smoothstep(.936,.987,cos(u*7.734+.8));
+        vec3 juice=style.rgb*(.835+.154*normal.z+.101*u)+.095*normal.y;
+        lit=mix(juice,vec3(.795,.909,.89),1.-smoothstep(-.002,.002,h));
+        lit+=vec3(.907,.78,.564)*(.44*sparkle+.413*shine+.45*edge);
+        lit+=max(0.,1.-abs(h)*154.)*vec3(.48,.47,.34);
+        base=lit;glow=.591;
+    }else if(abs(kind-9.)<.48){
         vec4 leaves=texture2D(tree,extra);
         if(leaves.a<.402-.19*smoothstep(19.,43.,surface.y))discard;
         base*=leaves.rgb*vec3(1.11,1.17,1.076);

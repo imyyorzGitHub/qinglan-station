@@ -62,3 +62,6 @@ extendProbe({pathBell,mountWheel,breakfastJob,deliveries,roadModel,goFree,onWhee
 extendProbe({hundredth,lampsFor,firstCoach});
 
 extendProbe({crossTrips});
+extendProbe({ordersFor,sodaProof,sodaRange,priceOf,recipeOK,receipts,signCargo,sodaLoss,tradeSoda,adjustMixture});
+
+extendProbe({supplierTrial,honeyMargin,adjustMixture});
