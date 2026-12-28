@@ -36,7 +36,8 @@ function treat(r,k,m,stamp=0,raw=false,tiny=false){
     // Keep the hand-pressed design on every pastry, even with the lighter
     // base used on the distant oven rack and service counter.
     const light=tiny||r.low&&(stage.key==="oven"||stage.key==="shop");
-    r.prop(goodsMesh[k]+(light?"Lo":""),m,tint);
+    const carriedFar=tiny&&stage.key==="town"&&(r.low||village.zoom>.93);
+    r.prop(goodsMesh[k]+(carriedFar?"Tiny":light?"Lo":""),m,tint);
     if(!tiny)flowerAt(r,stamp,m,k);
 }
 function turnPin(steps,direction=1){

@@ -42,7 +42,7 @@ function streetView(){
     const x=camera.eye[0]-shopX,y=camera.eye[1],z=camera.eye[2]-shopZ;
     return x>=low[0]&&x<=high[0]&&y>=low[1]&&y<=high[1]&&z>=low[2]&&z<=high[2];
 }
-function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
+function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false,noCloth=false){
     const shop=trs(shopX,0,shopZ);
     const outfit=stage.key==="weave"?stage.candidate:book.outfit;
     const name=far?'BakeryLo':playable||r.low?'BakeryMid':'Bakery';
@@ -51,8 +51,9 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
     else if(name==="BakeryMid"&&stage.key==="shop"&&book.phase===2)
         r.prop(name,shop,STYLE,"prop",atlas.stall.count);
     else r.prop(name,shop);
-    const tiny=far&&(r.low||dist2eye(chimeX,chimeZ)>14.03)&&dist2eye(chimeX,chimeZ)>9.212;
-    r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.396+.604*open,.145+.855*open)),paintCanvas[outfit[0]]);
+    const d=dist2eye(chimeX,chimeZ);
+    const tiny=far&&d>(stage.key==="town"&&view.land?(r.low?6.74:11.58):(r.low?9.212:14.03));
+    if(!noCloth)r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.396+.604*open,.145+.855*open)),paintCanvas[outfit[0]]);
     const simple=far||r.low||playable;
     if(!far||!r.casting&&camera.eye[2]>shopZ+2.44)
         r.prop(simple?'CupboardLo':'Cupboard',product(shop,trs(2.59,0,.06)),STYLE,"prop",lane?lane.Cupboard:0);
@@ -98,6 +99,7 @@ const boats=[
     ["Yacht",24.153,-1.32,-1.5,.935],["Yacht",-23.65,-6.117,.83,1.365],
     ["Yacht",-19.775,13.28,-.332,.738]
 ];
+const pierStyle=[1,1,1,6];
 const grainSack=[-14.63,-6.87];
 const seasideNames=["晴","岚","港"];
 function jettyLabel(c,w,h){
@@ -106,12 +108,69 @@ function jettyLabel(c,w,h){
     seasideNames.forEach((g,i)=>c.fillText(g,w/2+143*(i-1),h*.516));
 }
 function dist2eye(x,z){return hypot(camera.eye[0]-x,camera.eye[2]-z)}
-function inWay(x,z,r,h,subject){
+function inWay(x,z,r,h,subject,margin=.07){
     if(!subject)return false;
     const dx=camera.eye[0]-subject.x,dz=camera.eye[2]-subject.z;
     const ax=x-subject.x,az=z-subject.z;
     const t=clamp((ax*dx+az*dz)/max(.03,dx*dx+dz*dz),0,1);
-    return t>.07&&hypot(ax-dx*t,az-dz*t)<r&&lerp(subject.y+1.23,camera.eye[1],t)<h+.762;
+    return t>margin&&hypot(ax-dx*t,az-dz*t)<r&&lerp(subject.y+1.23,camera.eye[1],t)<h+.762;
+}
+// Test the segment to the girl's head against the same footprints as
+// walking and gliding. A wide roof can cover her even when the centre
+// of the house is well off to the side of the camera.
+function roofAcross(index,a){
+    if(!a)return false;
+    const v=awnings[index],eye=camera.eye;
+    const dx=eye[0]-a.x||.000001,dz=eye[2]-a.z||.000001;
+    const ox=v[0]-a.x,oz=v[1]-a.z;
+    const rx=v[2]+.468,rz=v[3]+.464;
+    const x0=(ox-rx)/dx,x1=(ox+rx)/dx,z0=(oz-rz)/dz,z1=(oz+rz)/dz;
+    const near=max(.644/hypot(dx,dz),max(min(x0,x1),min(z0,z1)));
+    const far=min(1,min(max(x0,x1),max(z0,z1)));
+    return near<far&&lerp(a.y+.893,eye[1],near)<groundHeight(v[0],v[1])+v[4]+v[5];
+}
+// The painted blades sweep a five metre radius in front of the mill. When
+// the sightline crosses the swept disc, suppress the rotor as one unit.
+function sailsAcross(m,a){
+    if(!a)return false;
+    const p=point(m,0,5.91,3.57),eye=camera.eye;
+    const da=(a.x-p[0])*m[8]+(a.z-p[2])*m[10];
+    const db=(eye[0]-p[0])*m[8]+(eye[2]-p[2])*m[10];
+    if(min(da,db)>.712||max(da,db)<-.389)return false;
+    const u=clamp(da/(da-db||.0001));
+    return hypot(lerp(a.x,eye[0],u)-p[0],lerp(a.y+1.29,eye[1],u)-p[1],
+                 lerp(a.z,eye[2],u)-p[2])<5.632;
+}
+// Test just the projecting cloth, separately from the plaster wall.
+function clothAcross(a){
+    if(!a)return false;
+    const eye=camera.eye,dx=eye[0]-a.x||.00001,dz=eye[2]-a.z||.00001;
+    const x0=(shopX+.52-a.x)/dx,x1=(shopX+4.642-a.x)/dx;
+    const z0=(shopZ+3.67-a.z)/dz,z1=(shopZ+(book.phase>=2?5.302:4.018)-a.z)/dz;
+    const near=max(.04,max(min(x0,x1),min(z0,z1)));
+    const far=min(1,min(max(x0,x1),max(z0,z1)));
+    return near<far&&lerp(a.y+.766,eye[1],near)<2.93&&lerp(a.y+1.847,eye[1],far)>2.063;
+}
+function gateAcross(a){
+    if(!a)return false;
+    const cx=pier.x,s=pier.scale,eye=camera.eye;
+    const arch=pier.z-7.86*s;
+    if(inWay(cx-1.49*s,arch,.452,3.65,a,.018)||
+       inWay(cx+1.49*s,arch,.452,3.65,a,.018))return true;
+    const dz=eye[2]-a.z;
+    for(const distance of [7.86,6.48]){
+        const u=(pier.z-distance*s-a.z)/(dz||.00001);
+        if(u<=0||u>=1.038||abs(lerp(a.x,eye[0],u)-cx)>1.917)continue;
+        const y=lerp(a.y+1.21,eye[1],u);
+        if(y>2.123&&y<4.196)return true;
+    }
+    return false;
+}
+function crownAcross(x,z,r,a){
+    if(!a||camera.back[1]<.261)return false;
+    const dx=camera.eye[0]-a.x,dz=camera.eye[2]-a.z;
+    const t=clamp(.853/max(.1,camera.eye[1]-a.y-1.52),.07,1.);
+    return hypot(x-a.x-t*dx,z-a.z-t*dz)<r;
 }
 function at(x,z,yaw=0,s=1,off=0){return trs(x,heightAt(x,z)+off,z,yaw,s)}
 function frontPorch(){
@@ -128,7 +187,11 @@ function vista(r,t){
         const dirX=x-camera.eye[0],dirZ=z-camera.eye[2],range=hypot(dirX,dirZ);
         if(range>44&&camera.back[1]>(view.land?.537:.666))continue;
         if(dirX*camera.back[0]+dirZ*camera.back[2]>-range*.261)continue;
-        if(camera.inView(x,y+4,z,reach*scale))r.prop(key,trs(x,y,z,a,scale));
+        if(camera.inView(x,y+4,z,reach*scale)){
+            // Outer islands only need their silhouettes from the small
+            // viewport. Keep their three-dimensional parallax on every tier.
+            r.prop(r.low&&stage.key==="town"?"Haze"+key:key,trs(x,y,z,a,scale));
+        }
     }
     gl.enable(gl.CULL_FACE);
     for(let i=0;i<boats.length;i++){
@@ -151,10 +214,11 @@ function birds(r,t,near=false){
         const y=(near?3.063:5.58)+.344*j+1.08*sin(.562*t+j*.77);
         if(!camera.inView(x,y,z,1.04))continue;
         const p=trs(x,y,z,-f,.711+.063*j,.123*cos(t+j),-.197);
-        r.prop("Gull",p);
+        const detail=stage.key==="town"&&(r.low||dist2eye(x,z)>8.18)?"Tiny":"";
+        r.prop("Gull"+detail,p);
         const w=.064+.45*sin(flap)*ramp(-.4,.61,cos(flap*.212));
-        r.prop("SailL",product(p,trs(0,0,0,0,1,0,w)));
-        r.prop("SailR",product(p,trs(0,0,0,0,1,0,-w)));
+        r.prop("SailL"+detail,product(p,trs(0,0,0,0,1,0,w)));
+        r.prop("SailR"+detail,product(p,trs(0,0,0,0,1,0,-w)));
     }
 }
 function hillside(r,t,subject=null,small=false){
@@ -164,21 +228,27 @@ function hillside(r,t,subject=null,small=false){
     const nearOnly=r.low&&!casting&&frontPorch();
     const visible=(x,y,z,rad)=>casting?hypot(x-shadow.x,z-shadow.y)<shadow.span*.718+rad:
         camera.inView(x,y,z,rad)&&(nearOnly?z>-7&&abs(x-shopX)<13:dist2eye(x,z)<(low?23:32)+rad);
-    const behind=(x,z,rad,h)=>!casting&&inWay(x,z,rad,h,subject);
-    const lowReach=r.low?19.74:low?23.32:34.23;
-    if(visible(shopX,3,shopZ,7.23)&&(!behind(-3.962,-5.31,4.696,7.28)||casting)&&
+    const behind=(x,z,rad,h,margin)=>!casting&&inWay(x,z,rad,h,subject,margin);
+    const lowReach=r.low?(stage.key==="town"&&view.land?17.62:19.74):low?23.32:34.23;
+    // In town the viewpoint can look all the way across the island.
+    // Fine tools on the far side of the bay occupy a couple of pixels.
+    const street=!casting&&stage.key==="town";
+    const wide=street&&view.land;
+    if(visible(shopX,3,shopZ,7.23)&&(casting||!behind(-3.962,-5.31,4.696,7.28)&&!roofAcross(0,subject)&&!roofAcross(1,subject))&&
        ((stage.key!=='shop'&&stage.key!=='weave')||casting)){
-        const far=low||dist2eye(-2.37,-2.73)>13.61;
-        bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.hung||book.home,far,true);
+        const far=low||dist2eye(-2.37,-2.73)>13.61||
+            street&&camera.eye[2]<.5&&dist2eye(chimeX,chimeZ)>11.91;
+        bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.hung||book.home,far,true,street&&clothAcross(subject));
     }
     if(visible(-6.7,1,-.47,2.8)){
         if(!behind(-8.29,-1.18,.89,2.17)&&stage.key!=="oven"){
             const oven=at(-8.29,-1.18,.09,.99);
-            r.prop(low?"OvenLo":"Oven",oven);
-            r.prop(low?"DoorLo":"Door",product(oven,trs(0,.795,.904,0,1,book.phase===1?.31:0)));
+            const far=low||street&&dist2eye(-8.29,-1.18)>10.95;
+            r.prop(far?"OvenLo":"Oven",oven);
+            r.prop(far?"DoorLo":"Door",product(oven,trs(0,.795,.904,0,1,book.phase===1?.31:0)));
         }
         const table=at(-5.94,.138);
-        r.prop(low?"WorktableLo":"Worktable",table);
+        r.prop(low||street&&dist2eye(-5.94,.138)>11.63?"WorktableLo":"Worktable",table);
         if(!casting&&dist2eye(-6,0)<(low?8.23:12)){
             r.prop("Board",product(table,trs(.099,.887,.024,.03)));
             r.prop("Rolling",product(table,trs(-.662,.936,.031,-.16)));
@@ -188,10 +258,19 @@ function hillside(r,t,subject=null,small=false){
     if(visible(-15.62,3.37,-10.361,6.9)){
         const far=low||dist2eye(-13.97,-8.9)>14.;
         const mill=at(-16,-10.361);
-        if(!behind(-16,-10.361,3.57,7.124))r.prop(far?'MillLo':'Mill',mill);
+        const hideWheel=behind(-10.63,-10.361,1.762,mill[13]+3.719);
+        const hideMill=behind(-16,-10.361,3.57,7.124)||!casting&&roofAcross(2,subject)||
+            hideWheel&&dist2eye(-13.2,-10.361)<3.41;
+        if(!hideMill){
+            const name=far?"MillLo":"Mill";
+            r.prop(name,mill,undefined,"prop",hideWheel?atlas.gate[name]:0);
+        }
         if(!casting){
-            r.prop(far?"WheelLo":"Wheel",product(mill,trs(5.37,1.74,0,0,1,book.water&1?t*.844:.33)));
-            if(!far){
+            // The wheel is a separate moving object. Keep the lens out of
+            // the spokes when the child walks between the mill and houses.
+            if(!hideWheel)
+                r.prop(far?"WheelLo":"Wheel",product(mill,trs(5.37,1.74,0,0,1,book.water&1?t*.844:.33)));
+            if(!far&&!hideMill){
                 r.prop("Sack",product(mill,trs(1.814,1.048,3.197,.23,.796)));
                 if(!book.flour&&stage.key!=="mill")r.prop("Sack",product(mill,trs(-.05,2.33,3.97,.161,1.068)));
             }
@@ -199,26 +278,29 @@ function hillside(r,t,subject=null,small=false){
     }
     if(visible(-11.78,.47,-4.47,2.65)&&!behind(-11.812,-4.566,1.1,1.53)){
         const inlet=at(-12.621,-4.612,0,.871);
-        r.prop(low||dist2eye(-11.99,-4.45)>10.43?"SluiceLo":"Sluice",inlet);
+        r.prop(low||dist2eye(-11.99,-4.45)>(wide?5.928:10.43)?"SluiceLo":"Sluice",inlet);
         if(!casting&&stage.key!=='sluice'&&dist2eye(-11.99,-4.45)<(low?8.6:11.9))drawChannels(r,inlet,null);
     }
     const wx=6.56,wz=-16.74;
-    if(visible(wx,7,wz,6.441)&&!behind(wx,wz,2.633,11.436)){
+    if(visible(wx,7,wz,6.441)&&!behind(wx,wz,2.633,11.436)&&(casting||!roofAcross(3,subject))){
         const m=at(wx,wz,-.19);
         r.prop(low||dist2eye(wx,wz)>16.41?'WindmillLo':'Windmill',m);
-        if(!casting)r.prop("Sails",product(m,trs(0,5.91,3.57,0,1,0,.29+t*.217)));
+        if(!casting&&!sailsAcross(m,subject))r.prop("Sails",product(m,trs(0,5.91,3.57,0,1,0,.29+t*.217)));
     }
     if(visible(19.061,4.9,7.061,6.)&&!behind(19.061,7.061,1.98,10.04)){
         r.prop(low||dist2eye(19,7)>16.432?"BeaconLo":"Beacon",at(19.061,7.061,-.623,.888));
     }
-    for(const [key,x,z,yaw,scale] of neighbours){
-        if(!visible(x,2.91,z,4.646)||behind(x,z,3.286,6.311)||(!casting&&dist2eye(x,z)>lowReach+3.25))continue;
-        r.prop(low||dist2eye(x,z)>14.?key+"Lo":key,at(x,z,yaw,scale));
+    for(let i=0;i<neighbours.length;i++){
+        const [key,x,z,yaw,scale]=neighbours[i];
+        if(!visible(x,2.91,z,4.646)||behind(x,z,3.286,6.311)||!casting&&roofAcross(i+4,subject)||(!casting&&dist2eye(x,z)>lowReach+3.25))continue;
+        r.prop(low||dist2eye(x,z)>(wide?10.17:14.)?key+"Lo":key,at(x,z,yaw,scale));
     }
     if(visible(pier.x,.519,pier.z,8.61)){
         const dock=trs(pier.x,-.006,pier.z,0,pier.scale);
-        r.prop(dist2eye(pier.x,pier.z)>(low?10.6:16.83)?"JettyLo":"Jetty",dock);
-        if(!casting&&dist2eye(pier.x,pier.z)<(low?12.63:17.71)){
+        const d=dist2eye(pier.x,pier.z),name=d>(low?10.6:16.83)?"JettyLo":"Jetty";
+        const hide=!casting&&gateAcross(subject);
+        r.prop(name,dock,street?pierStyle:undefined,"prop",hide?atlas.gate[name]:0);
+        if(!casting&&!hide&&d<(low?12.63:17.71)){
             ink(r,'dock-front',product(dock,trs(0,3.608,-7.61,0,.796,0,0,.196)),512,128,jettyLabel);
             ink(r,'dock-front',product(dock,trs(0,3.608,-7.916,Math.PI,.796,0,0,.196)),512,128,jettyLabel);
         }
@@ -228,13 +310,17 @@ function hillside(r,t,subject=null,small=false){
     for(const [key,x,z,s] of groves){
         if(!casting&&stage.key==="mill"&&x<-17&&z<0)continue;
         const d=dist2eye(x,z);
-        if((!casting&&d>lowReach+2.*s)||!visible(x,2.9,z,3.93*s)||behind(x,z,s*3.45+.232,6.616)||(!casting&&d<s*3.83+.555&&camera.eye[1]<6.47))continue;
+        if((!casting&&d>lowReach+2.*s)||!visible(x,2.9,z,3.93*s)||behind(x,z,s*3.45+.232,8.422*s+heightAt(x,z))||(!casting&&d<s*3.83+.555&&camera.eye[1]<heightAt(x,z)+s*8.342+.233))continue;
+        if(behind(x,z,.837,4.952,.015))continue;
+        if(!casting&&crownAcross(x,z,(key==="Italian"||key==="Fir"?1.65:3.269)*s,subject))continue;
         const name=(d>11||low)&&atlas.meshes[key+'Lo']?key+'Lo':key;
         r.prop(name,at(x,z,.114*x+.646*z,s));
     }
     for(let i=0;i<orchard.length;i++){
         const [x,z,s]=orchard[i];
         if((!casting&&dist2eye(x,z)>lowReach+2.)||!visible(x,2.14,z,2.847)||behind(x,z,2.381,4.94)||(!casting&&dist2eye(x,z)<2.64&&camera.eye[1]<5.258))continue;
+        if(!casting&&crownAcross(x,z,2.148*s,subject))continue;
+        if(behind(x,z,.395,3.836,.02))continue;
         if(!casting&&stage.key==="orchard"&&i===stage.which)continue;
         const tree=at(x,z,i*.557,s);
         const far=low||dist2eye(x,z)>13.179;
@@ -244,8 +330,9 @@ function hillside(r,t,subject=null,small=false){
     if(!casting)r.gl.enable(r.gl.CULL_FACE);
     for(const [key,x,z,yaw,s] of clutter){
         if(stage.key==="shop"&&key==="Postbox")continue;
-        if(!visible(x,1,z,1.311)||(!casting&&dist2eye(x,z)>(low?11.3:16.16))||behind(x,z,.514,2.366))continue;
-        r.prop(key,at(x,z,yaw,s));
+        if(!visible(x,1,z,1.311)||(!casting&&dist2eye(x,z)>(low?11.3:16.16))||behind(x,z,key==='Streetlight'?.674:.557,key==='Streetlight'?3.819:2.659,.017))continue;
+        const far=street&&dist2eye(x,z)>(r.low?5.92:9.86)&&atlas.meshes[key+"Tiny"];
+        r.prop(far?key+"Tiny":key,at(x,z,yaw,s));
     }
     if(casting)return;
     if(book.home&&visible(plot.x,1,plot.z,6.11))renderPlot(r,t,behind);

@@ -123,7 +123,7 @@ function kitten(r,x,y,z,yaw,speed=0,stroke=0,size=1){
     const head=product(back,trs(0,.142,.188,.181*sin(t*1.41)+.174*stroke,1,-.117+.061*sin(t*2.84)+.224*stroke,.067*sin(2.28*t)));
     r.disc(product(base,trs(0,.011,0,0,.38,0,0,1,.46)),[.09,.077,.13,.384]);
     const small=dist2eye(x,z)>3.31;
-    const trim=small&&r.low?"Lo":"";
+    const trim=small&&(r.low||stage.key==="town"&&dist2eye(x,z)>4.671)?"Lo":"";
     r.prop(small?"WheatLo":"Wheat",back);
     if(!small)r.prop("Buckwheat",product(back,trs(0,.065,.234)));
     r.prop(small?"KittenLo":"Kitten",head);

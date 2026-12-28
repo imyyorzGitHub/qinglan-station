@@ -25,7 +25,8 @@ function lanternBody(r,t,m,phase,seats,light=1,angle=0,cabinet=false,miniature=f
     const u=r.use("whale"),gl=r.gl;
     gl.uniform4f(u.tide,phase,book.calm?.376:cabinet?.644:1,angle,wink);
     gl.disable(gl.CULL_FACE);
-    r.prop(miniature||r.low||cabinet?"StarmakerLo":"Starmaker",m,[seats,light,.914,0],"whale");
+    const charm=miniature&&stage.key==="town";
+    r.prop(charm?"StarmakerTiny":miniature||r.low||cabinet?"StarmakerLo":"Starmaker",m,[seats,light,.914,0],"whale");
     gl.enable(gl.CULL_FACE);
 }
 function beginScene(s,index,take=null){

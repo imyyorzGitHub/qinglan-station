@@ -4,12 +4,13 @@ uniform sampler2D cape;
 uniform sampler2D copse;
 void main(){
     // Keep the player visible when a door frame or branch crosses the lens.
-    if(subject.w>.5){
+    // The pier has a removable, complete gate. Its posts must stay whole.
+    if(subject.w>.5&&style.w!=6.){
         vec3 axis=subject.xyz-eye;
         vec3 here=worldPoint-eye;
         float t=dot(here,axis)/max(.01,dot(axis,axis));
-        if(t<.93){
-            float limit=.14+1.37*t;
+        if(t<.861){
+            float limit=.12+1.04*t;
             vec3 dist=here-t*axis;
             if(dot(dist,dist)<limit*limit&&here.y>subject.y-eye.y-.67)discard;
         }
@@ -127,7 +128,7 @@ void main(){
         lit+=vec3(1.142,.465,.086)*coal*pulse*abs(weather.w);
     }
     vec3 painted=day(lit,base,glow);
-    if(weather.w<.5&&worldPoint.y<-.42&&style.w==0.){
+    if(weather.w<.5&&worldPoint.y<-.42&&(style.w==0.||style.w==6.)){
         if(worldPoint.y<-.555)discard;
         vec3 foam=mix(vec3(.498,.874,.902),vec3(.981,.766,.543),weather.y);
         foam=mix(foam,vec3(.182,.245,.399),weather.z);

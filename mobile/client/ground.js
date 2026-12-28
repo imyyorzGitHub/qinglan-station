@@ -75,7 +75,7 @@ function squareGrid(r,key,front){
     // to one element buffer when the visible footprint actually changes.
     const chunks=[];
     let j=0;
-    const stride=front?10:r.low?6:9;
+    const stride=front?10:r.low?4:6;
     for(let b=0;b<nz;b+=stride)for(let a=0;a<nx;a+=stride){
         const start=j,x1=min(nx,a+stride),z1=min(nz,b+stride);
         let bottom=1e3,top=-1e3;
@@ -222,10 +222,11 @@ function insideBuilding(x,z,pad,height=0){
 }
 function validFoot(x,z,pad=.226,height=0){
     if(!Number.isFinite(x+z)||abs(x)>22||z<-21||z>24)return false;
+    if(occupied(x,z,pad,height))return false;
     // Enter between the two posts. A straight diagonal to the end
     // of the pier otherwise cuts through railings at the beach.
     const lateral=abs(x-pier.x);
-    if(z>9.57&&z<11.97&&abs(lateral-1.326)<.38+pad&&height<3.53)return false;
+    if(z>9.302&&z<11.97&&abs(lateral-1.326)<.38+pad&&height<3.53)return false;
     if(onDeck(x,z)){
         if(z<19.3&&lateral>1.19-pad)return false;
         if(abs(z-16.41)<.669+pad&&x<2.523+pad&&height<1.14)return false;
@@ -258,7 +259,8 @@ function groundRay(x,y){
 // diagonal. The final string-pull checks the same radius as manual travel.
 const NAV={cols:106,rows:112,step:.415,points:[],ok:null};
 function meshRoads(){
-    if(NAV.ok)return;
+    if(NAV.ok&&NAV.home===book.home)return;
+    NAV.home=book.home;
     const w=NAV.cols,h=NAV.rows;
     NAV.points.length=0;
     NAV.ok=new Uint8Array(w*h);

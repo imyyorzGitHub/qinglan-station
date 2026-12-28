@@ -332,6 +332,24 @@ def builds(out):
                 budget=dict(budget,Bonnet=(384 if lod else 0 if name=="tao" else 1670),Hair=(488 if lod else 1910))
             yield name, None, name+("Lo" if lod else ""),budget,14 if not lod else 12
     yield 'man', None, 'manMid', PERCH, 14
+    # Low-power horizon, retaining the same materials and world transforms.
+    for key,n in dict(Cliff=363,Reef=178,Cape=318,Ridge=217,Pigeon=408,
+                      Lido=472,Dockyard=454).items():
+        yield "orchard",key+"Mini","Haze"+key+"Mini",n,12
+    # Tiny moving parts keep their colours, pivots and separate animations.
+    # Use denser originals whenever the player gets to hold them up close.
+    for src,models in (
+        ('milkround',dict(LoafBag1=82,LoafBag2=82,BushelSeal=28)),
+        ('goodmorning',dict(PaperFold=54,WindPost=128)),
+        ('companions',dict(Gull=125,SailL=45,SailR=45)),
+        ('things',dict(Pie=332,Roll=247,Pan=208,Shell=88,Basket=211,Copper=430,Parasol=824,
+                       Seat=146,Daisies=128,Poppies=132,Lavender=131,Camp=237,Postbox=86)),
+        ('honeysuckle',dict(Apiary=367)),
+        ('veranda',dict(Teatable=420,Apricottea=209,Willowplate=106)),
+        ('skywhale',dict(Starmaker=1115)),
+    ):
+        for key,n in models.items():
+            yield src,key,key+"Tiny",n,12
     for src, bulk in TOWN.items():
         for entry, amount in bulk.items():
             key,_,alias = entry.partition("/")
@@ -426,6 +444,28 @@ def pocket_windows(part):
     tri = np.array([0,1,2,0,2,3,0,3,4,0,4,5],np.uint32)
     faces = tri[None,:]+6*np.arange(100,dtype=np.uint32)[:,None]
     return p.reshape(-1,3),n[ix],c[ix],mat[ix],uv[ix],bones[ix],faces.flatten()
+
+
+def preserve_rigging(opt,part,budget):
+    """Keep both staffs attached. At phone size a long narrow pole is
+    easy to prune, leaving the little red pennant floating in midair."""
+    xyz=part[0]
+    x,y,z=xyz.T
+    faces=part[-1].reshape(-1,3)
+    if part[3][0,0]==MATERIAL["Cloth"]:return part
+    tall=(abs(x-.26)<.06)&(abs(z)<.06)&(y>=3.58)&(y<=5.23)
+    low=(abs(x-3.14)<.06)&(abs(z)<.06)&(y>=1.45)&(y<=2.31)
+    keep=(tall|low)[faces].all(1)&(np.ptp(y[faces],axis=1)>.69)
+    # Stays follow the two quadratic arcs from art/landmarks.py and
+    # art/props.py::rope. Keep each attached to the pennants it supports.
+    for start,height,sag in ((3.10,2.23,.41),(-3.46,1.52,.62)):
+        t=(x-start)/(.26-start)
+        arc=height+(4.99-height)*t-sag*4*t*(1-t)
+        stay=(t>-.012)&(t<1.012)&(abs(y-arc)<.061)&(abs(z)<.034)
+        keep |= stay[faces].all(1)
+    if not keep.any():return opt.reduce(part,budget)
+    reduced=opt.reduce((*part[:-1],faces[~keep].ravel()),budget)
+    return (*part[:-1],np.concatenate((reduced[-1],faces[keep].ravel())))
 
 
 def preserve_trims(opt,part,budget):
@@ -614,7 +654,25 @@ def shop_window(part,bits,station):
     return (*part[:-1],order)
 
 
-def model(opt,src,key,amount,bits,stall=None,lane=None):
+def clearance_order(part,gate,key):
+    """Put the complete gateway or wheel axle last. The deck and ropes remain
+    in view when a camera on the beach looks through the overhead sign."""
+    faces=part[-1].reshape(-1,3)
+    p=part[0][faces]
+    # The tops of mooring posts and their rope loops are below one metre.
+    # Gate timber, lamps, pennants and the two diagonal stays share the
+    # inland end, with at least one vertex over the mooring line.
+    if key.startswith("Jetty"):
+        movable=(p[:,:,2].max(axis=1)<-5.9)&(p[:,:,1].max(axis=1)>1.01)
+    else:
+        # Only the two cylindrical journals reach east of the wall here.
+        movable=(p[:,:,0].max(axis=1)>3.81)&(abs(p[:,:,2]+.02).max(axis=1)<.351)
+    gate[key]=int(3*np.count_nonzero(~movable))
+    assert 0 < gate[key] < len(part[-1])
+    return (*part[:-1],np.concatenate((faces[~movable],faces[movable])).ravel())
+
+
+def model(opt,src,key,amount,bits,stall=None,lane=None,gate=None):
     lib = glb(src)
     parts = []
     if lib.actor:
@@ -632,7 +690,8 @@ def model(opt,src,key,amount,bits,stall=None,lane=None):
                     continue
                 high = [4290,5498,1065,773,0,1290,1320,1360,1270,2853,326]
                 low = [1230,860,172,143,0,354,212,321,263,770,92]
-                budget = (high if amount>=6000 else low)[layer]
+                tiny = [247,180,54,36,0,82,68,74,74,122,24]
+                budget = (high if amount>=6000 else low if amount>=2400 else tiny)[layer]
                 parts.append(opt.reduce(part,budget))
             return encode(opt.combine(parts),False,14)
         total = sum(len(m[-1]) for m in group)
@@ -644,10 +703,13 @@ def model(opt,src,key,amount,bits,stall=None,lane=None):
                 parts.append(awning_panels(part,budget))
             elif key=="Bakery" and src=="distance":
                 parts.append(bakery_street(opt,part,budget))
+            elif key=="Ferry" and src=="landmarks":
+                parts.append(preserve_rigging(opt,part,budget))
             elif key=="Bakery" and src=="village":
                 parts.append(preserve_trims(opt,part,budget))
             else:parts.append(opt.reduce(part,budget))
     combined=opt.combine(parts)
+    if gate is not None:combined=clearance_order(combined,gate,key+('Lo' if src=='distance' else ''))
     if stall is not None:combined=shop_window(combined,bits,stall)
     if lane is not None:
         offset=[2.59,0,.06] if key=="Cupboard" else [0,0,0]
@@ -678,13 +740,15 @@ def compile_all(work):
     data,raw = animation(work / "poses.json")
     data["meshes"] = {}
     data["stall"] = {}
+    data["gate"] = {}
     data["lane"] = {"bounds":[[-3,.45,9.25],[5,5.25,24]]}
     print("movement", len(raw), len(zlib.compress(raw,9)))
     for src, key, label, amount, bits in builds(work):
         assert label not in data["meshes"]
         station=data["stall"] if label=="BakeryMid" else None
         lane=data["lane"] if label in ("CupboardLo","BakeryLo") else None
-        spec, buf = model(opt,src,key,amount,bits,station,lane)
+        gate=data["gate"] if label in ("JettyLo","Jetty","Mill","MillLo") else None
+        spec, buf = model(opt,src,key,amount,bits,station,lane,gate)
         data["meshes"][label] = spec
         raw.extend(buf)
         print(label, spec[0], spec[1]//3, len(buf),len(zlib.compress(buf,6)))

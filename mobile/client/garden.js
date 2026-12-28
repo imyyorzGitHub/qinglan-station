@@ -46,14 +46,16 @@ function gardenLocations(list){
 }
 function gardenItem(r,k,x,z,w,dy=0,scale=1){
     const base=at(x,z,w,decorScale[k]*scale,dy);
-    r.prop(yardItems[k][1],base);
+    const tiny=stage.key==="town"&&(r.low||dist2eye(x,z)>7.35);
+    const suffix=tiny?"Tiny":"";
+    r.prop(yardItems[k][1]+suffix,base);
     if(k===6&&stage.key!=="tea"){
-        r.prop("Apricottea",product(base,trs(.149,.782,.201,-2.83)));
-        r.prop("Willowplate",product(base,trs(0,.768,.024)));
-        r.prop("RollLo",product(base,trs(0,.802,.024,.786,.846)));
+        r.prop("Apricottea"+suffix,product(base,trs(.149,.782,.201,-2.83)));
+        r.prop("Willowplate"+suffix,product(base,trs(0,.768,.024)));
+        r.prop(tiny?"RollTiny":"RollLo",product(base,trs(0,.802,.024,.786,.846)));
     }
     const shade=k===5?1.82:k===6?1.586:k===0?1.528:.751;
-    if(dy<.11)r.disc(product(base,trs(0,.019,0,0,shade,0,0,1,k===0?.57:k===6?1.036:shade)),[.136,.068,.178,k===5?.27:.41]);
+    if(dy<.11&&(!tiny||dist2eye(x,z)<9.22))r.disc(product(base,trs(0,.019,0,0,shade,0,0,1,k===0?.57:k===6?1.036:shade)),[.136,.068,.178,k===5?.27:.41]);
 }
 function renderPlot(r,t,behind){
     const arranging=stage.key==="yard";

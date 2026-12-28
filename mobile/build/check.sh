@@ -45,6 +45,7 @@ run_case webkit run_kit tests/release.py "$archive" --out "$results/webkit"
 run_case packets python3 -u tests/startup.py "$archive"
 run_case packets-webkit run_kit tests/startup.py "$archive"
 run_case touches python3 -u tests/thumbs.py "$target" --shots "$results/touches"
+run_case paths python3 -u tests/paths.py "$target"
 run_case framing python3 -u tests/framing.py "$target"
 run_case recovery python3 -u tests/lifecycle.py "$target" --frames "$results/recovery"
 run_case chapter python3 -u tests/chapter.py "$target" --route split --shots "$results/chapter"
@@ -62,6 +63,8 @@ if [[ "${1:-}" != "--quick" ]]; then
     run_case harbour python3 -u tests/excursions.py "$target" --fast
     run_case harbour-wide python3 -u tests/excursions.py "$target" --size 640x320 --fast
     run_case draws python3 -u tests/draw_budget.py "$target" -o "$results/draws.json"
+    run_case orbit python3 -u tests/orbit.py "$target" -o "$results/orbit.json"
+    run_case mask python3 -u tests/orbit.py "$target" --mask -o "$results/mask.json"
     run_case memory python3 -u tests/resources.py "$target" --repetitions 25 -o "$results/memory.json"
 fi
 if ((${#failures[@]}));then

@@ -86,6 +86,7 @@ class PaintedTown {
         this.pages=[];
         this.slots=Object.create(null);
         this.tag=1;
+        this.pending=0;
         this.scratch=new Uint16Array(PAGE_ELEMENTS);
     }
     queue(r,name,m){
@@ -111,12 +112,14 @@ class PaintedTown {
         }
         entry.n++;
         piece.bank.queue(piece,m);
+        this.pending+=meta[1]/3;
         return true;
     }
     flush(r){
         for(const p of this.pages)p.submit(r,this.scratch);
         r.gl.enable(r.gl.CULL_FACE);
         this.tag++;
+        this.pending=0;
     }
     dispose(gl){for(const page of this.pages)page.dispose(gl)}
 }

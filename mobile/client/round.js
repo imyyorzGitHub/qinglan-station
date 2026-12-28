@@ -75,7 +75,7 @@ function wheelDraw(r,t,dt,a){
     const k=pathBell;
     const {ground,pitch,m}=roadModel(a);
     const angle=k.spin*TAU;
-    const tier=r.low?"Lo":"";
+    const tier=r.low||a.zoom>.922?"Lo":"";
     r.prop("RoadFrame"+tier,m);
     const front=product(m,trs(0,.6737,.4378,k.turn));
     r.prop("RoadFork"+tier,front);
@@ -111,7 +111,10 @@ function wheelDraw(r,t,dt,a){
                 const u=ramp(.131,.898,start);
                 pack=trs(lerp(p[0],to[0],u),lerp(p[1],to[1],u)+.474*sin(Math.PI*u),lerp(p[2],to[2],u),a.yaw,1+.345*u,0,.416*sin(TAU*u));
             }
-            r.prop("LoafBag"+d.row[i],pack);r.prop("BushelSeal",product(pack,trs(0,.1743,.0609)));n++;
+            // Resolve the seal and pleats as the parcel changes hands.
+            const bag=parcel&&i===parcel.i?"":"Tiny";
+            r.prop("LoafBag"+d.row[i]+bag,pack);
+            r.prop("BushelSeal"+bag,product(pack,trs(0,.1743,.0609)));n++;
         }
     }
     if(parcel&&parcel.wave&&parcel.i>=0){
@@ -122,9 +125,9 @@ function wheelDraw(r,t,dt,a){
     const mask=e.leaves||0;
     if(mask){
         const post=product(m,trs(.126,.888,.609,a.yaw*.037,.446));
-        r.prop("WindPost",post);
+        r.prop("WindPostTiny",post);
         for(let i=0;i<6;i++){
-            if(mask&(1<<i))r.prop("PaperFold",product(post,trs(0,.48,.02,0,.666,0,i*TAU/6-k.dist)));
+            if(mask&(1<<i))r.prop("PaperFoldTiny",product(post,trs(0,.48,.02,0,.666,0,i*TAU/6-k.dist)));
         }
     }
 }

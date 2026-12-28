@@ -360,7 +360,19 @@ class Harbour {
         const gl=this.gl;
         const dist=camera.project(world[12],world[13]+1.03,world[14]).depth;
         const edge=camera.focal/max(.1,dist);
-        const tier=!detail?'Lo':actor.name==='man'&&(this.low||edge<389||stage.key==='chat'&&edge<520)?'Mid':'';
+        // Distance to the player does not say how large a face appears.
+        // A close neighbour can be far behind her when orbiting, especially
+        // in landscape. Keep close-up meshes for readable expressions.
+        const street=stage.key==='town';
+        if(street&&detail){
+            const hero=actor.name==='man';
+            // The background is already submitted at this point. Reserve
+            // space for the parcel and trails. Queued meshes (such as the
+            // bicycle and kitten) will be submitted at the end of the frame.
+            const cost=atlas.meshes[hero?'manMid':actor.name][1]/3;
+            if(edge<99||this.tris+this.blocks.pending+cost>(hero?92900:66400))detail=false;
+        }
+        const tier=!detail?'Lo':actor.name==='man'&&(this.low||edge<389||street||stage.key==='chat'&&edge<520)?'Mid':'';
         const mesh=this.asset(actor.name+tier);
         this.streamMesh(mesh);
         const pose=actor.apply(mesh.palette);
@@ -379,7 +391,7 @@ class Harbour {
             }
             this.draw(count,offset);
         };
-        if(detail&&!this.low&&tier!=='Mid'&&edge>165){
+        if(detail&&!this.low&&tier!=='Mid'&&!street&&edge>165){
             gl.cullFace(gl.FRONT);
             draw('pen',0,mesh.count);
             gl.cullFace(gl.BACK);

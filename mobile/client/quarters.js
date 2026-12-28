@@ -57,11 +57,32 @@ function actPose(which,done,length=1.079){
 function location(key,x,z,tx,tz,h=1.08,ix=0,range=1.45){
     return {key,id:key+ix,x,z,tx,tz,h,i:ix,range};
 }
+const residents={
+    lin:location("lin",-2.406,.028,-1.571,.794,1.5),
+    tao:location("tao",3.604,18.568,3.187,17.22,1.89,0,1.672),
+    su:location("su",11.672,4.077,10.615,4.233,1.706),
+    gu:location("gu",11.54,1.843,10.821,2.178,1.868),
+    pu:location("pu",3.614,-7.412,3.327,-6.436,1.501),
+    zhu:location("zhu",9.91,8.426,9.049,8.131,1.532),
+    lan:location("lan",-5.242,4.326,-4.426,4.616,1.852)
+};
+const guestKeys=["lin","tao","zhu","pu","su","gu","lan"];
+const guestYaws=[.39,-2.93,2.813,.587,-1.77,-.88,1.726];
+function occupied(x,z,pad,height){
+    // The same marks drive camera, contact, route finding and wave targets.
+    for(const who of guestKeys){
+        if(who==="lan"&&!book.home)continue;
+        const p=residents[who],dx=x-p.x,dz=z-p.z;
+        const width=pad+(who==="tao"?.467:.358);
+        if(dx*dx+dz*dz<width*width&&height<heightAt(p.x,p.z)+1.84)return true;
+    }
+    return false;
+}
 function allLocations(includeDecor=true){
     const a=village;
     const list=[
-        location("lin",-2.406,.028,-1.571,.794,1.5),
-        location("tao",3.604,18.568,3.187,17.22,1.89,0,1.672),
+        residents.lin,
+        residents.tao,
         location("sluice",-11.99,-3.756,-11.64,-2.488,1.163,0,1.75),
         location("mill",-14.624,-6.872,-14.631,-5.827,1.3),
         location("table",-5.935,.128,-5.924,1.238,1.134,0,1.627),
@@ -71,13 +92,13 @@ function allLocations(includeDecor=true){
         location("home",-5.371,-1.612,-4.438,-.844,1.65),
         location("loft",-7.446,-.73,-7.216,.854,2.707),
         location("post",-.22,-.556,-.236,.502,1.291),
-        location("su",11.672,4.077,10.615,4.233,1.706),
-        location("gu",11.54,1.843,10.821,2.178,1.868),
-        location("pu",3.614,-7.412,3.327,-6.436,1.501),
-        location("zhu",9.91,8.426,9.049,8.131,1.532)
+        residents.su,
+        residents.gu,
+        residents.pu,
+        residents.zhu
     ];
     if(book.home){
-        list.push(location("lan",-5.242,4.326,-4.426,4.616,1.852));
+        list.push(residents.lan);
         gardenLocations(list);
     }
     for(let i=0;i<orchard.length;i++){
@@ -351,14 +372,14 @@ function parcel(actor,sheet=false){
 function carried(r,girl,type){
     const m=parcel(girl,type==="pan");
     if(type==="copper"){
-        r.prop("Copper",product(m,trs(0,.014,0,0,1.022)));
+        r.prop(r.low?"CopperTiny":"Copper",product(m,trs(0,.014,0,0,1.022)));
         return;
     }
     if(type==="loaf"){
         r.prop('SaltbreadLo',product(m,trs(0,0,0,0,.947)));
         return;
     }
-    r.prop("Pan",product(m,trs(0,0,0,0,.886)));
+    r.prop(r.low?"PanTiny":"Pan",product(m,trs(0,0,0,0,.886)));
     for(let i=0;i<book.tray.length;i++){
         if(book.sold&(1<<i))continue;
         const loaf=product(m,trs((i%2-.5)*.341,.026,-.103+floor(i*.5)*.203,0,.802));
@@ -368,17 +389,15 @@ function carried(r,girl,type){
 function villageActors(r,t,dt,list){
     const a=village;
     const lift=swell();
-    const guestKeys=["lin","tao","zhu","pu","su","gu","lan"];
-    const directions=[.39,-2.93,2.813,.587,-1.77,-.88,1.726];
     for(let i=0;i<guestKeys.length;i++){
         const who=guestKeys[i],p=list.find(x=>x.key===who);
         if(!p||!camera.inView(p.x,1,p.z,1.31)||dist2eye(p.x,p.z)>(r.low?9.79:15.71))continue;
         const d=pair(p,a);
-        const dir=angleTo(directions[i],atan2(a.x-p.x,a.z-p.z),ramp(4.721,1.498,d));
+        const dir=angleTo(guestYaws[i],atan2(a.x-p.x,a.z-p.z),ramp(4.721,1.498,d));
         const yaw=dir+.033*sin(.43*t+i);
         const reply=onWheels()&&pathBell.active&&pathBell.active.wave&&atlas.rides.shops[pathBell.active.i]===who;
         const waving=reply?(t-a.since)*1.131:mod(t+i*1.76,12.86);
-        if(!inWay(p.x,p.z,.552,2.16,a)){
+        if(!inWay(p.x,p.z,.618,heightAt(p.x,p.z)+2.16,a,.019)){
             showActor(r,who,p.x,heightAt(p.x,p.z),p.z,yaw,dt,
                 {action:(waving<1.745&&d<4.2)?"wave":"idle",joy:.082,phase:waving<1.745&&d<4.2?waving/1.784:undefined,close:!r.low&&d<2.686,turn:.114*sin(t*.876+i)});
         }
@@ -405,10 +424,10 @@ function pedestrian(r,t,dt,a){
     }
     if(a.fly){
         const grip=point(girl.bone("HandL"),0,-.042,.022);
-        r.prop("ParasolLo",trs(grip[0],grip[1]-.068,grip[2],a.yaw,1.123,-.171+.066*sin(t),.146));
+        r.prop(r.low?"ParasolTiny":"ParasolLo",trs(grip[0],grip[1]-.068,grip[2],a.yaw,1.123,-.171+.066*sin(t),.146));
     }else if(kind&&!a.gesture)carried(r,girl,kind);
     if(book.story>=3&&book.story<5&&!a.air)
-        r.prop('Basket',product(girl.bone('Chest'),trs(-.015,-.105,-.236,0,.688,-.125)));
+        r.prop(r.low?'BasketTiny':'Basket',product(girl.bone('Chest'),trs(-.015,-.105,-.236,0,.688,-.125)));
 }
 function walkingTrail(r,t,a,lift){
     if(a.dest&&pair(a,a.dest)>.326&&dist2eye(a.dest.x,a.dest.z)>1.2){
@@ -432,7 +451,7 @@ function collectables(r,t){
             if(book.shells&(1<<i))continue;
             const [x,z]=beach[i],y=heightAt(x,z);
             if(camera.inView(x,y+.254,z,.541)){
-                r.prop("ShellLo",trs(x,y+.062+.046*sin(2.638*t+i),z,t*.758,1.65,-.328));
+                r.prop(dist2eye(x,z)>(r.low?8.56:13.82)?"ShellTiny":"ShellLo",trs(x,y+.062+.046*sin(2.638*t+i),z,t*.758,1.65,-.328));
             }
         }
     }
@@ -508,6 +527,20 @@ function atSpot(p){
     if(p.key==="lin"&&book.story===1){firstParcel();return}
     visit(p);
 }
+// On the road below the north ridge, a low orbit can put a crest
+// between the camera and the child. Keep the lens above the ground
+// without changing the player's chosen pitch on flat paths.
+function clearRidge(a,yaw,range,pitch){
+    if(pitch>.562||a.air||a.dz>3.12)return pitch;
+    const x=sin(yaw)*cos(pitch),z=cos(yaw)*cos(pitch);
+    let rise=sin(pitch);
+    for(let i=1;i<=6;i++){
+        const k=i/6,dist=k*range;
+        const h=groundHeight(a.dx+dist*x,a.dz+dist*z);
+        rise=max(rise,(h-a.focusY-.124-.832*k)/dist);
+    }
+    return Math.asin(min(rise,.534));
+}
 function villageFrame(r,t,dt,s){
     updateFeet(dt);
     if(stage!==s)return;
@@ -515,7 +548,7 @@ function villageFrame(r,t,dt,s){
     const strength=book.calm?0:clamp(a.speed/4.15);
     const angle=a.turn,range=lerp(6.333,7.813,strength*.616)*a.zoom*sky;
     const pitch=clamp(a.pitch+(a.air?.138:0)+.061*strength,.141,1.113);
-    camera.frame(a.dx,a.focusY+1.173,a.dz,angle,pitch,range,.968,.499,view.land?.558:.543);
+    camera.frame(a.dx,a.focusY+1.173,a.dz,angle,clearRidge(a,angle,range,pitch),range,.968,.499,view.land?.558:.543);
     country(r,t,a,false,book.night?1.784:-1);
     const list=allLocations();
     a.anchors=list;
