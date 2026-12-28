@@ -1,7 +1,7 @@
 """Decode each recorded cue, test the two playback layers and interrupted audio.
 
 With network access disabled at the browser boundary *after* bootstrap, a
-WebKit blob can fail before the MP3 decoder sees it. Exercise that route too.
+WebKit blob can fail before the Opus decoder sees it. Exercise that route too.
 This uses no microphone, recording device or third-party service.
 """
 import argparse

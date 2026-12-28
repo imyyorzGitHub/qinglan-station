@@ -121,6 +121,8 @@ def inspect_bundle(src):
                 cargo[name]=json.loads(value)
         deck=cargo['deck']
         audio={k[2:] for k in cargo if k.startswith("s_")}
+        stereo=set("dawn kitchen evening coda nocturne bunting porcelain harbor mill hearth".split())
+        assert stereo<=audio
         assert set(cargo)=={'deck','steps','volumes'}|set(deck['meshes'])|{'s_'+k for k in audio}
         for key,record in cargo.items():
             if key in ('deck','volumes'):continue
@@ -131,7 +133,10 @@ def inspect_bundle(src):
             blobs.extend(map(len,decoded))
             data=b''.join(decoded)
             if key.startswith('s_'):
-                assert data[:3]==b'ID3' or data[:1]==b'\xff'
+                assert data.startswith(b'OggS') and b'OpusHead' in data[:96]
+                header=data.index(b'OpusHead')
+                assert data[header+9]==(2 if key[2:] in stereo else 1)
+                assert int.from_bytes(data[header+12:header+16],"little")==48000
             else:
                 payload=zlib.decompress(data,-15)
                 assert len(payload)==record[0]

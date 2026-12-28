@@ -23,19 +23,22 @@ VOICE=sorted((GAME/'assets/voices').glob('*.ogg'))
 
 
 def files(work):
+    # Music and ambience keep their original stereo placement. The mono
+    # dialogue and short effects use Web Audio. One copy per recording.
     specs = [(GAME/'assets'/'sound'/(k+'.ogg'),
-              56 if k in CUES else 40 if k in AMBIENCE else 48) for k in FX+AMBIENCE+CUES]
-    specs = [(k,48) for k in VOICE]+specs
+              48 if k in CUES else 36, 1 if k in FX else 2) for k in FX+AMBIENCE+CUES]
+    specs = [(k,36,1) for k in VOICE]+specs
     folder = work/'records'
     folder.mkdir(exist_ok=True,parents=True)
     def convert(spec):
-        src,rate = spec
+        src,rate,channels = spec
         assert src.is_file(),src.name
-        target=folder/f'{src.stem}_{rate}.mp3'
+        target=folder/f'{src.stem}_{channels}x{rate}.opus'
         if not target.is_file() or target.stat().st_mtime_ns<src.stat().st_mtime_ns:
             sp.run(['ffmpeg','-loglevel','error','-nostdin','-y','-i',src,'-map_metadata','-1',
-                    '-ac','1','-ar','24000','-c:a','libmp3lame','-b:a',str(rate)+'k',
-                    '-compression_level','2','-threads','1',target],check=True)
+                    '-ac',str(channels),'-ar','48000','-c:a','libopus','-b:a',str(rate)+'k','-application','audio',
+                    '-vbr','constrained','-compression_level','10','-frame_duration','20',
+                    '-fflags','+bitexact','-flags:a','+bitexact','-threads','1',target],check=True)
         return src.stem,target
     with ThreadPoolExecutor(3) as env:
         return list(env.map(convert,specs))

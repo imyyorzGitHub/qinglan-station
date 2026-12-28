@@ -10,7 +10,10 @@ function audioReady(){
     const song=cargo.s_dawn;
     if(!song||book.volume===0)return;
     if(mixer.canStream===null){
-        try{mixer.canStream=!!new Audio().canPlayType("audio/mpeg")}
+        try{
+            const audio=new Audio();
+            mixer.canStream=!!(audio.canPlayType('audio/ogg; codecs="opus"')||audio.canPlayType("audio/ogg"));
+        }
         catch(ignore){mixer.canStream=false}
     }
     const C=window.AudioContext||window.webkitAudioContext;
@@ -26,7 +29,7 @@ function audioReady(){
     if(mixer.context&&mixer.context.state!=='running'){
         try{Promise.resolve(mixer.context.resume()).catch(()=>{})}catch(ignore){}
     }
-    // Unbranded embedded builds may ship with no MPEG codecs. Never
+    // Unbranded embedded builds may ship with no supported audio decoder. Never
     // prevent the subtitles, controls or signed storage from starting.
     mixer.unlocked=true;
     if(!mixer.canStream)return;
@@ -77,7 +80,7 @@ function loadLayer(layer,wish,inline=false){
     // Every non-final part is a multiple of three bytes (no base64 padding).
     if(!inline&&navigator.onLine!==false&&window.URL&&URL.createObjectURL){
         try{
-            const blob=new Blob([decodeSpans(data)],{type:"audio/mpeg"});
+            const blob=new Blob([decodeSpans(data)],{type:"audio/ogg"});
             layer.url=URL.createObjectURL(blob);
             layer.object=true;
         }catch(ignore){}
@@ -86,7 +89,7 @@ function loadLayer(layer,wish,inline=false){
         layer.audio.onerror=()=>{
             if(layer.object&&layer.name===wish&&layer.audio.error)loadLayer(layer,wish,true);
         };
-    }else layer.url="data:audio/mpeg;base64,"+data.join("");
+    }else layer.url="data:audio/ogg;base64,"+data.join("");
     layer.audio.src=layer.url;
     tryPlay(layer);
 }
