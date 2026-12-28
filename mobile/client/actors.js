@@ -20,6 +20,7 @@ class Person {
         this.global=[];
         this.local=[];
         this.q=[];
+        this.sample=neutral.slice();
         this.joints={};this.mapping=[];
         this.phase=(atlas.people[name][0]*7.12)%1;
         for(const [bone,id,x,y,z] of this.rig){
@@ -60,14 +61,14 @@ class Person {
         const key=opt.action||'idle';
         const clip=clips[this.name+'_'+key]||clips[key];
         const tick=opt.phase===undefined?mod(time/clip.duration+this.phase,1):opt.phase;
-        const frames=clip.frames,len=frames.length;
-        const f=clamp(tick)* (opt.once?len-1:len),a=floor(f)%len,b=(a+1)%len;
+        const len=clip.length,f=clamp(tick)*(opt.once?len-1:len);
+        const index=floor(f),t=f-index,a=index%len*clip.width,b=(index+1)%len*clip.width;
         const transition=this.initial||opt.snap?1:follow(opt.motion||26,dt);
-        const qa=frames[a],qb=frames[b],temp=[0,0,0,1,0,0,0];
+        const temp=this.sample;
         for(let i=0;i<this.rig.length;i++){
             const rig=this.rig[i],id=this.mapping[i];
             if(id!==-1){
-                slerpFast(temp,qa[id],qb[id],f-floor(f));
+                sampleBone(temp,clip,id,a,b,t);
                 slerpFast(this.q[i],this.q[i],temp,transition);
             }
             const q=this.q[i],m=this.local[i];

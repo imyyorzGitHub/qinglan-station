@@ -37,6 +37,7 @@ run_kit() (
     python3 -u "$@" --engine webkit
 )
 run_case package python3 -u tests/archive.py "$archive"
+run_case poses python3 -u tests/poses.py "$archive"
 run_case pace python3 -u tests/pacing.py
 run_case economy python3 -u tests/economy.py "$target"
 run_case contracts python3 -u tests/host_contract.py "$target"

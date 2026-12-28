@@ -55,20 +55,28 @@ class Stream{
 function motions(){
     const io=new Stream('steps'),n=atlas.bones.length;
     for(const name of Object.keys(atlas.motion)){
-        const def=atlas.motion[name],nframes=def[0],shift=def[3],stride=4*n+3*shift.length;
-        const raw=new Int16Array(io.deltas(nframes,stride).buffer);
-        const frames=[];
-        for(let i=0;i<nframes;i++){
-            const row=[];
-            let p=i*stride;
-            for(let b=0;b<n;b++,p+=4)row.push([raw[p]/16384,raw[p+1]/16384,
-                                         raw[p+2]/16384,raw[p+3]/16384,0,0,0]);
-            for(const b of shift)for(let j=4;j<7;j++)row[b][j]=raw[p++]/8192;
-            frames.push(row);
-        }
-        clips[name]={frames,duration:def[1],stride:def[2]};
+        const def=atlas.motion[name],length=def[0],shift=def[3],width=4*n+3*shift.length;
+        const raw=new Int16Array(io.deltas(length,width).buffer);
+        const offset=new Uint16Array(n);
+        // Translation tracks start after all rotations. Zero means this
+        // bone only rotates. Most clips move just the pelvis and the lips.
+        for(let i=0;i<shift.length;i++)offset[shift[i]]=4*n+3*i;
+        clips[name]={raw,offset,width,length,duration:def[1],stride:def[2]};
     }
     delete cargo.steps;
+}
+// Interpolate the two rows directly in their native signed 16-bit units.
+// The factors are powers of two. No frame or joint arrays need expanding
+// at startup and sampling a moving actor allocates no pose data.
+function sampleBone(out,clip,bone,a,b,t){
+    const data=clip.raw,i=a+bone*4,j=b+bone*4;
+    const dot=data[i]*data[j]+data[i+1]*data[j+1]+data[i+2]*data[j+2]+data[i+3]*data[j+3];
+    const s=dot<0?-t:t;
+    for(let k=0;k<4;k++)out[k]=((1-t)*data[i+k]+s*data[j+k])/16384;
+    const start=clip.offset[bone];
+    if(start){
+        for(let k=0;k<3;k++)out[k+4]=lerp(data[a+start+k],data[b+start+k],t)/8192;
+    }else out[4]=out[5]=out[6]=0;
 }
 // Systems with a 128-vector vertex uniform limit keep all motion tracks,
 // but distal knuckles share their nearest palm matrix during rasterisation.
