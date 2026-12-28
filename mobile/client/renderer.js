@@ -261,7 +261,10 @@ class Harbour {
         const budget=(this.low?9:13)*1048576;
         if(this.resident<=budget)return;
         const entries=Object.keys(this.cache).filter(k=>atlas.meshes[k]&&this.cache[k].used<frames-2);
-        entries.sort((a,b)=>this.cache[a].used-this.cache[b].used);
+        // Some buildings are last seen in the same frame. An insertion
+        // order tie would keep a different facade after each quality change,
+        // causing alternating re-uploads along an identical walk.
+        entries.sort((a,b)=>this.cache[a].used-this.cache[b].used||(a<b?-1:a>b?1:0));
         for(const k of entries){
             this.releaseMesh(k);
             if(this.resident<=budget*.91)break;

@@ -13,9 +13,10 @@ TRACK = """
 (()=>{
     window.requestAnimationFrame=()=>1;
     const a=WebGLRenderingContext.prototype;
-    const usage=window.resources={Buffer:0,Texture:0,Program:0,Renderbuffer:0,Framebuffer:0,
+    const usage=window.resources={Buffer:0,Texture:0,Program:0,Shader:0,Renderbuffer:0,Framebuffer:0,
         buffers:0,images:0,depth:0,peak:0};
     const sizes=new WeakMap(),bindings={};
+    window.allocated=obj=>sizes.get(obj);
     function assign(k,t,value){
         usage[k]+=value-(sizes.get(t)||0);
         sizes.set(t,value);
@@ -29,7 +30,7 @@ TRACK = """
             return out;
         };
     }
-    for(const type of ["Buffer","Texture","Program","Renderbuffer","Framebuffer"]){
+    for(const type of ["Buffer","Texture","Program","Shader","Renderbuffer","Framebuffer"]){
         replace("create"+type,(_,obj)=>{if(obj)usage[type]++});
         replace("delete"+type,(_,out,obj)=>{
             if(!obj)return;
@@ -89,7 +90,14 @@ LOOP = """low=>{
     const sum=Object.values(g.cache).reduce((n,v)=>n+v.byteSize,0);
     if(!Number.isSafeInteger(g.resident)||g.resident!==sum)throw Error("mesh budget");
     if(resources.Buffer!==2*(g.blocks.pages.length+Object.keys(g.cache).length)+1)throw Error("leaked handles");
-    return Object.assign({},resources,{models:Object.keys(g.cache).length,
+    const meshBytes=m=>allocated(m.verts)+allocated(m.faces);
+    if(Object.values(g.cache).some(m=>meshBytes(m)!==m.byteSize))throw Error("per-mesh allocation");
+    const pages=g.blocks.pages.reduce((n,p)=>n+meshBytes(p.mesh),0);
+    if(resources.buffers!==sum+pages+allocated(g.quad))throw Error("unowned geometry");
+    const textures=Object.values(g.textures).map(t=>t.id).concat(g.shade,Object.values(g.labelImages));
+    if(resources.Texture!==textures.length||resources.images!==textures.reduce((n,t)=>n+allocated(t),0))
+        throw Error("unowned pixels");
+    return Object.assign({},resources,{models:Object.keys(g.cache).length,resident:g.resident,
         labels:Object.keys(g.labelImages).length,pages:g.blocks.pages.length,ui:document.getElementsByTagName("*").length});
 }"""
 
@@ -117,14 +125,20 @@ def exercise(b,url,n):
         # framebuffer and browser overhead. This does not estimate phone RSS.
         assert row["peak"]<=64*1024**2,row["peak"]
     for first,last in zip(runs[-4:-2],runs[-2:]):
-        # The rolling geometry cache may retain a different visible tree
-        # at the threshold. Exact handle ownership is checked in each pass.
-        for key in ("Program","Texture","Framebuffer","Renderbuffer","images","depth","labels","pages"):
+        # Repeating the same route should end with the same resources, even
+        # after dropping from the higher quality tier and warming back up.
+        for key in ("Program","Shader","Texture","Framebuffer","Renderbuffer","Buffer","images",
+                    "depth","labels","pages","models","buffers","resident"):
             assert first[key]==last[key],(key,first[key],last[key])
         assert last["buffers"]<=18*1024**2
-        assert abs(last["buffers"]-first["buffers"])<128*1024
-        assert abs(last["models"]-first["models"])<=3
         assert last["js"]-first["js"]<2*1024**2
+    left=p.evaluate("""()=>{
+        Pocket.gfx.gl.useProgram(null);
+        Pocket.gfx.dispose();
+        return Object.entries(resources).filter(([k,v])=>k!=="peak"&&v!==0);
+    }""")
+    assert not left,left
+    print("PASS no GL handles or payload after dispose")
     p.close()
     return runs
 
