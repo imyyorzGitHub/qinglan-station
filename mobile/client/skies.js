@@ -173,7 +173,7 @@ routes.lamplight={
         const ppm=min(area.width/1.598,area.height/1.346);
         frameAt(chimeX+.31,chimeY-.42,chimeZ,.261+.167*u,-.253,2.351,ppm,area);
         r.start(t,1,.907);
-        r.canvasShadow(0,-1,12,()=>bakery(r,t,0,0,true,true));
+        r.sunlight("porch");
         r.backdrop();vista(r,t);
         const pulse=Math.exp(-max(0,s.age-1.319)*1.971)*ramp(1.352,1.587,s.age);
         bakery(r,t,.862,(.037+.182*pulse)*sin(t*2.269),true);

@@ -52,12 +52,10 @@ class MeshPage {
     submit(r,stream){
         if(!this.count)return;
         const gl=r.gl,mesh=this.mesh;
-        const api=r.use(r.casting?'castGroup':'group');
-        if(!r.casting){
-            if(this.double)gl.disable(gl.CULL_FACE);
-            else gl.enable(gl.CULL_FACE);
-            gl.uniform4fv(api.style,STYLE);
-        }
+        const api=r.use('group');
+        if(this.double)gl.disable(gl.CULL_FACE);
+        else gl.enable(gl.CULL_FACE);
+        gl.uniform4fv(api.style,STYLE);
         gl.uniformMatrix4fv(api.parts,false,this.lookup);
         r.streamMesh(mesh);
         let dirty=this.count!==this.previous,total=0;
@@ -117,7 +115,7 @@ class PaintedTown {
     }
     flush(r){
         for(const p of this.pages)p.submit(r,this.scratch);
-        if(!r.casting)r.gl.enable(r.gl.CULL_FACE);
+        r.gl.enable(r.gl.CULL_FACE);
         this.tag++;
     }
     dispose(gl){for(const page of this.pages)page.dispose(gl)}

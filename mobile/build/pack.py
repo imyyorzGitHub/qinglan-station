@@ -70,6 +70,45 @@ class Cargo:
         assert offset == len(buf)
 
 
+def sunlight(work,output,parts):
+    """Project exactly the shipping meshes onto the island and the title set."""
+    import hashlib
+    # No runtime GLSL compilation for the static sun pass. The offline JS
+    # pass reads the same transforms and compressed meshes as a player.
+    source = "const window={};global.window=window;const tinf_uncompress=require('tiny-inflate');\n"
+    source += "\n".join("require('./"+name+"');" for name in parts)
+    for name in ("math","assets","ground","town"):
+        source += "\n"+(CLIENT/(name+".js")).read_text()
+    source += "\n"+next(line for line in (CLIENT/"renderer.js").read_text().splitlines()
+                         if line.startswith("const FLAT="))
+    source += "\n"+(HERE/"build"/"project_sun.cjs").read_text()
+    digest=hashlib.sha256(source.encode())
+    for key in parts:digest.update((output/key).read_bytes())
+    stamp=digest.hexdigest()[:24]
+    layers=[("island",2048),("porch",1024)]
+    paths=[work/(name+"-"+stamp+".webp") for name,size in layers]
+    if not all(p.exists() for p in paths):
+        with tempfile.TemporaryDirectory(dir=work) as scratch:
+            tmp=Path(scratch)
+            sp.run(["node","-",str(tmp.resolve())],cwd=output,
+                   input=source,text=True,check=True)
+            for (name,size),path in zip(layers,paths):
+                rgb=tmp/(name+".rgb")
+                assert rgb.stat().st_size==size**2*3
+                result=tmp/(name+".webp")
+                sp.run(["ffmpeg","-loglevel","error","-nostdin","-y","-f","rawvideo",
+                        "-s",f"{size}x{size}","-pix_fmt","rgb24","-i",rgb,
+                        "-pix_fmt","bgra","-frames:v","1","-c:v","libwebp",
+                        "-lossless","1","-compression_level","6",result],check=True)
+                # Colour conversion or lossy compression can invalidate depth.
+                back=sp.check_output(["ffmpeg","-loglevel","error","-nostdin","-i",result,
+                                      "-f","rawvideo","-pix_fmt","rgb24","-"])
+                assert back==rgb.read_bytes(),"Depth atlas did not survive encoding"
+                result.replace(path)
+    for (name,size),path in zip(layers,paths):
+        shutil.copyfile(path,output/(name+".webp"))
+
+
 def newer(dest, src):
     return dest.is_file() and dest.stat().st_mtime_ns > src.stat().st_mtime_ns
 
@@ -181,6 +220,7 @@ def build(work,output,debug):
     cargo = Cargo(output)
     cargo.geometry(work)
     cargo.flush()
+    sunlight(work,output,cargo.parts)
     paths=cargo.parts.copy()+['harbour.js']
     textures(work,output)
     if not (debug and os.environ.get("HARBOUR_MUTE_TESTS")):

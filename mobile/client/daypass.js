@@ -126,7 +126,7 @@ function ticketModel(r,t,dt,lift){
             const u=(i-1)*1.341+.033,x=sin(u)*.164,z=cos(u)*.179-.011;
             const hop=.016*pow(.5+.5*sin(t*3.+u),7);
             base(x,z,.105);
-            paint("Pie",x,.012+hop,z,u,.812);
+            paint(r.low?"PieLo":"Pie",x,.012+hop,z,u,.812);
         }
         kitten(r,.0,level+.037,-.131,.364,0,.2,.594);
     }else if(p===1){

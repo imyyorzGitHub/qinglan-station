@@ -101,7 +101,7 @@ def inspect_bundle(src):
         assert not re.search(r"\b(?:eval|fetch|importScripts|openDatabase|postMessage|import)\s*\(",program)
         assert not re.search(r"\b(?:Function|WebSocket|XMLHttpRequest|EventSource|WebAssembly|localStorage|sessionStorage|indexedDB|Worker)\b",program)
         assert not re.search(r"\b(?:window|document)\.(?:location|cookie|open)\b",program)
-        for key in ("sky","canopy","meadow","ochre","headland","copse"):
+        for key in ("sky","canopy","meadow","ochre","headland","copse","island","porch"):
             assert key in program
             page.reference('./'+key+'.webp')
             assert z.read(key+'.webp')[8:12]==b'WEBP'

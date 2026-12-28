@@ -72,7 +72,7 @@ extendProbe({haptic,remember,pauseGame,buildOf,storageHelp,measurePort,saveLabel
 extendProbe({
     paper,retryButtons,decodeEffect,
     get recoveries(){return recoveries},get paused(){return paused},get problem(){return problem},
-    get input(){return input},get quality(){return quality},get raf(){return raf},
+    get input(){return input},get quality(){return quality},set quality(k){quality=k;gfx.low=!quality;resize()},get raf(){return raf},
     get glPrograms(){return glPrograms}
 });
 

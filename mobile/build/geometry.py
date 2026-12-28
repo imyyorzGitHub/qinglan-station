@@ -351,7 +351,64 @@ def pocket_windows(part):
     return p.reshape(-1,3),n[ix],c[ix],mat[ix],uv[ix],bones[ix],faces.flatten()
 
 
-def model(opt,src,key,amount,bits):
+def preserve_trims(opt,part,budget):
+    """Retain the round dormer lights, mullions and hand-carved shop sign."""
+    p=part[0]
+    mat=int(part[3][0,0])
+    # A small pane is a single polygon. Reducing a group of separate panes
+    # can turn one into a triangle while leaving the outline intact.
+    if mat in (MATERIAL["Glass"],MATERIAL["Glow"]):return part
+    x,y,z=p.T
+    light=(abs(x-2.59)<.54)&(abs(y-4.31)<.54)&(abs(z-3.14)<.21)
+    sign=(abs(x-2.59)<1.75)&(abs(y-3.12)<.386)&(abs(z-3.74)<.256)
+    ids=part[-1].reshape(-1,3)
+    keep=(light|sign)[ids].all(1)&(mat!=MATERIAL["Leaves"])
+    if not keep.any():return opt.reduce(part,budget)
+    bare=(*part[:-1],ids[~keep].ravel())
+    weight=max(12,int(budget*(1-keep.mean())))
+    rest=opt.reduce(bare,weight)
+    return (*part[:-1],np.concatenate((rest[-1],ids[keep].ravel())))
+
+
+def shop_window(part,bits,station):
+    """Keep the entire original building, but sort the opening-shot faces first.
+
+    The camera's eye is fixed in local shop coordinates. Only the film gate
+    (portrait, landscape or safe rectangle) changes. Geometry completely behind
+    the solid shop wall, or winding away from the camera, is never submitted
+    in this particular shot. Other angles continue to draw the complete mesh.
+    """
+    lens=[2.59,1.683,3.841,.132,-.061,5.169]
+    x,y,z,heading,tilt,distance=lens
+    eye=np.array([x+np.sin(heading)*np.cos(tilt)*distance,
+                  y+np.sin(tilt)*distance,z+np.cos(heading)*np.cos(tilt)*distance])
+    vertex=part[0]
+    lo,hi=bounds(vertex)
+    step=np.maximum((hi-lo)/((1<<bits)-1),1e-7)
+    world=lo+step*np.rint((vertex-lo)/step)
+    triangles=part[-1].reshape(-1,3)
+    corners=world[triangles]
+    a,b,c=corners.transpose(1,0,2)
+    area=np.cross(b-a,c-a)
+    toward=np.sum(area*(eye-a),axis=1)
+    # Allow a small grazing angle. Subpixel snapping on the GPU can still
+    # reveal a sliver of a tile along its silhouette at narrow screen sizes.
+    edge=np.linalg.norm(area,axis=1)*np.linalg.norm(eye-a,axis=1)*.04
+    sway=(part[3].ravel()[triangles]==MATERIAL["Leaves"]).any(axis=1)
+    # Interior occluder, set back behind the counter. Conservative padding
+    # at both ends keeps the timber edges and all the flower boxes.
+    depth=2.5
+    xy=eye+(corners-eye)*(depth-eye[2])/(corners[:,:,2:3]-eye[2])
+    hidden=((corners[:,:,2]<depth)&(xy[:,:,0]>-3.97)&(xy[:,:,0]<4.01)&
+            (xy[:,:,1]>.21)&(xy[:,:,1]<4.258)).all(axis=1)
+    front=((toward>=-np.maximum(edge,6e-5))|sway)&~hidden
+    order=np.concatenate((triangles[front],triangles[~front])).ravel()
+    station.update(lens=lens,count=int(np.count_nonzero(front)*3))
+    assert 0<station["count"]<len(order)
+    return (*part[:-1],order)
+
+
+def model(opt,src,key,amount,bits,stall=None):
     lib = glb(src)
     parts = []
     if lib.actor:
@@ -377,8 +434,12 @@ def model(opt,src,key,amount,bits):
             budget = max(10,round(amount*len(part[-1])/total))
             if part[3][0,0] == MATERIAL['Canopy']:
                 budget = 0  # crossed planes hold a painted alpha texture
-            parts.append(opt.reduce(part,budget))
-    return encode(opt.combine(parts),lib.actor,bits)
+            if key=="Bakery" and src=="village":
+                parts.append(preserve_trims(opt,part,budget))
+            else:parts.append(opt.reduce(part,budget))
+    combined=opt.combine(parts)
+    if stall is not None:combined=shop_window(combined,bits,stall)
+    return encode(combined,lib.actor,bits)
 
 
 def animation(poses):
@@ -403,10 +464,12 @@ def compile_all(work):
     opt = Simplify(work / "libmeshopt.so")
     data,raw = animation(work / "poses.json")
     data["meshes"] = {}
+    data["stall"] = {}
     print("movement", len(raw), len(zlib.compress(raw,9)))
     for src, key, label, amount, bits in builds(work):
         assert label not in data["meshes"]
-        spec, buf = model(opt,src,key,amount,bits)
+        station=data["stall"] if label=="BakeryMid" else None
+        spec, buf = model(opt,src,key,amount,bits,station)
         data["meshes"][label] = spec
         raw.extend(buf)
         print(label, spec[0], spec[1]//3, len(buf),len(zlib.compress(buf,6)))

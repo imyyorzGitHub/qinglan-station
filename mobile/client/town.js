@@ -40,7 +40,10 @@ function shopSign(c,w,h){
 function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
     const shop=trs(shopX,0,shopZ);
     const outfit=stage.key==="weave"?stage.candidate:book.outfit;
-    r.prop(far?'BakeryLo':playable||r.low?'BakeryMid':'Bakery',shop);
+    const name=far?'BakeryLo':playable||r.low?'BakeryMid':'Bakery';
+    if(name==="BakeryMid"&&stage.key==="shop"&&book.phase===2)
+        r.prop(name,shop,STYLE,"prop",atlas.stall.count);
+    else r.prop(name,shop);
     const tiny=far&&(r.low||dist2eye(chimeX,chimeZ)>14.03)&&dist2eye(chimeX,chimeZ)>9.212;
     r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.11+.89*open,.012+.988*open)),paintCanvas[outfit[0]]);
     const simple=far||r.low||playable;
@@ -103,7 +106,11 @@ function inWay(x,z,r,h,subject){
     return t>.07&&hypot(ax-dx*t,az-dz*t)<r&&lerp(subject.y+1.23,camera.eye[1],t)<h+.762;
 }
 function at(x,z,yaw=0,s=1,off=0){return trs(x,heightAt(x,z)+off,z,yaw,s)}
+function frontPorch(){
+    return stage.key==="supper"||stage.key==="weave"||stage.key==="shop"&&book.phase===2;
+}
 function vista(r,t){
+    if(r.low&&frontPorch())return;
     if(camera.back[1]>.702&&!view.land)return;
     const gl=r.gl;
     gl.disable(gl.CULL_FACE);
@@ -144,8 +151,11 @@ function birds(r,t,near=false){
 }
 function hillside(r,t,subject=null,small=false){
     const casting=!!r.casting,low=r.low||casting||small,shadow=r.atlas;
+    // These three close-ups face the shop. The facade blocks the northern
+    // ridge and the camera cannot reach beyond the foreground cottages.
+    const nearOnly=r.low&&!casting&&frontPorch();
     const visible=(x,y,z,rad)=>casting?hypot(x-shadow.x,z-shadow.y)<shadow.span*.718+rad:
-        camera.inView(x,y,z,rad)&&dist2eye(x,z)<(low?23:32)+rad;
+        camera.inView(x,y,z,rad)&&(nearOnly?z>-7&&abs(x-shopX)<13:dist2eye(x,z)<(low?23:32)+rad);
     const behind=(x,z,rad,h)=>!casting&&inWay(x,z,rad,h,subject);
     const lowReach=r.low?19.74:low?23.32:34.23;
     if(visible(shopX,3,shopZ,7.23)&&(!behind(-3.962,-5.31,4.696,7.28)||casting)&&
@@ -236,8 +246,7 @@ function country(r,t,hero=null,simple=false,timeOfDay=-1){
     const dusk=timeOfDay<0?(book.phase>=4?.889:book.phase>=2?.322:.016):timeOfDay;
     r.start(t,clamp(dusk),ramp(1.,2.,dusk));
     if(hero)r.subject=[hero.x,hero.y+.94,hero.z,1];
-    const x=hero?hero.x:camera.look[0],z=hero?hero.z:camera.look[2];
-    r.canvasShadow(x,z,r.low?19:23,()=>hillside(r,t,null,true));
+    r.sunlight("island");
     r.backdrop();
     r.batching=true;
     vista(r,t);
@@ -249,5 +258,5 @@ function country(r,t,hero=null,simple=false,timeOfDay=-1){
     r.subject=null;
     if(r.active&&r.active.subject)r.gl.uniform4fv(r.active.subject,STYLE);
     if(stage.key==="town")r.batching=true;
-    birds(r,t,z>7.);
+    birds(r,t,(hero?hero.z:camera.look[2])>7.);
 }

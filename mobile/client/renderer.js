@@ -1,19 +1,19 @@
-// A single WebGL 1 context. Static sun shadows refresh only when the
-// centre of the play area changes, not at the animation rate.
+// A single WebGL 1 context. Static sunlight is projected offline.
+// Characters and moving foliage use that same sun vector at runtime.
 const STYLE=[1,1,1,0];
 const FLAT=[-.59,.715,.397];
 const skyTints={sky:[129,207,246,255],meadow:[110,148,68,255],ochre:[222,181,121,255],canopy:[114,168,57,0],headland:[94,149,128,255],copse:[71,109,39,0]};
 const attributeNames=['aPos','aNormal','aColor','aUV','aJoint'];
 const glPrograms={
-    group:['mesh','sun town','GROUP'],castGroup:['cast','depth','GROUP'],
+    group:['mesh','sun town','GROUP'],
     whale:['lantern','washi',''],
     sky:['skyplane','sky',''],prop:['mesh','sun town',''],person:['mesh','sun cloth','SKIN'],
     face:['mesh','sun cloth','SKIN FACE'],pen:['mesh','edge','SKIN LINE'],
-    shade:['cast','depth',''],contact:['contact','stamp',''],soil:['mesh','sun soil',''],
+    contact:['contact','stamp',''],soil:['mesh','sun soil',''],
     lacquer:['mesh','lacquer',''],paper:['mesh','paper',''],spring:['mesh','sun spring','']
 };
 const quadData=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
-const firstView=["shade","castGroup","soil","prop","paper","sky","contact","person","face"];
+const firstView=["soil","prop","paper","sky","contact","person","face"];
 const readyPictures=['sky','canopy','meadow','ochre','headland','copse'];
 class Harbour {
     constructor(gl,low){
@@ -46,7 +46,10 @@ class Harbour {
             gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(skyTints[name]));
             gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         }
-        this.atlas=this.makeShadow(min(this.textureLimit,low?512:1024));
+        this.shade=gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,this.shade);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         gl.enable(gl.DEPTH_TEST);
         gl.enable(gl.CULL_FACE);
         gl.depthFunc(gl.LEQUAL);
@@ -110,25 +113,7 @@ class Harbour {
         for(const k of Object.keys(this.labelImages))gl.deleteTexture(this.labelImages[k]);
         this.blocks.dispose(gl);
         gl.deleteBuffer(this.quad);
-        gl.deleteTexture(this.atlas.tex);
-        gl.deleteRenderbuffer(this.atlas.z);gl.deleteFramebuffer(this.atlas.fb);
-    }
-    makeShadow(size){
-        const gl=this.gl,tex=gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D,tex);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-        const fb=gl.createFramebuffer(),z=gl.createRenderbuffer();
-        gl.bindRenderbuffer(gl.RENDERBUFFER,z);
-        gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,size,size);
-        gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
-        gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
-        const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
-        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-        return {fb,z,tex,size,ok,x:Infinity,y:Infinity};
+        gl.deleteTexture(this.shade);
     }
     upload(tex,image,repeat=false,mipmap=true){
         const gl=this.gl;
@@ -143,7 +128,7 @@ class Harbour {
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,pot?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
     }
     fitPicture(image,key){
-        const size=this.low?(key==="sky"?1024:512):this.textureLimit;
+        const size=this.low?(key==="sky"||key==="island"?1024:512):this.textureLimit;
         const limit=min(this.textureLimit,size);
         const raw=max(image.width,image.height);
         if(raw<=limit)return image;
@@ -207,39 +192,24 @@ class Harbour {
         gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
         gl.clearColor(.519,.783,.93,1);
         gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
-        if(this.atlas.size!==min(this.textureLimit,this.low?512:1024)){
-            const prev=this.atlas;
-            this.atlas=this.makeShadow(min(this.textureLimit,this.low?512:1024));
-            gl.deleteTexture(prev.tex);gl.deleteRenderbuffer(prev.z);gl.deleteFramebuffer(prev.fb);
-        }
         for(let i=0;i<readyPictures.length;i++)this.photo(i);
-        gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.atlas.tex);
+        gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,this.shade);
         this.shadow[3]=0;
         this.subject=null;
     }
-    canvasShadow(x,z,span,cast){
-        const gl=this.gl,a=this.atlas;
-        if(!a.ok)return;
-        if(abs(a.x-x)>span*.18||abs(a.y-z)>span*.18||a.span!==span){
-            a.x=x;a.y=z;a.span=span;
-            this.shadow[0]=x;this.shadow[1]=z;this.shadow[2]=1/span;
-            gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);
-            gl.bindFramebuffer(gl.FRAMEBUFFER,a.fb);
-            gl.viewport(0,0,a.size,a.size);
-            gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-            gl.disable(gl.CULL_FACE);
-            this.casting=true;
-            this.batching=true;
-            cast();
-            this.finishBlock();
-            this.casting=false;
-            gl.enable(gl.CULL_FACE);
-            gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-            gl.bindTexture(gl.TEXTURE_2D,a.tex);
-            gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
-            this.active=this.stream=null;
+    sunlight(key){
+        const image=pictures[key];
+        if(!image)return;
+        if(this.shadowImage!==image||this.shadowLow!==this.low){
+            const fitted=this.fitPicture(image,key);
+            this.upload(this.shade,fitted,false,false);
+            this.shadowImage=image;this.shadowLow=this.low;
+            this.shadowSize=fitted.width;
+            if(fitted!==image)fitted.width=fitted.height=1;
         }
-        this.shadow[3]=1;
+        const island=key==="island";
+        this.shadow[0]=0;this.shadow[1]=island?0:-1;
+        this.shadow[2]=1/(island?48:12);this.shadow[3]=1;
     }
     use(key){
         if(this.active&&this.active.key===key)return this.active;
@@ -356,11 +326,6 @@ class Harbour {
         gl.uniformMatrix3fv(u.horizon,false,camera.sky);
         gl.depthMask(false); this.screen(); gl.depthMask(true);
     }
-    cast(name,m){
-        const mesh=this.asset(name),u=this.use("shade");
-        this.gl.uniformMatrix4fv(u.model,false,m);
-        this.streamMesh(mesh);this.draw(mesh.count);
-    }
     draw(n,first=0){
         this.gl.drawElements(this.gl.TRIANGLES,n,this.gl.UNSIGNED_SHORT,first*2);
         this.draws++;this.tris+=n/3;
@@ -370,15 +335,14 @@ class Harbour {
         this.blocks.flush(this);
         this.batching=false;
     }
-    prop(name,m,style=STYLE,key="prop"){
-        if(!this.casting&&key==='prop'&&atlas.meshes[name]&&!camera.seesBox(atlas.meshes[name],m))return;
-        if(this.batching&&key==='prop'&&style===STYLE&&this.blocks.queue(this,name,m))return;
-        if(this.casting){this.cast(name,m);return;}
+    prop(name,m,style=STYLE,key="prop",limit=0){
+        if(key==='prop'&&atlas.meshes[name]&&!camera.seesBox(atlas.meshes[name],m))return;
+        if(!limit&&this.batching&&key==='prop'&&style===STYLE&&this.blocks.queue(this,name,m))return;
         const mesh=this.asset(name),gl=this.gl,u=this.use(key);
         gl.uniformMatrix4fv(u.model,false,m);
         if(u.style)gl.uniform4fv(u.style,style);
         this.streamMesh(mesh);
-        this.draw(mesh.count);
+        this.draw(limit||mesh.count);
     }
     disc(m,rgba){
         this.finishSky();

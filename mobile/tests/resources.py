@@ -112,6 +112,10 @@ def exercise(b,url,n):
         print(i,row["low"],row["models"],row["pages"],row["Buffer"],row["Texture"],
               *(round(row[k]/1048576,2) for k in ("buffers","images","depth","js","arraybuf")),flush=True)
         assert row["pages"]<=10 and not errors
+        assert row["images"]<=(16 if row["low"] else 44)*1024**2
+        # Includes the peak during a quality transition, excludes the driver's
+        # framebuffer and browser overhead. This does not estimate phone RSS.
+        assert row["peak"]<=64*1024**2,row["peak"]
     for first,last in zip(runs[-4:-2],runs[-2:]):
         # The rolling geometry cache may retain a different visible tree
         # at the threshold. Exact handle ownership is checked in each pass.

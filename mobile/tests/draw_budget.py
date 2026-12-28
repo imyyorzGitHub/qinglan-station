@@ -1,8 +1,8 @@
 """Count actual renderer submissions. These are NOT phone frame times.
 
 Use a local --probe build. We skip only the two GL draw calls when counting
-the workload and time no frames. Shadows are shown separately from the
-second frame at the same location.
+the workload and time no frames. Compare the first submission after a
+stage change with the following one at the same location.
 """
 import argparse
 import json
@@ -12,9 +12,9 @@ from mobile_page import browser, mobile
 
 CENSUS = """(low)=>{
     const P=window.Pocket,r=P.gfx, gl=r.gl;
-    const log=[],calls={},stack=[],shadow={};
+    const log=[],calls={},stack=[];
     gl.drawElements=()=>{};gl.drawArrays=()=>{};
-    r.low=!!low;
+    P.quality=low?0:1;
     function wrap(method, label){
         const raw=r[method];
         r[method]=function(...a){
@@ -27,25 +27,23 @@ CENSUS = """(low)=>{
     wrap("actor",actor=>actor.name);
     wrap("disc",()=>"contact");
     wrap("prop",name=>name);
-    wrap("cast",name=>name);
     for(const method of ["draw","screen"]){
         const raw=r[method];
         r[method]=function(...a){
             const name=stack[stack.length-1]||r.active.key;
-            const tally=r.casting?shadow:calls;
-            const item=tally[name]||(tally[name]=[0,0]);
+            const item=calls[name]||(calls[name]=[0,0]);
             item[0]++;item[1]+=method==="screen"?2:a[0]/3;
             return raw.apply(r,a);
         };
     }
     function sample(name,setup){
         setup();
-        r.atlas.x=Infinity;
         for(const cold of [true,false]){
-            for(const table of [calls,shadow])for(const key of Object.keys(table))delete table[key];
+            for(const key of Object.keys(calls))delete calls[key];
             const info=P.renderNow(.033);
             if(info.gl)throw Error(name+": GL "+info.gl);
-            log.push({name,cold,low,draws:info.draws,tri:info.faces,calls:{...calls},shadow:{...shadow},passes:r.passes});
+            if(r.low!==low)throw Error("Unexpected quality change at "+name);
+            log.push({name,cold,low,draws:info.draws,tri:info.faces,calls:{...calls},sunmap:r.shadowSize,passes:r.passes});
         }
     }
     sample("bell",()=>{});
@@ -66,6 +64,25 @@ CENSUS = """(low)=>{
     sample("bike",()=>{P.landHere(-2.975,2.534);P.toVillage(true);P.mountWheel()});
     for(const key of ["stage","whaleride","lamplight","relic","dining","soda"])
         sample(key,()=>P.setStage(key));
+    // Street-level sun, short activities and every music-box destination.
+    for(let i=0;i<12;i++){
+        sample("ticket"+i,()=>{P.setStage("booth");P.runAction("pick-"+i)});
+        sample("stop"+i,()=>P.runAction("depart"));
+        P.runAction("tickets-back");
+    }
+    P.change(P.newDiary());
+    P.change({story:3});
+    for(const k of ["sluice","mill","orchard"])sample(k,()=>P.setStage(k));
+    P.change({fruit:63,water:3,flour:1});
+    sample("dough",()=>P.setStage("dough"));
+    P.change({knead:1,tray:[0,0,1,1],trim:[0,1,2,3]});
+    sample("tray",()=>P.setStage("bench"));
+    for(const phase of [1,2,3]){
+        P.change({phase});
+        sample("sale"+phase,()=>P.setStage(phase===1?"oven":"shop"));
+    }
+    P.change({story:5,home:true,hung:true,rings:3,phase:4,sold:15,take:10,first:[2,2,10,1],memo:[[1,2,2,10,10,1]]});
+    for(const k of ["rail","musicbox","honey","supper","weave"])sample(k,()=>P.setStage(k));
     return log;
 }"""
 
@@ -90,6 +107,12 @@ def main():
                 for row in rows:
                     if not row["cold"]:
                         print("%10s %4d %7d  %d passes" % (row["name"],row["draws"],row["tri"],row["passes"]))
+                budget,triangles=(50,50000) if low else (100,100000)
+                expected={512,1024} if low else {1024,2048}
+                assert {r['sunmap'] for r in rows}==expected,name
+                assert len(rows)==112 and sum(r['cold'] for r in rows)==56,name
+                for row in rows:
+                    assert 0<row["draws"]<=budget and 0<row["tri"]<=triangles,(name,row)
                 assert not errors, errors
                 p.close()
     if args.output:

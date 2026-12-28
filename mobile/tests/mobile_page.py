@@ -86,10 +86,23 @@ def mobile(browser, size=(390,844), scale=1, errors=None, *, watch_audio=False):
                 retired.add(message.text.split(" ",1)[1])
         page.on("console",retiring)
 
+    interrupted={}
     def failed(req):
-        if req.url in retired and req.failure in ("net::ERR_ABORTED","Load request cancelled"):
-            print("Observed cancellation after audio source disposal",req.failure)
-            return
-        log("failed "+req.resource_type+" "+str(req.failure)+" "+req.url[:160])
+        message="failed "+req.resource_type+" "+str(req.failure)+" "+req.url[:160]
+        if watch_audio and req.url.startswith("blob:") and req.failure in ("net::ERR_ABORTED","Load request cancelled"):
+            if req.url in retired:
+                print("Observed cancellation after audio source disposal",req.failure)
+                return
+            # WebKit sometimes cancels an individual range read and then
+            # completes a new one on the same still-playing recording.
+            # Keep the error until that exact URL has actually succeeded.
+            interrupted.setdefault(req.url,[]).append(message)
+        log(message)
+    def finished(req):
+        if req.url not in interrupted:return
+        for message in interrupted.pop(req.url):
+            if errors is not None:errors.remove(message)
+        print("Local media read resumed successfully on the same URL")
     page.on("requestfailed",failed)
+    if watch_audio:page.on("requestfinished",finished)
     return page

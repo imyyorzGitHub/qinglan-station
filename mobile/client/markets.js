@@ -33,7 +33,10 @@ function flowerAt(r,id,m,k=0){
 }
 function treat(r,k,m,stamp=0,raw=false,tiny=false){
     const tint=raw?[1.113,1.157,1.211,0]:STYLE;
-    r.prop(goodsMesh[k]+(tiny?"Lo":""),m,tint);
+    // Keep the hand-pressed design on every pastry, even with the lighter
+    // base used on the distant oven rack and service counter.
+    const light=tiny||r.low&&(stage.key==="oven"||stage.key==="shop");
+    r.prop(goodsMesh[k]+(light?"Lo":""),m,tint);
     if(!tiny)flowerAt(r,stamp,m,k);
 }
 function turnPin(steps,direction=1){
@@ -681,7 +684,8 @@ function shopHud(s){
 function outsideShop(r,t,dt,s){
     const c=centreScreen(62,111,.5,.485);
     const p=min(c.width/4.01,(c.height+41)/3.42);
-    frameAt(windowX,1.683,windowZ+.091,.132,-.061,5.169,p,c);
+    const lens=atlas.stall.lens;
+    frameAt(shopX+lens[0],lens[1],shopZ+lens[2],lens[3],lens[4],lens[5],p,c);
     country(r,t,null,true,.287);
     if(input&&input.button==="open-stall"&&gameTime-input.at>.182)raiseWindow((gameTime-input.at)*1.44);
     s.draw=lerp(s.draw,s.open?1:s.sash,follow(9.827,dt));

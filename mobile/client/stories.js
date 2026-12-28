@@ -50,7 +50,7 @@ function stageBell(r,t,dt,s){
                      lerp(3.77,2.681,wide)+3.237*z,.96,.489,.525);
     }
     r.start(t,.042,0);
-    r.canvasShadow(0,-1,12,()=>bakery(r,t,0,0,false,true));
+    r.sunlight("porch");
     r.backdrop();
     if(!close||landscape||wide>.45)vista(r,t);
     drawGround(r,!close,close);
@@ -546,7 +546,7 @@ function chimeFrame(r,t,dt,s){
     const zoom=min(area.width/1.163,(area.height+39)/(s.tied?1.165:1.49));
     frameAt(x,y,chimeZ,.928-.118*k,-.441,1.798,zoom,area);
     r.start(t,.88,0);
-    r.canvasShadow(0,-1,12,()=>bakery(r,t,0,0,false,true));
+    r.sunlight("porch");
     r.backdrop();vista(r,t);
     r.prop("Golden",trs(-7.67,0,.31,.06,1.066));
     const bell=bakery(r,t,.913,swing,false);
