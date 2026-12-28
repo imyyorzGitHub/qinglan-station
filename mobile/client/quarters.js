@@ -21,6 +21,11 @@ function landHere(x,z,yaw=0){
     }
     Object.assign(a,{x,y:heightAt(x,z),z,yaw,turn:abs(x-pier.x)<2.831&&z>10?3.116:.096,
                dx:x,dz:z,speed:0,vy:0,air:0,fly:false,gesture:'',step:0,hold:0});
+    // The hand-off shot keeps Grandma to the left and the mailbox
+    // clear of Man's face, including when resuming here after a pause.
+    if(book.story===2&&abs(x+.493)<.04&&abs(z-.713)<.04){
+        a.turn=.556;a.pitch=.292;
+    }
     const pet=a.cat;
     const left=validFoot(x+.786,z)?1:-1;
     Object.assign(pet,{x:x+.786*left,z,y:heightAt(x+.786*left,z),speed:0,yaw:yaw-.7});

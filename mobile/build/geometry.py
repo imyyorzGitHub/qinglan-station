@@ -370,6 +370,35 @@ def preserve_trims(opt,part,budget):
     return (*part[:-1],np.concatenate((rest[-1],ids[keep].ravel())))
 
 
+def awning_panels(part,budget):
+    """Sample the canvas grid exported by art/village.py::awning.
+
+    The hem is sewn to the curved panel. Each surface has an independent
+    reverse with the opposite normals. A permissive collapse across these
+    seams used to light fragments of one side through the other.
+    """
+    pos,normal=part[:2]
+    assert len(pos)==13*18*9
+    fine=budget>900
+    cols=(0,2,4,6,8) if fine else (0,3,5,8)
+    body=(0,1,2,3,4,5) if fine else (0,2,4,5)
+    hem=(0,1,2) if fine else (0,2)
+    faces=[]
+    for start in range(0,len(pos),18*9):
+        for offset,rows,skip in ((0,body,54),(108,hem,27)):
+            for i,j in zip(rows,rows[1:]):
+                for x,y in zip(cols,cols[1:]):
+                    a,b=start+offset+i*9,start+offset+j*9
+                    for tri in ((a+x,a+y,b+y),(a+x,b+y,b+x)):
+                        faces.append(tri)
+                        faces.append(tuple(k+skip for k in reversed(tri)))
+    ids=np.asarray(faces,dtype=np.uint32)
+    a,b,c=pos[ids].transpose(1,0,2)
+    assert (np.sum(np.cross(b-a,c-a)*normal[ids].mean(axis=1),axis=1)>0).all()
+    assert np.allclose(pos[ids[::2]],pos[ids[1::2,::-1]])
+    return (*part[:-1],ids.ravel())
+
+
 def bakery_inlay():
     """Revolve the two-tone frame on the Blender gable, at street scale.
 
@@ -534,7 +563,9 @@ def model(opt,src,key,amount,bits,stall=None,lane=None):
             budget = max(10,round(amount*len(part[-1])/total))
             if part[3][0,0] == MATERIAL['Canopy']:
                 budget = 0  # crossed planes hold a painted alpha texture
-            if key=="Bakery" and src=="distance":
+            if key=="Awning" and src=="village" and part[3][0,0]==MATERIAL['Cloth']:
+                parts.append(awning_panels(part,budget))
+            elif key=="Bakery" and src=="distance":
                 parts.append(bakery_street(opt,part,budget))
             elif key=="Bakery" and src=="village":
                 parts.append(preserve_trims(opt,part,budget))

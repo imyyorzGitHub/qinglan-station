@@ -52,7 +52,7 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
         r.prop(name,shop,STYLE,"prop",atlas.stall.count);
     else r.prop(name,shop);
     const tiny=far&&(r.low||dist2eye(chimeX,chimeZ)>14.03)&&dist2eye(chimeX,chimeZ)>9.212;
-    r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.11+.89*open,.012+.988*open)),paintCanvas[outfit[0]]);
+    r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.396+.604*open,.145+.855*open)),paintCanvas[outfit[0]]);
     const simple=far||r.low||playable;
     if(!far||!r.casting&&camera.eye[2]>shopZ+2.44)
         r.prop(simple?'CupboardLo':'Cupboard',product(shop,trs(2.59,0,.06)),STYLE,"prop",lane?lane.Cupboard:0);

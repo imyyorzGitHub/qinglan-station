@@ -117,8 +117,12 @@ function townPins(){
         const screenDir=wrapAngle(direction-a.turn);
         let hide=pair(a,p)<1.06&&a.nearest===p;
         if(at.depth<.54||at.y>=view.h-view.bottom-96){
-            at.x=view.w*.5+sin(screenDir)*view.w*.399;
-            at.y=view.h-view.bottom-130;
+            let side=sin(screenDir);
+            // On a short screen the off-camera hint would float over
+            // Grandma's face. Keep the central strip clear when possible.
+            if(view.land)side=clamp(side*2.28,-1,1);
+            at.x=view.w*(.5+side*.399);
+            at.y=view.h-view.bottom-(view.land?112:130);
         }else if(at.depth>19.1){
             at.y=max(at.y,view.top+167);
         }else at.y-=28;
