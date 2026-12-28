@@ -13,7 +13,7 @@ function inspectList(line,picks){
         const k=picks[i];
         if(!k)continue;
         const n=line.asks[i][k-1];
-        if(!n)issues.push(actorName[line.shops[i]]+"只收"+goods[k-1]+"券。");
+        if(!n)issues.push(actorName[line.shops[i]]+"只收"+goods[2-k]+"券。");
         orders+=n;
         if(i>=3)quay++;else hill++;
         if(k===1)buns++;else tarts++;

@@ -66,3 +66,5 @@ extendProbe({ordersFor,sodaProof,sodaRange,priceOf,recipeOK,receipts,signCargo,s
 
 extendProbe({supplierTrial,honeyMargin,adjustMixture});
 extendProbe({theatreTill,turnScene,hasPlayed,nextScene});
+
+extendProbe({haptic,remember,pauseGame,buildOf,storageHelp,measurePort,saveLabel,savePlot,marks,split,balance,canPack,breakfastCredit,storePreorder});

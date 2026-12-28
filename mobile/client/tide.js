@@ -46,7 +46,72 @@ function loadDiary(record){
     check(array(d.flags,100)&&d.flags.every(k=>typeof k==="string"&&k.length<50));
     check(array(d.prizes,48)&&d.prizes.every(k=>typeof k==="string"&&k.length<50));
     check(integer(d.detail,0,2)&&d.volume>=0&&d.volume<=1);
-    check(!Array.isArray(d.expeditions));
+    // Amounts can reach array lengths and animation counters. Validate
+    // every nested collection before allowing even an autosave to run.
+    const row=(a,n)=>Array.isArray(a)&&a.length===n;
+    const tuple=(a,n,lo,hi)=>row(a,n)&&a.every(k=>integer(k,lo,hi));
+    const receipt=(a,b,total,day)=>integer(a,0,3)&&integer(b,0,4)&&a+b<=4&&2*a+b<=6&&
+        (a+b===4||2*a+b===6)&&a*pricing(0,day)+b*pricing(1,day)===total;
+    check(integer(d.fallen,0,7)&&integer(d.heat,0,3)&&integer(d.stamps,0,31));
+    check(integer(d.smile,0,6)&&integer(d.bloom,0,14)&&integer(d.letters,0,7));
+    check(integer(d.knead,0,1)&&integer(d.flour,0,1)&&integer(d.take,0,100));
+    check(integer(d.pet,0,1e9)&&integer(d.petDay,0,d.day)&&integer(d.honey,0,3e6));
+    check(d.steps>=0&&integer(d.score,0,1e8)&&array(d.sails,64));
+    check(d.home===(d.story===5)&&(!d.rings||d.hung)&&(!d.hung||d.story>=4));
+    check(d.day===1||d.home);
+    check(!d.knead||d.flour&&d.fruit===63);
+    check(!d.tray.length||d.knead);
+    check(d.phase>=3||!d.sold);
+    check(d.phase!==3||count(d.sold)<d.tray.length);
+    const [a,b]=split(d.tray);
+    check(!d.phase||receipt(a,b,a*pricing(0,d.day)+b*pricing(1,d.day),d.day));
+    check(d.tray.reduce((n,k,i)=>n+((d.sold&(1<<i))?pricing(k,d.day):0),0)===d.take);
+    check(!d.first.length||row(d.first,4)&&receipt(d.first[0],d.first[1],d.first[2],1)&&integer(d.first[3],0,3));
+    check(d.memo.every(item=>{
+        if(!row(item,6))return false;
+        const [night,pies,rolls,sum,high,fire]=item;
+        return integer(night,1,d.day)&&receipt(pies,rolls,sum,night)&&high===best(night).value&&integer(fire,0,3);
+    }));
+    check(d.garden.length<=16&&d.garden.every(([k,x,z,yaw,spent])=>
+        abs(x-plot.x)<=plot.wide&&abs(z-plot.z)<=plot.deep&&abs(yaw)<=TAU+.01&&
+        (spent===undefined||integer(spent,0,yardItems[k][2]))));
+    const e=d.expeditions;
+    check(typeof e==="object"&&!Array.isArray(e));
+    const has=k=>Object.prototype.hasOwnProperty.call(e,k);
+    const fields="quote tickets seats shows pawPaid pinned supper previous hold members serving batch surprise bags leaves riding cellar vials perfect".split(" ");
+    check(Object.keys(e).every(k=>fields.includes(k)));
+    for(const [key,limit] of [["shows",8],["tickets",31],["bags",1e9],["leaves",63],["perfect",127]]){
+        if(has(key))check(integer(e[key],0,limit));
+    }
+    for(const k of ["pawPaid","riding"])if(has(k))check(typeof e[k]==="boolean");
+    if(has("pinned"))check(Number.isFinite(e.pinned)&&e.pinned>=0&&e.pinned<=9999.9);
+    if(has("seats"))check(tuple(e.seats,4,0,3)&&new Set(e.seats).size===4);
+    if(has("quote"))check(tuple(e.quote,2,0,6));
+    const coupons=v=>tuple(v,6,0,2);
+    for(const k of ["hold","members"])if(has(k))check(coupons(e[k]));
+    const manifest=(v,n)=>row(v,n)&&integer(v[0],1,d.day)&&coupons(v[1])&&inspectList(timetable(v[0]),v[1]).valid;
+    if(has("previous"))check(manifest(e.previous,2));
+    if(has("supper"))check(manifest(e.supper,2)&&e.supper[0]===d.day);
+    if(has("serving")){
+        check(row(e.serving,2)&&coupons(e.serving[0]));
+        const meal=inspectList(timetable(d.day),e.serving[0]);
+        check(meal.valid&&integer(e.serving[1],0,63)&&!(e.serving[1]&~meal.mask));
+    }
+    if(has("batch")){
+        check(manifest(e.batch,5));
+        const [night,picks,sent,answered,due]=e.batch;
+        const mask=inspectList(timetable(night),picks).mask;
+        check(integer(sent,0,63)&&integer(answered,0,63)&&!(sent&~mask)&&!(answered&~sent)&&integer(due,0,100));
+    }
+    if(has("surprise")){
+        check(row(e.surprise,3)&&integer(e.surprise[0],1,d.day)&&integer(e.surprise[1],0,5)&&integer(e.surprise[2],1,2));
+    }
+    if(has("cellar"))check(array(e.cellar,7)&&e.cellar.every((q,k)=>recipeOK(k,q)));
+    if(has("vials")){
+        const ship=(e.cellar||[]).length;
+        check(ship<7&&recipeOK(ship,e.vials));
+    }
+    if(e.riding&&(!d.home||d.phase===1||d.phase===2))e.riding=false;
     return d;
 }
 let book=newDiary();

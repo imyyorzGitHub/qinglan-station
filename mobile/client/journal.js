@@ -361,12 +361,12 @@ function tillPage(s){
             '<p class="note-p">第一张小票，会在最后一份点心卖出去时装进来。</p>');
 }
 function settingsPage(s){
-    const save=port.error||port.warning||(!port.store?"这里没能连接小红书存档。本次可以完整游玩，关闭页面后进度会清空。":"进度保存在小红书提供的本地空间。清理缓存或更换设备可能丢失手记。");
+    const save=storageHelp();
     const sel=(k,all,index)=>'<div class="preference">'+all.map((v,i)=>leafToggle(k+i,v,index===i)).join('')+'</div>';
     const detail=book.detail===1?"省电":book.detail===2?"精细":quality?"自动 · 精细":"自动 · 省电";
     const vib=supported(9500,"vibrateShort");
     return '<div class="storage-hint"><b id="save-state">'+saveLabel()+'</b>'+
-      (port.store?keyButton("save","记一笔","book","small"):"")+'<p>'+escapeText(save)+'</p></div>'+
+      (port.store?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
       '<h3>声音</h3>'+sel("volume-",["静音","轻声","自然"],!book.volume?0:book.volume===1?2:1)+
       '<h3>画面　<small>'+detail+'</small></h3>'+sel("detail-",["自动","省电","精细"],book.detail)+
       '<div class="switch-book">'+leafToggle("calm","减弱动效",book.calm)+leafToggle("tips","路标提示",book.guide)+

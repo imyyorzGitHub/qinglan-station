@@ -344,6 +344,7 @@ function benchAction(id){
         kneadOne(k,focus);
     }
     if(id==="pack"&&canPack()){
+        if(onWheels())mountWheel(false);
         book.phase=1;playCue("clatter",1.062);
         remember();
         toVillage(true);toast("双手端好，走到旁边的砖炉","flame");

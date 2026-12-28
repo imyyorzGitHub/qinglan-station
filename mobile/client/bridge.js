@@ -85,9 +85,14 @@ function margins(){
     root.classList.toggle("tight",view.w-view.left-view.right<352);
     root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));
 }
+function storageHelp(){
+    return port.error||port.warning||(!port.store?"这里没能连接小红书存档。本次可以完整游玩，关闭页面后进度会清空。":"进度保存在小红书提供的本地空间。清理缓存或更换设备可能丢失手记。");
+}
 function syncIcon(){
     const node=$('save-state');
     if(node)node.textContent=saveLabel();
+    const line=$('save-line');
+    if(line)line.textContent=storageHelp();
 }
 function saveLabel(){
     if(port.error)return '旧手记已保护';
@@ -99,7 +104,13 @@ function saveLabel(){
 function checkpoint(){
     if(!port.store||!port.ready)return;
     const snapshot=JSON.stringify(book);
-    if(snapshot===port.confirmed&&!port.writing)return;
+    if(snapshot===port.confirmed&&port.next===null&&!port.writing)return;
+    if(port.writing){
+        // The player can return to the very snapshot in flight. Forget an
+        // older queued change, but never start a competing write.
+        port.next=snapshot===port.sent?null:snapshot;
+        return;
+    }
     port.next=snapshot;
     port.warning="";
     drain();
@@ -112,16 +123,22 @@ async function drain(){
             const raw=port.sent=port.next;
             port.next=null;
             let ack;
+            const lag=setTimeout(()=>{
+                port.warning="小红书还没确认写入，请稍等片刻再离开。";
+                syncIcon();
+            },3600);
             try{
                 // One writer. A slow write must never race a newer capture.
                 ack=await port.api.setStorage({key:port.key,data:raw});
             }catch(ignore){}
+            clearTimeout(lag);
             if(!ack||ack.errMsg!=="setStorage:ok"){
                 if(port.next===null)port.next=raw;
-                port.warning="手记还没确认保存。请在离开前重试。";
+                port.warning="手记还没确认保存。请在离开前点「记一笔」重试。";
+                if(!document.hidden)toast("暂未记下进度，请在手记里重试","book",4.36);
                 break;
             }
-            port.confirmed=raw;port.revision++;
+            port.confirmed=raw;port.warning='';port.revision++;
         }
     }finally{
         port.sent=null;

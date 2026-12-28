@@ -260,6 +260,7 @@ const NAV={cols:106,rows:112,step:.415,points:[],ok:null};
 function meshRoads(){
     if(NAV.ok)return;
     const w=NAV.cols,h=NAV.rows;
+    NAV.points.length=0;
     NAV.ok=new Uint8Array(w*h);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
         const x=(i-53)*NAV.step,z=(j-52)*NAV.step;

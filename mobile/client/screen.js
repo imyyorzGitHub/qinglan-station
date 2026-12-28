@@ -89,11 +89,12 @@ function pauseGame(hide){
     if(hide){
         inputCancel();
         if(stage.key==='town')remember();
+        else if(book.story)checkpoint();
         cancelAnimationFrame(raf);raf=0;
         quietAudio(true);
     }else{
         resize();measurePort();
-        if(!paused){quietAudio(false);startClock()}
+        if(!paused){if(port.warning)checkpoint();quietAudio(false);startClock()}
     }
 }
 function complexity(dt,cost){
