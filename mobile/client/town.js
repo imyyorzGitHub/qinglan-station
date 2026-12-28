@@ -142,12 +142,13 @@ function hillside(r,t,subject=null,small=false){
     const visible=(x,y,z,rad)=>casting?hypot(x-shadow.x,z-shadow.y)<shadow.span*.718+rad:
         camera.inView(x,y,z,rad)&&dist2eye(x,z)<(low?23:32)+rad;
     const behind=(x,z,rad,h)=>!casting&&inWay(x,z,rad,h,subject);
-    if(visible(shopX,3,shopZ,7.23)&&!behind(-3.962,-5.31,4.696,7.28)){
+    if(visible(shopX,3,shopZ,7.23)&&(!behind(-3.962,-5.31,4.696,7.28)||casting)&&
+       (stage.key!=='shop'||casting)){
         const far=low||dist2eye(-2.37,-2.73)>15.49;
         bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.story>=4,far,true);
     }
     if(visible(-6.7,1,-.47,2.8)){
-        if(!behind(-8.29,-1.18,.89,2.17)){
+        if(!behind(-8.29,-1.18,.89,2.17)&&stage.key!=="oven"){
             const oven=at(-8.29,-1.18,.09,.99);
             r.prop("Oven",oven);
             r.prop("Door",product(oven,trs(0,.795,.904,0,1,book.phase===1?.31:0)));
@@ -166,11 +167,16 @@ function hillside(r,t,subject=null,small=false){
         if(!behind(-16,-10.361,3.57,7.124))r.prop(far?'MillLo':'Mill',mill);
         if(!casting){
             r.prop(far?"WheelLo":"Wheel",product(mill,trs(5.37,1.74,0,0,1,book.water&1?t*.844:.33)));
-            if(!book.flour)r.prop("Sack",product(mill,trs(1.48,.114,3.311,.21,.914)));
+            if(!far){
+                r.prop("Sack",product(mill,trs(1.814,1.048,3.197,.23,.796)));
+                if(!book.flour&&stage.key!=="mill")r.prop("Sack",product(mill,trs(-.05,2.33,3.97,.161,1.068)));
+            }
         }
     }
     if(visible(-11.78,.47,-4.47,2.65)&&!behind(-11.812,-4.566,1.1,1.53)){
-        r.prop("Sluice",at(-12.621,-4.612,0,.871));
+        const inlet=at(-12.621,-4.612,0,.871);
+        r.prop("Sluice",inlet);
+        if(!casting&&stage.key!=='sluice'&&dist2eye(-11.99,-4.45)<15.1)drawChannels(r,inlet,null);
     }
     const wx=6.56,wz=-16.74;
     if(visible(wx,7,wz,6.441)&&!behind(wx,wz,2.633,11.436)){
@@ -196,6 +202,7 @@ function hillside(r,t,subject=null,small=false){
     if(visible(12.623,1.034,2.394,1.672))r.prop("SmallTheatre",at(12.623,2.394,-.718));
     if(!casting)r.gl.disable(r.gl.CULL_FACE);
     for(const [key,x,z,s] of groves){
+        if(!casting&&stage.key==="mill"&&x<-17&&z<0)continue;
         const d=dist2eye(x,z);
         if(!visible(x,2.9,z,3.93*s)||behind(x,z,s*3.45+.232,6.616)||(!casting&&d<s*3.83+.555&&camera.eye[1]<6.47))continue;
         const name=(d>11||low)&&atlas.meshes[key+'Lo']?key+'Lo':key;
@@ -204,12 +211,14 @@ function hillside(r,t,subject=null,small=false){
     for(let i=0;i<orchard.length;i++){
         const [x,z,s]=orchard[i];
         if(!visible(x,2.14,z,2.847)||behind(x,z,2.381,4.94)||(!casting&&dist2eye(x,z)<2.64&&camera.eye[1]<5.258))continue;
+        if(!casting&&stage.key==="orchard"&&i===stage.which)continue;
         const tree=at(x,z,i*.557,s);
         r.prop(low?"ApricotLo":"Apricot",tree);
         if(!casting&&!(book.fallen&(1<<i)))r.prop("Fruit",tree);
     }
     if(!casting)r.gl.enable(r.gl.CULL_FACE);
     for(const [key,x,z,yaw,s] of clutter){
+        if(stage.key==="shop"&&key==="Postbox")continue;
         if(!visible(x,1,z,1.311)||(!casting&&dist2eye(x,z)>(low?11.3:16.16))||behind(x,z,.514,2.366))continue;
         r.prop(key,at(x,z,yaw,s));
     }

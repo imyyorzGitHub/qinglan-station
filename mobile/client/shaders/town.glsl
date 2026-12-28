@@ -83,6 +83,29 @@ void main(){
         float shadeAt=shadowRate();
         lit=mix(lit,lit*vec3(.745,.798,.925)+vec3(.008,.015,.022),shadeAt*(1.-min(.9,glow)));
     }
+    if(weather.w>.5){
+        vec2 q=worldPoint.xz;
+        // Linen weave and soft shadows from the branches over the bench.
+        vec2 o=q+vec2(.11*sin(weather.x*.9),.07*cos(.51*weather.x));
+        float leaves=sin(o.x*4.32+o.y*4.03)+.41*cos(o.x*12.53-o.y*9.65);
+        float shade=smoothstep(.21,1.43,leaves)*smoothstep(.04,.88,dot(q,q));
+        float bounce=clamp(1.-dot(q,q)*.29,.0,1.);
+        lit*=vec3(.886,.901,.952)*(.784+.183*bounce-.144*shade);
+        if(worldPoint.y<.901){
+            vec2 check=sin(q*68.);
+            float stripe=step(.0,check.x)+step(.0,check.y);
+            lit*=vec3(.987,.911,.933)-stripe*vec3(.017,.058,.033);
+        }
+        lit+=vec3(.032,.032,.026);
+    }
+    if(weather.w<-.01){
+        vec3 q=worldPoint-vec3(-8.211,1.197,-.086);
+        float source=1.-smoothstep(.04,.52,length(q*vec3(.996,1.179,.82)));
+        float pulse=.88+.071*sin(11.2*weather.x)+.063*sin(6.67*weather.x);
+        float coal=1.-smoothstep(.047,.118,length((q-vec3(.0,.039,.024))*vec3(1.,1.,.514)));
+        lit+=vec3(.733,.264,.083)*source*pulse*(.641-.186*weather.w);
+        lit+=vec3(1.142,.465,.086)*coal*pulse*abs(weather.w);
+    }
     vec3 painted=day(lit,base,glow);
     if(worldPoint.y<-.42&&style.w==0.){
         painted=mix(painted,vec3(.14,.602,.709),.54);

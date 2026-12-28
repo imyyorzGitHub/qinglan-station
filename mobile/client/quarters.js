@@ -105,6 +105,8 @@ function possible(b){
     switch(b.key){
         case "letter": return village.air>0||village.y>3.7;
         case "mill": return !book.flour;
+        case "shell":return book.story>=2;
+        case "sluice":return book.water!==3;
         case "loft": case "post": case "pu":case "gu":case "su":return book.home;
         case "oven":return book.phase===1;
         case "counter":return book.phase===2||book.phase===3;
@@ -329,7 +331,8 @@ function carried(r,girl,type){
     r.prop("Pan",product(m,trs(0,0,0,0,.886)));
     for(let i=0;i<book.tray.length;i++){
         if(book.sold&(1<<i))continue;
-        r.prop(goodsMesh[book.tray[i]]+"Lo",product(m,trs((i%2-.5)*.233,.017,-.09+floor(i*.5)*.181,0,.733)));
+        const loaf=product(m,trs((i%2-.5)*.341,.026,-.103+floor(i*.5)*.203,0,.802));
+        treat(r,book.tray[i],loaf,book.trim[i],book.phase===1,true);
     }
 }
 function villageActors(r,t,dt,list){

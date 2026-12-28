@@ -5,7 +5,7 @@ const goods=["杏派","甜卷"];
 const goodsMesh=["Pie","Roll"];
 const guests=["pu","su","gu","lin"];
 function blankDay(){
-    return {water:0,flour:0,fruit:0,fallen:0,knead:0,tray:[],trim:[],phase:0,
+    return {water:0,turns:[3,0,1],flour:0,fruit:0,fallen:0,knead:0,tray:[],trim:[],phase:0,
         sold:0,take:0,heat:0,shells:0,smile:0,spin:0,flights:0,visits:0,steps:0};
 }
 function newDiary(){
@@ -36,6 +36,7 @@ function loadDiary(record){
     check(array(d.tray,4)&&d.tray.every(k=>k===0||k===1)&&d.tray.reduce((n,k)=>n+2-k,0)<=6);
     check(array(d.trim,4)&&d.trim.length===d.tray.length&&d.trim.every(k=>integer(k,0,4)));
     check(integer(d.fruit,0,63)&&integer(d.shells,0,511)&&integer(d.water,0,3));
+    check(d.turns.length===3&&d.turns.every(x=>integer(x,0,3)));
     check(integer(d.phase,0,4)&&integer(d.sold,0,15)&&d.sold<(1<<d.tray.length));
     check(!d.phase||d.tray.length>0);
     check(d.phase!==4||d.sold===(1<<d.tray.length)-1);
@@ -149,6 +150,7 @@ function tomorrow(){
     if(book.phase!==4||!book.home)return;
     book.day++;
     Object.assign(book,blankDay());
+    if(book.day>1){book.water=3;book.turns=[0,2,0]}
     book.position=[-2.2,.56,.071];book.night=false;
     book.bonus=0;
     checkpoint();
@@ -166,7 +168,7 @@ function job(){
         if(book.story===4)return ["bell","让风铃响三声","把杏花朝向海面"];
         return ["home","回家吃晚饭","也可以再逛逛，或者布置小院"];
     }
-    if(book.water!==3)return ["sluice","接通山上的水槽","还要接通 "+(2-count(book.water))+" 条水路"];
+    if(book.water!==3)return ["sluice","接通山上的水槽","转动三段木槽，把水引向磨坊"];
     if(!book.flour&&(!book.fruit||book.fruit===63))return ["mill","到水磨取面粉","磨好一袋，能揉四个面团"];
     if(book.fruit!==63)return ["tree","去东边的杏林","收集杏子　"+count(book.fruit)+" / 6"];
     if(!book.flour)return ["mill","到水磨取面粉","磨好一袋，能揉四个面团"];

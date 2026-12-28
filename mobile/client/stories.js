@@ -268,3 +268,75 @@ function takeDelivery(){
         toast("陶叔借给你一个背篓","bag");
     },"quay","去接水槽",{bread:true});
 }
+
+// Neighbours respond to what is in the basket. Starting a station by
+// walking up to it and following the highlighted errand share this entry.
+function visit(p){
+    const key=p.key;
+    if(book.story<=2){
+        if(key==="lin"){
+            if(book.story===1)firstParcel();
+            else dialogue("lin",[say("lin","码头在南边。跟着海鸥走，见到戴船长帽子的，就是陶叔。","wave")],null);
+        }else if(key==="tao")toast("外婆在等你，先去面包房吧","home");
+        else toast(book.story===1?"风铃不响了，去问问外婆":"面包还热，先送到码头吧","wheat");
+        return;
+    }
+    if(key==="sluice"){
+        if(book.water===3){toast("木槽里，小叶子顺着水漂向磨坊","seed");return}
+        setStage("sluice");return;
+    }
+    if(key==="tree"||key==="mill"){
+        if(book.water!==3){toast("水停了。先把山上的木槽接好","seed");return}
+        if(key==="tree")orchardFirst(p.i);
+        else if(book.flour)toast("背篓里已经有面粉啦","bag");
+        else setStage("mill");
+        return;
+    }
+    if(key==="lin"){
+        const advice=collecting()?"你那背篓，只装得下一袋面粉和六颗杏。摘够就回来吧。":
+           book.phase===0?"烤炉今天只烧一回。派卖得贵，做派也费杏子。先试几种摆法。":
+           book.phase===1?"想换个花样，就去案板重新揉。烤熟了可就改不了啦。":
+           book.phase!==4?"闻见香味儿，大伙儿都来啦。去支起遮阳棚吧！":
+           !book.home?book.story===4?"快去把铜片挂在风铃上，别让你妈妈错过了。":"等这笔账结清了，就带着铃舌回来吧。":
+            "忙了一天，天一黑就回来吃饭。妈妈在家呢！";
+        dialogue("lin",[say("lin",advice,"listen")],null,"shop","知道啦");
+        return;
+    }
+    if(key==="table"){
+        if(collecting()){toast("先装满一袋面粉和六颗杏","bag");return}
+        if(book.phase>1){toast("等到明天再开一炉吧","flame");return}
+        startWorktop();return;
+    }
+    if(key==="oven"){
+        if(book.phase===1)setStage("oven");
+        else toast(book.phase===0?"在案板上把点心摆好吧":"今天这炉已经烤好了","flame");
+        return;
+    }
+    if(key==="counter"){
+        if(book.phase===2||book.phase===3)setStage("shop");
+        else toast(book.phase<2?"先烤好一盘点心":"今天的点心都卖光了","wheat");
+        return;
+    }
+    if(key==="tao"){
+        if(book.story===3&&book.phase===4&&coinGap()<=book.spare){forgeBell();return}
+        const hint=book.story===4?"拿稳喽。刻着杏花的那一面，朝着海。":
+            book.spare?"好眼力！我孙女每天藏九枚，回来一枚，就给她的铃串上一枚。":
+            book.home?"这只铃舌的声音呀，能传到外海好几里哩！":
+            book.phase===4?"阿珠在海边藏了九只陶贝。找回来，我就用贝币跟你换。":
+            collecting()?"这背篓给你！装一袋面粉、六颗杏，正好一炉。":"好家伙，材料都备齐了。那我等着你的好消息！";
+        dialogue("tao",[say("tao",hint,"hand")],null,"quay","再见");
+        return;
+    }
+    if(key==="bell"){
+        if(book.story===4)mountChime();
+        else if(book.home)playChime();
+        else toast("风铃里少了一枚刻着杏花的铃舌","bell");
+        return;
+    }
+    if(key==="zhu"){
+        dialogue("zhu",[say("zhu",book.spare===0?"我今天在海边埋了九只陶贝。看，浪一退它们就亮了。":"爷爷说，等找齐九只，他就给我做一串贝壳铃。","wave","laugh")],null,"beach","去海边");
+        return;
+    }
+    if(!book.home){toast("等妈妈回来再说吧","bell");return}
+    afterLanding(p);
+}

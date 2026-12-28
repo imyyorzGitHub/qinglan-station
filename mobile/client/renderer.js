@@ -8,7 +8,7 @@ const glPrograms={
     sky:['skyplane','sky',''],prop:['mesh','sun town',''],person:['mesh','sun cloth','SKIN'],
     face:['mesh','sun cloth','SKIN FACE'],pen:['mesh','edge','SKIN LINE'],
     shade:['cast','depth',''],contact:['contact','stamp',''],soil:['mesh','sun soil',''],
-    paper:['mesh','paper','']
+    paper:['mesh','paper',''],spring:['mesh','sun spring','']
 };
 const quadData=new Float32Array([-1,-1,1,-1,-1,1,1,1]);
 const readyPictures=['sky','canopy','meadow','ochre','headland','copse'];
@@ -124,7 +124,7 @@ class Harbour {
     }
     start(time,evening,night,light=FLAT){
         const gl=this.gl;
-        this.wind[0]=time;this.wind[1]=evening;this.wind[2]=night;
+        this.wind[0]=time;this.wind[1]=evening;this.wind[2]=night;this.wind[3]=0;
         this.sun.set(light);
         this.draws=0;this.tris=0;this.passes=0;
         this.active=null;this.stream=null;

@@ -35,7 +35,7 @@ void main(){
     extra.y=mat>9.5?extra.y:v.y;
     extra.x=mat>9.5?extra.x:v.x;
 #else
-    if(style.w>3.5&&style.w<4.5){
+    if(style.w==4.0){
         vec2 q=(v.xy-vec2(.0574*sign(v.x),.02863))/vec2(.02482,.02876);
         extra=q;
         mat=17.;
