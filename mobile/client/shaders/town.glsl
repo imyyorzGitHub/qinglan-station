@@ -17,6 +17,11 @@ void main(){
     vec3 normal=normalize(n);
     vec3 v=normalize(eye-worldPoint);
     vec3 base=pigment.rgb*style.rgb;
+    if(style.w==5.){
+        // Re-dye the scarlet cloth only. Preserve the cream and the wood.
+        float dye=smoothstep(.385,.52,pigment.r-pigment.g);
+        base=mix(pigment.rgb,style.rgb*pigment.r*1.155,dye);
+    }
     float kind=surface.x;
     float occ=1.-pigment.a;
     float sun=dot(light,normal);

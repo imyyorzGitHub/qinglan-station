@@ -315,15 +315,18 @@ function useGarden(which){
     const k=piece[0],from=stage.key;
     if(k===4){mailbag();return}
     if(k===7){
+        if(!book.home){toast("等妈妈回家，就可以收蜜了","seed");return}
+        if(book.phase===3){toast("先招呼完今天的客人吧","bell");return}
+        const next=book.phase===4,jar=next?"nightHoney":"bloom";
         let n=0;
-        for(let f=1;f<=3;f++)if(owns(f)&&!(book.bloom&(1<<f))){
-            book.bloom|=1<<f;n++;
+        for(let f=1;f<=3;f++)if(owns(f)&&!(book[jar]&(1<<f))){
+            book[jar]|=1<<f;n++;
         }
         if(n){
-            book.honey+=n;checkpoint();
-            playCue("tinkle",.96);
-            toast("收到 "+n+" 勺花蜜，去汽水车调一杯吧","seed");
-        }else toast(book.bloom?"每种花一天一勺，明天再来吧":"在蜂箱旁摆一盆花试试","seed");
+            if(!next)book.honey=count(book.bloom);
+            checkpoint();playCue("tinkle",.96);
+            toast("收到 "+n+" 勺花蜜，"+(next?"给明早的点心留着":"开店时淋在点心上吧"),"seed");
+        }else toast(book[jar]?"每种花一天一勺，明天再来吧":"在蜂箱旁摆一盆花试试","seed");
         return;
     }
     if(k===6||k===0)setStage(k===6?"tea":"rest",{piece,which,from});

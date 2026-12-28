@@ -261,7 +261,7 @@ TOWN = {
     "biscuit":dict(PinSpark=67),
     "wafer": dict(Streusel0=143,Streusel1=143,Streusel2=103,Drip=286),
     "goodmorning":dict(PaperPosy=620,PaperSun=442,PaperFold=340,WindPost=1080),
-    "honeysuckle":dict(Apiary=1580,Honeykey=321,Bumble=307,Beefoil=97,Honeyjar=496,Dipper=471,RawHoney=374),
+    "honeysuckle":dict(Apiary=1580,Honeykey=321,Bumble=307,Beefoil=97,Honeyjar=496,Dipper=576,RawHoney=374,Glazedrop=217,Gilded=346,Honeybus=1163,Tinywheel=247,Comblight=245),
     "veranda":dict(Teatable=3280,Apricottea=1690,Willowplate=490,Seabird=860,Bramble=840,Nestplate=418,
                      ServingPieA=1310,ServingPieB=1310,ServingRollA=890,ServingRollB=890,
                      FillingPieA=276,FillingPieB=276,FillingRollA=276,FillingRollB=276),

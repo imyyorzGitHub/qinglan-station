@@ -11,6 +11,7 @@ const Paint = preload("res://actors/palette.gd")
 const Bicycle = preload("res://actors/basket_cycle.gd")
 const Rider = preload("res://actors/pedaller.gd")
 const Ticket = preload("res://systems/vouchers.gd")
+const Nectar = preload("res://systems/nectar.gd")
 const Soda = preload("res://systems/bottler.gd")
 const Reel = preload("res://systems/spool.gd")
 const Smith = preload("res://actors/coppersmith.gd")
@@ -303,6 +304,7 @@ func roll():
     var result = {"tea":tableware,"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE,
         "rides":{"days":Ticket.RUNS,"orders":Ticket.DEMAND,"shops":Ticket.KEYS,"labels":Ticket.SHOPS},
         "syrup":{"drinks":Soda.DRINKS,"stock":Soda.STOCK,"prices":Soda.PRICES},
+        "nectar":{"orders":Nectar.REQUESTS,"cost":Nectar.COST,"fabric":Nectar.CANVAS},
         "reels":Reel.CARDS}
     var out = FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE)
     out.store_string(JSON.stringify(result))

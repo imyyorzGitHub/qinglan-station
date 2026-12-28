@@ -601,7 +601,7 @@ function startServing(s){
     for(let i=0;i<book.tray.length;i++){
         if(!(book.sold&(1<<i)))options.push(i);
     }
-    s.sale=sold;
+    s.sale=sold;s.traces=null;
     s.who=guests[(sold+book.day-1)%guests.length];
     const prefer=[0,1,0,1][guests.indexOf(s.who)];
     const best=options.find(j=>book.tray[j]===prefer);
@@ -633,11 +633,11 @@ function offer(k){
 }
 function registerSale(s){
     if(s.tx<0||s.response)return;
-    const value=serve(s.tx);
+    const value=serve(s.tx,!!s.traces);
     if(!value)return;
     s.price=value;
     const thanks=["慢慢来，等着你的下一炉。","软乎乎的，像咬到一朵云。","要是每天都有就好了。","好酥！连碎屑也舍不得掉。"];
-    s.response=thanks[book.heat];
+    s.response=s.traces?"蜜真香！这 "+nectarOrders()[s.sale][1]+" 朵绣花送你。":thanks[book.heat];
     s.returned=s.age;
     playCue("drawer",.919);playCue("coin",1.266);haptic("medium");
     if(s.hits[s.tx])scatterAt(s.hits[s.tx],true);
@@ -667,13 +667,14 @@ function shopHud(s){
              fair()[0]+' · 已售罄</div><div class="receipt-row">杏派 '+b.pie+' × '+pricing(0)+'　甜卷 '+b.roll+' × '+pricing(1)+'</div>'+
             '<div class="receipt-sum">'+icon('coin')+' 合计 '+book.take+' 枚</div></div>'+
             promptTray(book.home?"晚风吹过来，今天可以收摊了":coinGap()>book.spare?"还差 "+(coinGap()-book.spare)+" 枚，问问外婆吧":"换铃舌的钱够了！",
+                (book.honey?keyButton("list","绣花 "+embroidery(book.day,book.poured).value+" 朵","seed","small"):"")+
                 action("close-day",book.home?"打烊":"收好贝币","bag","gold"));
     }
     const line=s.response||s.wish;
     const sold=s.response?'<strong class="order-cash">＋'+s.price+' 枚</strong>':"";
     return till+'<div class="order">'+icon(s.want===0?"pie":"roll")+
       '<div><b>'+actorName[s.who]+'</b>　'+escapeText(line)+'</div>'+sold+'</div>'+
-      promptTray(s.tx===-1?"点一下"+goods[s.want]+"，或拖到"+actorName[s.who]+"手上":"");
+      promptTray(s.tx===-1?(book.honey?"直接递上"+goods[s.want]+"，或看看花样单":"点一下"+goods[s.want]+"，或拖到"+actorName[s.who]+"手上"):"",honeyBoard(s),"flower-sale");
 }
 
 
@@ -711,7 +712,7 @@ function guestShop(r,t,dt,s){
     const x=windowX,z=windowZ+.719;
     const gx=x+1.398*(1.-arrival)-1.416*depart;
     const h=actorSizes[who];
-    const c=centreScreen(view.land?76:129,view.land?37:87,.498,.523);
+    const c=centreScreen(view.land?76:129,view.land?book.honey?63:37:book.honey?141:87,.498,.523);
     const focus=1.26;
     const scale=min(c.width/1.611,(c.height+(view.land?51:34))/1.423);
     const near=view.land?2.731:2.29;
@@ -761,6 +762,17 @@ function guestShop(r,t,dt,s){
             if(dst)lift=trs(dst.x,1.193,dst.z,.033,1.12,-.22,.12);
         }
         treat(r,k,lift,book.trim[j]);
+        if(s.traces&&s.tx===j)gild(r,s.traces,lift,k,true);
+    }
+    if(book.honey){
+        const car=trs(x+.663,1.002,windowZ-.143,1.629,1.17);
+        r.prop("Honeybus",car);
+        for(const dx of [-1,1])for(const dz of [-1,1])
+            r.prop("Tinywheel",product(car,trs(.077*dx,.014,.056*dz)));
+        const vessel=product(car,trs(0,.0473,0,Math.PI,1.217));
+        r.prop("Honeyjar",vessel);
+        const left=book.honey-embroidery(book.day,book.poured).cost;
+        if(left)r.prop("RawHoney",product(vessel,trs(0,.02+.029*left,0)));
     }
     s.hitRadius=max(34,scale*.173);
     if(!s.heard&&arrival>=1){playCue("stand",.69,.863+h*.161);s.heard=true}
@@ -785,7 +797,15 @@ function guestShop(r,t,dt,s){
 routes.shop={
     enter(s){
         Object.assign(s,{sash:0,draw:0,open:false,switchAt:0,tx:-1,hits:[],miss:-1,final:false});
-        if(book.phase===3)startServing(s);
+        if(book.phase===3){
+            startServing(s);
+            if(s.delivery&&canGlaze(s.sale)){
+                s.traces=s.delivery.traces;s.welcome=-1.285;offer(s.delivery.slot);
+            }
+        }else if(book.phase===4){
+            s.tx=book.tray.length-1;s.who=guests[mod(s.tx+book.day-1,4)];
+            s.response="谢谢！";s.returned=-3;s.welcome=-4;s.price=0;s.final=true;
+        }
         cue("bunting","harbor",.362);
     },
     html:shopHud,
@@ -810,6 +830,12 @@ routes.shop={
     action(id){
         if(id==="leave"&&book.phase===4){shopDayEnd();return}
         if(workshopButton(id))return;
+        if(id==="list"){planEmbroidery("shop");return}
+        if(id==="glaze"&&stage.tx===-1&&canGlaze(stage.sale)){
+            const slot=book.tray.findIndex((k,i)=>k===stage.want&&!(book.sold&(1<<i)));
+            if(slot>=0)setStage("glaze",{slot,who:stage.who});
+            return;
+        }
         if(id==="open-stall")raiseWindow(1);
         else if(id==="close-day")shopDayEnd();
         else if(id.indexOf("serve-")===0)offer(Number(id.substring(6)));

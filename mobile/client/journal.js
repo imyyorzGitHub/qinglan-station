@@ -352,7 +352,8 @@ function tillPage(s){
             a+" 派 "+b+" 卷　"+(same?cost?"少收 "+cost+" 枚":"满印":'今天值 '+today+' 枚'),
             cost?"pie":"star");
     }).join('');
-    return '<h3>五枚麦穗印</h3><div class="seal-book">'+seals+'</div>'+
+    return (book.home?linkRow("blossoms","花蜜和绣花","一天收三勺蜜，给哪些客人？","seed"):"")+
+        '<h3>五枚麦穗印</h3><div class="seal-book">'+seals+'</div>'+
         '<p class="note-p">一天只开一炉。把当天卖得最多的一盘烤出来，就能盖上麦穗印。陶贝另算。</p>'+
         '<div class="materials"><div>'+icon("coin")+'卖点心共收 '+book.score+' 枚</div>'+
         '<div>'+icon("star")+'集齐 '+count(book.stamps)+' / 5</div></div>'+
@@ -429,6 +430,7 @@ function journalAction(id){
     if(id==="chart"){chart();return}
     if(id==="journal-go"){navigateTo(job()[0]);return}
     if(id==="inbox"){mailbag();return}
+    if(id==="blossoms"){planEmbroidery("diary",s.tab);return}
     if(id==="music-box"){curios();return}
     if(id.startsWith("leaf-")){changeLeaf(s,Number(id.slice(5)));return}
     if(id.startsWith("past-")){

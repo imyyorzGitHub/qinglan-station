@@ -39,18 +39,19 @@ function shopSign(c,w,h){
 }
 function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
     const shop=trs(shopX,0,shopZ);
+    const outfit=stage.key==="weave"?stage.candidate:book.outfit;
     r.prop(far?'BakeryLo':playable||r.low?'BakeryMid':'Bakery',shop);
     const tiny=far&&(r.low||dist2eye(chimeX,chimeZ)>14.03)&&dist2eye(chimeX,chimeZ)>9.212;
-    r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.11+.89*open,.012+.988*open)));
+    r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.11+.89*open,.012+.988*open)),paintCanvas[outfit[0]]);
     const simple=far||r.low||playable;
     if(!far)r.prop(simple?'CupboardLo':'Cupboard',product(shop,trs(2.59,0,.06)));
     r.prop(tiny?'HookTiny':simple?'HookLo':'Hook',product(shop,trs(4.4,2.68,3.24)));
     if(r.casting)return null;
     const sway=touch;
     const bell=trs(chimeX,chimeY,chimeZ,0,1,0,sway);
-    r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell);
+    r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell,paintCharm[outfit[2]]);
     if(repaired)r.prop(tiny?'ClapperTiny':simple?'ClapperLo':'Clapper',product(bell,trs(0,-.304,0,0,1,-.02,.123*sin(2.38*time-.56)+1.67*touch)));
-    ink(r,'house',product(shop,trs(2.59,3.152,3.786,0,1.504,0,0,.218)),1024,128,shopSign);
+    ink(r,'house',product(shop,trs(2.59,3.152,3.786,0,1.504,0,0,.218)),1024,128,shopSign,paintLetters[outfit[1]]);
     if(!far&&!playable&&!r.low){
         const ledge=product(shop,trs(2.59,0,3.75));
         r.prop('Sashtrack',product(ledge,trs(0,2.446,-.312)));
@@ -148,7 +149,7 @@ function hillside(r,t,subject=null,small=false){
     const behind=(x,z,rad,h)=>!casting&&inWay(x,z,rad,h,subject);
     const lowReach=r.low?19.74:low?23.32:34.23;
     if(visible(shopX,3,shopZ,7.23)&&(!behind(-3.962,-5.31,4.696,7.28)||casting)&&
-       (stage.key!=='shop'||casting)){
+       ((stage.key!=='shop'&&stage.key!=='weave')||casting)){
         const far=low||dist2eye(-2.37,-2.73)>13.61;
         bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.hung||book.home,far,true);
     }

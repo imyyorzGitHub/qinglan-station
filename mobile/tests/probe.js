@@ -75,3 +75,5 @@ extendProbe({
     get input(){return input},get quality(){return quality},get raf(){return raf},
     get glPrograms(){return glPrograms}
 });
+
+extendProbe({useGarden,embroidery,flowerPlan,canGlaze,planEmbroidery,diary,traceShape,measurePort,goods,pricing,costOf,freeMarks});

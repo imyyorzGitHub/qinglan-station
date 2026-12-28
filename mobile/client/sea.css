@@ -622,3 +622,33 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
     #splash.rest .small,#splash.rest .primary{margin-top:12px}
 }
 @media(prefers-reduced-motion:reduce){#paper-bakery .sweet svg{animation:none}}
+
+#hud .embroidery-row{width:100%;justify-content:space-between;padding:8px 14px;margin-bottom:7px;background:#f9e2b8;border-radius:14px;min-height:50px;color:#563d2e}
+#hud .embroidery-row.picked{background:#387064;color:#fff7df}
+.embroidery-row span:first-child{width:4em;text-align:left}
+.embroidery-row span:last-child{font-weight:450}
+#hud .embroidery-row .symbol{width:16px}
+.honey-tools{position:absolute;left:calc(var(--left) + 10px);right:calc(var(--right) + 10px);bottom:calc(var(--bottom) + 18px);display:flex;flex-direction:column;align-items:center}
+.honey-tools .task-foot{position:static}
+.honey-tools .folio-tabs,.swatches{background:var(--slate);padding:4px 7px;border-radius:24px;box-shadow:0 2px 4px #573e2e85;border:1px solid #dbbe8e;width:100%;max-width:342px;display:flex;align-items:center;justify-content:space-around;margin:0 auto 10px}
+#hud .chip{position:relative;width:18.9%;height:43px}
+#hud .chip i{width:35px;height:35px;border-radius:50%;border:1px solid #ffe69d;box-shadow:inset -2px -2px #74462861,inset 2px 2px #ffffec2b}
+#hud .chip b{position:absolute;right:0;bottom:-2px;background:var(--paper);color:#784029;border-radius:45%;padding:4px;font-size:13px}
+#hud .chip.selected i{box-shadow:0 0 0 2px #193e39,0 0 0 4px #ffe298}
+.short .honey-tools{bottom:calc(var(--bottom) + 10px)}
+.horizon .honey-tools{left:55%;top:calc(var(--top) + 52px);bottom:calc(var(--bottom) + 6px);justify-content:center}
+.horizon .honey-tools .task-foot{flex-direction:column}
+.horizon .honey-tools .task-actions{margin:8px 0 0}
+.horizon .honey-tools .task-hint{font-size:13px}
+.horizon.short .honey-tools .folio-tabs,.horizon.short .swatches{padding:1px 4px;margin:0 auto 4px}
+.horizon.short .honey-tools .task-actions{margin:5px 0 0}
+.horizon.short .honey-tools .task-actions .primary{min-height:42px}
+.horizon.short .tailoring .task-foot{flex-direction:row}
+.horizon.short .tailoring .task-actions{margin:0 0 0 6px}
+#hud .tailoring .task-actions .primary{padding:6px 12px;min-width:103px}
+.horizon.short .tailoring .task-hint{min-width:85px}
+@media(max-width:365px),(max-height:375px){
+    #hud .flower-sale .small,#hud .flower-sale .primary{padding:4px 12px;font-size:14px}
+    .horizon .flower-sale .task-hint{display:none}
+    .horizon .flower-sale .task-hint:only-child{display:block}
+}

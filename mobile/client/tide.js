@@ -5,13 +5,13 @@ const goods=["杏派","甜卷"];
 const goodsMesh=["Pie","Roll"];
 const guests=["pu","su","gu","lin"];
 function blankDay(){
-    return {water:0,bloom:0,turns:[3,0,1],flour:0,fruit:0,fallen:0,knead:0,tray:[],trim:[],phase:0,
+    return {water:0,bloom:0,honey:0,poured:0,turns:[3,0,1],flour:0,fruit:0,fallen:0,knead:0,tray:[],trim:[],phase:0,
         sold:0,take:0,heat:0,shells:0,smile:0,spin:0,flights:0,visits:0,steps:0};
 }
 function newDiary(){
     return Object.assign(blankDay(),{
         format:1,day:1,story:0,coins:0,spare:0,rings:0,hung:false,choice:0,home:false,
-        garden:[],honey:0,letters:0,stamps:0,pet:0,petDay:0,first:[],sails:[],memo:[],
+        garden:[],nightHoney:0,rosettes:0,outfit:[0,0,0],letters:0,stamps:0,pet:0,petDay:0,first:[],sails:[],memo:[],
         position:[-.275,-.14,0],score:0,prizes:[],volume:1,haptics:true,calm:false,
         detail:0,guide:true,bonus:0,flavor:0,flags:[],night:false,
         expeditions:{},lastMarket:0
@@ -111,6 +111,7 @@ function loadDiary(record){
         const ship=(e.cellar||[]).length;
         check(ship<7&&recipeOK(ship,e.vials));
     }
+    check(validEmbroidery(d,integer));
     if(e.riding&&(!d.home||d.phase===1||d.phase===2))e.riding=false;
     return d;
 }
@@ -193,8 +194,14 @@ function reshape(i,j=-1){
     }
     return true;
 }
-function serve(slot){
+function serve(slot,glazed=false){
     if(book.phase!==3||slot<0||slot>=book.tray.length||(book.sold&(1<<slot)))return 0;
+    if(glazed){
+        const order=count(book.sold);
+        if(!canGlaze(order))return 0;
+        book.poured|=1<<order;
+        book.rosettes+=nectarOrders()[order][1];
+    }
     const value=pricing(book.tray[slot]);
     book.take+=value;book.coins+=value;
     book.sold|=1<<slot;
@@ -216,6 +223,7 @@ function tomorrow(){
     morningBags();
     book.day++;
     Object.assign(book,blankDay());
+    book.bloom=book.nightHoney;book.nightHoney=0;book.honey=count(book.bloom);
     if(book.day>1){book.water=3;book.turns=[0,2,0]}
     book.position=[-2.975,2.534,.071];book.night=false;
     book.bonus=0;
