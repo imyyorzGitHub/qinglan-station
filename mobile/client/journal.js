@@ -566,7 +566,7 @@ function toyFrame(r,t,dt,s){
     const slot=centreScreen(107,126,.5,.516);
     s.angle=angleTo(s.angle,s.goal,book.calm?1:follow(7.616,dt));
     s.zoom=lerp(s.zoom,s.want?1:0,book.calm?1:follow(8.5,dt));
-    const u=s.zoom,px=min(slot.width/1.064,slot.height/.844)*(1+.83*u);
+    const u=s.zoom,px=min(slot.width/.963,slot.height/.794)*(1+.83*u);
     const basisAngle=s.angle+.058*sin(beat*.107);
     frameAt(.169*sin(s.angle)*u,.212+.016*u,.169*cos(s.angle)*u,basisAngle,.433+.106*u,1.569,px,slot);
     r.start(t,.106,.023);

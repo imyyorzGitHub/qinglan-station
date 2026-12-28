@@ -400,3 +400,37 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 
 .toy-sub{position:absolute;left:var(--left);right:var(--right);top:calc(var(--top) + 83px);font-size:15px;font-weight:600;color:#fff8d9;text-align:center;text-shadow:0 2px 4px #402019}
 .short .toy-sub{display:none}
+
+/* Station prices and a balance for each pastry. */
+.balance-tag{pointer-events:none}
+.offer-lamp{display:inline-flex;white-space:nowrap;align-items:center;background:#8b3925;color:#ffedce;border:1px solid #ffc982;font-size:14px;text-shadow:0 1px 1px #39241d;padding:8px 10px;border-radius:13px;box-shadow:0 2px 0 #57382065}
+.offer-lamp.good{background:#195b50;color:#ffefb7}
+.offer-lamp>span{font-weight:700;padding:0 3px}
+.rail-panel{position:absolute;left:calc(var(--left) + 10px);right:calc(var(--right) + 10px);bottom:calc(var(--bottom) + 13px);max-width:530px;margin:auto;display:flex;flex-direction:column;align-items:stretch}
+.price-line,.dual-prices,.rail-trip,.price-pad{display:flex;align-items:center;justify-content:space-between}
+.price-line{align-self:center;font-size:13px;line-height:1.4;border:1px solid #ffd383;color:#fff5ca;border-radius:19px;padding:6px 13px;background:var(--slate);white-space:nowrap}
+.price-line b{font-size:16px;margin-right:10px}
+.price-line .symbol{width:20px;margin-right:6px}
+.dual-prices{margin:8px 0}
+.price-pad{flex:1;min-width:0;background:var(--paper);border:1px solid #ebbd6d;border-radius:17px;padding:6px 4px;color:var(--ink);font-size:14px}
+.price-pad+.price-pad{margin-left:7px}
+#hud .price-display{flex:1;min-height:47px;line-height:1.43;white-space:nowrap}
+.price-display b{display:block;color:#a85824}
+.price-display .symbol{color:#994f2b;width:20px;margin-right:3px}
+.rail-panel .judge{font-size:14px;color:#fff6d9;background:#133e39e6;border-radius:10px;text-align:center;padding:7px 10px;line-height:1.38;align-self:center}
+.rail-trip{justify-content:center;margin:9px 0 0}
+#hud .rail-trip .primary{margin-left:12px}
+.tight .price-display .symbol{display:none}
+.tight .price-line{font-size:11px}
+.tight .price-line b{font-size:14px}
+.short .rail-panel{max-width:none;right:calc(50% + 1px);bottom:calc(var(--bottom) + 11px)}
+.short .rail-panel .judge{position:fixed;bottom:calc(var(--bottom) + 72px);left:51%;width:46%;font-size:13px}
+.short .rail-trip{position:fixed;bottom:calc(var(--bottom) + 13px);left:51%;width:46%}
+.short .rail-trip button{white-space:nowrap}
+.short #hud .rail-trip .primary{padding:4px 9px;font-size:15px;min-width:97px}
+.short .rail-trip .small .symbol,.short .price-display .symbol{display:none}
+.short .price-pad{padding:2px;font-size:12px}
+.short .dual-prices{margin:6px 0 0}
+.short .price-line{font-size:11px;padding:4px 8px}
+.short .price-line b{font-size:14px}
+.short .offer-lamp,.tight .offer-lamp{font-size:12px;padding:7px}

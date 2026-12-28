@@ -107,7 +107,7 @@ void main(){
         lit+=vec3(1.142,.465,.086)*coal*pulse*abs(weather.w);
     }
     vec3 painted=day(lit,base,glow);
-    if(worldPoint.y<-.42&&style.w==0.){
+    if(weather.w<.5&&worldPoint.y<-.42&&style.w==0.){
         painted=mix(painted,vec3(.14,.602,.709),.54);
         if(worldPoint.y<-.64)discard;
     }
