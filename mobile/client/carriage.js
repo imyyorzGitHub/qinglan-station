@@ -101,6 +101,10 @@ function morningBags(){
     const due=breakfastCredit(meal.orders);
     book.coins+=due;
     log.bags=(log.bags||0)+meal.orders;
+    if(log.bags>=100&&log.bags-meal.orders<100){
+        log.surprise=hundredth(book.day,picks,log.bags-meal.orders);
+    }
+    if(mod(book.day-1,5)===4&&meal.mask===29)note("reunion");
     log.previous=log.supper;
     log.batch=[book.day,picks.slice(),0,0,due];
     delete log.supper;
@@ -173,6 +177,9 @@ function tradeTicket(s,p){
 }
 function inviteHint(s){
     if(!s.row.valid)return s.row.issues[0];
+    if(noted("oldcoach")&&s.row.mask===29&&mod(book.day-1,5)===4)return "头班车的四位都来了，明早共 "+((book.expeditions.bags||0)+s.row.orders)+" 袋。";
+    if(noted("oldcoach")&&((book.expeditions.bags||0)>=49&&book.expeditions.bags<100)&&mod(book.day-1,5)>=3)
+        return "明早共 "+(book.expeditions.bags+s.row.orders)+" / 100 袋。长夏节还记得约定吗？";
     const old=book.expeditions.previous;
     if(old&&old[0]===book.day-1){
         const n=count(inspectList(timetable(old[0]),old[1]).mask|s.row.mask);
@@ -189,7 +196,7 @@ function couponHtml(s){
         '<div class="passbook">'+guests(0)+guests(3)+'</div>'+
         '<p id="invitation">'+inviteHint(s)+'</p>'+
         '<div class="booking-actions">'+roundButton("rules","book","试吃约定")+
-        roundButton("undo","again","撤销上次发券")+action("ride",s.practice?"试乘":"招呼上车","go",row.valid?"gold":"")+'</div></section>';
+        roundButton("undo","again","撤销上次发券")+roundButton("tin","star","陶叔的头班车")+action("ride",s.practice?"试乘":"招呼上车","go",row.valid?"gold":"")+'</div></section>';
 }
 
 
@@ -472,6 +479,7 @@ routes.dining={
         const s=stage;
         if(id==="leave"){stageExit();return}
         if(s.passing>=0)return;
+        if(id==="tin"){setStage("relic",{fromDining:true});return}
         if(id==="rules"||id==="compare"){playCue("notepaper");setStage("stubs",{returnTo:s});return}
         if(id==="adjust"){
             if(s.mode==="receipt")s.practice=true;

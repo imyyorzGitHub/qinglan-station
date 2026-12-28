@@ -109,7 +109,7 @@ function chartEntries(s){
     const goal=job()[0];
     let list;
     if(s.tab===0)list=[goal,"lin","table","mill","sluice","oven","counter","tree","tao","bell","shell","zhu"];
-    else if(s.tab===1)list=["loft","su","pu","gu","chimes","post","lan","yard","home"];
+    else if(s.tab===1)list=["loft","su","pu","gu","tao","chimes","post","lan","yard","home"];
     else list=["lift","shell","zhu","tao","bell","lin"];
     if(book.home&&book.expeditions.batch&&s.tab!==0)list.unshift("bike");
     return list.filter((v,i)=>list.indexOf(v)===i&&pointName[v]&&
@@ -135,7 +135,7 @@ function chartHTML(s){
         keyButton("tab-2","散步","wind","folio-tab"+(s.tab===2?" chosen":""));
     const pins=[["mill",-15.75,-6.422,"水磨"],["pu",4.1,-10.91,"风车坡"],["tree",10.78,-.92,"杏林"],
         ["lin",-4.62,-.811,"面包房"],["su",11.61,5.2,"渡口"],["shell",-7.8,9.9,"陶贝滩"],["tao",3.3,17.495,"码头"]];
-    const rows=chartEntries(s).map(v=>keyButton("where-"+v,v==="bike"?(onWheels()?"收起单车":"骑自行车"):pointName[v][0],pointName[v][1],"place-link"+(v===goal[0]?" chosen":""))).join('');
+    const rows=chartEntries(s).map(v=>keyButton("where-"+v,v==="bike"?(onWheels()?"收起单车":"骑自行车"):v==="tao"&&book.home?"木头火车":pointName[v][0],pointName[v][1],"place-link"+(v===goal[0]?" chosen":""))).join('');
     const aim=keyButton("mapgoal",'<span><b>'+goal[1]+'</b><small>'+goal[2]+'</small></span>'+icon("go"),"pin","plot-goal");
     const places=pins.map(([id,x,z,label])=>{
         const handle=id==="mill"&&goal[0]==="sluice"?"sluice":id==="lin"&&["lin","counter","table","home","oven","bell"].indexOf(goal[0])>=0?goal[0]:id;

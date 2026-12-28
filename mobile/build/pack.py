@@ -18,7 +18,7 @@ import mix
 CLIENT = HERE / 'client'
 ART = GAME.parent / 'art'
 OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
-FILES = "math assets bridge screen renderer actors sound tide ground town quarters markets trips carriage round stories playground garden journal icons interface control main".split()
+FILES = "math assets bridge screen renderer actors sound tide ground town quarters markets trips carriage round keepsake stories playground garden journal icons interface control main".split()
 
 
 def compact(data):
@@ -114,15 +114,35 @@ def script(path):
     return '<script defer src="./'+path+'"></script>'
 
 
+def check_scenes(files):
+    # The registry is shared by every chapter. Prevent an otherwise silent
+    # overwrite (e.g. the family photo and the keepsake carriage).
+    known = {}
+    destinations = set()
+    for f in files:
+        text = f.read_text()
+        for name in re.findall(r"\broutes\.(\w+)\s*=\s*\{", text):
+            if name in known:
+                raise ValueError(f"Duplicate scene {name}: {known[name]} and {f.name}")
+            known[name] = f.name
+        destinations.update(re.findall(r"""\bsetStage\(\s*["'](\w+)["']""", text))
+    missing = destinations.difference(known)
+    if missing:
+        raise ValueError("Unregistered scenes: " + ", ".join(sorted(missing)))
+
+
 def js_code(out,debug):
     tiny = Path(sp.check_output(["node","-p",'require.resolve("tiny-inflate")'],text=True).strip())
     vendor = tiny.read_text().split("module.exports")[0]
     lic = (tiny.parent/"LICENSE").read_text()
     type_lic = (GAME.parent/'licenses'/'MaShanZheng-OFL.txt').read_text()
     files = [CLIENT/(fn+".js") for fn in FILES]
+    check_scenes(files)
+    if set(CLIENT.glob("*.js")) != set(files):
+        raise ValueError("Scripts on disk and FILES disagree")
     if debug:
         files.append(HERE/'tests'/'probe.js')
-    programs = "\n".join(f.read_text() for f in files if f.exists())
+    programs = "\n".join(f.read_text() for f in files)
     shaders = {p.stem:p.read_text() for p in sorted((CLIENT/"shaders").glob("*.glsl"))}
     shaders['ink'] = (GAME/"shaders"/"strokes.gdshaderinc").read_text()
     shaders = {name:re.sub(r'(?m)^\s*//[^\n]*', '', shader) for name,shader in shaders.items()}

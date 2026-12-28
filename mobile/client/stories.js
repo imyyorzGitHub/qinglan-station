@@ -326,6 +326,7 @@ function visit(p){
         return;
     }
     if(key==="tao"){
+        if(book.home){firstCoach();return}
         if(book.story===3&&book.phase===4&&coinGap()<=book.spare){forgeBell();return}
         const hint=book.story===4?"拿稳喽。刻着杏花的那一面，朝着海。":
             book.spare?"好眼力！我孙女每天藏九枚，回来一枚，就给她的铃串上一枚。":

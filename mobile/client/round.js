@@ -14,6 +14,9 @@ function deliveries(){
 function breakfastJob(){
     if(!onWheels())return null;
     const d=deliveries(),e=book.expeditions;
+    if(e.surprise&&!noted("breadcat")&&(!d||d.night!==e.surprise[0]||d.answered&(1<<e.surprise[1]))){
+        return [atlas.rides.shops[e.surprise[1]],"再响一声车铃","听，第一百袋里有动静！"];
+    }
     if(d&&d.open>=0){
         // Prefer a reply to the girl standing in front of a house.
         let i=d.row.findIndex((k,n)=>k&&(d.sent&~d.answered&(1<<n)));
@@ -127,6 +130,12 @@ function wheelDraw(r,t,dt,a){
 function wheelVisit(p){
     const e=book.expeditions;
     if(!onWheels())return false;
+    if(e.surprise&&!noted("breadcat")&&p.key===atlas.rides.shops[e.surprise[1]]){
+        const current=deliveries();
+        if(!current||current.night!==e.surprise[0]||current.answered&(1<<e.surprise[1])){
+            setStage("breadcat");return true;
+        }
+    }
     if(p.key==="bell"&&e.leaves===63&&note("echo")){
         e.riding=false;playCue("tidebell",1.09);
         remember();
