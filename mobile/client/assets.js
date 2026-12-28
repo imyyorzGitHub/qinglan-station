@@ -1,6 +1,6 @@
 // Decompress one resource on demand. Only the source is retained after
 // gl.bufferData, so context recovery doesn't require another network load.
-const cargo=window.Tides, atlas=cargo.deck;
+const cargo=window.Tides||(window.Tides=Object.create(null)),atlas=cargo.deck;
 const clips=Object.create(null);
 function decodeSpans(spans){
     const end=spans[spans.length-1];

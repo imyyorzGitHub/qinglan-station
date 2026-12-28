@@ -56,11 +56,43 @@ function timestep(now){
     }
     startClock();
 }
+function missingPage(){
+    paused=true;
+    const message=splash.querySelector("span");
+    splash.classList.add('packet-error');
+    message.textContent="小镇的图纸没装完整。请退出小工具，再打开一次。";
+    message.setAttribute("role","alert");
+}
+function sceneryReady(){
+    // The first local data script contains the catalogue and poses. While
+    // the host reads the diary, the remaining static model scripts run.
+    // The optional sound files never hold up the first interactive frame.
+    return new Promise(resolve=>{
+        const end=$("scenery-end");
+        let finished=false;
+        const check=()=>{
+            if(finished)return;
+            finished=true;
+            const valid=cargo.steps&&Object.keys(atlas.meshes).every(k=>cargo[k]);
+            resolve(!!valid);
+        };
+        if(document.readyState==="complete"||!end&&cargo.steps&&Object.keys(atlas.meshes).every(k=>cargo[k])){
+            check();return;
+        }
+        if(end){
+            end.addEventListener("load",check,{once:true});
+            end.addEventListener("error",check,{once:true});
+        }
+        // Some hosts rewrite script tags. Deferred scripts have finished
+        // at DOMContentLoaded, including any that failed to load.
+        document.addEventListener("DOMContentLoaded",check,{once:true});
+    });
+}
 function boot(){
     try{
+        if(!atlas||!atlas.meshes||!cargo.steps){missingPage();return}
         resize();
         loadPictures();
-        wire();
         // The simulator can inject its CSS cutouts after deferred scripts.
         // An inset change need not resize the layout viewport.
         document.addEventListener('DOMContentLoaded',margins,{once:true});
@@ -76,7 +108,14 @@ function boot(){
         // Finish the two host reads first. Otherwise the overdue JS timeout
         // can win over an already successful native storage response.
         if(window.xhs)splash.querySelector("span").textContent="外婆正在翻手记…";
-        connectPort().then(()=>{
+        const scenery=sceneryReady();
+        const reading=connectPort().then(()=>{
+            splash.querySelector("span").textContent="麦粒正在摆好面包…";
+        });
+        Promise.all([scenery,reading]).then(([complete])=>{
+            if(!complete){missingPage();return}
+            wire();
+            splash.classList.add("prepared");
             document.documentElement.classList.toggle('still',book.calm);
             if(book.detail===1){quality=0;resize()}
             splash.querySelector("span").textContent="晴岚港的灯亮起来了…";

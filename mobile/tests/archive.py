@@ -101,7 +101,7 @@ def inspect_bundle(src):
         page.feed(z.read("index.html").decode())
         assert page.viewport and "风铃面包房" in ''.join(page.visible)
         assert len(set(page.scripts))==len(page.scripts)
-        assert page.scripts[0]=='cargo01.js'
+        assert page.scripts[:2]==['cargo01.js','harbour.js']
         assert page.scripts.count('harbour.js')==1
         css=z.read("sea.css").decode()
         assert "@import" not in css

@@ -106,6 +106,7 @@ function pauseGame(hide){
     if(hide&&!sleeping)gauge.pauses++;
     gauge.previous=gauge.down=0;
     sleeping=hide;prevTime=0;
+    if(!frames&&!gfx)return;
     if(hide){
         inputCancel();
         if(paused){quietAudio(true);return}

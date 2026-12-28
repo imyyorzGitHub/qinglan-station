@@ -682,6 +682,10 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 #splash span{font-size:13px;border:1px solid #ffdd9796;border-radius:40px;line-height:1.65;background:#143f4c85;padding:6px 19px;margin:0}
 #splash.rest .dawn-label,#splash.rest p,#splash.rest .dawn-bell{display:none}
 #splash.rest span{margin-top:14px}
+#splash small{visibility:hidden;position:absolute;bottom:12%;max-width:86%;font-size:13px;animation:late-note .01s 18s forwards}
+@keyframes late-note{to{visibility:visible}}
+#splash.packet-error small,#splash.prepared small,#splash.rest small{display:none}
+#splash.packet-error span{max-width:86%;border-radius:17px;padding:10px 15px;background:#103c4d}
 #splash noscript{background:#fff6d9;color:#093b3a;padding:10px 17px;border-radius:20px;margin-top:6px;font-size:14px}
 @media(min-width:760px) and (min-height:760px){#splash strong{font-size:81px}}
 @media(max-height:480px){.dawn-bell{height:24vh;margin:1vh 0}#splash strong{font-size:9.9vmin}#splash p{font-size:13px;margin:.55vh auto 2vh}.dawn-label{font-size:11px}}

@@ -221,7 +221,12 @@ def build(work,output,debug):
     cargo.geometry(work)
     cargo.flush()
     sunlight(work,output,cargo.parts)
-    paths=cargo.parts.copy()+['harbour.js']
+    # Read the host and start image decoding as soon as the catalogue is
+    # available. All scripts stay external, local and statically declared.
+    assert len(cargo.parts)>1
+    assert '"steps"' in (output/cargo.parts[0]).read_text()
+    last_model=cargo.parts[-1]
+    paths=[cargo.parts[0],'harbour.js',*cargo.parts[1:]]
     textures(work,output)
     if not (debug and os.environ.get("HARBOUR_MUTE_TESTS")):
         cargo.put("volumes",mix.levels())
@@ -234,6 +239,7 @@ def build(work,output,debug):
     icon = base64.b64encode((CLIENT/'bell.svg').read_bytes()).decode("ascii")
     html = html.replace('href="./bell.svg"', 'href="data:image/svg+xml;base64,'+icon+'"')
     html = html.replace('<!--scripts-->','\n'.join(map(script,paths)))
+    html = html.replace(script(last_model),script(last_model).replace(' defer ', ' defer id="scenery-end" '))
     (output/'index.html').write_text(html)
     (output/'sea.css').write_text(compatibility_css((CLIENT/'sea.css').read_text()))
     source = js_code(output/'harbour.js',debug)
