@@ -65,3 +65,4 @@ extendProbe({crossTrips});
 extendProbe({ordersFor,sodaProof,sodaRange,priceOf,recipeOK,receipts,signCargo,sodaLoss,tradeSoda,adjustMixture});
 
 extendProbe({supplierTrial,honeyMargin,adjustMixture});
+extendProbe({theatreTill,turnScene,hasPlayed,nextScene});

@@ -135,6 +135,16 @@ class Glb:
                 uv = self.read(attr['TEXCOORD_1'])
             elif (kind in ("Canopy", "Woods") or self.name=="keepsakecity") and "TEXCOORD_0" in attr:
                 uv = self.read(attr['TEXCOORD_0'])
+            if self.name=="skywhale":
+                if kind=="Halo":
+                    continue
+                # Use a dedicated shader so the glass seat IDs survive even
+                # in the tiny version of the show. Material channel is int8.
+                layers="Washi Frame Spec Blink Glass Wing WingGold Fluke FlukeGold Cabin Lamplight".split()
+                mat.fill(layers.index(kind))
+                if kind=='Glass':
+                    uv = self.read(attr['TEXCOORD_0']).copy()
+                    uv[:,0] = (np.floor(uv[:,0])+.5)*.01
             skin = np.zeros((len(pos),3), np.uint8)
             if self.actor:
                 j = self.read(attr["JOINTS_0"])
@@ -268,6 +278,10 @@ TOWN = {
         Tram=690,Petals=610,Kiosk=2220,Theatre=2290,Whale=780,Lamp=80,Chart=2860,
         Stairs=602,Link=85,Steam=61,Foam=410,Swallow=890,
         **{"Rider"+str(i):218 for i in range(6)},**{"Bottle"+str(i):167 for i in range(7)}).items()},
+    "skywhale":{"Starmaker":27124,"Starmaker/StarmakerLo":5100},
+    "windtheatre":dict(IslandScreen=2036,Cumulus0=230,Cumulus1=210,Cumulus2=214,Wavetop0=261,Wavetop1=239,Wavetop2=235,Whitepoint=863,
+                       Cloudmill=687,Turnstile=540,BellTender=1592,StarPennant=178,ToyPuff=110,ReefGull=153,PocketGirl=1536,PocketCat=902,PawFare=493,WindowHook=401),
+    "magiclantern":dict(PepperCart=3197,WonderShow=3571,TideCog24=530,TideCog16=489,TideCog17=519,Turnkey=470,Minute=234,ClockPeg=179),
     "seltzer":dict(FizzSign=696,Spritz=5990,SpritzWorks=3540,GaugeSleeve=450,MeterClip=189,FizzValve=350,DraftCap=209,NewFlavour=201),
     "lemon":dict(Lemonbasket=878,Tumbler=710,TonicFill=338,Rind=274,Bendy=318,Lisbon=610,Fizz=97),
     "flowerboat":dict(HoneyPunt=2660,FlowerStand=1011,TwoLemons=369,OneLemon=280,FlowerBoat0=428,FlowerBoat1=426,FlowerBoat2=378,Candle=189),
@@ -288,6 +302,25 @@ TOWN = {
 }
 
 
+def pocket_windows(part):
+    """Hexagonal glass in the tiny lamp. Retain one stable ID per seat."""
+    p,n,c,mat,uv,bones,_ = part
+    rings = []
+    for x in sorted(np.unique(uv[:,0])):
+        outer = np.flatnonzero((uv[:,0]==x) & (uv[:,1]==0))[:12]
+        assert len(outer)==12
+        rings.append(outer[::2])
+    assert len(rings)==100
+    ix = np.concatenate(rings)
+    p = p[ix].reshape(100,6,3)
+    normal = n[ix].reshape(100,6,3).mean(axis=1,keepdims=True)
+    centre = p.mean(axis=1,keepdims=True)
+    p = centre + (p-centre)*1.27 + .025*normal
+    tri = np.array([0,1,2,0,2,3,0,3,4,0,4,5],np.uint32)
+    faces = tri[None,:]+6*np.arange(100,dtype=np.uint32)[:,None]
+    return p.reshape(-1,3),n[ix],c[ix],mat[ix],uv[ix],bones[ix],faces.flatten()
+
+
 def model(opt,src,key,amount,bits):
     lib = glb(src)
     parts = []
@@ -298,6 +331,17 @@ def model(opt,src,key,amount,bits):
                     parts.append(opt.reduce(part,budget))
     else:
         group = list(lib.group(key))
+        if src=="skywhale":
+            for part in group:
+                layer = int(part[3][0,0])
+                if amount<6000 and layer==4:
+                    parts.append(pocket_windows(part))
+                    continue
+                high = [4290,5498,1065,773,0,1290,1320,1360,1270,2853,326]
+                low = [1230,860,172,143,0,354,212,321,263,770,92]
+                budget = (high if amount>=6000 else low)[layer]
+                parts.append(opt.reduce(part,budget))
+            return encode(opt.combine(parts),False,14)
         total = sum(len(m[-1]) for m in group)
         for part in group:
             budget = max(10,round(amount*len(part[-1])/total))

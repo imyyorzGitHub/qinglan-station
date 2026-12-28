@@ -557,3 +557,22 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon .nectar-panel{max-width:none;left:54%;top:calc(var(--top) + 55px);bottom:auto}
 .horizon .mode-honey .soda-story{bottom:calc(var(--bottom) + 10px);top:auto}
 .horizon #hud .jar,.tight #hud .jar,.tight .nectar-panel p{font-size:12px}
+
+.billboard{position:absolute;left:var(--left);right:var(--right);top:calc(var(--top) + 86px);font:bold 23px serif;color:#fff4c4;text-shadow:0 2px 0 #342238,0 3px 7px #2a1749;text-align:center;letter-spacing:.05em}
+.stage-board{position:absolute;bottom:calc(var(--bottom) + 13px);left:calc(var(--left) + 11px);right:calc(var(--right) + 11px);text-align:center;margin:auto;max-width:514px;color:#fff7e4}
+.stage-board p{background:#282a41e8;border:1px solid #ffd88d97;border-radius:21px;margin:9px 0 13px;font-size:16px;line-height:1.56;padding:13px}
+.act-data{padding:9px 13px;font-size:14px;border-radius:23px;color:#53341e;background:#ffedbd;font-weight:650;display:inline-block;box-shadow:0 2px 0 #925234}
+.show-buttons{display:flex;align-items:center;justify-content:center}
+#hud .show-buttons>*+*{margin-left:11px}
+#hud .show-buttons .primary{min-width:106px;font-size:16px;padding:4px 16px}
+.horizon .stage-board{left:57%}
+.horizon .billboard{left:57%;font-size:18px;top:calc(var(--top) + 67px)}
+.short .stage-board p,.tight .stage-board p{margin:7px 0 10px;padding:8px 10px;font-size:14px}
+.short .act-data,.tight .act-data{font-size:12px;padding:7px 10px}
+.short #hud .show-buttons .round,.tight #hud .show-buttons .round{width:41px;height:41px}
+.short #hud .show-buttons>*+*,.tight #hud .show-buttons>*+*{margin-left:6px}
+.short #hud .show-buttons .primary,.tight #hud .show-buttons .primary{font-size:14px;padding:6px 12px;min-height:43px}
+.short #hud .show-buttons .small,.tight #hud .show-buttons .small{font-size:13px;padding:6px 9px}
+
+
+#signal{width:72px;height:72px;border:2px solid #fff5a8;box-shadow:0 0 0 5px #f6b65287,inset 0 0 12px #ffad4e,0 0 38px #ffd580;border-radius:50%;font-size:14px;display:flex;justify-content:center;align-items:center;background:#db8a47b8;color:#ffffec;text-shadow:0 1px 4px #5d3624}

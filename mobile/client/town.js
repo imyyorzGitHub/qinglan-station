@@ -60,6 +60,8 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
             r.prop('Sashpull',product(ledge,trs(x+.018*side,1.426+.5*open,.406)));
         }
     }
+    if(!far&&noted("nighttrip")&&stage.key!=="cover"&&stage.key!=="lamplight"&&dist2eye(chimeX,chimeZ)<10.6)
+        hangingLamp(r,time,1);
     return bell;
 }
 // Through the studio window, the same tide is visible from the pier,

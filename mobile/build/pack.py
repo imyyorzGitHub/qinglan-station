@@ -18,7 +18,7 @@ import mix
 CLIENT = HERE / 'client'
 ART = GAME.parent / 'art'
 OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
-FILES = "math assets bridge screen renderer actors sound tide ground town quarters markets trips carriage round keepsake syrup soda docks stories playground garden journal icons interface control main".split()
+FILES = "math assets bridge screen renderer actors sound tide ground town quarters markets trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal icons interface control main".split()
 
 
 def compact(data):
@@ -144,6 +144,7 @@ def js_code(out,debug):
         files.append(HERE/'tests'/'probe.js')
     programs = "\n".join(f.read_text() for f in files)
     shaders = {p.stem:p.read_text() for p in sorted((CLIENT/"shaders").glob("*.glsl"))}
+    shaders['lantern'] = shaders['lantern'].replace('#include spinal', (GAME/"shaders"/"spine.gdshaderinc").read_text())
     shaders['ink'] = (GAME/"shaders"/"strokes.gdshaderinc").read_text()
     shaders = {name:re.sub(r'(?m)^\s*//[^\n]*', '', shader) for name,shader in shaders.items()}
     raw = '(()=>{"use strict";\n'+vendor+'\nconst GLSL='+compact(shaders)+';\n'+programs+"})();\n"

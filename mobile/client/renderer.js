@@ -5,6 +5,7 @@ const FLAT=[-.59,.715,.397];
 const skyTints={sky:[129,207,246,255],meadow:[110,148,68,255],ochre:[222,181,121,255],canopy:[114,168,57,0],headland:[94,149,128,255],copse:[71,109,39,0]};
 const attributeNames=['aPos','aNormal','aColor','aUV','aJoint'];
 const glPrograms={
+    whale:['lantern','washi',''],
     sky:['skyplane','sky',''],prop:['mesh','sun town',''],person:['mesh','sun cloth','SKIN'],
     face:['mesh','sun cloth','SKIN FACE'],pen:['mesh','edge','SKIN LINE'],
     shade:['cast','depth',''],contact:['contact','stamp',''],soil:['mesh','sun soil',''],
