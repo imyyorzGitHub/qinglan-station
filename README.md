@@ -1,5 +1,7 @@
 # 晴岚小站 · 风铃面包房
 
+> 当前分支为 `mobile/xhs`。从[触屏版入口](mobile/README.md)查看手机玩法、构建和测试。以下下载链接对应桌面版。
+
 第一章　等风铃响　|　中文单人 3D 经营冒险　|　Blender 与 Godot
 
 [下载 v0.1.0](https://github.com/imyyorzGitHub/qinglan-station/releases/tag/v0.1.0)　·　[实机预告 · 1 分 51 秒](https://raw.githubusercontent.com/imyyorzGitHub/qinglan-station/refs/tags/play-0.1.0-Extras/Windbell-Trailer-720p.mp4)　·　[操作和存档](docs/开始游戏.txt)　·　[小镇与课程](docs/小镇与课程.md)　·　[打开工程](docs/制作与测试.md)
