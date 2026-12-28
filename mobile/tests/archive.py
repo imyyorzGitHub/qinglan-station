@@ -94,6 +94,7 @@ def inspect_bundle(src):
         assert page.scripts.count('harbour.js')==1
         css=z.read("sea.css").decode()
         assert "@import" not in css
+        assert not re.search(r"#[a-fA-F0-9]{4}(?:[a-fA-F0-9]{4})?\b",css),"alpha hex needs Chromium 62"
         for link in re.findall(r"url\(([^)]+)\)",css):page.reference(link.strip("'\" "))
         program=z.read("harbour.js").decode()
         assert not re.search(r"Pocket\b|extendProbe|renderNow|requestIdleCallback\(",program)

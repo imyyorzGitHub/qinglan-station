@@ -164,6 +164,18 @@ def zip_output(bundle,target):
                 archive.writestr(info,file.read_bytes(),zipfile.ZIP_DEFLATED,9)
 
 
+def compatibility_css(css):
+    # Alpha hex was still experimental in Chromium 61. A single such stop
+    # invalidates an entire gradient, shadow list or button background.
+    def rgba(match):
+        digits=match[1]
+        if len(digits)==4:
+            digits="".join(c*2 for c in digits)
+        r,g,b,a=bytes.fromhex(digits)
+        return f"rgba({r},{g},{b},{a/255:.5f})"
+    return re.sub(r"#([a-fA-F0-9]{4}(?:[a-fA-F0-9]{4})?)\b",rgba,css)
+
+
 def build(work,output,debug):
     work.mkdir(exist_ok=True,parents=True)
     cargo = Cargo(output)
@@ -183,7 +195,7 @@ def build(work,output,debug):
     html = html.replace('href="./bell.svg"', 'href="data:image/svg+xml;base64,'+icon+'"')
     html = html.replace('<!--scripts-->','\n'.join(map(script,paths)))
     (output/'index.html').write_text(html)
-    shutil.copyfile(CLIENT/'sea.css',output/'sea.css')
+    (output/'sea.css').write_text(compatibility_css((CLIENT/'sea.css').read_text()))
     source = js_code(output/'harbour.js',debug)
     typeset(work,output,html+source)
 

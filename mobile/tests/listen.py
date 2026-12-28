@@ -84,6 +84,40 @@ def test(client,url,offline):
         page.close()
 
 
+def no_native_codec(client,url):
+    """Some WebViews have a working AudioContext without every codec."""
+    errors=[]
+    p=mobile(client,(320,568),errors=errors)
+    p.add_init_script("""
+        window.requestAnimationFrame=()=>1;
+        HTMLMediaElement.prototype.canPlayType=()=>"";
+        const player=window.AudioContext||window.webkitAudioContext;
+        player.prototype.decodeAudioData=function(data,got,failed){
+            const error=new Error("Unsupported sound format");
+            failed(error);
+            return Promise.reject(error);
+        };
+    """)
+    try:
+        p.goto(url)
+        p.evaluate("window.P=Pocket;P.renderNow();true")
+        p.locator('[data-id=begin]').tap()
+        p.evaluate("""async()=>{
+            P.renderNow(.8);
+            await P.decodeEffect('mew');
+            P.quietAudio(true);
+            P.quietAudio(false);
+            P.renderNow(.2)
+        }""")
+        assert p.evaluate("P.mixer.missing>=1&&P.mixer.missing===P.mixer.cache.size&&!P.mixer.canStream")
+        p.locator('[data-id=skip]').tap()
+        p.evaluate("P.renderNow(.71)")
+        assert p.evaluate("P.stage.key==='chat'&&P.mixer.loops.every(l=>!l.audio&&!l.url)")
+        assert not errors,errors
+        print("PASS missing codec, callback and promise failure, no uncaught rejection")
+    finally:p.close()
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory")
@@ -91,4 +125,5 @@ if __name__=="__main__":
     args=parser.parse_args()
     with browser(args.directory,engine=args.engine) as (client,url):
         print(args.engine,client.version)
+        no_native_codec(client,url)
         for offline in (False,True):test(client,url,offline)

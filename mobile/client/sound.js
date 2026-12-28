@@ -4,11 +4,15 @@ const mixer={
     context:null,master:null,bus:null,unlocked:false,muted:false,
     cache:new Map(),playing:new Set(),voice:null,line:0,nextBird:8.9,
     loops:[{level:0},{level:0}],track:null,ambient:"",speech:null,asked:0,
-    decoded:0,missing:0
+    decoded:0,missing:0,canStream:null
 };
 function audioReady(){
     const song=cargo.s_dawn;
     if(!song||book.volume===0)return;
+    if(mixer.canStream===null){
+        try{mixer.canStream=!!new Audio().canPlayType("audio/mpeg")}
+        catch(ignore){mixer.canStream=false}
+    }
     const C=window.AudioContext||window.webkitAudioContext;
     if(!mixer.context&&C){
         try{
@@ -22,7 +26,10 @@ function audioReady(){
     if(mixer.context&&mixer.context.state!=='running'){
         try{Promise.resolve(mixer.context.resume()).catch(()=>{})}catch(ignore){}
     }
+    // Unbranded embedded builds may ship with no MPEG codecs. Never
+    // prevent the subtitles, controls or signed storage from starting.
     mixer.unlocked=true;
+    if(!mixer.canStream)return;
     for(const layer of mixer.loops){
         if(!layer.audio){
             const sound=new Audio();
@@ -88,7 +95,7 @@ function cue(track,ambient,volume=.388){
 }
 function tickMix(dt){
     mixer.blending=false;
-    if(!mixer.unlocked||mixer.muted||!book.volume)return;
+    if(!mixer.unlocked||!mixer.canStream||mixer.muted||!book.volume)return;
     const soft=!!mixer.voice||stage.key==="chat";
     for(let i=0;i<2;i++){
         const layer=mixer.loops[i],wish=i?mixer.ambient:mixer.track;
@@ -123,10 +130,20 @@ function decodeEffect(name){
     const content=cargo["s_"+name],ctx=mixer.context;
     if(!ctx||!content)return Promise.resolve(null);
     const promise=new Promise(resolve=>{
+        let complete=false;
+        const finish=buffer=>{
+            if(complete)return;
+            complete=true;
+            if(buffer)mixer.decoded++;else mixer.missing++;
+            resolve(buffer);
+        };
+        // Web Audio may both invoke the legacy callbacks and return a
+        // rejected Promise for the same unsupported input. Settle once.
         try{
             const data=decodeSpans(content);
-            ctx.decodeAudioData(data.buffer,b=>{mixer.decoded++;resolve(b)},()=>{mixer.missing++;resolve(null)});
-        }catch(ignore){mixer.missing++;resolve(null)}
+            const pending=ctx.decodeAudioData(data.buffer,finish,()=>finish(null));
+            if(pending&&typeof pending.then==="function")pending.then(finish,()=>finish(null));
+        }catch(ignore){finish(null)}
     });
     mixer.cache.set(name,promise);
     if(mixer.cache.size>23)mixer.cache.delete(mixer.cache.keys().next().value);
