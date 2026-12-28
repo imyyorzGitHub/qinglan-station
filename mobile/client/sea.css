@@ -434,3 +434,45 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .short .price-line{font-size:11px;padding:4px 8px}
 .short .price-line b{font-size:14px}
 .short .offer-lamp,.tight .offer-lamp{font-size:12px;padding:7px}
+
+/* The invitations are held along the short edge of the screen. */
+.booking{position:absolute;left:calc(var(--left) + 10px);right:calc(var(--right) + 10px);bottom:calc(var(--bottom) + 12px);max-width:510px;margin:auto}
+.booking .stock,.booking p,.booking-actions,.passbook .street-row,#hud .coupon span,#hud .coupon em,#hud .coupon b{display:flex;align-items:center;justify-content:center}
+.booking .stock{color:#fff5df;font-size:14px;justify-content:space-evenly;border-radius:22px 22px 0 0;background:#163e3b;padding:8px 4px}
+.stock b.excess{color:#ffae95}
+.passbook{padding:4px;background:#fff0ca;border-radius:0 0 16px 16px;box-shadow:0 3px 0 #9d5a34;color:var(--ink)}
+.street-row strong{font-size:14px;width:23px;line-height:1.25;flex:none;text-align:center}
+#hud .coupon{display:flex;flex-direction:column;justify-content:space-between;flex:1;position:relative;height:64px;margin:3px;padding:4px 2px;border:1px dashed #ba8352;background:#fff9e6;border-radius:9px;font-size:16px}
+#hud .coupon-1,#hud .coupon-2{border-style:solid;border-color:#146557;color:#fffded;background:#266b61;box-shadow:0 2px 0 #94532f}
+#hud .coupon-2{background:#a9422b;border-color:#963925}
+#hud .coupon b>.symbol{width:15px;height:15px;margin-right:2px}
+#hud .coupon span{width:100%}
+#hud .coupon em{font-size:14px;font-style:normal;line-height:1.7;flex:1;border-radius:8px}
+#hud .coupon em.void{opacity:.4}
+#hud .coupon .symbol{width:20px;height:20px;margin-right:2px}
+#hud .coupon em.picked{background:#ffe693;color:#193a32}
+#hud .coupon.recipient{box-shadow:0 0 0 3px #ffba23;transform:translateY(-4px)}
+.booking p{margin:8px 0 7px;padding:4px 8px;border-radius:15px;min-height:39px;background:var(--slate);color:#fff8e1;font-size:14px;text-align:center;line-height:1.37}
+.booking-actions>*+*{margin-left:12px!important}
+#hud .meal{padding:5px 7px;font-size:13px;min-height:42px}
+#hud .token-here{background:#ffd271;color:#59331c}
+#hud .shortcuts .small{font-size:13px;padding:5px 9px}
+#hud .shortcuts .primary{font-size:15px;min-width:100px;padding:5px 11px}
+.tight #hud .coupon{font-size:14px;margin:2px}
+.tight #hud .coupon .symbol{width:16px;height:16px}
+.tight #hud .coupon em,.tight .booking .stock,.tight .booking p{font-size:12px}
+.tight #hud .shortcuts .symbol{display:none}
+.horizon .booking{left:50%;bottom:calc(var(--bottom) + 12px)}
+@media(max-height:700px){
+.booking p{margin:6px 0 4px;min-height:30px;font-size:13px}
+.booking .stock{padding:5px 0}
+#hud .coupon{height:55px;padding:2px}
+}
+.short #hud .coupon{height:51px;padding:2px;font-size:14px;margin:2px}
+.short #hud .coupon em,.short .booking .stock,.short .booking p{font-size:12px}
+.short #hud .booking-actions .round{width:42px;height:42px}
+.short #hud .booking-actions .primary{min-height:42px}
+.short #hud .coupon .symbol{width:17px;height:17px}
+.short.horizon .mode-dining .toolbar{right:50%}
+.short.horizon .mode-dining .bar-title{font-size:13px}
+.short.horizon .mode-dining .wallet{font-size:12px}

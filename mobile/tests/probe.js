@@ -57,3 +57,4 @@ extendProbe({
         for(let j=0;j<n&&stage.key==='town';j++){gameTime+=dt;stage.age+=dt;updateFeet(dt)}
     }
 });
+extendProbe({timetable,inspectList,partyOptions,serveSeat,visitDining,awake,tomorrow,railOffer,certificate,residual});

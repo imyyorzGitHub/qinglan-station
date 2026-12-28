@@ -148,6 +148,7 @@ function serve(slot){
 }
 function tomorrow(){
     if(book.phase!==4||!book.home)return;
+    morningBags();
     book.day++;
     Object.assign(book,blankDay());
     if(book.day>1){book.water=3;book.turns=[0,2,0]}

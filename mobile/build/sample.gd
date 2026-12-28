@@ -8,6 +8,9 @@ const Man = preload("res://assets/actors/man.glb")
 const Readings = preload("res://systems/readings.gd")
 const Bakery = preload("res://systems/bakery.gd")
 const Paint = preload("res://actors/palette.gd")
+const Ticket = preload("res://systems/vouchers.gd")
+const Soda = preload("res://systems/bottler.gd")
+const Reel = preload("res://systems/spool.gd")
 const Smith = preload("res://actors/coppersmith.gd")
 const Breeze = preload("res://actors/first_breeze.gd")
 var player
@@ -243,7 +246,10 @@ func roll():
     reach()
     forge()
     var tableware=verandah()
-    var result = {"tea":tableware,"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE}
+    var result = {"tea":tableware,"bones":names,"motions":frames,"voices":Readings.TAKES,"fairs":Bakery.FAIRS,"people":Paint.PEOPLE,
+        "rides":{"days":Ticket.RUNS,"orders":Ticket.DEMAND,"shops":Ticket.KEYS,"labels":Ticket.SHOPS},
+        "syrup":{"drinks":Soda.DRINKS,"stock":Soda.STOCK,"prices":Soda.PRICES},
+        "reels":Reel.CARDS}
     var out = FileAccess.open(OS.get_cmdline_user_args()[0],FileAccess.WRITE)
     out.store_string(JSON.stringify(result))
     out.close()
