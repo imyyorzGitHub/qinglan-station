@@ -38,7 +38,7 @@ extendProbe({
                 showActor(gfx,'man',x,y,z,opt.face||0,.016,{snap:true,action:"idle"});
                 if(opt.buddy)kitten(gfx,x+.74,y,z-.084,-.3);
             }else draw(gfx,time,.016,{key:"cover",age:0});
-            return canvas.toDataURL();
+            gfx.finishBlock();gfx.finishSky();return canvas.toDataURL();
         }finally{camera.frame=prev;showActor=call;gfx.prop=set;}
     }
 });

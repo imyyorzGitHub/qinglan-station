@@ -114,7 +114,7 @@ function drawChannels(r,base,s){
     for(let i=0;i<3;i++){
         const q=sockets[i],a=near?s.angle[i]:turns[i],moving=near&&abs(a-s.final[i])>.08;
         const m=product(base,trs(q[0],near?.014+.076*sin(Math.PI*clamp(abs(a-s.final[i]))):0,q[1],-a*TAU*.25));
-        r.prop(i===2?'Chute':'Elbow',m);
+        r.prop((i===2?'Chute':'Elbow')+(near?'':'Lo'),m);
         if(near)s.targets.push(projectM(m,0,.281,0));
         if(filled.wet[i]&&!moving){
             const length=raceSizes[i+1],reverse=filled.reverse[i];
@@ -133,7 +133,7 @@ function drawChannels(r,base,s){
         }
     }
     if(near||filled.done===3)flow(r,3,edge,(rush-before)/.39,0,before);
-    if(filled.done===3)r.prop("Mossbank",base);
+    if(filled.done===3)r.prop(near?"Mossbank":"MossbankLo",base);
 }
 
 

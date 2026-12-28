@@ -54,11 +54,10 @@ function pathField(x,z){
     }
     return road;
 }
-function squareGrid(r){
-    const nx=r.low?52:94,nz=r.low?43:75,total=(nx+1)*(nz+1);
+function squareGrid(r,key,front){
+    const nx=front?32:r.low?48:90,nz=front?26:r.low?40:72,total=(nx+1)*(nz+1);
     const data=new ArrayBuffer(total*20),f=new Float32Array(data),u=new Uint8Array(data);
     const idx=new Uint16Array(nx*nz*6);
-    let j=0;
     for(let b=0;b<=nz;b++)for(let a=0;a<=nx;a++){
         const k=b*(nx+1)+a,x=46*a/nx-23,z=39*b/nz-24;
         f[5*k]=x;f[5*k+1]=groundHeight(x,z);f[5*k+2]=z;
@@ -71,11 +70,52 @@ function squareGrid(r){
         u[k*20+17]=round(255*ramp(-4.73,-1.21,coast(x,z)));
         u[k*20+18]=round(255*ramp(-3.97,-.48,abs(x+10.71)+.16*sin(z)-4.6)*ramp(-2.96,-6.,z));
         u[k*20+19]=255;
-        if(a===nx||b===nz)continue;
-        idx[j++]=k;idx[j++]=k+nx+1;idx[j++]=k+1;
-        idx[j++]=k+1;idx[j++]=k+nx+1;idx[j++]=k+nx+2;
     }
-    r.uploadModel('lawn',{data,idx,body:idx.length,stride:20});
+    // A contiguous range of faces per patch. Copy only the visible spans
+    // to one element buffer when the visible footprint actually changes.
+    const chunks=[];
+    let j=0;
+    const stride=front?10:r.low?6:9;
+    for(let b=0;b<nz;b+=stride)for(let a=0;a<nx;a+=stride){
+        const start=j,x1=min(nx,a+stride),z1=min(nz,b+stride);
+        let bottom=1e3,top=-1e3;
+        for(let iz=b;iz<=z1;iz++)for(let ix=a;ix<=x1;ix++){
+            const k=iz*(nx+1)+ix,y=f[k*5+1];
+            bottom=min(bottom,y);top=max(top,y);
+            if(iz===z1||ix===x1)continue;
+            idx[j++]=k;idx[j++]=k+nx+1;idx[j++]=k+1;
+            idx[j++]=k+1;idx[j++]=k+nx+1;idx[j++]=k+nx+2;
+        }
+        if(top<-.494)continue;
+        const meta=[0,0,[46*a/nx-23,bottom,39*b/nz-24],
+            [46*(x1-a)/nx/4095,(top-bottom)/4095,39*(z1-b)/nz/4095],0];
+        chunks.push({meta,visible:false,ids:idx.subarray(start,j)});
+    }
+    const mesh=r.uploadModel(key,{data,idx,body:idx.length,stride:20});
+    mesh.chunks=chunks;mesh.selection=new Uint16Array(idx.length);
+    mesh.count=0;
+}
+function groundTiles(r,key){
+    const grid=r.cache[key],unit=trs();
+    let changed=false;
+    for(const chunk of grid.chunks){
+        const active=camera.seesBox(chunk.meta,unit);
+        if(active!==chunk.visible){chunk.visible=active;changed=true}
+    }
+    if(changed){
+        let n=0;
+        for(const chunk of grid.chunks)if(chunk.visible){
+            grid.selection.set(chunk.ids,n);n+=chunk.ids.length;
+        }
+        grid.count=n;
+        if(n){
+            const gl=r.gl;
+            r.stream=null;
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,grid.faces);
+            gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,grid.selection.subarray(0,n));
+        }
+    }
+    if(grid.count)r.prop(key,unit,STYLE,'soil');
 }
 // Blades and little daisies are folded fans in clumps, batched by neighbourhood.
 function meadow(r){
@@ -86,7 +126,7 @@ function meadow(r){
         const y=groundHeight(x,z);
         const cell=floor(x/9)*16+floor(z/9),radius=.056+random()*.161;
         let patch=patches[cell];
-        if(!patch)patch=patches[cell]={x:floor(x/9)*9+4.5,z:floor(z/9)*9+4.5,key:'meadow'+cell,verts:[],idx:[]};
+        if(!patch)patch=patches[cell]={x:floor(x/9)*9+4.5,z:floor(z/9)*9+4.5,key:(r.low?'grass':'meadow')+cell,verts:[],idx:[]};
         const flower=random()>.884,tint=random();
         for(let blade=0;blade<(r.low?2:3);blade++){
             const a=blade*2+tint*1.11,l=(.74+.811*random())*radius;
@@ -120,15 +160,17 @@ function meadow(r){
         r.uploadModel(p.key,{data,idx:new Uint16Array(p.idx),body:p.idx.length,stride:20});
         list.push({x:p.x,z:p.z,key:p.key});
     }
-    r.patches=list;
+    r[r.low?'tufts':'patches']=list;
 }
-function drawGround(r,grass=true){
-    if(!r.cache.lawn)squareGrid(r);
-    r.prop('lawn',trs(),STYLE,'soil');
+function drawGround(r,grass=true,front=false){
+    const key=front?'front':r.low?'green':'lawn';
+    if(!r.cache[key])squareGrid(r,key,front);
+    groundTiles(r,key);
     if(!grass)return;
-    if(!r.patches)meadow(r);
+    const kind=r.low?'tufts':'patches';
+    if(!r[kind])meadow(r);
     r.gl.disable(r.gl.CULL_FACE);
-    for(const p of r.patches){
+    for(const p of r[kind]){
         if(camera.inView(p.x,.48,p.z,6.72)&&dist2eye(p.x,p.z)<(r.low?12.82:17.21))r.prop(p.key,trs());
     }
     r.gl.enable(r.gl.CULL_FACE);

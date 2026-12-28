@@ -75,16 +75,17 @@ function wheelDraw(r,t,dt,a){
     const k=pathBell;
     const {ground,pitch,m}=roadModel(a);
     const angle=k.spin*TAU;
-    r.prop("RoadFrame",m);
+    const tier=r.low?"Lo":"";
+    r.prop("RoadFrame"+tier,m);
     const front=product(m,trs(0,.6737,.4378,k.turn));
-    r.prop("RoadFork",front);
-    r.prop("RoadFront",product(front,trs(0,-.4187,.1122,0,1,k.dist/.255)));
-    r.prop("RoadRear",product(m,trs(0,.295,-.41,0,1,k.dist/.295)));
+    r.prop("RoadFork"+tier,front);
+    r.prop("RoadFront"+tier,product(front,trs(0,-.4187,.1122,0,1,k.dist/.255)));
+    r.prop("RoadRear"+tier,product(m,trs(0,.295,-.41,0,1,k.dist/.295)));
     const hub=product(m,trs(0,.259,.02,0,1,angle));
-    r.prop("RoadCrank",hub);
+    r.prop("RoadCrank"+tier,hub);
     for(const side of [-1,1]){
         const tilt=.061+.144*sin(angle+(side<0?Math.PI:0)-.76);
-        r.prop("RoadPedal",product(hub,trs(.136*side,.126*side,0,0,1,tilt-angle)));
+        r.prop("RoadPedal"+tier,product(hub,trs(.136*side,.126*side,0,0,1,tilt-angle)));
         const p=point(m,0,0,side<0?-.41:.55);
         r.disc(trs(p[0],p[1]+.011,p[2],a.yaw,.127,0,0,1,.289),[.195,.111,.07,.548]);
     }

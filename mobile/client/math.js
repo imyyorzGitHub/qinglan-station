@@ -72,6 +72,7 @@ const view = {w:1,h:1,top:0,right:0,left:0,bottom:0,dpr:1,land:false};
 class Camera {
     constructor(){
         this.vp=new Float32Array(16);
+        this.clip=new Float32Array(24);
         this.sky=new Float32Array(9);
         this.eye=new Float32Array(3);
         this.look=[0,1,0,0,.2,5,1,.5,.5];
@@ -98,7 +99,30 @@ class Camera {
         const n=clamp(r*.037,.023,.245),far=155;
         m[0]=2*f/w;m[5]=2*f/h;m[8]=1-2*cx;m[9]=2*cy-1;
         m[10]=-(far+n)/(far-n);m[11]=-1;m[14]=-2*far*n/(far-n);
-        product(m,t,this.vp);
+        const v=product(m,t,this.vp);
+        for(let i=0;i<6;i++){
+            const j=i>>1,s=i%2?1:-1;
+            const a=v[3]+s*v[j],b=v[7]+s*v[4+j],c=v[11]+s*v[8+j];
+            const k=1/sqrt(a*a+b*b+c*c),p=this.clip;
+            p[i*4]=a*k;p[i*4+1]=b*k;p[i*4+2]=c*k;p[i*4+3]=(v[15]+s*v[12+j])*k;
+        }
+    }
+    // Quantised extents are part of the asset header. Reject whole objects
+    // before decoding, without reading their vertex data from the GPU.
+    seesBox(meta,m){
+        const lo=meta[2],size=meta[3],half=meta[4]&4?8191.5:2047.5;
+        const rx=half*size[0],ry=half*size[1],rz=half*size[2];
+        const u=lo[0]+rx,v=lo[1]+ry,w=lo[2]+rz;
+        const x=m[0]*u+m[4]*v+m[8]*w+m[12],y=m[1]*u+m[5]*v+m[9]*w+m[13],z=m[2]*u+m[6]*v+m[10]*w+m[14];
+        const p=this.clip;
+        for(let i=0;i<24;i+=4){
+            const a=p[i],b=p[i+1],c=p[i+2];
+            const d=a*x+b*y+c*z+p[i+3]+.193; // room for wind at the treetops
+            if(d>=0)continue;
+            if(d+rx*abs(a*m[0]+b*m[1]+c*m[2])+ry*abs(a*m[4]+b*m[5]+c*m[6])+rz*abs(a*m[8]+b*m[9]+c*m[10])<0)
+                return false;
+        }
+        return true;
     }
     project(x,y,z){
         const m=this.vp, depth=m[3]*x+m[7]*y+m[11]*z+m[15];

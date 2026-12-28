@@ -5,6 +5,7 @@ const FLAT=[-.59,.715,.397];
 const skyTints={sky:[129,207,246,255],meadow:[110,148,68,255],ochre:[222,181,121,255],canopy:[114,168,57,0],headland:[94,149,128,255],copse:[71,109,39,0]};
 const attributeNames=['aPos','aNormal','aColor','aUV','aJoint'];
 const glPrograms={
+    group:['mesh','sun town','GROUP'],castGroup:['cast','depth','GROUP'],
     whale:['lantern','washi',''],
     sky:['skyplane','sky',''],prop:['mesh','sun town',''],person:['mesh','sun cloth','SKIN'],
     face:['mesh','sun cloth','SKIN FACE'],pen:['mesh','edge','SKIN LINE'],
@@ -23,6 +24,9 @@ class Harbour {
         this.labelImages=Object.create(null);
         this.draws=0;this.tris=0;this.passes=0;
         this.cap=gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS)>=214?62:34;
+        this.batchSize=this.cap===62?42:24;
+        this.blocks=new PaintedTown();
+        this.batching=false;
         this.aa=!!gl.getExtension("OES_standard_derivatives");
         this.active=null;
         this.stream=null;
@@ -55,7 +59,7 @@ class Harbour {
         if(this.programs[key])return this.programs[key];
         const gl=this.gl,def=glPrograms[key],p=gl.createProgram();
         const defs=def[2].split(" ").filter(Boolean).map(s=>"#define "+s+" 1\n").join("")+
-                               "#define NROWS "+this.cap*3+"\n";
+                               "#define NROWS "+this.cap*3+"\n#define PARTS "+this.batchSize+"\n";
         for(const vert of [true,false]){
             const stage=gl.createShader(vert?gl.VERTEX_SHADER:gl.FRAGMENT_SHADER);
             let text=def[vert?0:1].split(" ").map(k=>GLSL[k]).join("\n").replace('#include ink',GLSL.ink);
@@ -90,6 +94,7 @@ class Harbour {
         }
         for(const k of Object.keys(this.textures))gl.deleteTexture(this.textures[k].id);
         for(const k of Object.keys(this.labelImages))gl.deleteTexture(this.labelImages[k]);
+        this.blocks.dispose(gl);
         gl.deleteBuffer(this.quad);
         gl.deleteTexture(this.atlas.tex);
         gl.deleteRenderbuffer(this.atlas.z);gl.deleteFramebuffer(this.atlas.fb);
@@ -128,6 +133,9 @@ class Harbour {
         this.wind[0]=time;this.wind[1]=evening;this.wind[2]=night;this.wind[3]=0;
         this.sun.set(light);
         this.draws=0;this.tris=0;this.passes=0;
+        if(this.batching)this.finishBlock();
+        this.batching=/^(rail|relic|dining|musicbox)$/.test(stage.key);
+        this.pendingSky=false;
         this.active=null;this.stream=null;
         gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
         gl.disable(gl.BLEND);
@@ -159,7 +167,9 @@ class Harbour {
             gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
             gl.disable(gl.CULL_FACE);
             this.casting=true;
+            this.batching=true;
             cast();
+            this.finishBlock();
             this.casting=false;
             gl.enable(gl.CULL_FACE);
             gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -233,7 +243,12 @@ class Harbour {
         gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
         this.draws++;this.tris+=2;
     }
-    backdrop(){
+    // The sky and ocean fill only the remaining pixels. Resolve before
+    // the first translucent shadow or the end of an opaque scene.
+    backdrop(){this.pendingSky=true}
+    finishSky(){
+        if(!this.pendingSky)return;
+        this.pendingSky=false;
         const gl=this.gl;
         const u=this.use("sky");
         gl.uniformMatrix3fv(u.horizon,false,camera.sky);
@@ -248,7 +263,14 @@ class Harbour {
         this.gl.drawElements(this.gl.TRIANGLES,n,this.gl.UNSIGNED_SHORT,first*2);
         this.draws++;this.tris+=n/3;
     }
+    finishBlock(){
+        if(!this.batching)return;
+        this.blocks.flush(this);
+        this.batching=false;
+    }
     prop(name,m,style=STYLE,key="prop"){
+        if(!this.casting&&key==='prop'&&atlas.meshes[name]&&!camera.seesBox(atlas.meshes[name],m))return;
+        if(this.batching&&key==='prop'&&style===STYLE&&this.blocks.queue(this,name,m))return;
         if(this.casting){this.cast(name,m);return;}
         const mesh=this.asset(name),gl=this.gl,u=this.use(key);
         gl.uniformMatrix4fv(u.model,false,m);
@@ -257,6 +279,7 @@ class Harbour {
         this.draw(mesh.count);
     }
     disc(m,rgba){
+        this.finishSky();
         const gl=this.gl,u=this.use('contact');
         gl.enable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(false);
         gl.uniformMatrix4fv(u.model,false,m);

@@ -123,16 +123,17 @@ function kitten(r,x,y,z,yaw,speed=0,stroke=0,size=1){
     const head=product(back,trs(0,.142,.188,.181*sin(t*1.41)+.174*stroke,1,-.117+.061*sin(t*2.84)+.224*stroke,.067*sin(2.28*t)));
     r.disc(product(base,trs(0,.011,0,0,.38,0,0,1,.46)),[.09,.077,.13,.384]);
     const small=dist2eye(x,z)>3.31;
+    const trim=small&&r.low?"Lo":"";
     r.prop(small?"WheatLo":"Wheat",back);
     if(!small)r.prop("Buckwheat",product(back,trs(0,.065,.234)));
     r.prop(small?"KittenLo":"Kitten",head);
     const close=max(stroke,1-ramp(.057,.152,abs(mod(t,4.18)-1.33)));
-    r.prop("Stare",product(head,trs(0,.026*close,0,0,1,0,0,1-.883*close,1)),[1,1,1,4]);
+    r.prop("Stare"+trim,product(head,trs(0,.026*close,0,0,1,0,0,1-.883*close,1)),[1,1,1,4]);
     r.prop(small?'PlumeLo':"Plume",product(back,trs(0,.033,-.152,cos(t*2.74)*.26,1,-.16+.19*sin(t*2.6),sin(t*2.7)*.41)));
     for(const k of [-1,1]){
-        r.prop(k<0?"EarR":"EarL",product(head,trs(.083*k,.091,-.006,0,1,
+        r.prop((k<0?"EarR":"EarL")+trim,product(head,trs(.083*k,.091,-.006,0,1,
                           .074*sin(t*4+k),k*(-.055-.231*stroke+.112*pow(max(0,cos(t*4+k)),12)))));
-        r.prop("Paw",product(base,trs(.056*k,.206+max(0,cos(t*12)*k)*.063*walk,.114,0,1,k*step*.526*walk)));
-        r.prop("Hind",product(base,trs(.062*k,.21+max(0,-cos(t*12)*k)*.063*walk,-.119,0,1,-k*step*.526*walk)));
+        r.prop("Paw"+trim,product(base,trs(.056*k,.206+max(0,cos(t*12)*k)*.063*walk,.114,0,1,k*step*.526*walk)));
+        r.prop("Hind"+trim,product(base,trs(.062*k,.21+max(0,-cos(t*12)*k)*.063*walk,-.119,0,1,-k*step*.526*walk)));
     }
 }

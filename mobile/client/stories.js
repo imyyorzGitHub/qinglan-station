@@ -53,12 +53,12 @@ function stageBell(r,t,dt,s){
     r.canvasShadow(0,-1,12,()=>bakery(r,t,0,0,false,true));
     r.backdrop();
     if(!close||landscape||wide>.45)vista(r,t);
-    drawGround(r,!close);
+    drawGround(r,!close,close);
     const parts=when>=2.776;
     if(parts)hillside(r,t,null,false);
     else{
-        r.prop('Golden',trs(-7.67,0,.31,.06,1.066));
-        r.prop('Lime',trs(-10.052,0,1.849,.551,.611));
+        r.prop(r.low?'GoldenLo':'Golden',trs(-7.67,0,.31,.06,1.066));
+        r.prop(r.low?'LimeLo':'Lime',trs(-10.052,0,1.849,.551,.611));
         if(landscape)r.prop('Streetlight',trs(-4.285,0,-.876,0,.879));
         const sway=chime.angle+(1-chime.grip)*.023*sin(2.38*t);
         bakery(r,t,0,sway);

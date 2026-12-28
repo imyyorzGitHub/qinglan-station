@@ -3,7 +3,12 @@ attribute vec3 aPos;
 attribute vec4 aNormal;
 attribute vec4 aColor;
 attribute vec2 aUV;
+#ifdef GROUP
+attribute vec3 aJoint;
+uniform mat4 parts[PARTS];
+#else
 uniform mat4 model;
+#endif
 uniform mat4 vp;
 uniform vec3 eye;
 uniform vec4 weather;
@@ -23,6 +28,9 @@ vec3 skin3(vec3 v, int i, float w){
 }
 #endif
 void main(){
+#ifdef GROUP
+    mat4 model=parts[int(aJoint.x)];
+#endif
     vec3 v=aPos;
     vec3 axis=aNormal.xyz/127.;
     float mat=aNormal.w;

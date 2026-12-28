@@ -123,8 +123,10 @@ void main(){
     }
     vec3 painted=day(lit,base,glow);
     if(weather.w<.5&&worldPoint.y<-.42&&style.w==0.){
-        painted=mix(painted,vec3(.14,.602,.709),.54);
-        if(worldPoint.y<-.64)discard;
+        if(worldPoint.y<-.555)discard;
+        vec3 foam=mix(vec3(.498,.874,.902),vec3(.981,.766,.543),weather.y);
+        foam=mix(foam,vec3(.182,.245,.399),weather.z);
+        painted=mix(painted,foam,.37);
     }
     gl_FragColor=vec4(painted,1.);
 }

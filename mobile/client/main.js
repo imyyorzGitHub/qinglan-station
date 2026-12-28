@@ -10,6 +10,7 @@ function frame(dt){
         cursorM=0;
         routes[stage.key].frame(gfx,gameTime,0,stage);
     }
+    gfx.finishBlock();gfx.finishSky();
     hud();tickMix(dt);
     frames++;
     if(!artReady){
