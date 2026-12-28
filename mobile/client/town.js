@@ -37,17 +37,25 @@ function shopSign(c,w,h){
     c.shadowColor='#562f1b';c.shadowBlur=4;c.shadowOffsetY=4;
     [...'风铃面包房'].forEach((ch,i)=>c.fillText(ch,w/2+(i-2)*161,h*.5));
 }
+function streetView(){
+    const low=atlas.lane.bounds[0],high=atlas.lane.bounds[1];
+    const x=camera.eye[0]-shopX,y=camera.eye[1],z=camera.eye[2]-shopZ;
+    return x>=low[0]&&x<=high[0]&&y>=low[1]&&y<=high[1]&&z>=low[2]&&z<=high[2];
+}
 function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false){
     const shop=trs(shopX,0,shopZ);
     const outfit=stage.key==="weave"?stage.candidate:book.outfit;
     const name=far?'BakeryLo':playable||r.low?'BakeryMid':'Bakery';
-    if(name==="BakeryMid"&&stage.key==="shop"&&book.phase===2)
+    const lane=far&&!r.casting&&streetView()?atlas.lane:null;
+    if(lane)r.prop(name,shop,STYLE,"prop",lane.Bakery);
+    else if(name==="BakeryMid"&&stage.key==="shop"&&book.phase===2)
         r.prop(name,shop,STYLE,"prop",atlas.stall.count);
     else r.prop(name,shop);
     const tiny=far&&(r.low||dist2eye(chimeX,chimeZ)>14.03)&&dist2eye(chimeX,chimeZ)>9.212;
     r.prop(tiny?'AwningLo':'Awning',product(shop,trs(2.59,2.81,3.69,0,1,0,0,.11+.89*open,.012+.988*open)),paintCanvas[outfit[0]]);
     const simple=far||r.low||playable;
-    if(!far)r.prop(simple?'CupboardLo':'Cupboard',product(shop,trs(2.59,0,.06)));
+    if(!far||!r.casting&&camera.eye[2]>shopZ+2.44)
+        r.prop(simple?'CupboardLo':'Cupboard',product(shop,trs(2.59,0,.06)),STYLE,"prop",lane?lane.Cupboard:0);
     r.prop(tiny?'HookTiny':simple?'HookLo':'Hook',product(shop,trs(4.4,2.68,3.24)));
     if(r.casting)return null;
     const sway=touch;

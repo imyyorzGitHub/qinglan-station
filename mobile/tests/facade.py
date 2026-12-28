@@ -7,15 +7,24 @@ import argparse
 from pathlib import Path
 from mobile_page import browser,mobile
 
-BOTH="""([low,openness])=>{
+BOTH="""([low,openness,lane])=>{
     const P=Pocket,g=P.gfx,gl=g.gl;
     P.quality=low?0:1;
-    P.setStage('shop');
-    P.stage.draw=P.stage.sash=openness;
+    if(lane){
+        P.landHere(lane[0],lane[1],.331);
+        P.toVillage(true);
+    }else{
+        P.setStage('shop');
+        P.stage.draw=P.stage.sash=openness;
+    }
     P.renderNow(.07);
-    const subset=P.atlas.stall.count;
-    const capture=(limit)=>{
-        P.atlas.stall.count=limit;
+    const shop=P.atlas.stall,street=P.atlas.lane,meshes=P.atlas.meshes;
+    const subset=shop.count,house=street.Bakery,shelf=street.Cupboard;
+    const capture=(reduced)=>{
+        if(lane){
+            street.Bakery=reduced?house:meshes.BakeryLo[1];
+            street.Cupboard=reduced?shelf:meshes.CupboardLo[1];
+        }else shop.count=reduced?subset:0;
         const report=P.renderNow(0);
         const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
         const bytes=new Uint8Array(w*h*4);
@@ -23,8 +32,10 @@ BOTH="""([low,openness])=>{
         if(gl.getError()||report.gl)throw Error('WebGL error');
         return {bytes,tri:report.faces};
     };
-    const all=capture(0),front=capture(subset);
+    const all=capture(false),front=capture(true);
     if(all.tri<=front.tri||!subset)throw Error("shop never used");
+    if(lane&&3*(all.tri-front.tri)!==meshes.BakeryLo[1]-house+meshes.CupboardLo[1]-shelf)
+        throw Error("the shelf or the house is missing");
     let change=0,total=0,delta=0;
     for(let k=0;k<all.bytes.length;k+=4){
         let d=0;
@@ -45,10 +56,15 @@ def compare(b,url,size,errors,dest):
         Pocket.change({story:3,flour:1,fruit:63,water:3,knead:1,tray:[0,0,1,1],trim:[0,1,2,3],phase:2});
     }""")
     for low,openness in ((True,0),(False,1)):
-        full,reduced,pixels,total,peak=p.evaluate(BOTH,[low,openness])
+        full,reduced,pixels,total,peak=p.evaluate(BOTH,[low,openness,None])
         print(size,"low" if low else "full",full,"→",reduced,"Δ",pixels,total,peak,flush=True)
         if dest:p.screenshot(path=dest/("shop-%d-%s.png"%(size[0],"lo" if low else "hi")))
         assert pixels==0,(size,low,pixels,total,peak)
+    if size in ((390,844),(844,390)):
+        for x,z in ((-.493,.713),(-2.975,2.534)):
+            full,reduced,pixels,total,peak=p.evaluate(BOTH,[True,0,[x,z]])
+            print(size,"street",x,z,full,"→",reduced,"Δ",pixels,total,peak,flush=True)
+            assert pixels==0,(size,x,z,pixels,total,peak)
     p.close()
 
 

@@ -266,7 +266,7 @@ TOWN = {
                     Cupboard=8370, Coral=4260, Fern=3560, Blue=3620, Rose=3210)},
     "distance": {key+"/"+key+"Lo": amt for key, amt in zip(
         "Bakery Coral Fern Blue Rose Windmill Mill Jetty Wheel".split(),
-        [3310,940,880,930,910,640,1070,1080,420])},
+        [3190,940,880,930,910,640,1070,1080,420])},
     "things":{**{"Bell/BellTiny":578,"Clapper/ClapperTiny":181,"Hook/HookTiny":250},**{'Parasol/ParasolLo':1520,'Shell/ShellLo':292,'Saltbread/SaltbreadLo':982,'Bell/BellLo':1590,'Clapper/ClapperLo':442,'Hook/HookLo':590,'Pie/PieLo':1200,'Roll/RollLo':824},**dict(Parasol=2650,Bell=13790,Clapper=2410,Blossom=2310,Copper=1730,Hook=3240,
                   Apricotgold=670,Dough=680,Saltbread=2430,Roll=4510,Pie=6050,Pan=754,
                   Board=352,Plate=590,Rolling=550,Basket=940,Shell=980,Coin=450,Heart=210,
@@ -370,6 +370,106 @@ def preserve_trims(opt,part,budget):
     return (*part[:-1],np.concatenate((rest[-1],ids[keep].ravel())))
 
 
+def bakery_inlay():
+    """Revolve the two-tone frame on the Blender gable, at street scale.
+
+    This keeps both concentric arcs round all the way to the top. Reducing
+    the two interlocked hoops together used to scatter white triangles.
+    """
+    xyz,normal,colour,mat,idx=[],[],[],[],[]
+    def point(p,tint,axis=(0.,0.,1.),metal=0):
+        xyz.append(p)
+        normal.append(axis)
+        colour.append([*tint,255])
+        mat.append(metal)
+        return len(mat)-1
+    def hoop(r,z,b,tint):
+        return [point((2.59+r*x,4.31+r*y,z),tint,(b*x,b*y,np.sqrt(1-b*b)))
+                for x,y in angles]
+    angles=[(np.cos(a),np.sin(a)) for a in np.arange(22)*(2*np.pi/22)]
+    jade=(36,125,118)
+    milk=(255,241,206)
+    for profile,tint in (
+        ([(.489,3.097,.94),(.454,3.183,.38),(.372,3.183,-.38)],jade),
+        ([(.372,3.183,-.24),(.353,3.176,-.36),(.346,3.119,-.98)],milk)
+    ):
+        last=hoop(*profile[0],tint)
+        for row in profile[1:]:
+            cur=hoop(*row,tint)
+            for j in range(len(angles)):
+                idx.extend([last[j-1],last[j],cur[j-1],cur[j-1],last[j],cur[j]])
+            last=cur
+    # Raised inlays occupy the same positions as the pins and wheat on
+    # the full-resolution Blender sign. Keep crisp edges in motion.
+    def foil(x,y,w,h,a,bevel=.0):
+        c,s=np.cos(a),np.sin(a)
+        tint=(252,221,151)
+        points=[point((x+c*u-s*v,y+s*u+c*v,3.784),tint,metal=2)
+                for u,v in ((w,0),(bevel,h),(-w,0),(-bevel,-h))]
+        idx.extend([*points[:3],points[0],points[2],points[3]])
+    for side in (-1,1):
+        for y in (2.94,3.30):foil(2.59+side*1.49,y,.036,.036,0.)
+        a=.46*side
+        x,y=2.59+side*1.29,3.14
+        foil(x,y,.014,.176,a)
+        for k in range(5):
+            d=.031*(1 if k%2 else -1)
+            up=.05*k-.085
+            foil(x+np.cos(a)*d-np.sin(a)*up,y+np.cos(a)*up+np.sin(a)*d,
+                 .025,.058,a-18*d)
+    size=len(mat)
+    return (np.array(xyz,'f'),np.array(normal,'f'),np.array(colour,'f')/255,
+            np.array(mat,'B')[:,None],np.zeros((size,2),'f'),np.zeros((size,3),'B'),
+            np.array(idx,np.uint32))
+
+
+def bakery_street(opt,part,budget):
+    """Remove the 14 box placeholders from the distant Blender export."""
+    x,y,z=part[0].T
+    faces=part[-1].reshape(-1,3)
+    boxes=((abs(x-2.59)<1.35)&(y>1.074)&(y<2.49)&(z>2.7)&(z<3.01))[faces].all(1)
+    assert boxes.sum()==14*12
+    faces=faces[~boxes]
+    # Preserve the facade. Weight the circular window's highlights and
+    # the wood above the counter with a separate target for the exterior.
+    top=((abs(x-2.59)<.54)&(abs(y-4.31)<.54)&(abs(z-3.14)<.21))[faces].all(1)
+    sign=((abs(x-2.59)<1.75)&(abs(y-3.12)<.386)&(abs(z-3.74)<.256))[faces].all(1)
+    rgb=np.rint(part[2][faces[:,0],:3]*255).astype(np.uint32)
+    tint=rgb@np.array([65536,256,1],np.uint32)
+    pane=top&np.isin(tint,[0x244f5a,0xf8db9b])
+    sign&=np.isin(tint,[0x226361,0x60372b,0xcd7744,0xeab458,0xf8db9b])
+    outline=sign&np.isin(tint,[0x226361,0x60372b,0xcd7744])
+    fixed=pane|outline
+    assert pane.sum()==38 and outline.sum()==132
+    def group(mask,n):
+        return opt.reduce((*part[:-1],faces[mask].ravel()),n)
+    fillet=bakery_inlay()
+    rest=budget-int(fixed.sum())-len(fillet[-1])//3
+    return opt.combine([group(fixed,0),fillet,group(~(top|sign),rest)])
+
+
+def towards_lane(part,bits,offset,box):
+    """Keep a draw prefix for cameras standing on the road.
+
+    For any point within this box the triangle's signed view volume is
+    bounded above by its value at one corner. Skip triangles only when the
+    entire box sees the back, with padding for rasterization precision.
+    """
+    lo,hi=bounds(part[0])
+    step=np.maximum((hi-lo)/((1<<bits)-1),1e-7)
+    v=lo+step*np.rint((part[0]-lo)/step)+np.array(offset)
+    t=part[-1].reshape(-1,3)
+    a,b,c=v[t].transpose(1,0,2)
+    area=np.cross(b-a,c-a)
+    corner=np.where(area>0,box[1],box[0])
+    toward=np.sum(area*(corner-a),axis=1)
+    pad=np.linalg.norm(area,axis=1)*np.linalg.norm(corner-a,axis=1)*.018
+    keep=toward>=-np.maximum(pad,8e-6)
+    count=int(np.count_nonzero(keep)*3)
+    assert 0<count<len(part[-1])
+    return (*part[:-1],np.vstack((t[keep],t[~keep])).ravel()),count
+
+
 def shop_window(part,bits,station):
     """Keep the entire original building, but sort the opening-shot faces first.
 
@@ -408,7 +508,7 @@ def shop_window(part,bits,station):
     return (*part[:-1],order)
 
 
-def model(opt,src,key,amount,bits,stall=None):
+def model(opt,src,key,amount,bits,stall=None,lane=None):
     lib = glb(src)
     parts = []
     if lib.actor:
@@ -434,11 +534,16 @@ def model(opt,src,key,amount,bits,stall=None):
             budget = max(10,round(amount*len(part[-1])/total))
             if part[3][0,0] == MATERIAL['Canopy']:
                 budget = 0  # crossed planes hold a painted alpha texture
-            if key=="Bakery" and src=="village":
+            if key=="Bakery" and src=="distance":
+                parts.append(bakery_street(opt,part,budget))
+            elif key=="Bakery" and src=="village":
                 parts.append(preserve_trims(opt,part,budget))
             else:parts.append(opt.reduce(part,budget))
     combined=opt.combine(parts)
     if stall is not None:combined=shop_window(combined,bits,stall)
+    if lane is not None:
+        offset=[2.59,0,.06] if key=="Cupboard" else [0,0,0]
+        combined,lane[key]=towards_lane(combined,bits,offset,lane["bounds"])
     return encode(combined,lib.actor,bits)
 
 
@@ -465,11 +570,13 @@ def compile_all(work):
     data,raw = animation(work / "poses.json")
     data["meshes"] = {}
     data["stall"] = {}
+    data["lane"] = {"bounds":[[-3,.45,9.25],[5,5.25,24]]}
     print("movement", len(raw), len(zlib.compress(raw,9)))
     for src, key, label, amount, bits in builds(work):
         assert label not in data["meshes"]
         station=data["stall"] if label=="BakeryMid" else None
-        spec, buf = model(opt,src,key,amount,bits,station)
+        lane=data["lane"] if label in ("CupboardLo","BakeryLo") else None
+        spec, buf = model(opt,src,key,amount,bits,station,lane)
         data["meshes"][label] = spec
         raw.extend(buf)
         print(label, spec[0], spec[1]//3, len(buf),len(zlib.compress(buf,6)))
