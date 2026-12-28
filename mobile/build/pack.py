@@ -126,6 +126,35 @@ def textures(work,output):
         shutil.copyfile(path,output/(name+".webp"))
 
 
+def brush_text(programs):
+    """The Bell face is only used for headings, letter signatures and the map.
+
+    Include the titles of *all* tickets, ships and letters, including
+    unopened ones. Read the same JSON literals as the client without
+    running the game on the build machine.
+    """
+    def table(name):
+        declaration = re.search(r"\bconst\s+" + name + r"\s*=\s*(\[)",programs)
+        if not declaration:
+            raise ValueError("Missing title list " + name)
+        return json.JSONDecoder().raw_decode(programs,declaration.start(1))[0]
+
+    headings = ["风铃面包房 等风铃响 晚饭时间 晴岚港的夏天",
+                "小镇海图 北 小满 同行的约定 各家的试吃单 第0123456789船"]
+    headings.extend(row[0] for row in table("outings"))
+    headings.extend(row[0]+row[1] for row in table("postLetters"))
+    headings.extend(table("cruises"))
+    # Literal headings inside journal leaves, and both arms of conditional
+    # page titles such as 出港小票 and 航海账单.
+    headings.extend(re.findall(r"<h2>([^'\"<]+)</h2>",programs))
+    for title in re.findall(r"\breturn\s+pageShell\(([^,]+),",programs):
+        words = re.findall(r"['\"]([^'\"]+)['\"]",title)
+        if not words:
+            raise ValueError("Declare brush glyphs for page title " + title)
+        headings.extend(words)
+    return ''.join(headings)
+
+
 def typeset(work,output,phrase):
     from fontTools import subset
     from fontTools.ttLib import TTFont
@@ -133,9 +162,15 @@ def typeset(work,output,phrase):
     # The brush subset is for the signboard and titles. Simplified Chinese
     # running text uses the device's UI font.
     glyphs = ''.join(sorted(set(re.findall(r"[\u3000-\u9fffA-Za-z0-9]",phrase))))
-    target = work / ("seal-"+hashlib.sha256(glyphs.encode()).hexdigest()[:16]+".woff2")
+    source = ART/"fonts"/"MaShanZheng-Regular.ttf"
+    checksum = hashlib.sha256(source.read_bytes())
+    checksum.update(glyphs.encode())
+    target = work / ("seal-"+checksum.hexdigest()[:16]+".woff2")
     if not target.exists():
-        font = TTFont(ART/"fonts"/"MaShanZheng-Regular.ttf",recalcTimestamp=False)
+        font = TTFont(source,recalcTimestamp=False)
+        missing = set(map(ord,glyphs)).difference(font.getBestCmap())
+        if missing:
+            raise ValueError("Missing title glyphs: "+''.join(map(chr,sorted(missing))))
         cfg = subset.Options()
         cfg.name_IDs = ['*']
         cfg.name_languages = ['*']
@@ -243,7 +278,7 @@ def build(work,output,debug):
     (output/'index.html').write_text(html)
     (output/'sea.css').write_text(compatibility_css((CLIENT/'sea.css').read_text()))
     source = js_code(output/'harbour.js',debug)
-    typeset(work,output,html+source)
+    typeset(work,output,brush_text(source))
 
 
 if __name__ == "__main__":
