@@ -70,6 +70,7 @@ async function measurePort(){
 }
 function margins(){
     const info=port.rect||{},safe=info.safeArea||{},hot=info.gestureArea||{};
+    const top0=view.top,left0=view.left,bottom0=view.bottom,right0=view.right;
     const frame=getComputedStyle($("safe"));
     const valid=n=>Number.isFinite(n)?n:0;
     const left=n=>max(0,valid(n));
@@ -78,11 +79,14 @@ function margins(){
     const present=r=>r&&r.width>0&&r.height>0&&Number.isFinite(r.bottom);
     const buttons=present(cap)?[cap]:[tops.back,tops.me,tops.share].filter(present);
     const y=buttons.reduce((v,r)=>max(v,r.bottom),0);
-    const fallback=window.xhs&&!port.rect?(view.land?39:56):0;
-    view.top=ceil(clamp(max(parseFloat(frame.paddingTop)||0,left(safe.top),y,fallback),0,view.h*.34));
-    view.left=ceil(clamp(max(parseFloat(frame.paddingLeft)||0,left(safe.left),left(hot.right)),0,view.w*.22));
-    view.right=ceil(clamp(max(parseFloat(frame.paddingRight)||0,right(view.w,safe.right)),0,view.w*.22));
-    view.bottom=ceil(clamp(max(parseFloat(frame.paddingBottom)||0,right(view.h,safe.bottom)),0,view.h*.28));
+    // CSS insets and the host menu may describe the same cutout. Use the
+    // greatest obstruction on each edge, never add the status bar twice.
+    const css=edge=>valid(parseFloat(frame.getPropertyValue("--safe-area-inset-"+edge)));
+    const fallback=window.xhs&&!buttons.length?(view.land?39:56):0;
+    view.top=ceil(clamp(max(css("top"),parseFloat(frame.paddingTop)||0,left(safe.top),y,fallback),0,view.h*.34));
+    view.left=ceil(clamp(max(css("left"),parseFloat(frame.paddingLeft)||0,left(safe.left),left(hot.right)),0,view.w*.22));
+    view.right=ceil(clamp(max(css("right"),parseFloat(frame.paddingRight)||0,right(view.w,safe.right)),0,view.w*.22));
+    view.bottom=ceil(clamp(max(css("bottom"),parseFloat(frame.paddingBottom)||0,right(view.h,safe.bottom)),0,view.h*.28));
     const root=document.documentElement;
     for(const edge of ['top','left','right','bottom']){
         root.style.setProperty('--'+edge,view[edge]+'px');
@@ -91,6 +95,7 @@ function margins(){
     root.classList.toggle("short",view.h-view.top-view.bottom<540);
     root.classList.toggle("tight",view.w-view.left-view.right<352);
     root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));
+    if(artReady&&(top0!==view.top||left0!==view.left||right0!==view.right||bottom0!==view.bottom))startClock();
 }
 function storageHelp(){
     return port.error||port.warning||(!port.store?"这里没能连接小红书存档。本次可以完整游玩，关闭页面后进度会清空。":"进度保存在小红书提供的本地空间。清理缓存或更换设备可能丢失手记。");

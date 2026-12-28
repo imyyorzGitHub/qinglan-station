@@ -228,7 +228,7 @@ function updateFeet(dt){
         const d=pair(a,next);
         vx=(next.x-a.x)/max(.00001,d);vz=(next.z-a.z)/max(.00001,d);
         intent=clamp((a.trail.length===1?d:3)*1.29,.37,1.);
-        if(a.walking&&!book.calm){
+        if(a.walking&&!book.calm&&gameTime>a.look){
             const turn=atan2(-vx,-vz);
             a.turn=angleTo(a.turn,turn,follow(2.771,dt));
         }
@@ -602,7 +602,7 @@ function townDrag(p){
     if(p.view){
         a.turn=p.startTurn-(p.x-p.ox)*.00671;
         a.pitch=clamp(p.pitch+(p.y-p.oy)*.003,.147,.946);
-        if(a.walking){a.walking=false;touchUp()}
+        if(a.walking)a.look=gameTime+2.36;
         return;
     }
     if(p.button&&!a.air&&!p.steer)return;

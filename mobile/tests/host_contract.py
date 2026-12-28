@@ -17,6 +17,9 @@ FAKE = """
     for(const key of ["localStorage","sessionStorage","indexedDB"]){
         Object.defineProperty(window,key,{get(){w.spy.push(key);throw Error("browser storage")}});
     }
+    if(o.inject)document.addEventListener("DOMContentLoaded",()=>{
+       for(const k of Object.keys(o.inject))document.documentElement.style.setProperty('--safe-area-inset-'+k,o.inject[k]);
+    });
     if(!o.sdk)return;
     const launch={miniToolEnv:{buildVersion:o.sdk}};
     const api={
@@ -28,7 +31,7 @@ FAKE = """
               statusBarHeight:41,
               gestureArea:{left:0,right:cap?0:22},
               safeArea:{left:0,top:41,bottom:innerHeight-26,right:innerWidth-4},
-              menuButtons:cap?{capsule:{bottom:88,width:91,height:38}}:
+              menuButtons:o.noMenu?{}:cap?{capsule:{bottom:88,width:91,height:38}}:
                   {back:{bottom:69,width:39,height:39},share:{bottom:73,width:37,height:40}}};
         },
         async getStorage({key}){
@@ -77,7 +80,9 @@ def verify(b,url,label,options,version,*,store=False,protected=False,race=False)
     hasHost=bool(options.get("sdk"))
     marks=p.evaluate("[P.view.top,P.view.left,P.view.bottom,P.view.right]")
     edges=([88,0,26,4] if options.get("cap") else [73,22,26,4]) if version>=9490 else [56 if hasHost else 0,0,0,0]
-    assert marks==edges,(label,marks)
+    if options.get("noMenu"):edges[0]=56
+    if options.get("expected"):edges=options['expected']
+    assert marks==edges,(label,marks,edges)
     before=p.evaluate("checks.data")
     if race:
         assert start[3]==3
@@ -125,6 +130,11 @@ def main():
         def check(label,version,save=False,protect=False,*,race=False,**kwargs):
             verify(b,url,label,dict(fast=not race,**kwargs),version,store=save,protected=protect,race=race)
         check("outside",0)
+        css={"top":"48px","left":"8px","right":"17.5px","bottom":"37px"}
+        check("CSS only",0,inject=css,expected=[48,8,37,18])
+        check("CSS + capsule",9550,True,sdk=9550000,cap=True,initial=None,
+              inject=css,expected=[88,8,37,18])
+        check("no buttons",9490,True,sdk=9490000,initial=None,noMenu=True)
         check("invalid",0,sdk="9.55")
         check("old",9459,sdk="9459999")
         check("missing writer",9460,sdk=9460000,onlyRead=True)
