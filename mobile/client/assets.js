@@ -35,6 +35,22 @@ class Stream{
         this.cursor=hi+p;
         return result;
     }
+    // Index and surface references are distances below the first unseen
+    // row. Zero consumes precisely one new row in the matching table.
+    references(count,limit){
+        const data=this.src,lo=this.cursor,hi=lo+count;
+        const refs=new Uint16Array(count);
+        let seen=0;
+        for(let i=0;i<count;i++){
+            const back=data[lo+i]+(data[hi+i]<<8);
+            if(back>seen)throw Error("模型索引有误");
+            refs[i]=seen-back;
+            if(!back)seen++;
+        }
+        this.cursor=hi+count;
+        if(seen!==limit)throw Error("模型缺列");
+        return refs;
+    }
 }
 function motions(){
     const io=new Stream('steps'),n=atlas.bones.length;
@@ -74,16 +90,22 @@ function decodeModel(name,cap){
     const meta=atlas.meshes[name],io=new Stream(name),total=meta[0],nidx=meta[1];
     const isSkin=meta[4]&1,hasUV=meta[4]&2;
     const palette=isSkin?paletteFor(name.replace(/(Lo|Mid)$/,''),cap):null;
-    const xyz=io.deltas(total,3),n=io.cursor,src=io.src,t=total;
-    io.cursor+=total*(isSkin?10:7);
-    const uv=hasUV?io.deltas(total,2):null;
-    const idx=io.deltas(nidx,1);
+    const m=meta[5],src=io.src;
+    const xyz=io.deltas(m,3),cols=io.cursor;
+    io.cursor+=m*(isSkin?8:5);
+    const uv=hasUV?io.deltas(m,2):null;
+    const reuse=m<total?io.references(total,m):null;
+    const n=io.cursor;
+    io.cursor+=total*2;
+    const idx=io.references(nidx,total);
+    if(io.cursor!==src.length)throw Error("模型长度有误");
     const stride=20+(hasUV?4:0)+(isSkin?4:0);
     const vbuf=new ArrayBuffer(stride*total);
     const f32=new Float32Array(vbuf),u16=new Uint16Array(vbuf),u8=new Uint8Array(vbuf);
     for(let i=0,v=0;i<total;i++,v+=stride){
-        for(let j=0;j<3;j++)f32[(v>>2)+j]=meta[2][j]+meta[3][j]*xyz[3*i+j];
-        let a=(src[n+i]<<24>>24)/127,b=(src[n+t+i]<<24>>24)/127;
+        const row=reuse?reuse[i]:i,attr=cols+row;
+        for(let j=0;j<3;j++)f32[(v>>2)+j]=meta[2][j]+meta[3][j]*xyz[3*row+j];
+        let a=(src[n+i]<<24>>24)/127,b=(src[n+total+i]<<24>>24)/127;
         const z=1-abs(a)-abs(b);
         if(z<0){
             const x=a;
@@ -91,16 +113,16 @@ function decodeModel(name,cap){
         }
         const s=127/sqrt(a*a+b*b+z*z);
         u8[v+12]=round(a*s);u8[v+13]=round(b*s);u8[v+14]=round(z*s);
-        u8[v+15]=src[n+6*t+i];
-        for(let k=0;k<4;k++)u8[v+16+k]=src[n+(k+2)*t+i];
+        u8[v+15]=src[attr+4*m];
+        for(let k=0;k<4;k++)u8[v+16+k]=src[attr+k*m];
         if(hasUV){
-            u16[(v+20)>>1]=uv[i*2]<<2;u16[(v+22)>>1]=uv[i*2+1]<<2;
+            u16[(v+20)>>1]=uv[row*2]<<2;u16[(v+22)>>1]=uv[row*2+1]<<2;
         }
         if(isSkin){
             const q=v+stride-4;
-            u8[q]=palette.map[src[n+7*t+i]];
-            u8[q+1]=palette.map[src[n+8*t+i]];
-            u8[q+2]=src[n+9*t+i];
+            u8[q]=palette.map[src[attr+5*m]];
+            u8[q+1]=palette.map[src[attr+6*m]];
+            u8[q+2]=src[attr+7*m];
         }
     }
     let body=nidx;

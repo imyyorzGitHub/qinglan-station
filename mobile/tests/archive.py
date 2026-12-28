@@ -64,6 +64,17 @@ class Entry(HTMLParser):
         if self.body:self.visible.append(txt)
 
 
+def check_references(data,n):
+    """Each record either introduces one item or reuses a preceding one."""
+    refs=len(data)//2
+    seen=0
+    for index in range(refs):
+        back=data[index]+256*data[refs+index]
+        assert back<=seen
+        seen+=int(back==0)
+    assert seen==n,(seen,n)
+
+
 def inspect_bundle(src):
     size=src.stat().st_size
     assert 0<size<=10*MiB
@@ -143,9 +154,14 @@ def inspect_bundle(src):
                 if key=="steps":
                     n=sum(a*(4*len(deck["bones"])+3*len(shift))*2 for a,_,_,shift in deck["motion"].values())
                 else:
-                    nv,ni,_,_,fmt=deck['meshes'][key]
-                    assert nv<=65535 and ni%3==0 and nv>0
-                    n=nv*(13+3*(fmt&1)+2*(fmt&2))+ni*2
+                    nv,ni,_,_,fmt,m=deck['meshes'][key]
+                    assert 0<m<=nv<=65535 and ni%3==0 and ni>0
+                    n=m*(11+3*(fmt&1)+2*(fmt&2))
+                    if m<nv:
+                        check_references(payload[n:n+nv*2],m)
+                        n+=nv*2
+                    n+=(nv+ni)*2
+                    check_references(payload[-2*ni:],nv)
                 assert record[0]==n,(key,n)
         assert max(blobs)<=100*1024
         voices={info[0] for group in deck["voices"].values() for info in group.values()}

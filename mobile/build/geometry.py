@@ -208,12 +208,82 @@ def bounds(pos):
     return lo,hi
 
 
+def split_corners(part,bits):
+    """Restore surface shading after a permissive edge collapse."""
+    pos,normal,colour,mat,uv,skin,idx=part
+    tris=idx.reshape(-1,3)
+    lo,hi=bounds(pos)
+    step=np.maximum((hi-lo)/((1<<bits)-1),1e-7)
+    coords=lo+step*np.rint((pos-lo)/step)
+    a,b,c=coords[tris].transpose(1,0,2)
+    face=np.cross(b-a,c-a)
+    size=np.linalg.norm(face,axis=1)
+    face/=np.maximum(size,1e-12)[:,None]
+    against=np.sum(face[:,None,:]*normal[tris],axis=2)
+    # Clear only misaligned normals on visible geometry. Ignore quantized
+    # zero-area faces and intentionally up-facing grass strips.
+    flip=(against<.19)&(size[:,None]>1e-8)&~np.isin(mat[tris,0],(9,14,15,18))
+    # Only split the affected corners. Average those on the same side of
+    # a panel and keep both colors and bone weights at their source vertex.
+    pack=np.argmax(abs(face),axis=1)
+    pack=pack*2+(np.take_along_axis(face,(pack[:,None]),axis=1)[:,0]>0)
+    where=np.nonzero(flip)
+    orig=tris[where]
+    remap,guide=np.unique(orig.astype(np.int64)*6+pack[where[0]],return_inverse=True)
+    gids=remap//6
+    corrected=np.zeros((len(remap),3))
+    np.add.at(corrected,guide,face[where[0]])
+    corrected/=np.maximum(np.linalg.norm(corrected,axis=1),1e-8)[:,None]
+    field=np.vstack((normal,corrected.astype(np.float32)))
+    indices=idx.copy()
+    indices[flip.ravel()]=len(pos)+guide
+    gather=np.r_[np.arange(len(pos)),gids]
+    # Preserve draw order (notably the two prefixes used by the shop).
+    # Number vertices by first use for the streaming reference decoder.
+    used,first=np.unique(indices,return_index=True)
+    take=used[first.argsort()]
+    keys=gather[take]
+    reorder=np.empty(len(gather),np.uint32)
+    reorder[take]=np.arange(len(take))
+    assert len(keys)<=65535
+    return pos[keys],field[take],colour[keys],mat[keys],uv[keys],skin[keys],reorder[indices]
+
+
+def references(indices):
+    """A zero introduces the next distinct item, otherwise look backwards."""
+    keys=indices.ravel().astype(np.int32)
+    tip=np.r_[0,np.maximum.accumulate(keys[:-1])+1]
+    assert np.all(tip>=keys) and tip.max()<=65535
+    distance=tip-keys
+    return distance.astype('u1').tobytes()+(distance>>8).astype('u1').tobytes()
+
+
+def surfaces(xyzq,channels,uvq):
+    """Share identical samples across hard edges. Normals stay independent."""
+    packed=np.column_stack([xyzq,channels,uvq]).astype('<u2')
+    rows=packed.view(np.dtype((np.void,packed.shape[1]*2))).ravel()
+    _,first,alias=np.unique(rows,return_index=True,return_inverse=True)
+    keep=first.argsort()
+    lookup=np.empty(len(keep),np.uint32)
+    lookup[keep]=np.arange(len(keep))
+    order=lookup[alias]
+    indices=first[keep]
+    assert np.array_equal(packed,packed[indices[order]])
+    return indices,order
+
+
+def geometry_size(spec):
+    nv,ni,_,_,fmt,m=spec
+    return ni*2 + nv*(4 if m<nv else 2) + m*(11+3*(fmt&1)+2*(fmt&2))
+
+
 def encode(part, actor, bits):
+    part=split_corners(part,bits)
     pos,norm,color,mat,uv,skin,idx = part
     lo,hi = bounds(pos)
     lim = (1<<bits)-1
     scale = np.maximum((hi-lo) / lim, 1e-7)
-    xyz = delta16(np.rint((pos-lo)/scale))
+    xyzq = np.rint((pos-lo)/scale).astype(np.uint16)
     # Octahedral normal; preserve hard edges and artist-painted colours.
     unit = norm / np.maximum(np.abs(norm).sum(1,keepdims=True),1e-6)
     o = np.where(unit[:,2:3]<0.,
@@ -221,16 +291,23 @@ def encode(part, actor, bits):
     rgb = np.clip(np.rint(color*255),0,255).astype(np.uint8)
     # A few bits of ambient occlusion suffice under the painterly light.
     rgb[:,3] = np.minimum(255, np.rint(rgb[:,3]/8)*8)
-    cols = [np.rint(o*127).astype('i1').view('u1'), rgb, mat]
+    cols = [rgb, mat]
     if actor:
         cols.append(skin)
     has_uv = bool(uv.any())
-    stream = xyz + np.column_stack(cols).T.tobytes()
+    channels = np.column_stack(cols)
+    uvq = np.clip(np.rint(uv*16383),0,16383).astype(np.uint16) if has_uv else np.empty((len(pos),0),np.uint16)
+    samples,aliases=surfaces(xyzq,channels,uvq)
+    octets = np.rint(o*127).astype('i1').T.tobytes()
+    stream = delta16(xyzq[samples])+channels[samples].T.tobytes()
     if has_uv:
-        stream += delta16(np.clip(np.rint(uv*16383),0,16383))
-    stream += delta16(idx)
+        stream += delta16(uvq[samples])
+    if len(samples)<len(pos):
+        stream += references(aliases)
+    stream += octets + references(idx)
     spec = [len(pos),len(idx),lo.tolist(),[round(v,12) for v in scale],
-            int(bool(actor))+2*int(has_uv)+4*int(bits==14)]
+            int(bool(actor))+2*int(has_uv)+4*int(bits==14),len(samples)]
+    assert len(stream)==geometry_size(spec)
     return spec, stream
 
 

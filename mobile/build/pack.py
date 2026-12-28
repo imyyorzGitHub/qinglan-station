@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 import zlib
 
-from geometry import GAME, HERE
+from geometry import GAME, HERE, geometry_size
 import mix
 
 CLIENT = HERE / 'client'
@@ -63,8 +63,8 @@ class Cargo:
         self.put("deck",data)
         offset = sum(n * (len(data['bones'])*4+3*len(shift))*2 for n,_,_,shift in data['motion'].values())
         self.put_bytes("steps",buf[:offset])
-        for key,(nv,ni,_,_,fmt) in data["meshes"].items():
-            end = offset + nv*(13+3*(fmt&1)+2*(fmt&2))+ni*2
+        for key,spec in data["meshes"].items():
+            end = offset + geometry_size(spec)
             self.put_bytes(key,buf[offset:end])
             offset = end
         assert offset == len(buf)
