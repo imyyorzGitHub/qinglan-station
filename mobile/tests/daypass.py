@@ -20,10 +20,10 @@ INSETS="""() => {
     });
     return P.measurePort()
 }"""
-AUDIT="""() => {
+AUDIT="""(bounds) => {
     const bad=[];
     for(const e of document.querySelectorAll('#hud button[data-id]')) {
-        const b=e.getBoundingClientRect(), v=P.view;
+        const b=e.getBoundingClientRect(), v=bounds||P.view;
         if(e.disabled||getComputedStyle(e).visibility==='hidden'||e.closest('[data-scroll]'))continue;
         const test=(x,y)=>document.elementFromPoint(x,y);
         const el=test(b.x+b.width*.5,b.y+b.height*.5);

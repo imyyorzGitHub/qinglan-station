@@ -82,17 +82,30 @@ function margins(){
     // CSS insets and the host menu may describe the same cutout. Use the
     // greatest obstruction on each edge, never add the status bar twice.
     const css=edge=>valid(parseFloat(frame.getPropertyValue("--safe-area-inset-"+edge)));
-    const fallback=window.xhs&&!buttons.length?(view.land?39:56):0;
-    view.top=ceil(clamp(max(css("top"),parseFloat(frame.paddingTop)||0,left(safe.top),y,fallback),0,view.h*.34));
-    view.left=ceil(clamp(max(css("left"),parseFloat(frame.paddingLeft)||0,left(safe.left),left(hot.right)),0,view.w*.22));
-    view.right=ceil(clamp(max(css("right"),parseFloat(frame.paddingRight)||0,right(view.w,safe.right)),0,view.w*.22));
-    view.bottom=ceil(clamp(max(css("bottom"),parseFloat(frame.paddingBottom)||0,right(view.h,safe.bottom)),0,view.h*.28));
+    // WindowInfo, env() and the simulator use physical WebView coordinates.
+    // Resolve obstructions there first, then permute edges for the player.
+    const w=display.width,h=display.height;
+    const cutout=max(css("top"),parseFloat(frame.paddingTop)||0,left(safe.top));
+    const fallback=window.xhs&&!buttons.length?(w>h?39:display.turn?max(56,cutout+42):56):0;
+    const top=ceil(clamp(max(cutout,y,fallback),0,h*.34));
+    const leftEdge=ceil(clamp(max(css("left"),parseFloat(frame.paddingLeft)||0,left(safe.left),left(hot.right)),0,w*.22));
+    const rightEdge=ceil(clamp(max(css("right"),parseFloat(frame.paddingRight)||0,right(w,safe.right)),0,w*.22));
+    const bottom=ceil(clamp(max(css("bottom"),parseFloat(frame.paddingBottom)||0,right(h,safe.bottom)),0,h*.28));
+    const edges=[top,rightEdge,bottom,leftEdge];
+    const first=(4+display.turn)%4;
+    view.top=edges[first];view.right=edges[(first+1)%4];
+    view.bottom=edges[(first+2)%4];view.left=edges[(first+3)%4];
     const root=document.documentElement;
     for(const edge of ['top','left','right','bottom']){
         root.style.setProperty('--'+edge,view[edge]+'px');
     }
     root.classList.toggle("horizon",view.land);
-    const w=view.w-view.left-view.right,h=view.h-view.top-view.bottom;
+    const usableWidth=view.w-view.left-view.right,usableHeight=view.h-view.top-view.bottom;
+    root.style.setProperty('--brand-size',min(usableWidth*.071,usableHeight*.161,85).toFixed(2)+'px');
+    fieldMargins(usableWidth,usableHeight,root);
+    if(artReady&&(top0!==view.top||left0!==view.left||right0!==view.right||bottom0!==view.bottom))touchUp();
+}
+function fieldMargins(w,h,root){
     view.columns=view.land&&h<540;
     // Keep a usable number pad even on split-screen phones. The camera
     // uses the same measure as CSS so controls cannot cover a dial.
@@ -100,7 +113,9 @@ function margins(){
     view.space=w-view.desk-11;
     root.style.setProperty("--desk",view.desk+"px");
     root.classList.toggle("columns",view.columns);
-    view.compact=view.land&&w<522;
+    // A menu at just one end can shrink one of the two columns by
+    // much more than half the total inset. Fit the narrower column.
+    view.compact=view.land&&w-abs(view.left-view.right)<522;
     root.classList.toggle("compact",view.compact);
     root.classList.toggle("shallow",view.land&&h<300);
     view.low=!view.land&&h<610;
@@ -110,7 +125,6 @@ function margins(){
     root.classList.toggle("short",view.h-view.top-view.bottom<540);
     root.classList.toggle("tight",view.w-view.left-view.right<352);
     root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));
-    if(artReady&&(top0!==view.top||left0!==view.left||right0!==view.right||bottom0!==view.bottom))touchUp();
 }
 function storageHelp(){
     if(daypass.home)return "一日票不存进度。轻点「换一站」就能换一张，再从票亭回到封面。";

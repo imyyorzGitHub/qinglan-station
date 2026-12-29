@@ -16,7 +16,7 @@ SHOTS={
 }
 
 CSS="""
-#hud .begin,#hud .sound-btn,#hud .tour-cover,#chime-hit,#toast,#petals {display:none!important}
+#hud .begin,#hud .sound-btn,#hud .tour-cover,#hud .turn-btn,#chime-hit,#toast,#petals {display:none!important}
 .title-safe {inset:0}
 .brand {top:4.18%;font-size:15.45vw;animation:none}
 .brand h1 {margin:.11em 0 0}

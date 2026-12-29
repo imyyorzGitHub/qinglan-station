@@ -66,6 +66,10 @@ function skipButton(name='略过'){
 function soundButton(){
     return roundButton('sound',book.volume?'sound':'mute',book.volume?'关闭声音':'开启声音','sound-btn');
 }
+function rotateButton(){
+    const next=view.land?"竖屏":"横屏";
+    return keyButton("rotate",next,"rotate","turn-btn",'aria-label="切换到'+next+'"');
+}
 function soundToggle(){
     const on=!book.volume;
     setAudioVolume(on?1:0);if(on)playCue('tinkle',.89);
@@ -102,7 +106,7 @@ function townHud(){
         (book.story>=3?currency():'')+'</div>'+
         keyButton("goal",'<span><b>'+guide+'</b><small>'+escapeText(moving?'正在前往 · '+walkingWhere:aim[2])+'</small></span>'+icon('go'),moving?"close":"compass","goal")+
         '</div><nav class="menu-top">'+roundButton("chart","map","小镇地图")+
-        roundButton("diary","book","店长手记")+(book.home?roundButton("yard","home","整理小院"):"")+(pad?focus:"")+'</nav>'+
+        roundButton("diary","book","店长手记")+(book.home?roundButton("yard","home","整理小院"):"")+(pad?focus:"")+rotateButton()+'</nav>'+
         '<div id="cursor" class="fixed-point"><span></span></div>'+
         '<div id="waypoint" class="fixed-point"><button type="button" data-id="beacon" aria-label="前往目标"><i>'+icon("pin")+'</i><strong id="toward"></strong></button></div>'+
         '<div class="board-bottom">'+(pad?
@@ -130,6 +134,14 @@ function townPins(){
             at.y=max(at.y,view.top+167);
         }else at.y-=28;
         at.y=max(view.top+136,at.y);
+        // Leave space for the vertical tools, including the screen button.
+        if(!view.land&&at.x>view.w-view.right-116){
+            const menuEnd=view.top+37+55*(3+Number(!!book.home)+Number(townHasPad()));
+            if(at.y<menuEnd){
+                if(menuEnd>view.h-view.bottom-111)hide=true;
+                else at.y=menuEnd;
+            }
+        }
         // Keep a clamped marker out of the thumb's landing area.
         if(townHasPad()&&at.x<view.left+148&&at.y>view.h-view.bottom-152){
             if(view.h-view.top-view.bottom>304)at.y=view.h-view.bottom-152;

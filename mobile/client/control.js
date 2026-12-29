@@ -18,17 +18,44 @@ function repeatsTouch(e){
 }
 function runAction(id){
     if(!id||paused)return;
+    if(id==="rotate"||/^screen-(auto|portrait|landscape|left|right)$/.test(id)){screenAction(id);return}
     if(id==="tickets-back"){leaveTrip();return}
     if(id==='sound'){soundToggle();return}
     const where=routes[stage.key];
     if(where.action)where.action(id);
 }
-function scrolling(target){return !target.closest("[data-plot]")&&!!target.closest("[data-scroll]")}
+// Most WebViews scroll along the device axis, even inside a rotated
+// element. Keep native scrolling until the axes actually diverge.
+function scrollPage(target){
+    return target.closest("[data-plot]")?null:target.closest("[data-scroll]");
+}
+function scrolling(target){return !display.turn&&!!scrollPage(target)}
+let coastFrame=0;
+function stopPageGlide(){
+    if(coastFrame)cancelAnimationFrame(coastFrame);
+    coastFrame=0;
+}
+function glidePage(p){
+    const node=p.page;
+    let speed=p.scrollSpeed||0,last=performance.now();
+    if(book.calm||!p.handled||last-p.scrolledAt>90||abs(speed)<.1)return;
+    function tick(now){
+        coastFrame=0;
+        if(!node.isConnected||document.hidden||stage.seq!==p.seq)return;
+        const dt=clamp(now-last,1,45),start=node.scrollTop;
+        last=now;
+        node.scrollTop=start+speed*dt;
+        speed*=Math.exp(-dt/153);
+        if(abs(speed)>.05&&start!==node.scrollTop)coastFrame=requestAnimationFrame(tick);
+    }
+    coastFrame=requestAnimationFrame(tick);
+}
 function finger(id){
     return input&&input.id===id?input:partner&&partner.id===id?partner:null;
 }
-function pointerBegin(target,x,y,id){
+function pointerBegin(target,clientX,clientY,id){
     if(paused||partner||finger(id))return;
+    stopPageGlide();
     const control=target.closest('button');
     if(control&&control.disabled)return;
     if(scrolling(target)&&!control)return;
@@ -39,20 +66,38 @@ function pointerBegin(target,x,y,id){
     if(input&&(stage.key!=="town"||!pairThumbs(input,button,pad)))return;
     if(!routes[stage.key].still&&!gauge.down)gauge.down=performance.now();
     audioReady(stage.key==="cover"?button:"");
+    const {x,y}=fieldPoint(clientX,clientY);
     const p={x,y,ox:x,oy:y,px:x,py:y,button,pad,node:control,id,travel:0,
              at:gameTime,downTime:performance.now(),seq:stage.seq,scroll:!!target.closest('[data-scroll]')};
     if(input)partner=p;else input=p;
     if(p.node)p.node.classList.add('pressed');
+    const page=display.turn&&scrollPage(target);
+    if(page){
+        p.page=page;p.scrollStart=page.scrollTop;p.scrolledAt=p.downTime;
+        return;
+    }
     const route=routes[stage.key];
     if(route.down)route.down(p);
 }
-function pointerMove(x,y,id){
+function pointerMove(clientX,clientY,id,final=false){
     const p=finger(id);
     if(!p||p.id!==id||p.seq!==stage.seq)return;
+    const {x,y}=fieldPoint(clientX,clientY);
+    if(final&&x===p.x&&y===p.y)return;
     p.px=p.x;p.py=p.y;
     p.x=x;p.y=y;
     p.travel=max(p.travel,hypot(x-p.ox,y-p.oy));
     if(p.scroll&&p.travel>9)p.handled=true;
+    if(p.page){
+        if(p.handled){
+            const now=performance.now(),dt=max(8,now-p.scrolledAt);
+            p.page.scrollTop=p.scrollStart+p.oy-y;
+            p.scrollSpeed=clamp((p.py-y)/dt,-2.4,2.4);
+            p.scrolledAt=now;
+            if(p.node)p.node.classList.remove("pressed");
+        }
+        return;
+    }
     const route=routes[stage.key];
     if(route.move)route.move(p);
 }
@@ -68,12 +113,18 @@ function pointerRelease(id,cancel=false){
     partner=null;
     forgetFinger(p);
     if(p.seq!==stage.seq)return;
+    if(p.page){
+        if(!cancel&&p.handled)glidePage(p);
+        else if(!cancel&&p.button)runAction(p.button);
+        return;
+    }
     const route=routes[stage.key];
     if(cancel){if(route.cancel)route.cancel(p);return}
     if(route.up)route.up(p);
     if(!p.handled&&p.seq===stage.seq&&p.button&&p.travel<24)runAction(p.button);
 }
 function inputCancel(){
+    stopPageGlide();
     if(partner)pointerRelease(partner.id,true);
     if(input)pointerRelease(input.id,true);
     village.held=null;
@@ -110,8 +161,7 @@ function legacyTouchStart(event){
                 if(e.type==="touchmove")pointerMove(t.clientX,t.clientY,id);
                 else{
                     // WebKit may coalesce the final motion into touchend.
-                    if(e.type==="touchend"&&stage.key==="town"&&
-                       (slot.x!==t.clientX||slot.y!==t.clientY))pointerMove(t.clientX,t.clientY,id);
+                    if(e.type==="touchend"&&stage.key==="town")pointerMove(t.clientX,t.clientY,id,true);
                     pointerRelease(id,e.type==="touchcancel");
                     noteLift(t.clientX,t.clientY);
                 }
@@ -136,8 +186,7 @@ function wire(){
         });
         play.addEventListener('pointermove',e=>pointerMove(e.clientX,e.clientY,e.pointerId));
         play.addEventListener('pointerup',e=>{
-            const f=finger(e.pointerId);
-            if(f&&(f.x!==e.clientX||f.y!==e.clientY))pointerMove(e.clientX,e.clientY,e.pointerId);
+            pointerMove(e.clientX,e.clientY,e.pointerId,true);
             pointerRelease(e.pointerId);
             noteLift(e.clientX,e.clientY);
         });

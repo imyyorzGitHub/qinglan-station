@@ -168,7 +168,7 @@ function dollSlot(s,p){
     for(let j=0;j<4;j++){
         const item=$("doll"+j);
         if(!item)continue;
-        const box=item.getBoundingClientRect();
+        const box=fieldBox(item);
         if(p.x>=box.left&&p.x<=box.right&&p.y>=box.top&&p.y<=box.bottom)return j;
     }
     return hitProjected(s.hits,p,max(29,view.w*.063));

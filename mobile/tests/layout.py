@@ -19,13 +19,14 @@ SIZES = [
     (568,320),(800,345),(740,360),(822,434),(632,450),(1000,920),
     (520,471),(582,440)
 ]
-CHECK="""() => {
+CHECK="""(bounds) => {
     const audit=SHARED_BUTTON_CHECK;
+    const safe=bounds||P.view;
     const problems=[],shorts=[],cut=[],crosses=[],counts={};
     function check(section){
         const key=P.stage.key+':'+section;
         P.renderNow(.31);
-        const bad=audit();
+        const bad=audit(safe);
         if(bad.length)problems.push([key,...bad]);
         const seen=[];
         const compare=["button","#walk-pad",".wallet",".soda-mark",".soda-tanks",".bar-title",
@@ -35,7 +36,7 @@ CHECK="""() => {
             const b=e.getBoundingClientRect();
             if(b.width<=1||!b.height||getComputedStyle(e).visibility==='hidden'||e.closest('[data-scroll]'))continue;
             const name=e.dataset.id||e.id||e.classList[0];
-            if(e.tagName!=="BUTTON"&&(b.left<P.view.left-1||b.top<P.view.top-1||b.right>innerWidth-P.view.right+1||b.bottom>innerHeight-P.view.bottom+1))
+            if(e.tagName!=="BUTTON"&&(b.left<safe.left-1||b.top<safe.top-1||b.right>innerWidth-safe.right+1||b.bottom>innerHeight-safe.bottom+1))
                 crosses.push([key,name,"bounds",Math.round(b.left),Math.round(b.top),Math.round(b.right),Math.round(b.bottom)]);
             for(const other of seen){
                 if(e.contains(other[0])||other[0].contains(e))continue;

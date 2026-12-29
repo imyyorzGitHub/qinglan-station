@@ -1,6 +1,7 @@
 // Thin ink custom icons. Filled regions use the secondary gold of the
 // shop, all Latin-less silhouettes fit the same 32-unit square.
 const inkPaths={
+    rotate:'<rect x="4" y="9" width="24" height="14" rx="3"/><path d="M24 15v2M10 5a12 12 0 0 1 13 1m-1-4 2 4-5 1M22 27a12 12 0 0 1-13-1m1 4-2-4 5-1"/>',
     bell:'<path d="M12 7a4 4 0 0 1 8 0m-5 19c1 3 4 2 5 0"/><path class="fill" d="M4 24c3-4 4-5 4-10 0-10 16-10 16 0 0 5 1 6 4 10-8 2-16 2-24 0Z"/><path d="M8 19q8 2 17 0M12 13q.4-2 2-2"/>',
     wheat:'<path d="M4 29 28 4M16 16C8 13 11 8 12 6c3 2 6 6 4 10Zm-6 6c-6-1-7-6-6-9 4 .2 7 5 6 9Zm6-6c2 5 8 4 11 3-2-4-7-6-11-3Zm-6 6c3 6 7 5 11 4-3-5-7-6-11-4Z"/><path class="fill" d="M20 12c-1-6 3-9 8-9 0 5-3 10-8 9Z"/>',
     bag:'<path d="M6 10c0-9 20-9 20 0l2 14c1 5-25 5-24 0ZM5 10h22M11 9V6m10 3V6"/><path class="fill" d="M10 19h12v6H10zm4-8h4v5h-4z"/>',

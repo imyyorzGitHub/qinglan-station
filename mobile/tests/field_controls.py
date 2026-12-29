@@ -92,8 +92,29 @@ def check(client,url,engine,out):
         assert '停一停' not in btn('goal').inner_text()
         assert '给陶叔送海盐包' in btn('goal').inner_text()
         shot('05-stopped')
+        # No viewport resize or native orientation support during these taps.
+        tap('rotate');pad.wait_for();next_frames()
+        assert '竖屏' in btn('rotate').inner_text()
+        assert p.evaluate('[innerWidth,innerHeight]')==[390,844]
+        box=pad.bounding_box()
+        assert box['x']<120 and box['y']<120,box
+        drag(box['x']+47,box['y']+47,29,15,stick=True)
+        shot('06-locked')
+        tap('diary');tap('leaf-3');wait('screen-right')
+        drag(68,456,160,0)
+        assert p.locator('#spread').evaluate('s=>s.scrollTop')>80
+        tap('screen-right')
+        tap('leave');pad.wait_for();next_frames()
+        box=pad.bounding_box()
+        assert box['x']>200 and box['y']>600,box
+        drag(box['x']+47,box['y']+47,-31,-17,stick=True)
+        shot('07-reversed')
+        tap('rotate');next_frames()
+        assert not pad.count() and '横屏' in btn('rotate').inner_text()
+        assert '给陶叔送海盐包' in btn('goal').inner_text()
+        shot('08-restored')
         assert not errors and not requests,(errors,requests)
-        print('PASS',engine,client.version,'pan, walking, landscape stick and all three settings',flush=True)
+        print('PASS',engine,client.version,'pan, walking, stick, locked window, left/right and restore',flush=True)
     except Exception:
         print(p.locator('#hud').inner_text()[:230],flush=True)
         shot('failure')

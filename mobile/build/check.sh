@@ -52,6 +52,7 @@ run_case recovery python3 -u tests/lifecycle.py "$target" --frames "$results/rec
 run_case chapter python3 -u tests/chapter.py "$target" --route split --shots "$results/chapter"
 if [[ "${1:-}" != "--quick" ]]; then
     run_case layout python3 -u tests/layout.py "$target" -o "$results/layout.json"
+    run_case rotation python3 -u tests/rotation.py "$target"
     run_case press python3 -u tests/press.py "$target" "$results/press"
     run_case facade python3 -u tests/facade.py "$target" --shots "$results/shop"
     run_case audio-chromium python3 -u tests/listen.py "$target"

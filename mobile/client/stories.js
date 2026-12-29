@@ -13,7 +13,7 @@ function coverHtml(){
                         '<div class="read-diary">收拾手记…</div>')+
         '<span class="pull-hint">'+(!resumed?'也可以用手指拨动金铃':escapeText(job()[1]))+'</span>'+
         (port.store&&!port.error?'':'<span class="unavailable">'+(port.ready?saveLabel():'')+'</span>')+
-        '</div>'+soundButton()+(port.ready?keyButton("tickets","一日票","ticket","tour-cover"):"")+'</div>'+
+        '</div>'+soundButton()+rotateButton()+(port.ready?keyButton("tickets","一日票","ticket","tour-cover"):"")+'</div>'+
         (!resumed?'<div id="chime-hit" class="fixed-point"><i class="twinkle"></i><i class="twinkle"></i></div>':'');
 }
 function stageBell(r,t,dt,s){

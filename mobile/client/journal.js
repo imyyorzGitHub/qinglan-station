@@ -157,7 +157,7 @@ function fitMap(s){
 }
 function chartTap(p){
     if(p.travel>20||p.button||village.air)return;
-    const rect=$('chart-map').getBoundingClientRect();
+    const rect=fieldBox($('chart-map'));
     const x=400*(p.x-rect.left)/rect.width,z=420*(p.y-rect.top)/rect.height;
     if(x<0||z<0||x>400||z>420)return;
     const dest={x:(x-200)/8.74,z:(z-200)/8.74};
@@ -368,6 +368,12 @@ function settingsPage(s){
     const vib=supported(9500,"vibrateShort");
     return '<div class="storage-hint"><b id="save-state">'+saveLabel()+'</b>'+
       (daypass.home?ticketMark():port.store?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
+      '<h3>屏幕方向　<small>本次游玩</small></h3>'+
+      '<div class="preference">'+leafToggle("screen-auto","跟随窗口",display.mode==="auto")+
+      leafToggle("screen-portrait","竖屏",display.mode==="portrait")+
+      leafToggle("screen-landscape","横屏",display.mode==="landscape")+'</div>'+
+      (display.turn&&view.land?'<div class="preference">'+leafToggle("screen-left","顶端朝左",display.side===1)+
+         leafToggle("screen-right","顶端朝右",display.side===-1)+'</div>':'')+
       '<h3>声音</h3>'+sel("volume-",["静音","轻声","自然"],!book.volume?0:book.volume===1?2:1)+
       '<h3>移动摇杆　<small>'+(townHasPad()?"左下角显示":"已隐藏")+'</small></h3>'+
       sel("stick-",["仅横屏","不显示","一直显示"],book.stickMode)+
@@ -484,7 +490,7 @@ routes.diary={
     down(p){
         const el=document.querySelector(".trial-art");
         if(p.button||!el)return;
-        const a=el.getBoundingClientRect();
+        const a=fieldBox(el);
         if(p.x<a.left||p.x>a.right||p.y<a.top||p.y>a.bottom)return;
         p.plot=a;
         trialAtPointer(stage,p);

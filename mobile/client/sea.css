@@ -3,6 +3,7 @@
 html,body,#play{margin:0;width:100%;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 html{background:#84cfe5;color:#fff7df;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
 #play,#sea,#hud,#splash,#safe{position:absolute;top:0;left:0;width:100%;height:100%}
+#play{transform-origin:0 0}
 #safe{visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #splash{display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(160deg,#4187a6,#087477);color:#fff7da}
 #splash strong{font:normal 12vmin Bell,serif;text-shadow:0 4px 0 #204e53}
@@ -26,7 +27,7 @@ body,html,#play{touch-action:manipulation}
 #splash .primary,#splash .small{margin-top:18px}
 #hud .skip{position:absolute;right:calc(var(--right) + 16px);top:calc(var(--top) + 11px)}
 #hud .primary.gold{background:linear-gradient(#ffe48a,#ffbd4e);border-color:#ffdc89}
-#toast{position:absolute;z-index:3;left:50%;top:calc(var(--top) + 131px);max-width:86%;padding:10px 16px;border-radius:27px;display:flex;align-items:center;opacity:0;text-align:center;line-height:1.5;font-size:14px;color:#fff9df;box-shadow:0 3px 7px #27190a3a;background:#16453df2;border:1px solid #ffdb95c2;transform:translate(-50%,13px);transition:opacity .26s,transform .28s;pointer-events:none;width:max-content}
+#toast{position:absolute;z-index:3;left:calc((100% + var(--left) - var(--right)) / 2);top:calc(var(--top) + 131px);max-width:calc(100% - var(--left) - var(--right) - 26px);padding:10px 16px;border-radius:27px;display:flex;align-items:center;opacity:0;text-align:center;line-height:1.5;font-size:14px;color:#fff9df;box-shadow:0 3px 7px #27190a3a;background:#16453df2;border:1px solid #ffdb95c2;transform:translate(-50%,13px);transition:opacity .26s,transform .28s;pointer-events:none;width:max-content}
 #toast.lit{opacity:1;transform:translate(-50%,0)}
 #toast .symbol{width:20px;height:20px;margin-right:8px;color:#ffebbd}
 #shade,#petals,.veil,.title-wash,.map-wash,.title-safe{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}
@@ -37,6 +38,14 @@ body,html,#play{touch-action:manipulation}
 @keyframes gust{0%{transform:translate(0,0) rotate(20deg)}55%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.42)}}
 .title-wash{background:linear-gradient(180deg,rgba(2,45,62,.41),rgba(33,83,73,.03) 27%,transparent 63%,rgba(36,34,24,.25) 77%,rgba(35,36,24,.68) 100%)}
 .title-safe{top:var(--top);bottom:var(--bottom);left:var(--left);right:var(--right)}
+#hud .turn-btn{height:45px;min-width:47px;padding:0 12px 0 9px;border-radius:24px;background:var(--slate);color:#fff4d4;border:1.5px solid #ffe7ac;font-size:14px;box-shadow:0 2px 0 #6039106b,0 2px 5px #361b133d,inset 0 0 0 2px #285758;white-space:nowrap;flex:none}
+#hud .turn-btn .symbol{width:24px;height:24px;color:#ffda87;margin-right:5px}
+.horizon #hud .turn-btn .symbol{transform:rotate(90deg)}
+#hud .title-safe .turn-btn{position:absolute;right:13px;top:10px}
+#hud .menu-top .turn-btn,.tight #hud .title-safe .turn-btn{flex-direction:column;width:47px;height:47px;padding:0;border-radius:16px;font-size:11px}
+#hud .menu-top .turn-btn .symbol,.tight #hud .title-safe .turn-btn .symbol{width:22px;height:22px;margin:0 0 1px}
+.compact #hud .menu-top .turn-btn{width:40px;min-width:40px;height:40px;border-radius:14px;position:absolute;right:0;top:46px}
+.compact #hud .menu-top .turn-btn .symbol{height:19px;margin:0}
 .brand{position:absolute;top:6.35%;width:100%;color:#fff5d3;text-align:center;font-size:calc(58px * var(--unit));filter:drop-shadow(0px 2px 3px #21291d70);animation:arrive .81s ease-out both}
 @keyframes arrive{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:translateY(0)}}
 .edition{display:flex;align-items:center;justify-content:center;font-size:13px;letter-spacing:.12em;color:#fff9da;font-weight:600;text-shadow:0 1px 3px #2c3726}
@@ -66,7 +75,7 @@ body,html,#play{touch-action:manipulation}
 .twinkle+.twinkle{top:auto;left:88%;bottom:-6px;animation-delay:1.348s}
 @keyframes glisten{0%,25%,100%{transform:rotate(10deg) scale(0);opacity:0}43%{transform:rotate(15deg) scale(1.15);opacity:1}59%{transform:rotate(32deg) scale(0);opacity:0}}
 .veil{background:linear-gradient(0deg,#201c1499,transparent 35%)}
-#hud .dialogue,.subtitles{position:absolute;left:50%;bottom:calc(var(--bottom) + 28px);margin:0;transform:translateX(-50%);text-align:left;width:calc(100% - var(--left) - var(--right) - 38px);max-width:586px}
+#hud .dialogue,.subtitles{position:absolute;left:calc((100% + var(--left) - var(--right)) / 2);bottom:calc(var(--bottom) + 28px);margin:0;transform:translateX(-50%);text-align:left;width:calc(100% - var(--left) - var(--right) - 38px);max-width:586px}
 #hud .dialogue{padding:31px 21px 24px;min-height:144px;display:block;background:linear-gradient(151deg,#fffbea,#fff0cd);color:#2c423a;border:2px solid #dcac64;box-shadow:0 4px 0 #81562de6,0 8px 20px #3022186b,inset 0 0 0 3px #fffbe8,inset 0 0 0 4px #b9935f60;border-radius:23px 27px 24px 25px;line-height:1.644}
 .speaker{position:absolute;top:-20px;left:19px;display:flex;align-items:center;min-height:39px;color:#fff4ce;letter-spacing:.101em;background:#16554d;border:1.5px solid #ffe6a4;border-radius:20px 16px 18px 14px;box-shadow:0 2px #6243249c;min-width:99px;justify-content:center;transform:rotate(-2deg);font-size:16px;padding:2px 15px}
 .speaker .symbol{width:20px;height:20px;color:#ffdf85;margin-right:7px}
@@ -84,7 +93,7 @@ body,html,#play{touch-action:manipulation}
 .wallet{margin-left:6px;font-size:14px}
 .wallet .symbol{color:#b46722}
 .wallet .symbol+.symbol{margin-left:7px}
-#hud .goal{padding:8px 13px 8px 8px;margin:8px 0 0 0;border:1px solid #edcf8a;border-radius:22px 14px 16px 14px;box-shadow:0 3px 6px #2e1a0c31;max-width:calc(100vw - var(--left) - var(--right) - 88px);text-align:left;justify-content:flex-start;color:var(--ink);background:#fff4dbea;line-height:1.337}
+#hud .goal{padding:8px 13px 8px 8px;margin:8px 0 0 0;border:1px solid #edcf8a;border-radius:22px 14px 16px 14px;box-shadow:0 3px 6px #2e1a0c31;max-width:calc(var(--field-width,100vw) - var(--left) - var(--right) - 88px);text-align:left;justify-content:flex-start;color:var(--ink);background:#fff4dbea;line-height:1.337}
 .goal .symbol{width:25px;height:25px;margin:0 8px 0 2px;color:#ab5427}
 .goal .symbol:last-child{width:14px;opacity:.71;color:var(--ink);margin:0 0 0 10px}
 .goal b{font-size:15px;letter-spacing:.022em}
@@ -119,7 +128,7 @@ body,html,#play{touch-action:manipulation}
 .toolbar{right:calc(var(--right) + 13px)}
 .bar-title{padding:8px 14px;min-height:38px;margin-left:7px;font-size:16px}
 .toolbar .bar-title+*{margin-left:auto!important}
-html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
+html.horizon .brand{width:44%;left:2%;top:12%;font-size:var(--brand-size,6.364vw)}
 .horizon .begin{left:3%;right:auto;bottom:7%;width:41%}
 .horizon #hud .begin-btn{font-size:18px;min-height:50px;min-width:166px}
 .horizon .pull-hint{margin-top:12px;font-size:12px}
@@ -132,27 +141,21 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon.short .center-hud{flex-direction:row-reverse;align-items:center;margin:0 15px;min-height:52px}
 .horizon.short #hud .context{flex:none;min-height:48px;font-size:15px;padding:6px 13px}
 .horizon.short .trick{flex:1;margin:4px 8px}
-@media(max-height:373px){
-    .horizon #hud .goal{min-height:47px;max-width:201px;padding:6px 7px 6px 7px;margin-top:5px}
-    .horizon .goal .symbol{width:21px;margin:0 5px 0 0}
-    .horizon .goal .symbol:last-child{width:12px;margin:0 0 0 3px}
-    .horizon .goal small{font-size:11px}
-}
-@media(max-height:373px) and (max-width:606px){
-    .horizon #hud .goal{padding:5px 7px 5px 6px;max-width:194px}
-    .horizon .goal .symbol{width:19px;margin-right:4px}
-    .horizon .goal .symbol:last-child{display:none}
-    .horizon.short .center-hud{margin:0 12px}
-    .horizon.short #hud .context{max-width:68%;font-size:14px;padding:5px 10px}
-}
-@media(max-width:546px) and (max-height:319px){
-    .horizon .board-top{top:calc(var(--top) + 4px)}
-    .horizon #hud .goal{min-height:44px;margin-top:3px;padding-top:4px;padding-bottom:4px}
-    .horizon .board-bottom{bottom:calc(var(--bottom) + 6px)}
-    .horizon.short #hud .context{min-height:44px;max-width:100%}
-    .horizon.short .center-hud{justify-content:center}
-    .horizon.short .context+.trick{display:none}
-}
+.low-goal.horizon #hud .goal{min-height:47px;max-width:201px;padding:6px 7px 6px 7px;margin-top:5px}
+.low-goal.horizon .goal .symbol{width:21px;margin:0 5px 0 0}
+.low-goal.horizon .goal .symbol:last-child{width:12px;margin:0 0 0 3px}
+.low-goal.horizon .goal small{font-size:11px}
+.small-goal.horizon #hud .goal{padding:5px 7px 5px 6px;max-width:194px}
+.small-goal.horizon .goal .symbol{width:19px;margin-right:4px}
+.small-goal.horizon .goal .symbol:last-child{display:none}
+.small-goal.horizon.short .center-hud{margin:0 12px}
+.small-goal.horizon.short #hud .context{max-width:68%;font-size:14px;padding:5px 10px}
+.tiny-goal.horizon .board-top{top:calc(var(--top) + 4px)}
+.tiny-goal.horizon #hud .goal{min-height:44px;margin-top:3px;padding-top:4px;padding-bottom:4px}
+.tiny-goal.horizon .board-bottom{bottom:calc(var(--bottom) + 6px)}
+.tiny-goal.horizon.short #hud .context{min-height:44px;max-width:100%}
+.tiny-goal.horizon.short .center-hud{justify-content:center}
+.tiny-goal.horizon.short .context+.trick{display:none}
 .compact .menu-top{top:calc(var(--top) + 2px)}
 .compact #hud .menu-top .round{width:40px;height:40px}
 .compact .menu-top button+button{margin-left:5px!important}
@@ -189,11 +192,9 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon .task-actions{margin:0 0 0 15px}
 .horizon .task-hint{font-size:14px}
 .horizon #hud .primary{min-height:45px;font-size:16px;padding:5px 19px}
-@media (max-height:610px) and (orientation:portrait){
-.task-foot{bottom:calc(var(--bottom) + 13px)}
-.task-actions{margin-top:9px}
-.task-hint{font-size:14px;padding:6px 10px}
-}
+.low-task .task-foot{bottom:calc(var(--bottom) + 13px)}
+.low-task .task-actions{margin-top:9px}
+.low-task .task-hint{font-size:14px;padding:6px 10px}
 
 
 .gauge{display:block;width:95%;height:9px;border-radius:5px;box-shadow:inset 0 1px 2px #2f150485;background:#42371f96;overflow:hidden;border:1px solid #ffde91ab;margin:6px auto 1px}
@@ -237,13 +238,11 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon #hud .work-tools .symbol,.horizon #hud .recipe-main .symbol:first-child{display:none}
 .horizon #hud .work-tools .round .symbol{display:block}
 .horizon #hud .moulds button{font-size:13px}
-@media (max-height:660px) and (orientation:portrait){
-.work-orders{bottom:calc(var(--bottom) + 9px)}
-.choices,.moulds{margin:6px 0 10px}
-#hud .recipe{padding:3px}
-.recipe-main .symbol{height:23px}
-.counter-text{font-size:12px}
-}
+.low-tray .work-orders{bottom:calc(var(--bottom) + 9px)}
+.low-tray .choices,.low-tray .moulds{margin:6px 0 10px}
+.low-tray #hud .recipe{padding:3px}
+.low-tray .recipe-main .symbol{height:23px}
+.low-tray .counter-text{font-size:12px}
 
 
 .oven-meter{position:absolute;height:24px;left:13%;right:13%;bottom:calc(var(--bottom) + 149px);background:#163f3be8;border:2px solid #fff7d9;box-shadow:0 2px 2px #6d3a25,0 0 0 2px #b47848;border-radius:13px}
@@ -278,23 +277,21 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .family-actions{display:flex;justify-content:center;align-items:center;margin:25px auto 0;text-shadow:none}
 #hud .family-actions .small{margin-right:13px}
 .tight #hud .family-actions button{font-size:14px;padding:6px 11px}
-@media(max-height:626px){
-.family-title{top:calc(var(--top) + 9px)}
-.family-title h2{font-size:29px;margin:2px auto}
-.family-bottom{bottom:calc(var(--bottom) + 13px)}
-.family-bottom p{font-size:14px;margin:5px auto}
-.family-actions{margin-top:9px}
-}
-@media(orientation:landscape) and (max-height:530px){
-.family-title{right:auto;width:26%;left:calc(var(--left) + 11px)}
-.family-title small{font-size:12px}
-.family-title .symbol{width:16px;margin:0 3px}
-.family-bottom small{display:none}
-}
+.low-family .family-title{top:calc(var(--top) + 9px)}
+.low-family .family-title h2{font-size:29px;margin:2px auto}
+.low-family .family-bottom{bottom:calc(var(--bottom) + 13px)}
+.low-family .family-bottom p{font-size:14px;margin:5px auto}
+.low-family .family-actions{margin-top:9px}
+.wide-family .family-title{right:auto;width:26%;left:calc(var(--left) + 11px)}
+.wide-family .family-title small{font-size:12px}
+.wide-family .family-title .symbol{width:16px;margin:0 3px}
+.wide-family .family-bottom small{display:none}
 
 /* The chart and diary respect both the device insets and the host capsule. */
 [data-scroll]{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto}
 [data-scroll] button{touch-action:pan-y}
+.turned [data-scroll],.turned [data-scroll] button{touch-action:none;-webkit-overflow-scrolling:auto}
+.preference+.preference{margin-top:7px}
 .book-bg{position:absolute;left:0;top:0;right:0;bottom:0;background-color:#255550;background-image:repeating-linear-gradient(115deg,#0d3f3b40 0,#0d3f3b40 1px,transparent 1px,transparent 12px)}
 .atlas-bg{background-color:#1e5b58}
 .page-inset{position:absolute;display:flex;flex-direction:column;top:calc(var(--top) + 9px);left:calc(var(--left) + 11px);right:calc(var(--right) + 11px);bottom:calc(var(--bottom) + 13px);max-width:852px;margin:0 auto}
@@ -407,10 +404,8 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .tight #hud button.leaf-toggle,.short #hud button.leaf-toggle{font-size:13px;padding:5px}
 .tight .remainder,.short .remainder{font-size:14px;padding:6px 2px}
 .tight .trial-head>b,.short .trial-head>b{font-size:14px;padding:8px}
-@media(min-width:650px) and (min-height:640px){
-.spread{padding:25px 31px}
-.article,.journal-letter,.materials,#hud .link-row,.storage-hint,.spread h3,.spread .note-p,.preference,.switch-book,.seal-book{max-width:620px;margin-left:auto;margin-right:auto}
-}
+.large-page .spread{padding:25px 31px}
+.large-page .article,.large-page .journal-letter,.large-page .materials,.large-page #hud .link-row,.large-page .storage-hint,.large-page .spread h3,.large-page .spread .note-p,.large-page .preference,.large-page .switch-book,.large-page .seal-book{max-width:620px;margin-left:auto;margin-right:auto}
 
 
 .yard-panel{position:absolute;bottom:calc(var(--bottom) + 12px);left:calc(var(--left) + 11px);right:calc(var(--right) + 11px);border:2px solid #ffd180;padding:11px;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 #874e2e,0 4px 13px #4d30265e;max-width:516px;margin:auto}
@@ -514,11 +509,9 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .tight #hud .coupon em,.tight .booking .stock,.tight .booking p{font-size:12px}
 .tight #hud .shortcuts .symbol{display:none}
 .horizon .booking{left:50%;bottom:calc(var(--bottom) + 12px)}
-@media(max-height:700px){
-.booking p{margin:6px 0 4px;min-height:30px;font-size:13px}
-.booking .stock{padding:5px 0}
-#hud .coupon{height:55px;padding:2px}
-}
+.low-booking .booking p{margin:6px 0 4px;min-height:30px;font-size:13px}
+.low-booking .booking .stock{padding:5px 0}
+.low-booking #hud .coupon{height:55px;padding:2px}
 .short #hud .coupon{height:51px;padding:2px;font-size:14px;margin:2px}
 .short #hud .coupon em,.short .booking .stock,.short .booking p{font-size:12px}
 .short #hud .booking-actions .round{width:42px;height:42px}
@@ -667,14 +660,12 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon .paper-nav{grid-area:4/2}
 .horizon .paper-small{grid-area:5/2}
 .horizon .paper-stats b{padding:0 5px}
-@media(max-width:365px),(max-height:355px){
-    #paper-bakery .symbol{width:15px;height:15px;margin-right:2px}
-    .paper-crown b{font-size:16px}
-    #paper-bakery .paper-prices button{font-size:14px}
-    .paper-hint{font-size:12px}
-    .paper-small{font-size:11px}
-    #splash.rest .small,#splash.rest .primary{margin-top:12px}
-}
+.small-paper #paper-bakery .symbol{width:15px;height:15px;margin-right:2px}
+.small-paper .paper-crown b{font-size:16px}
+.small-paper #paper-bakery .paper-prices button{font-size:14px}
+.small-paper .paper-hint{font-size:12px}
+.small-paper .paper-small{font-size:11px}
+.small-paper #splash.rest .small,.small-paper #splash.rest .primary{margin-top:12px}
 @media(prefers-reduced-motion:reduce){#paper-bakery .sweet svg{animation:none}}
 
 #hud .embroidery-row{width:100%;justify-content:space-between;padding:8px 14px;margin-bottom:7px;background:#f9e2b8;border-radius:14px;min-height:50px;color:#563d2e}
@@ -701,11 +692,9 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
 .horizon.short .tailoring .task-actions{margin:0 0 0 6px}
 #hud .tailoring .task-actions .primary{padding:6px 12px;min-width:103px}
 .horizon.short .tailoring .task-hint{min-width:85px}
-@media(max-width:365px),(max-height:375px){
-    #hud .flower-sale .small,#hud .flower-sale .primary{padding:4px 12px;font-size:14px}
-    .horizon .flower-sale .task-hint{display:none}
-    .horizon .flower-sale .task-hint:only-child{display:block}
-}
+.small-flower #hud .flower-sale .small,.small-flower #hud .flower-sale .primary{padding:4px 12px;font-size:14px}
+.small-flower.horizon .flower-sale .task-hint{display:none}
+.small-flower.horizon .flower-sale .task-hint:only-child{display:block}
 
 /* The first HTML frame stays readable while the WebView mounts the
    archive, loads the diary and links programs. */

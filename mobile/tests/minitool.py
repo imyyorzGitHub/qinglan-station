@@ -95,6 +95,46 @@ class Simulator:
     def capture(self, name):
         self.run("e2e_screenshot", shot="mcp" + name)
 
+    def rotate(self):
+        # The simulator stays at 390 x 844 throughout this trip.
+        def rect(selector):
+            dom = json.loads(self.run("e2e_dom", selector=selector, maxNodes=10))
+            return dom["sampledNodes"][0]["rect"]
+
+        self.tap("rotate")
+        self.read("竖屏")
+        self.capture("Wide")
+        self.tap("tickets")
+        self.read("三只派")
+        self.tap("pick-3")
+        self.read("清早的第二声铃")
+        self.tap("depart")
+        self.read("推摇杆骑车")
+        pad = rect("#walk-pad")
+        assert pad["x"] < 135 and pad["y"] < 180, pad
+        self.capture("Ride")
+        before = rect("#waypoint")
+        self.run("e2e_interact", action="swipe", x=204, y=565,
+                 toX=204, toY=465, duration=540)
+        after = rect("#waypoint")
+        print("Locked portrait, sideways swipe", before, after, flush=True)
+        assert sum(abs(before[k]-after[k]) for k in ("x", "y")) > 10
+        self.tap("focus")
+        self.tap("diary")
+        self.read("设置")
+        self.tap("leaf-3")
+        self.read("顶端朝右")
+        self.tap("screen-right")
+        self.capture("Hand")
+        self.tap("leave")
+        self.read("推摇杆骑车")
+        pad = rect("#walk-pad")
+        assert pad["x"] > 180 and pad["y"] > 520, pad
+        self.capture("Flipped")
+        self.tap("rotate")
+        self.read("点地面骑车")
+        self.capture("Restored")
+
     def ride(self):
         self.read("三只派")
         self.tap("pick-3")
@@ -147,18 +187,21 @@ class Simulator:
         self.read("收购 2 / 10")
         self.capture("Train")
 
-    def exercise(self, directory, count, *, town=False):
+    def exercise(self, directory, count, *, town=False, rotate=False):
         view = {"width": 390, "height": 844, "deviceScaleFactor": 1}
         info = json.loads(self.run("e2e_open", distDir=str(directory), viewport=view))
         try:
             assert info["entry"] == "index.html" and info["fileCount"] == count
             self.read("摇响")
             self.capture("Cover")
-            self.tap("tickets")
-            if town:
-                self.ride()
+            if rotate:
+                self.rotate()
             else:
-                self.bakery()
+                self.tap("tickets")
+                if town:
+                    self.ride()
+                else:
+                    self.bakery()
             health = json.loads(self.run("e2e_health"))
             logs = json.loads(self.run("e2e_logs"))
             counts = health["counts"]
@@ -172,7 +215,9 @@ class Simulator:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("zip", type=Path)
-    parser.add_argument("--town", action="store_true", help="Check the bicycle camera and optional stick")
+    cases = parser.add_mutually_exclusive_group()
+    cases.add_argument("--town", action="store_true", help="Check the bicycle camera and optional stick")
+    cases.add_argument("--rotate", action="store_true", help="Turn and flip the game in a portrait WebView")
     parser.add_argument("--cli", default="redminitool-manage")
     parser.add_argument("--browser", default=shutil.which("chromium"))
     parser.add_argument("--out", type=Path, default=Path(".private/results/mcp"))
@@ -198,7 +243,7 @@ def main():
         with subprocess.Popen([str(Path(cli).absolute()), "mcp"], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, cwd=home, env=env) as pipe:
             try:
-                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town)
+                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town, rotate=args.rotate)
             finally:
                 pipe.stdin.close()
                 try:

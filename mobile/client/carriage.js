@@ -148,7 +148,7 @@ function guestUnder(p){
     for(let i=0;i<6;i++){
         const cell=$('pass'+i);
         if(!cell)continue;
-        const box=cell.getBoundingClientRect();
+        const box=fieldBox(cell);
         if(p.x>=box.left&&p.x<box.right&&p.y>=box.top&&p.y<box.bottom)return i;
     }
     return -1;
