@@ -28,7 +28,7 @@ CHECK="""() => {
         const bad=audit();
         if(bad.length)problems.push([key,...bad]);
         const seen=[];
-        const compare=["button",".wallet",".soda-mark",".soda-tanks",".bar-title",
+        const compare=["button","#walk-pad",".wallet",".soda-mark",".soda-tanks",".bar-title",
             ".soda-story",".soda-name",".source-count",".trip-label",".price-line",
             ".offer-lamp",".caption",".act-data",".wood-hint",".counter-text",".booking .stock"];
         for(const e of document.getElementById('hud').querySelectorAll(compare.join(","))){
@@ -74,6 +74,9 @@ CHECK="""() => {
     check("letter");
     P.change({story:3});
     P.landHere(-.493,.713);P.toVillage(true);check("parcel");
+    P.change({stickMode:2});check("always-stick");
+    P.change({stickMode:1});check("tap-only");
+    P.change({stickMode:0});
     for(const k of ["sluice","mill","orchard"])go(k);
     P.change({water:3,fruit:63,flour:1});
     go("dough");

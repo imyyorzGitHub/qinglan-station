@@ -20,7 +20,7 @@ PLACES="""() => {
     for(const key of Object.keys(points)){
         const {x,y}=points[key];
         const margin=4;
-        for(const e of document.querySelectorAll('#hud button,.row-status,.trick')){
+        for(const e of document.querySelectorAll('#hud button,.row-status,.trick,#walk-pad')){
             if(getComputedStyle(e).visibility==='hidden')continue;
             const box=e.getBoundingClientRect();
             if(x>=box.left-margin&&x<=box.right+margin&&y>=box.top-margin&&y<=box.bottom+margin)

@@ -85,9 +85,11 @@ function hudTitle(title,extra='',layout=''){
 
 function townHud(){
     const a=village,aim=job(),spot=a.nearest,top=spot&&spot.key===aim[0],moving=a.walking;
-    const hint=!book.guide?"":onWheels()?(a.walking?"拖动可接手骑车":a.speed<.1?"点目标带路 · 拖动骑车":"骑车中 · 松手停车"):a.air?(a.fly?"拖动滑翔 · 再按收伞":"长按撑伞 · 滑动转向"):moving?"拖动可接手带路":
-         book.steps<5.86?"点地面走路 · 点目标带路":
-         book.steps<20?"拖动上方看四周 · 拖动下方跑":
+    const pad=townHasPad(),focus=roundButton("focus","compass","镜头回到身后","recenter");
+    const hint=!book.guide?"":a.air?(a.fly?"拖伞转向 · 轻点收伞":"按住跳跃撑伞"):moving?"带路中 · 滑动看四周":
+         onWheels()?(pad?"推摇杆骑车 · 松手停车":"点地面骑车 · 滑动看四周"):
+         book.steps<5.86?"点地面走 · 滑动看四周":
+         book.steps<20?(pad?"推摇杆跑 · 滑动看四周":"点目标带路 · 双指缩放"):
          book.steps<41?"长按跳跃撑起风伞":"";
     const context=spot&&!a.gesture&&!moving?
         action("interact",top?aim[1]:spotNames[spot.key],spot.key==='cat'?'cat':spot.key==='lift'?'wind':spot.key==='shell'?'shell':'go',"context"):"";
@@ -100,10 +102,11 @@ function townHud(){
         (book.story>=3?currency():'')+'</div>'+
         keyButton("goal",'<span><b>'+guide+'</b><small>'+escapeText(moving?'正在前往 · '+walkingWhere:aim[2])+'</small></span>'+icon('go'),moving?"close":"compass","goal")+
         '</div><nav class="menu-top">'+roundButton("chart","map","小镇地图")+
-        roundButton("diary","book","店长手记")+(book.home?roundButton("yard","home","整理小院"):"")+'</nav>'+
+        roundButton("diary","book","店长手记")+(book.home?roundButton("yard","home","整理小院"):"")+(pad?focus:"")+'</nav>'+
         '<div id="cursor" class="fixed-point"><span></span></div>'+
         '<div id="waypoint" class="fixed-point"><button type="button" data-id="beacon" aria-label="前往目标"><i>'+icon("pin")+'</i><strong id="toward"></strong></button></div>'+
-        '<div class="board-bottom">'+roundButton("focus","compass","转向前方","recenter")+
+        '<div class="board-bottom">'+(pad?
+          '<div id="walk-pad" role="img" aria-label="移动摇杆，拖动行走，松开停步"><i></i><i></i><i></i><i></i><span></span></div>':focus)+
         '<div class="center-hud">'+context+(hint?'<small class="trick">'+hint+'</small>':'')+'</div>'+
         keyButton("fly",'<span>'+(onWheels()?"下车":a.air?(a.fly?"收伞":"撑伞"):"跳跃")+'</span>',onWheels()?"bike":a.air?"fly":"wind","jump")+
         '</div>';
@@ -127,16 +130,30 @@ function townPins(){
             at.y=max(at.y,view.top+167);
         }else at.y-=28;
         at.y=max(view.top+136,at.y);
+        // Keep a clamped marker out of the thumb's landing area.
+        if(townHasPad()&&at.x<view.left+148&&at.y>view.h-view.bottom-152){
+            if(view.h-view.top-view.bottom>304)at.y=view.h-view.bottom-152;
+            else at.x=view.left+148;
+        }
         setText("toward",a.walking?ceil(pair(a,p))+" m":onWheels()&&breakfastJob()?job()[1]:spotNames[p.key]||job()[1]);
+        // On a split-screen phone there is no free column between the
+        // hands and the character. The identical goal stays at top left.
+        if(view.land&&view.w-view.left-view.right<448&&at.y>view.h-view.bottom-152)hide=true;
         positionTag('waypoint',at,!hide,true);
     }
     const cur=$("cursor");
     if(!cur)return;
-    const pad=townFinger("steer");
+    const steer=townFinger("steer"),pad=$("walk-pad");
     if(pad){
-        const dx=pad.x-pad.padX,dy=pad.y-pad.padY,d=max(1,hypot(dx,dy));
-        const k=min(d,28)/d;
-        positionTag(cur,{x:pad.padX,y:pad.padY,depth:1});
-        cur.firstChild.style.transform='translate3d('+dx*k+'px,'+dy*k+'px,0)';
-    }else cur.style.visibility="hidden";
+        const active=!!(steer&&steer.pad);
+        pad.classList.toggle("pushed",active);
+        if(!active&&pad.lastChild.style.transform)pad.lastChild.style.transform="";
+    }
+    if(!steer||steer.pad)cur.style.visibility="hidden";
+    if(!steer)return;
+    const dx=steer.x-steer.padX,dy=steer.y-steer.padY,d=max(1,hypot(dx,dy));
+    const k=min(d,steer.pad?23:28)/d;
+    const knob=steer.pad?pad.lastChild:cur.firstChild;
+    if(!steer.pad)positionTag(cur,{x:steer.padX,y:steer.padY,depth:1});
+    knob.style.transform='translate3d('+dx*k+'px,'+dy*k+'px,0)';
 }

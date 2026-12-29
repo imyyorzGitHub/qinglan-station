@@ -99,6 +99,18 @@ body,html,#play{touch-action:manipulation}
 #hud .context{padding:6px 19px;min-width:0;font-size:16px;max-width:100%}
 #cursor{width:84px;height:84px;border-radius:50%;background:#16413852;box-shadow:inset 0 0 0 2px #fff6d566}
 #cursor span{position:absolute;left:23px;top:23px;border:1px solid #b77c39de;width:38px;height:38px;border-radius:50%;background:#fff5ceba}
+/* The painted disc is also the entire hit area, with no invisible gutters. */
+#walk-pad{flex:none;position:relative;width:94px;height:94px;pointer-events:auto;touch-action:none;border:1.5px solid #ffeab6cc;border-radius:50%;cursor:grab;background:radial-gradient(circle,#285a4f3b 42%,#113c36a6 71%);box-shadow:0 2px 5px #2c1c1036,inset 0 0 0 3px #153c3947}
+#walk-pad>*{position:absolute;pointer-events:none}
+#walk-pad i{width:8px;height:8px;left:50%;top:50%;margin:-4px 0 0 -4px;border-top:2px solid #fff5d2;border-left:2px solid #fff5d2;transform:translateY(var(--arrow-y,-37px)) rotate(45deg)}
+#walk-pad i:nth-child(2){transform:rotate(90deg) translateY(var(--arrow-y,-37px)) rotate(45deg)}
+#walk-pad i:nth-child(3){transform:rotate(180deg) translateY(var(--arrow-y,-37px)) rotate(45deg)}
+#walk-pad i:nth-child(4){transform:rotate(270deg) translateY(var(--arrow-y,-37px)) rotate(45deg)}
+#walk-pad span{width:38px;height:38px;top:50%;left:50%;margin:-19px 0 0 -19px;background:linear-gradient(145deg,#fff7d6,#ebbd6b);border:1.5px solid #ffefc6;box-shadow:0 2px 4px #2c1c1059,inset 0 0 0 3px #c99c596b;border-radius:50%;transition:transform .12s ease-out}
+#walk-pad span:before{content:"";position:absolute;top:50%;left:50%;width:8px;height:8px;margin:-4px;background:#97642d;border-radius:2px;transform:rotate(45deg)}
+#walk-pad.pushed{background-color:#17473ca6;cursor:grabbing}
+#walk-pad.pushed span,.still #walk-pad span{transition:none}
+.tight #walk-pad,.shallow #walk-pad{width:82px;height:82px;--arrow-y:-31px}
 #hud #waypoint button{display:flex;flex-direction:column;filter:drop-shadow(0 2px 1px #2e241975);min-width:55px;min-height:52px}
 #waypoint strong{order:-1;font-size:12px;background:#17443ee0;color:#fffbd9;padding:4px 8px;border:1px solid #ffe4ac;border-radius:16px;white-space:nowrap}
 #waypoint i{display:block;color:#90441c;margin-top:1px;animation:updown 1.98s ease-in-out infinite}
@@ -137,8 +149,13 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:6.364vw}
     .horizon .board-top{top:calc(var(--top) + 4px)}
     .horizon #hud .goal{min-height:44px;margin-top:3px;padding-top:4px;padding-bottom:4px}
     .horizon .board-bottom{bottom:calc(var(--bottom) + 6px)}
-    .horizon.short #hud .context{min-height:44px}
+    .horizon.short #hud .context{min-height:44px;max-width:100%}
+    .horizon.short .center-hud{justify-content:center}
+    .horizon.short .context+.trick{display:none}
 }
+.compact .menu-top{top:calc(var(--top) + 2px)}
+.compact #hud .menu-top .round{width:40px;height:40px}
+.compact .menu-top button+button{margin-left:5px!important}
 .horizon #hud .dialogue{bottom:calc(var(--bottom) + 15px);min-height:95px;padding:21px 20px 18px}
 .horizon .speaker{min-height:32px;font-size:15px;top:-18px}
 .horizon .speech{font-size:16px;line-height:1.53;padding-bottom:9px}

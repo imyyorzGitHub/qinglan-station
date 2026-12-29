@@ -3,7 +3,7 @@
 // other personal data are needed. The town and its rules are the usual ones.
 const outings=[
     ["三只派之后","案板","pie","还差一枚贝币。最后一团面，能把三只派变成四份点心吗？"],
-    ["借一阵风","面包房上空","fly","白色风圈能把你托上屋顶。等伞高过屋脊，往前滑，去拿那封信。"],
+    ["借一阵风","面包房上空","fly","白色风圈能把你托上屋顶。等伞高过屋脊，从右下角的伞向上拖，去拿那封信。"],
     ["落进篮子里","向阳杏林","fruit","摇动最后一棵树，拖着篮子接杏。掉在草地上也能捡起来。"],
     ["清早的第二声铃","海边小路","bike","第一声车铃送早餐，第二声向街坊问早。先去谁家？"],
     ["三勺花蜜","售卖窗","seed","用手指画出糖霜花。蜜只有三勺，挑几份值得细细装点的点心吧。"],
@@ -17,7 +17,7 @@ const outings=[
 ];
 const daypass={home:null,index:0,mode:1};
 function keepComfort(from,to){
-    for(const k of ["volume","calm","detail","haptics","guide"])to[k]=from[k];
+    for(const k of ["volume","calm","detail","haptics","guide","stickMode"])to[k]=from[k];
 }
 function boothMusic(){cue("porcelain","hearth",.357)}
 function openBooth(){
@@ -51,7 +51,7 @@ function unpackTicket(index){
 }
 function resetTour(){
     NAV.ok=null;stopWalking();
-    Object.assign(village,{zoom:1,pitch:.392,turn:0,look:0,air:0,fly:false,gesture:"",
+    Object.assign(village,{zoom:1,pitch:.392,turn:0,look:false,air:0,fly:false,gesture:"",
         end:null,active:null,nearest:null,vy:0,speed:0});
     Object.assign(pathBell,{rise:0,turn:0,initial:true,lean:0,spin:0,active:null});
     hideToast();hush();

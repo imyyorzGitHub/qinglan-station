@@ -369,13 +369,16 @@ function settingsPage(s){
     return '<div class="storage-hint"><b id="save-state">'+saveLabel()+'</b>'+
       (daypass.home?ticketMark():port.store?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
       '<h3>声音</h3>'+sel("volume-",["静音","轻声","自然"],!book.volume?0:book.volume===1?2:1)+
+      '<h3>移动摇杆　<small>'+(townHasPad()?"左下角显示":"已隐藏")+'</small></h3>'+
+      sel("stick-",["仅横屏","不显示","一直显示"],book.stickMode)+
+      '<p class="note-p">轻点地面走过去，滑动画面看四周。想自己跑，就从左下角的摇杆推起，松手停步。</p>'+
       '<h3>画面　<small>'+detail+'</small></h3>'+sel("detail-",["自动","省电","精细"],book.detail)+
       '<div class="switch-book">'+leafToggle("calm","减弱动效",book.calm)+leafToggle("tips","路标提示",book.guide)+
       (vib?leafToggle("buzz","轻振反馈",book.haptics):"")+'</div>'+
       linkRow("meter","画面自检","查看帧间隔与触控响应","wind")+
       '<h3>带麦粒出门</h3>'+
-      '<p class="note-p">点地面散步。拖动下方自由跑，拖动上方看四周。双指捏合或张开放大缩小，左下角的罗盘能复位。点左上角的目标，小满会自己找路，再点一次停下。</p>'+
-      '<p class="note-p">跑步时另一只手能跳跃或转视角。单手也可以长按跳跃撑伞，接着滑动转向。白色风圈能把你托上屋顶，再点一次就能收伞。想逛别处，打开海图点地名。</p>'+
+      '<p class="note-p">点左上角的目标，小满会自己找路，再点一次停下。路上也能滑动看风景，双指捏合或张开调远近。点罗盘，镜头就回到身后。</p>'+
+      '<p class="note-p">长按跳跃撑伞，拖动右下角的伞转向，轻点收伞。白色风圈能把你托上屋顶。想逛别处，打开海图点地名。</p>'+
       '<p class="note-p">案板上的点心可以拖动。原料还没用完时，拿面团碰一只派，试试能不能拆成甜卷。压花只改变模样，不会涨价。</p>'+
       '<p class="note-p">键盘也能用方向键或 WASD 走路，空格跳跃，E 互动。点下方可回到封面。</p>'+
       keyButton("j-cover","回到封面","bell","small")+
@@ -406,7 +409,8 @@ function changeSettings(id,s){
     if(id==="calm"){
         book.calm=!book.calm;
         document.documentElement.classList.toggle("still",book.calm);
-    }else if(id==="tips")book.guide=!book.guide;
+    }else if(/^stick-[012]$/.test(id))book.stickMode=Number(id.slice(-1));
+    else if(id==="tips")book.guide=!book.guide;
     else if(id==="buzz"){book.haptics=!book.haptics;haptic()}
     else if(id.startsWith("volume-")){
         setAudioVolume([0,.41,1][Number(id.slice(7))]);

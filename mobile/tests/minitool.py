@@ -95,7 +95,59 @@ class Simulator:
     def capture(self, name):
         self.run("e2e_screenshot", shot="mcp" + name)
 
-    def exercise(self, directory, count):
+    def ride(self):
+        self.read("三只派")
+        self.tap("pick-3")
+        self.read("清早的第二声铃")
+        self.tap("depart")
+        self.read("点地面骑车")
+
+        def marker(shot):
+            dom = json.loads(self.run("e2e_dom", selector="#waypoint", maxNodes=12))
+            node = dom["sampledNodes"][0]
+            assert "送早餐给阿穗" in node["text"]
+            box = node["rect"]
+            self.capture(shot)
+            return box["x"], box["y"]
+
+        x, y = marker("Before")
+        self.run("e2e_interact", action="swipe", x=261, y=506,
+                 toX=161, toY=506, duration=570)
+        self.read("滑动看四周")
+        u, v = marker("After")
+        print("Bicycle marker", (x, y), "→", (u, v), flush=True)
+        assert abs(x-u) + abs(y-v) > 20
+        self.tap("focus")
+        self.tap("diary")
+        self.read("设置")
+        self.tap("leaf-3")
+        self.read("一直显示")
+        self.tap("stick-2")
+        self.tap("leave")
+        self.read("推摇杆骑车")
+        self.capture("Stick")
+
+    def bakery(self):
+        self.read("三只派")
+        self.tap("depart")
+        self.read("预计 9 枚")
+        self.capture("Tray")
+        # One physical gesture, from the last ball of dough into a pie.
+        self.run("e2e_interact", action="swipe", x=86, y=250,
+                 toX=127, toY=398, duration=550)
+        self.read("预计 10 枚")
+        self.capture("Split")
+        self.tap("tickets-back")
+        self.read("三只派")
+        self.tap("pick-6")
+        self.read("阁楼小火车")
+        self.tap("depart")
+        self.read("收购 0 / 10")
+        self.tap("plus0")
+        self.read("收购 2 / 10")
+        self.capture("Train")
+
+    def exercise(self, directory, count, *, town=False):
         view = {"width": 390, "height": 844, "deviceScaleFactor": 1}
         info = json.loads(self.run("e2e_open", distDir=str(directory), viewport=view))
         try:
@@ -103,24 +155,10 @@ class Simulator:
             self.read("摇响")
             self.capture("Cover")
             self.tap("tickets")
-            self.read("三只派")
-            self.tap("depart")
-            self.read("预计 9 枚")
-            self.capture("Tray")
-            # One physical gesture, from the last ball of dough into a pie.
-            self.run("e2e_interact", action="swipe", x=86, y=250,
-                     toX=127, toY=398, duration=550)
-            self.read("预计 10 枚")
-            self.capture("Split")
-            self.tap("tickets-back")
-            self.read("三只派")
-            self.tap("pick-6")
-            self.read("阁楼小火车")
-            self.tap("depart")
-            self.read("收购 0 / 10")
-            self.tap("plus0")
-            self.read("收购 2 / 10")
-            self.capture("Train")
+            if town:
+                self.ride()
+            else:
+                self.bakery()
             health = json.loads(self.run("e2e_health"))
             logs = json.loads(self.run("e2e_logs"))
             counts = health["counts"]
@@ -134,6 +172,7 @@ class Simulator:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("zip", type=Path)
+    parser.add_argument("--town", action="store_true", help="Check the bicycle camera and optional stick")
     parser.add_argument("--cli", default="redminitool-manage")
     parser.add_argument("--browser", default=shutil.which("chromium"))
     parser.add_argument("--out", type=Path, default=Path(".private/results/mcp"))
@@ -159,7 +198,7 @@ def main():
         with subprocess.Popen([str(Path(cli).absolute()), "mcp"], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, cwd=home, env=env) as pipe:
             try:
-                Simulator(pipe, args.out).exercise(directory, meta["files"])
+                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town)
             finally:
                 pipe.stdin.close()
                 try:

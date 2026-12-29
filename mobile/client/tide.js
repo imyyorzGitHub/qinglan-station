@@ -13,7 +13,7 @@ function newDiary(){
         format:1,day:1,story:0,coins:0,spare:0,rings:0,hung:false,choice:0,home:false,
         garden:[],nightHoney:0,rosettes:0,outfit:[0,0,0],letters:0,stamps:0,pet:0,petDay:0,first:[],sails:[],memo:[],
         position:[-.275,-.14,0],score:0,prizes:[],volume:1,haptics:true,calm:false,
-        detail:0,guide:true,bonus:0,flavor:0,flags:[],night:false,
+        detail:0,guide:true,stickMode:0,bonus:0,flavor:0,flags:[],night:false,
         expeditions:{},lastMarket:0
     });
 }
@@ -32,6 +32,7 @@ function loadDiary(record){
         d[key]=value;
     }
     check(integer(record.story,0,5)&&integer(record.day,1,1000000));
+    check(integer(d.stickMode,0,2));
     check(integer(d.coins,0,1e9)&&integer(d.spare,0,1e8)&&integer(d.rings,0,3));
     check(array(d.tray,4)&&d.tray.every(k=>k===0||k===1)&&d.tray.reduce((n,k)=>n+2-k,0)<=6);
     check(array(d.trim,4)&&d.trim.length===d.tray.length&&d.trim.every(k=>integer(k,0,4)));

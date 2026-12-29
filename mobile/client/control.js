@@ -33,10 +33,13 @@ function pointerBegin(target,x,y,id){
     if(control&&control.disabled)return;
     if(scrolling(target)&&!control)return;
     const button=control?control.dataset.id:"";
-    if(input&&(stage.key!=="town"||!pairThumbs(input,button)))return;
+    // Only a down on the visible pad may start a ground run. Remember
+    // the role, not the DOM node: the HUD rebuilds on approach and jump.
+    const pad=stage.key==="town"&&!!target.closest("#walk-pad");
+    if(input&&(stage.key!=="town"||!pairThumbs(input,button,pad)))return;
     if(!routes[stage.key].still&&!gauge.down)gauge.down=performance.now();
     audioReady(stage.key==="cover"?button:"");
-    const p={x,y,ox:x,oy:y,px:x,py:y,button,node:control,id,travel:0,
+    const p={x,y,ox:x,oy:y,px:x,py:y,button,pad,node:control,id,travel:0,
              at:gameTime,downTime:performance.now(),seq:stage.seq,scroll:!!target.closest('[data-scroll]')};
     if(input)partner=p;else input=p;
     if(p.node)p.node.classList.add('pressed');
@@ -106,6 +109,9 @@ function legacyTouchStart(event){
                 if(!scrolling(target)&&e.cancelable)e.preventDefault();
                 if(e.type==="touchmove")pointerMove(t.clientX,t.clientY,id);
                 else{
+                    // WebKit may coalesce the final motion into touchend.
+                    if(e.type==="touchend"&&stage.key==="town"&&
+                       (slot.x!==t.clientX||slot.y!==t.clientY))pointerMove(t.clientX,t.clientY,id);
                     pointerRelease(id,e.type==="touchcancel");
                     noteLift(t.clientX,t.clientY);
                 }

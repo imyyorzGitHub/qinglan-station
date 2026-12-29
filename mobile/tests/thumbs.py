@@ -20,7 +20,7 @@ def test(b,url,size,legacy,shots):
     p.evaluate("P.change({story:2})")
     def restart():
         p.evaluate("P.inputCancel();P.landHere(-2.761,2.297,.171);P.toVillage(true)")
-        p.evaluate("P.village.zoom=1")
+        p.evaluate("P.village.zoom=1;P.village.pitch=.392")
         g.step(.07)
     def at(name):
         r=p.locator('[data-id="'+name+'"]').first.bounding_box()
@@ -36,11 +36,112 @@ def test(b,url,size,legacy,shots):
         g.check("!P.input&&!P.partner&&!P.village.held")
     def capture(key):
         if shots:g.capture(f"two-{w}-{key}")
+    def choose_stick(mode):
+        g.tap("diary")
+        g.tap("leaf-3")
+        option="stick-"+str(mode)
+        p.locator('[data-id="'+option+'"]').evaluate("e=>e.scrollIntoView({block:'center'})")
+        g.tap(option)
+        g.check("P.book.stickMode==="+str(mode))
+        g.tap("leave")
+        g.expect("town")
+        g.settle()
+    def pose():
+        return p.evaluate("[P.village.x,P.village.z,P.village.turn,P.village.pitch]")
+    def pad_shown():
+        return bool(p.locator("#walk-pad").count())
+    # The settings key is optional in diaries saved with the launch build.
+    g.check("P.loadDiary({format:1,story:2,day:1}).stickMode===0")
     restart()
-    x,y=round(.275*w),round(.63*h)
+    assert pad_shown()==(w/h>1.13)
+    # These six starts in portrait and landscape all used to drive the
+    # character. A 100px orbit must leave both feet and navigation alone.
+    for height in (.44,.60,.74):
+        restart()
+        x,y=round(.67*w),round(height*h)
+        before=pose()
+        send("Start",(11,x,y))
+        for dx in (22,55,87,100):
+            send("Move",(11,x-dx,y))
+            advance(4)
+        g.check("P.input.orbit&&!P.village.held&&!P.village.trail.length")
+        send("End")
+        clear()
+        after=pose()
+        assert before[:2]==after[:2] and .6<after[2]-before[2]<.64,(before,after)
+        g.check("!P.village.trail.length")
+    # The maximum excursion, not just the final position, distinguishes
+    # a tap from an out-and-back swipe. Pitch is reversible at the limit.
+    restart()
+    middle=(11,round(.62*w),round(.48*h))
+    low=(11,middle[1],h-23)
+    send("Start",middle)
+    send("Move",low)
+    pitch=pose()[3]
+    send("Move",(11,middle[1],h-46))
+    assert pose()[3]<pitch-.04
+    send("Move",middle)
+    send("End")
+    advance(2)
+    g.check("!P.village.trail.length&&!P.village.held&&P.village.speed===0")
+    restart()
+    # Point to open ground, then look around on the way to the pier.
+    p.touchscreen.tap(round(.5*w-.23*min(size)),round(.704*h))
+    g.check("P.village.trail.length&&!P.village.walking")
+    advance(4)
+    g.check("P.village.speed>0")
+    restart()
+    g.tap("goal",.05)
+    send("Start",middle)
+    send("Move",(11,middle[1]-90,middle[2]+32))
+    send("End")
+    angle=pose()[2]
+    advance(75)
+    g.check("P.village.walking&&P.village.look&&!P.village.held")
+    assert abs(pose()[2]-angle)<.001
+    g.tap("focus")
+    g.check("!P.village.look&&P.village.zoom===1")
+    g.tap("goal")
+    g.check("!P.village.walking")
+    restart()
+    choose_stick(1)
+    assert not pad_shown()
+    choose_stick(2)
+    assert pad_shown()
+    # The real save/load path must keep an explicit choice after restart.
+    g.reload()
+    g.check("P.book.stickMode===2")
+    restart()
+    box=p.locator("#walk-pad").bounding_box()
+    x,y=round(box['x']+box['width']/2),round(box['y']+box['height']/2)
     a=(11,x,y)
     r=(11,x+55,y-18)
     fly=(35,*at("fly"))
+    # Crossing the painted pad after a world drag must not seize the stick.
+    send("Start",middle)
+    send("Move",a)
+    advance(3)
+    g.check("P.input.orbit&&!P.village.held")
+    send("End")
+    clear()
+    # Camera first, then the stick, even with two resting fingers. Lift
+    # the stick first and keep looking with the remaining contact.
+    restart()
+    look=(24,round(w*.72),round(h*.48))
+    left=(24,look[1]-74,look[2]+26)
+    send("Start",look)
+    send("Start",look,a)
+    send("Move",left,r)
+    advance(3)
+    g.check("P.village.turn>.45&&P.village.held&&P.village.zoom===1&&!P.input.pinch")
+    send("End",r)
+    angle=pose()[2]
+    send("Move",(24,left[1]-55,left[2]))
+    g.check("P.input.orbit&&!P.village.held")
+    assert pose()[2]>angle+.33
+    send("End")
+    clear()
+    restart()
     # Hold a run, tap the jump button, release only the jump.
     send("Start",a)
     send("Move",r)
@@ -117,19 +218,43 @@ def test(b,url,size,legacy,shots):
     clear()
     # When both thumbs start at rest the gesture is a pinch.
     restart()
-    q=(24,round(w*.7),y)
-    send("Start",a,q)
-    send("Move",(11,x-54,y),(24,q[1]+54,y))
+    free=(11,round(w*.35),round(h*.6))
+    q=(24,round(w*.65),free[2])
+    send("Start",free,q)
+    send("Move",(11,free[1]-54,free[2]),(24,q[1]+54,q[2]))
     advance(1)
     g.check("P.village.zoom<.88&&!P.village.held&&!P.village.trail.length")
     capture("pinch")
-    send("End",(11,x-54,y))
-    send("Move",(24,q[1]+35,y+21))
+    send("End",(11,free[1]-54,free[2]))
+    send("Move",(24,q[1]+35,q[2]+21))
+    g.check("P.input.orbit&&!P.village.held")
     send("End")
     clear()
     g.check("!P.village.trail.length&&P.village.speed===0")
     g.tap("focus")
     g.check("P.village.zoom===1")
+
+    # Enter the one-day wind lift with no stick. Drag the open parasol,
+    # then use a deliberate tap to fold it, even on legacy touch events.
+    p.evaluate('P.change({stickMode:1});P.setStage("cover")')
+    g.step(.07)
+    g.tap("tickets")
+    g.tap("pick-1")
+    g.tap("depart")
+    g.check("P.village.fly&&P.book.stickMode===1")
+    assert not pad_shown()
+    sail=(11,*at("fly"))
+    send("Start",sail)
+    send("Move",(11,sail[1]-24,sail[2]-69))
+    advance(3)
+    g.check("P.village.fly&&P.village.held")
+    send("End")
+    g.check("P.village.fly&&!P.village.held")
+    g.tap("fly",.036)
+    g.check("!P.village.fly")
+    g.tap("tickets-back")
+    g.tap("leave")
+    p.evaluate("P.change({stickMode:2})")
 
     # Host interruption while jumping. Additional up events cannot reopen
     # controls, accidentally re-enter the page or leave behind a ghost stick.

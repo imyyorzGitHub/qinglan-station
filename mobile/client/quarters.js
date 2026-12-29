@@ -1,6 +1,6 @@
 const village={
     x:-.473,y:0,z:.721,yaw:.18,speed:0,vy:0,air:0,fly:false,step:0,foot:0,
-    turn:0,zoom:1,pitch:.392,dx:0,dz:0,look:0,
+    turn:0,zoom:1,pitch:.392,dx:0,dz:0,look:false,
     trail:[],dest:null,walking:false,caller:null,pending:null,hold:0,hand:0,
     walkTick:0,nextWalk:0,gesture:"",since:0,nearest:null,active:null,
     cat:{x:.984,y:0,z:-.719,yaw:-1.81,speed:0,joy:0},
@@ -164,7 +164,7 @@ function targetWalk(dest,spot=null,auto=false){
     a.pending=spot;
     a.dest=a.trail[a.trail.length-1];
     a.walking=auto;
-    a.look=0;
+    a.look=false;
     a.stuck=0;
     if(!a.dest){toast("从旁边绕过去试试","compass");return}
     if(!spot&&pair(a,a.dest)<.143)stopWalking();
@@ -209,7 +209,7 @@ function takeWind(){
     a.fly=true;a.vy=6.83;
     a.launch=gameTime;
     playCue('parasol',1.125);
-    toast("拖动控制方向，再点一次收伞","wind",2.25);
+    toast("拖动右下角的伞转向，轻点收伞","wind",2.25);
     touchUp();
 }
 function goFree(dx,dz,amount,relative=false){
@@ -254,7 +254,7 @@ function updateFeet(dt){
         const d=pair(a,next);
         vx=(next.x-a.x)/max(.00001,d);vz=(next.z-a.z)/max(.00001,d);
         intent=clamp((a.trail.length===1?d:3)*1.29,.37,1.);
-        if(a.walking&&!book.calm&&gameTime>a.look){
+        if(a.walking&&!book.calm&&!a.look&&!townFinger("view")){
             const turn=atan2(-vx,-vz);
             a.turn=angleTo(a.turn,turn,follow(2.771,dt));
         }
@@ -595,36 +595,46 @@ function closestTap(x,y,list){
 function townFinger(key){
     return input&&input[key]?input:partner&&partner[key]?partner:null;
 }
-function pairThumbs(p,next){
-    if(p.pinch||village.gesture||onWheels()&&(p.button||next))return false;
-    if(p.button&&p.button!=="fly"||next&&next!=="fly")return false;
-    return !(p.button&&next);
+// 0 follows the viewport, 1 is point-to-walk, 2 keeps a visible stick.
+// Tapping the ground and dragging the world work identically in all three.
+function townHasPad(){
+    return book.stickMode===2||(!book.stickMode&&view.land);
+}
+function pairThumbs(p,next,pad){
+    if(p.pinch||village.gesture||p.pad&&pad)return false;
+    const available=id=>!id||id==="beacon"||id==="fly"&&!onWheels();
+    return available(p.button)&&available(next)&&!(p.button==="fly"&&next==="fly");
 }
 function townDown(p){
     const other=p===input?partner:input;
-    if(other)p.paired=other.paired=true;
+    if(other){
+        p.paired=other.paired=true;
+        // The floating place marker still accepts a single tap, but
+        // lifting either thumb after a two-finger gesture cannot call it.
+        if(p.button==="beacon")p.handled=true;
+        if(other.button==="beacon")other.handled=true;
+    }
     if(p.button==="fly"){
         p.handled=true;
         if(onWheels()){mountWheel(false);return}
+        // A wind lift can open the parasol before the player has touched
+        // anything. Let them steer from its button without folding it.
+        if(village.fly){p.fold=true;return}
         p.canopy=!village.air;
         if(!village.air&&swell()>=0)takeWind();else soar();
         return;
     }
-    if(p.button)return;
-    p.view=p.y<view.top+.318*(view.h-view.top-view.bottom);
-    if(other&&!other.button){
-        if(other.travel<9&&hypot(p.x-other.x,p.y-other.y)>34){
-            // Pinch with two resting fingers. Once a run or pan starts,
-            // adding the other thumb never changes the zoom by surprise.
-            const span=hypot(p.x-other.x,p.y-other.y);
-            p.pinch=other.pinch={span,zoom:village.zoom};
-            return;
-        }
-        p.view=!other.view;
-    }else if(other&&other.steer){
-        p.view=true;
+    if(p.pad){p.handled=true;return}
+    if(p.button&&p.button!=="beacon")return;
+    p.view=true;
+    if(other&&other.view){
+        // Two world contacts pinch, including after a pan. A pad contact
+        // and a world contact always stay independent, in either order.
+        const span=hypot(p.x-other.x,p.y-other.y);
+        p.pinch=other.pinch={span:max(24,span),zoom:village.zoom};
+        p.handled=other.handled=true;
+        if(village.walking)village.look=true;
     }
-    p.startTurn=village.turn;p.pitch=village.pitch;
 }
 function townDrag(p){
     const a=village;
@@ -632,37 +642,58 @@ function townDrag(p){
     if(p.pinch){
         if(input&&partner&&input.pinch===partner.pinch){
             const d=hypot(input.x-partner.x,input.y-partner.y);
-            a.zoom=clamp(p.pinch.zoom*p.pinch.span/max(d,12),.74,1.298);
+            a.zoom=clamp(p.pinch.zoom*p.pinch.span/max(d,24),.74,1.298);
         }
         return;
     }
-    if(p.button&&p.button!=="fly"||p.travel<9)return;
     if(p.view){
-        a.turn=p.startTurn-(p.x-p.ox)*.00671;
-        a.pitch=clamp(p.pitch+(p.y-p.oy)*.003,.147,.946);
-        if(a.walking)a.look=gameTime+2.36;
+        if(p.travel<8)return;
+        // Consume the tap slop once. Use deltas thereafter so reversing
+        // at the pitch limit works without dragging through a dead band.
+        let dx=p.x-p.px,dy=p.y-p.py;
+        if(!p.orbit){
+            const k=1-8/p.travel;
+            dx=(p.x-p.ox)*k;dy=(p.y-p.oy)*k;
+            p.handled=p.orbit=true;
+        }
+        a.turn=wrapAngle(a.turn-dx*.00671);
+        a.pitch=clamp(a.pitch+dy*.003,.147,.946);
+        // Respect a player's framing for the rest of this guided walk.
+        // A new destination or a tap on the compass restores following.
+        if(a.walking)a.look=true;
         return;
     }
+    if(!p.pad&&p.button!=="fly"||p.travel<(p.pad?5:9))return;
     if(p.button&&!a.air&&!p.steer)return;
     const other=p===input?partner:input;
-    if(other&&other.steer)return;
+    if(other&&other.steer){
+        if(!p.pad)return;
+        other.steer=false;
+    }
     if(!p.steer){p.padX=p.ox;p.padY=p.oy;p.steer=true}
     const dx=p.x-p.padX,dy=p.y-p.padY,d=max(.001,hypot(dx,dy));
     // Let the base follow a long swipe. Reversing direction only takes
     // one small movement even if the thumb has travelled across the screen.
-    if(d>63){
-        p.padX=p.x-dx*63/d;p.padY=p.y-dy*63/d;
+    const reach=p.pad?38:56;
+    if(d>reach){
+        p.padX=p.x-dx*reach/d;p.padY=p.y-dy*reach/d;
     }
     if(d<5){a.held=null;return}
-    goFree(dx/d,dy/d,clamp((d-4)/52,.12,1),true);
+    goFree(dx/d,dy/d,clamp((d-4)/(reach-4),.12,1),true);
 }
 function townEnd(p){
     if(p.steer)village.held=null;
+    if(p.pinch&&input&&input.pinch===p.pinch){
+        input.pinch=null;
+        input.ox=input.x;input.oy=input.y;
+        input.orbit=false;input.travel=0;
+    }
 }
 function townTap(p){
     townEnd(p);
     const a=village;
-    if(p.button||p.paired||a.gesture||p.travel>=9)return;
+    if(p.fold&&p.travel<9&&a.fly&&!a.gesture)soar();
+    if(p.button||p.handled||p.paired||a.gesture||p.travel>=8)return;
     const obj=closestTap(p.x,p.y,a.anchors);
     if(obj){followTo(obj);return}
     const point=groundRay(p.x,p.y);
@@ -670,7 +701,7 @@ function townTap(p){
         if(pair(point,a)<.34){
             stopWalking();if(a.nearest)atSpot(a.nearest);else if(a.air)soar();
         }else targetWalk(point);
-    }else if(p.view)toast("拖动画面上方转动视角","wind");
+    }else if(p.view)toast("点地面走路，滑动画面看四周","wind");
 }
 function townAction(id){
     if(village.gesture)return;
@@ -681,7 +712,7 @@ function townAction(id){
             break;
         case "interact":atSpot(village.nearest||village.active);break;
         case "fly":soar();break;
-        case "focus":village.turn=angleTo(village.turn,village.yaw-Math.PI,1);village.pitch=.392;village.zoom=1;break;
+        case "focus":village.turn=angleTo(village.turn,village.yaw-Math.PI,1);village.pitch=.392;village.zoom=1;village.look=false;break;
         case "sound":soundToggle();break;
         case "chart":chart();break;
         case "diary":diary();break;
