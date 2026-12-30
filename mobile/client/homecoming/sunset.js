@@ -1,12 +1,31 @@
 // The ferry can only cross once the player has physically laid a clear route.
-// The bell tongue comes home in the captain's pocket, never as a cash prize.
+// Coming home in time for their shared birthday wish is the only good ending.
 function boardFerry(){
     const p=book.dawn;
     if(book.story!==4||p.spend<=0||!p.sent||!pilotCourse(p.marks).clear)return;
     p.departed=true;
     checkpoint();returning();
 }
-routes.returning.enter=function(){
+// The two cabin lights are the same ones that vanish in the other ending.
+// Here the ship comes through the fog bank before the captain waves.
+function harbourApproach(r,t,age,base){
+    ferryLights(r,t,base);
+    if(age>=3.69)return;
+    const u=ramp(.17,3.587,age),v=point(base);
+    for(let i=0;i<5;i++){
+        const drift=(i%2?1:-1)*u*(2.38+i*.46);
+        seaMist(r,t,v[0]+drift,.469+i*.607,v[2]-2.46-i*.54,
+            11.9+cos(i)*2.19,1.066+.115*i,.452-.31*u,i*2.463);
+    }
+}
+function quayPortrait(k){
+    // Keep the distant captain, the child and the cat together even on
+    // tall portrait screens, including the reduced-motion camera.
+    const zoom=min(.831,1.65*view.w/view.h);
+    camera.frame(3.766+.062*k,1.287+.067*k,21.199,3.012+.074*k,.032,5.46-.354*k,zoom,.5,.547);
+}
+routes.returning.enter=function(s){
+    s.twilight=.605;s.arrivalLights=harbourApproach;s.quayPortrait=quayPortrait;
     cue("coda","harbor",.335);
 };
 routes.returning.hud=function(s){
@@ -23,35 +42,13 @@ function arrivalScene(){
         say("lan","我看见防波堤上有顶草帽，跑得比船还快。","wave","laugh"),
         say("man","那是我在追你呀！","cheer","laugh"),
         say("lan","一整个夏天，我一直在等那顶草帽来接我。","listen","laugh"),
-        say("lan","把手伸出来。答应你的杏花铃舌，还在我口袋里呢。","hand","laugh")
-    ],()=>setStage("handinhand"),"quay","牵手回家",{night:.973,anchor:[3.218,21.328,3.142]});
+        say("lan","把手伸出来。十根蜡烛，你吹一根，我吹一根，行吗？","hand","laugh")
+    ],()=>setStage("handinhand"),"quay","牵手回家",{night:1.602,deckLights:ferryLights,anchor:[3.218,21.328,3.142]});
 }
-// A free, skippable coda. The wind does the work if the player listens.
-// The old game's paid clapper and three mandatory strikes are unreachable.
-const codaBell=routes.chime.enter;
-Object.assign(routes.chime,{
-    enter(s){s.free=true;codaBell(s);s.next=.55;playCue("lanyard",.69)},
-    frame(r,t,dt,s){
-        chimeFrame(r,t,dt,s);
-        if(!s.finger&&!input&&s.age>s.next&&s.count<3&&s.cool<=0){
-            s.next=s.age+1.55;leadChime();
-        }
-        if(s.count>=3&&s.age-s.flash>1.69)closeEvening();
-    },
-    html(s){
-        const words=["妈妈把新铃舌挂回屋檐下。","第一声，给外婆。","第二声，给妈妈。","第三声，给今天的守灯人。"];
-        return skipButton("回家")+'<div class="subtitles">'+words[min(s.count,3)]+'</div>';
-    },
-    action(id){if(id==="skip"||id==="leave")closeEvening()},
-    leave(){tintCurtain(0)}
-});
-function ringTogether(){
-    if(!book.dawn.departed)return;
-    if(!book.home){
-        book.story=5;book.hung=true;book.home=true;
-        book.rings=3;book.dawn.desk=false;checkpoint();
-    }
-    tintCurtain(0);playChime();
+function takeOurSeats(){
+    if(!book.dawn.departed||!book.dawn.sent||!book.dawn.spend)return;
+    book.story=5;book.home=true;book.dawn.desk=false;
+    checkpoint();tintCurtain(0);setStage("candles");
 }
 // Rotate a whole limb at one joint in skeleton space. Untouched animation
 // keeps the shoulder, cloth, face and footfalls on the original walk cycle.
@@ -116,7 +113,8 @@ routes.handinhand={
         const h=ramp(.19,5.86,s.age)*(book.calm?0:1),slot=centreScreen(41,51,.51,.489);
         frameAt(u,1.15-.11*h,z,3.015+.157*h,.032+.021*h,5.136,
             min(slot.width/2.472,slot.height/2.595)*(.905+.167*h),slot);
-        country(r,t,{x:u,y:.066,z},true,1.016+.061*k);
+        country(r,t,{x:u,y:.066,z},true,1.611+.076*k);
+        ferryLights(r,t,sailHome(r,t));
         const touch=[u,.955+.043*tune,z-.159+.044*sin(walk*4.792)];
         withCaptain(r,"man",u+.354,z+.018,dt,walk/1.303,touch,joy);
         withCaptain(r,"lan",u-.354,z-.011,dt,walk/1.499+.1,touch,joy);
@@ -125,13 +123,13 @@ routes.handinhand={
             s.foot=floor(walk*1.5);playCue("walk"+(1+s.foot%4),.462);
         }
         tintCurtain(book.calm?0:.966*(1-ramp(0,.465,min(s.age,6.92-s.age))));
-        if(k>=1)ringTogether();
+        if(k>=1)takeOurSeats();
     },
     hud(s){setText("line",s.age<1.35?"":s.age<4.08?"小满，今天长高了。":"是踮着脚呢。")},
-    action(id){if(id==="skip")ringTogether()},leave(){tintCurtain(0)}
+    action(id){if(id==="skip")takeOurSeats()},leave(){tintCurtain(0)}
 };
 function closeEvening(){
-    if(book.home&&book.dawn.departed)setStage("homeward");
+    if(book.home&&book.dawn.departed&&book.dawn.wishes===31)setStage("homeward");
 }
 function closingCard(s){
     if(s.ask){
@@ -140,8 +138,9 @@ function closingCard(s){
             shoreButton("newday","从清晨重来","sun","light")+shoreButton("rewind","回到点火前","again","jade"),440);
     }
     const p=book.dawn,course=pilotCourse(p.marks);
-    const title=p.spend===10?"全港的一盏灯":"蓝布包里的灯";
-    const caption=p.spend===10?"小满的十枚，街坊的一枚。窗边的座位坐满了。":"灯钱一枚不差。剩下的那颗杏，留给了妈妈。";
+    const title="十岁生日快乐";
+    const caption=goldenSail(book)?"陶叔的金帆船，在第十根蜡烛旁靠了岸。":
+        book.coins?"点亮了灯塔，钱匣里还留着一枚贝币。":"十根蜡烛，你吹一根，我吹一根。";
     return '<div class="portrait-card"><div class="family-title"><small>'+icon("wheat")+' 晴岚港 · 今夜靠岸 '+icon("wheat")+'</small>'+
        '<h2>'+title+'</h2></div><div class="family-bottom"><p>'+caption+'</p>'+
        '<small>引航 '+course.length.toFixed(1)+' 里　·　'+(shortestCrossing(course)?"最短安全航线":"余潮 "+(tideLimit-course.length).toFixed(1)+" 里")+'</small>'+
@@ -151,7 +150,7 @@ function closingCard(s){
 }
 routes.homeward={
     enter(){cue("nocturne","harbor",.26)},
-    html:closingCard,frame:porchPortrait,
+    html:closingCard,frame:familyPicture,
     action(id){
         if(id==="receipt")showNotes("bill","homeward");
         if(id==="leave"){stage.ask=false;touchUp()}
@@ -161,25 +160,3 @@ routes.homeward={
     },
     leave(){tintCurtain(0)}
 };
-
-function porchPortrait(r,t,dt,s){
-    const v=safeFrame();
-    const land=view.land;
-    const top=land?14:76,foot=land?83:147;
-    const width=v.w,height=max(v.h-foot-top,98);
-    const zone={width,height,x:v.l+width*(land?.568:.488),y:v.t+top+height*.521};
-    const rest=book.calm?1:ramp(0,4.23,s.age);
-    const x=-.329,z=.615;
-    const zoom=min(width/2.94,height/2.86)*(1.04-.047*rest);
-    frameAt(x,1.318,z,.267-.071*rest,.044-.031*rest,5.494,zoom,zone);
-    country(r,t,{x,y:0,z},true,1.093+.311*rest);
-    const wave=clamp(s.age/2.408),still=wave===1;
-    const family={joy:still?.517:.946,hope:.367,close:true};
-    showActor(r,"lin",x-.756,heightAt(x-.756,z),z,.598,dt,Object.assign({},family,
-        {action:"idle",tilt:.142,turn:.252,lean:-.031}));
-    showActor(r,"lan",x+.773,heightAt(x+.773,z),z,-.246,dt,Object.assign({},family,
-        {action:still?"idle":"salute",phase:still?undefined:wave,tilt:.055,lean:.048}));
-    showActor(r,"man",x,heightAt(x,z+.418),z+.418,.197,dt,Object.assign({},family,
-        {action:still?"idle":"cheer",phase:still?undefined:wave,joy:.85,flour:.643,cock:.084}));
-    kitten(r,x-.58,heightAt(x-.58,z+.72),z+.72,1.112,0,.468,1.);
-}

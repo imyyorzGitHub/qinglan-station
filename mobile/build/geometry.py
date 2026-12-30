@@ -23,6 +23,7 @@ HOMECOMING = os.environ.get("HARBOUR_STORY") == "homecoming"
 if HOMECOMING:
     MODELS["dockside"] = HERE / "art/dockside.glb"
     MODELS["lightkeeper"] = HERE / "art/lightkeeper.glb"
+    MODELS["birthday"] = HERE / "art/birthday.glb"
 
 # Identifiers within the 4th component of the normal, not draw calls.
 MATERIAL = {"Glass":1, "Brass":2, "Glow":3, "Leaves":4, "Hair":5,
@@ -376,6 +377,10 @@ def builds(out):
         for key,n in dict(SignalBulb=2820, BlownBulb=2750, FirstStar=230, TideBell=2320, NightReef=2160,
                           LightIsle=2330, Fresnel=1600).items():
             yield "lightkeeper", key, key, n, 14
+        for key,n in dict(SunCake=7160, WishStick=488, WishFire=116, CaptainChair=1130, PlaceSetting=1280,
+                          ThreePlaces=1670, BirthdayDeck=2140, GoldenSail=396,
+                          SideChair=1050, ShipMail=1050).items():
+            yield "birthday", key, key, n, 14
     for src, bulk in TOWN.items():
         for entry, amount in bulk.items():
             key,_,alias = entry.partition("/")

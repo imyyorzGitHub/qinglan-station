@@ -1,8 +1,8 @@
 # 晴岚小站 · 风铃面包房
 
-> 本分支 `mobile/beacon` 提供[《雾中的灯塔》单日试玩](mobile/notes/雾中的灯塔.md)。雷雨烧坏了航灯。小满只有一炉的柴，妈妈的船能不能在雾里靠岸，由你决定。在 `mobile/` 下运行 `bash build/make.sh --homecoming`。
+> 本分支 `mobile/birthday` 提供[第一天试玩《十岁的约定》](mobile/notes/十岁的约定.md)。小满收到妈妈的来信，答应把十根蜡烛分成两排。阿穗抱着烧黑的灯泡从码头跑来，今晚的邮船会不会靠岸？
 >
-> [触屏版说明](mobile/README.md)保留原版和上次单日试玩的入口。以下下载链接对应桌面版。
+> 在 `mobile/` 目录运行 `bash build/make.sh --homecoming`。其他触屏版本见[触屏版说明](mobile/README.md)。下文下载链接仍指向桌面版。
 
 第一章　等风铃响　|　中文单人 3D 经营冒险　|　Blender 与 Godot
 

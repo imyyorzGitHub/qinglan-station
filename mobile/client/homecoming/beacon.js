@@ -87,69 +87,87 @@ function beaconView(r,t,age,lit){
     towerGlass(r,t,x,y,z,.888,on,1.474+(age-1.271)*(book.calm?.056:1.307));
 }
 routes.lamp={
-    enter(){cue("evening","harbor",.244)},
+    enter(s){cue("evening","harbor",.244);tellOnce(s,fitLine)},
     html(){return skipButton()+'<div class="subtitles" id="lamplight"></div>'},
     frame(r,t,dt,s){
-        beaconView(r,t,s.age,true);
-        if(s.age>.71&&!s.lit){s.lit=true;playCue("latch",.82);playCue("spark",.724);haptic("medium")}
-        if(s.age>1.626&&!s.call){s.call=true;playCue("horn",1.163)}
-        tintCurtain(book.calm?0:.62*(1-ramp(0,.3,min(s.age,4.73-s.age))));
-        if(s.age>4.74)setStage("pilot");
+        beaconView(r,t,max(0,s.age-2.637),true);
+        if(s.age>3.4&&!s.lit){s.lit=true;playCue("latch",.82);playCue("spark",.724);haptic("medium")}
+        if(s.age>4.529&&!s.call){s.call=true;playCue("horn",1.163)}
+        tintCurtain(book.calm?0:.62*(1-ramp(0,.3,min(s.age,7.21-s.age))));
+        if(s.age>7.222)setStage("pilot");
     },
-    hud(s){setText("lamplight",s.age<1.4?"陶叔拧紧了最后一圈。":s.age<2.75?"灯亮了！":"塔上能挪动两盏浮灯。妈妈会沿灯光进港。")},
-    action(id){if(id==="skip")setStage("pilot")},leave(){tintCurtain(0)}
+    hud(s){setText("lamplight",s.age<3.78?"陶叔　"+fitLine.text:s.age<5.?"灯亮了！":"塔上能挪动两盏浮灯。妈妈会沿灯光进港。")},
+    action(id){if(id==="skip")setStage("pilot")},leave:endShot
 };
 function seaMist(r,t,x,y,z,width,height,opacity,phase){
     const d=sin(phase+t*.128);
     r.disc(trs(x+1.372*d,y+.068*cos(phase+t*.363),z,camera.yaw,
         width,Math.PI*.5-camera.look[4],.04*d,1,height),[.634,.779,.883,5+opacity]);
 }
-function outerBay(r,t,dt,s){
-    // Keep the ferry well away from the jetty. Only its cabin and two
-    // mast lights are visible. No character from the reunion is spawned.
-    const slot=centreScreen(42,view.land?54:128,.5,.477);
-    const motion=book.calm?.5:ramp(0,6.91,s.age);
-    const fit=min(slot.width/14.4,slot.height/9.76);
-    frameAt(0,.86,0,3.218-.32*motion,.158-.088*motion,17.34+2.64*motion,fit*.86,slot);
-    r.start(t,1,.817);r.backdrop();vista(r,t);
-    const drift=.12*sin(t*.782);
-    const base=trs(.113+drift,-.422+.11*sin(t),0,.071+.014*sin(t*.72),.987,.021*cos(t*1.08),.023*sin(t*.883));
-    r.prop("Ferry",base);
+function ferryLights(r,t,base){
     for(const side of [-1,1]){
         const v=point(base,side*1.27,2.32,-1.194);
         r.prop("FirstStar",trs(v[0],v[1],v[2],0,9.83));
-        lampHalo(r,v[0],v[1],v[2],1.11+.1*sin(t));
-        lampBand(r,[v[0],-.32,-1.23],[v[0]-.51,-.371,-7.716],.757,[1,.653,.19],2,.423);
+        lampHalo(r,v[0],v[1],v[2],1.12+.104*sin(t));
+        lampBand(r,[v[0],-.32,v[2]],[v[0]-.51,-.371,v[2]-6.716],.803,[1,.736,.34],6,.73);
     }
-    // Patches of low, cold sea mist between the viewer and the mooring.
-    const fogTime=book.calm?0:t;
-    for(let i=0;i<5;i++){
-        const x=4.62*sin(fogTime*.126+i*2.91);
-        seaMist(r,fogTime,x,.397+i*.537,-1.927-.53*i,9.8+2.26*sin(1.79*i),.84+.14*i,.286,i*2.66);
-    }
-    if(!s.horn&&s.age>.56){s.horn=true;if(!s.revisit)playCue("horn",.72)}
-    if(!s.up&&s.age>2.31){s.up=true;touchUp()}
 }
-function waitAtSea(s){
-    const p=book.dawn,b=balanceDay();
-    const gap=lampPrice-book.take;
-    const head='<div class="bay-safe"><div class="bay-title"><small>晴岚港 · 外湾</small><b>今夜，船没有靠岸</b></div>'+rotateButton()+'</div>';
-    if(!s.up)return head+'<div class="subtitles">雾里，汽笛响了一声。船停了。</div>';
-    const message=p.order?(b.dough?"蓝布包送走了。案板上还剩一团面。":"包外那只甜卷卖了两枚。篮子里还剩两颗杏。"):
-        b.dough&&!b.fruit?"篮里一颗杏也没了。湿布底下，还压着一团面。":
-        !b.dough&&b.fruit?"面团用光了。篮子里剩的 "+b.fruit+" 颗杏，还能派上用场吗？":
-        book.take===10?"只差一枚。要是散卖真的到头了，该怎么让陶叔相信？":
-        "外婆把 "+b.dough+" 团面、"+b.fruit+" 颗杏收了起来。妈妈的椅子空着。";
-    return head+'<div class="bay-foot"><div class="bay-letter"><b>「小满，船已下锚，大家平安。<span>面包趁热吃，别等妈妈了。」</span></b>'+
-        '<div class="bay-gap">实收 '+book.take+' 枚 <i></i> 灯泡 '+lampPrice+' 枚 <i></i><em>还差 '+gap+' 枚</em></div>'+
+// Outbound mail is still carried to the islands. The two cabin lights
+// disappear into the bank of fog and the unused place at the table remains.
+function missedCall(r,t,dt,s){
+    const a=s.age;
+    if(a<5.13){
+        const slot=centreScreen(37,69,.5,.457),u=ramp(.17,5.22,a);
+        const fit=min(slot.width/12.26,slot.height/9.682);
+        frameAt(.7,.957,0,3.081-.14*u,.124-.086*u,16.33+3.89*u,fit,slot);
+        r.start(t,1,.869);r.backdrop();vista(r,t);
+        const base=trs(-1.36+13.65*u,-.431+.085*sin(t),5.531*u,-.341+.59*u,.983,.019*cos(t),.018*sin(t*.873));
+        r.prop("Ferry",base);
+        ferryLights(r,t,base);
+        for(let i=0;i<6;i++){
+            const x=4.62*sin(t*.126+i*2.91);
+            seaMist(r,t,x,.397+i*.537,-1.927-.53*i,9.8+2.26*sin(1.79*i),.84+.14*i,.326+.112*u,i*2.66);
+        }
+        if(!s.horn&&a>3.63){s.horn=true;playCue("horn",.82,.87)}
+    }else{
+        if(!s.up&&s.line!==sorryLine)tellOnce(s,sorryLine);
+        const half=view.land;
+        const c=centreScreen(half?46:94,half?108:214,.5,.477);
+        const u=book.calm?1:ramp(5.21,9.478,a);
+        frameAt(.231,1.265,-.101,.181-.168*u,.173,4.11,
+            min(c.width/2.016,c.height/1.524)*(1.14-.14*u),c);
+        sunDeck(r,t,true);setPlaces(r,t,false);tablePeople(r,t,dt,s,"empty");
+        if(a>7.58&&s.breath===undefined){
+            s.breath=a;if(!s.up)playCue("gust1",.281,1.162);
+        }
+        wicks(r,t,s,true,1,true);
+        if(a>8.294)s.tagline="小满　妈妈，这五根我给你留着。";
+        if(!s.up&&a>10.78){s.up=true;touchUp()}
+    }
+    softCut(s,0,5.13);
+}
+function missedBirthday(s){
+    if(!s.up)return '<div class="subtitles postal-line" id="story-line"></div>';
+    const p=book.dawn,b=balanceDay(),gap=lampPrice-book.take;
+    const message=p.order?"三只甜卷都上了船。湿布底下还压着一团面。":
+        b.dough&&!b.fruit?"杏用光了。湿布底下，还压着一团面。":
+        !b.dough&&b.fruit?"面团用光了。篮子里剩的 "+b.fruit+" 颗杏，能让哪只面包多卖一点？":
+        "外婆把剩下的 "+b.dough+" 团面、"+b.fruit+" 颗杏收了起来。";
+    return '<div class="bay-safe"><div class="bay-title"><small>小满十岁这天</small><b>妈妈没赶上生日</b></div>'+rotateButton()+'</div>'+
+        '<div class="bay-foot"><div class="bay-letter"><b>邮船开去外岛了。<span>再过一个月，妈妈才能回来。</span></b>'+
+        '<div class="bay-gap">实收 '+book.take+' 枚 <i></i> 要筹 '+lampPrice+' 枚 <i></i><em>还差 '+gap+' 枚</em></div>'+
         '<p>'+message+'</p><div class="bay-buttons">'+
         shoreButton("receipt","看这炉的账","book","light")+
         shoreButton("rewind","回到点火前","again","amber")+'</div></div></div>';
 }
 routes.anchorage={
-    enter(s){s.up=!!s.revisit||book.calm;cue("nocturne","harbor",.277)},
-    html:waitAtSea,frame:outerBay,
+    enter(s){
+        s.up=!!s.revisit;cue("nocturne","harbor",.223);
+        if(s.up){s.age=11;s.breath=7.58}else tellOnce(s,onwardLine);
+    },
+    html:missedBirthday,frame:missedCall,hud:screenLine,leave:endShot,
     action(id){
+        if(!stage.up)return;
         if(id==="receipt")showNotes("bill","anchorage");
         if(id==="rewind")rewindMorning();
     }

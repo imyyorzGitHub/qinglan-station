@@ -73,7 +73,7 @@ function familyPost(p){
                 "还没盖过章。盖完也不必点火，纸上能留着这一盘。")+
             (empty?pencilButton("desk","到案板边","wheat","seal"):pencilButton("press-here","把手里这盘印下来","note","seal"));
         return spread(front,'<h3>窗台上的便笺</h3>'+recipePair()+
-            inkNote("一只灯泡要 11 枚。只按黑板价，咱们够得着吗？")+
+            inkNote("灯泡要 30 枚，港里凑了 20。只按黑板价，这一炉能筹到 10 枚吗？")+
             inkNote("今天有四团面、六颗杏，柴火只够一炉。做多少卖多少。","sepia")+
             pencilButton("tab-model","另拿一张纸试算","book","plain"));
     }
@@ -98,7 +98,7 @@ function familyPost(p){
     return spread(front,'<h3>留样夹 <small>'+p.prints.length+' 张</small></h3><div class="ink-list">'+stampsOf(p)+'</div>');
 }
 function signedReceipt(p){
-    if(!book.home||!p.proved&&!p.packedProof)return "";
+    if(!book.home||!goldenSail(book))return "";
     const scope=p.proved&&p.packedProof?"散卖和船餐换了规矩，你连两种账都算清了。":
         p.packedProof?"明明还剩一颗杏，你却能说清为什么一枚也赚不到更多。":
         "就算没把每一盘都烤出来，你也能说清散卖最多能收多少。";
@@ -106,21 +106,22 @@ function signedReceipt(p){
 }
 function ticketBill(p){
     const b=balanceDay(),pay=p.spend;
-    const lamp=pay>0,shareDue=pay<0&&harbourCoin(book);
+    const lamp=pay>0;
     const rows=(a,b)=>'<div class="bill-row"><span>'+a+'</span><b>'+b+'</b></div>';
-    const front='<h3>风铃面包房 <small>守灯日</small></h3>'+
+    const front='<h3>风铃面包房 <small>生日夜</small></h3>'+
         '<div class="ink-bill">'+snapshotMarks(b.x,b.y,b.ready)+dayReceipt(b)+
         rows("卖掉的点心",b.x+" 派 "+b.y+" 卷")+
         rows("留在案板上的",b.dough+" 面 "+b.fruit+" 杏")+
-        (pay===10?rows("守灯公约","＋ 1 枚"):"")+
-        (lamp?rows("灯塔灯泡","− 11 枚"):shareDue?rows("守灯款可领","1 枚"):book.take===11?rows("灯塔灯泡","足额，待付"):rows("灯泡还差",11-book.take+" 枚"))+
+        rows("灯泡扣除已筹款","30 − 20 ＝ 10 枚")+
+        (lamp?rows("我交的灯款","− 10 枚"):book.take>=lampPrice?rows("我这份灯款","足额，待付"):rows("灯款还差",lampPrice-book.take+" 枚"))+
+        (goldenSail(book)?rows("证明最优","金帆船"):"")+
         rows("我留下的贝币",book.coins+" 枚")+
         (p.departed?rows("今夜的航程",pilotCourse(p.marks).length.toFixed(1)+" / "+tideLimit+" 里"):"")+'</div>'+previousSlip(p,book.take);
-    let myCase=pay===11?"我留了一颗杏。没用完材料，也有可能是最好的摆法。":
-        pay===10?"我用账本说服了陶叔。店里出十枚，港里出一枚。":
-        p.order?"蓝布包外的生意，换一种点心能多卖多少？":
+    let myCase=book.take===11?"我留了一颗杏。没用完材料，也有可能是最好的摆法。":
+        p.order?(b.dough?"船上只收一包。手里还有面，店里还能卖什么？":"付完十枚灯款，篮里还剩杏。换掉包外那只甜卷呢？"):
         b.dough&&!b.fruit?"面团还在，杏却用完了。有一只点心能分成两只吗？":
-        book.take===10?"只差一枚。是这张价目表没有余地，还是我没想到别的摆法？":"灯还没亮。换一种摆法，钱会多多少？";
+        book.take===lampPrice?"靠散卖就凑到了十枚。能不能说清楚，为什么挣不到第十一枚？":
+        "灯还没亮。换一种摆法，钱会多多少？";
     const explain="我决定做几只派、几只卷，数量都得是非负整数。四团面和六颗杏是限制。"+
         (p.order?"三只卷先留给船上，整包收八枚，其余按黑板价卖。":"黑板上每只杏派卖三枚，每只甜卷卖两枚。");
     const tried=salesRecord(p,p.order);
@@ -297,7 +298,7 @@ function sealDrawing(){
         playCue("stamp",1.076);haptic("medium");
     }else playCue("tap_shell",.687);
     stage.tried=true;
-    stage.feedback=explainBound(t)+(t.equal&&!t.bag?" 守灯公约认这份证明。":"");
+    stage.feedback=explainBound(t)+(goldenSail(book)?" 这只金帆船是你的了！":"");
 }
 function boundGap(t){
     if(!t.u.covers||!t.best.winner)return null;
@@ -341,8 +342,8 @@ function lampPledge(s,t){
     const side='<div class="keeper-imprint">'+icon("dough")+' 4 × '+t.a+' ＋ '+icon("fruit")+' 6 × '+t.b+
         ' ＝ <strong>'+t.ceiling+' 印</strong></div>'+
         '<div class="bill-row"><span>我这炉的收据</span><b>'+book.take+' 枚</b></div>';
-    const right='<h3>全部原料 <small>守灯公约 · 散卖</small></h3>'+side+
-        (equal?'<div class="proof-brass">'+icon("coin")+' 守灯款 ＋1 枚</div>'+
+    const right='<h3>全部原料 <small>散卖上限</small></h3>'+side+
+        (equal?'<div class="proof-brass">'+icon("boat")+' 赢得金帆船</div>'+
               inkNote(message+" 我这炉做到了！")+pencilButton("leave","把账递给陶叔","lamp","seal wide-row"):
               inkNote(s.tried?message:"「要是连原料上的印全用光，也比你的收据多不出一枚呢？」",s.tried?"note-tape":"sepia")+
               pencilButton("seal-proof","对一对这张收据","note","seal wide-row"));
@@ -365,7 +366,7 @@ function proofSpread(s,p){
     const earned=t.equal&&t.sealed;
     if(s.feedback)right+=inkNote(s.feedback,"note-tape");
     if(earned)right+='<div class="stamp-ink">已证最优</div>'+
-        (s.origin==="smith"?pencilButton("leave","拿账给陶叔看","wrench","seal wide-row"):"");
+        (s.origin==="smith"?pencilButton("leave",goldenSail(book)?"收下金帆船":"回去交灯款","wrench","seal wide-row"):"");
     else right+=pencilButton("seal-proof","拿留样来对一对","note","seal wide-row");
     right+=pencilButton("why-limit",s.why?"收好折页":"为什么这样能证明","book","rub");
     if(s.why)right+='<div class="ink-lesson">'+

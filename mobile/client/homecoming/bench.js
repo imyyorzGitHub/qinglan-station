@@ -36,9 +36,9 @@ function recipePair(){
 }
 function deskNotice(){
     const p=book.dawn;
-    return dayBox("窗边的留言",'<article class="mail-sheet"><b>灯泡 · 11 枚</b><p>雾里没有引航灯，船得在外湾过夜。收摊来结账。——陶叔</p></article>'+
+    return dayBox("窗边的留言",'<article class="mail-sheet"><b>灯泡 30 枚 · 港里已有 20 枚</b><p>最后一只灯泡，我留到傍晚。你们再凑 10 枚，我就能上塔换灯。——陶叔</p></article>'+
         '<article class="mail-sheet sea-note"><b>栈桥来信</b><p>「第一次带徒弟们出海。谁家愿意做船餐呀？我在蓝旗底下。——阿浦」</p></article>'+
-        '<p class="minor">守灯公约　按黑板价卖到最高仍差一枚，凭账可从港里支一枚。船餐另计，不能动用公款。</p>',
+        '<p class="minor">陶叔的金帆船　想把它摆上蛋糕？卖到这一炉的上限，再拿手账讲明白。装灯只要够钱。</p>',
         shoreButton("leave","折好","mail","light")+(p.heard===2?shoreButton("offer","船餐订条","bag","jade"):shoreButton("look-map","小镇地图","map","jade")),416);
 }
 function boardHelp(){
@@ -57,12 +57,8 @@ function dayReceipt(b){
     return '<div class="money-line">'+a.join('<i>＋</i>')+'<strong>＝'+b.total+icon("coin")+'</strong></div>';
 }
 function lampForecast(b,p){
-    if(b.total===lampPrice)return "灯款齐了。今夜，你能上塔引航。";
-    if(!p.order&&b.total===lampPrice-1){
-        if(p.proved)return "街坊的生意已经做到顶了。凭这本账，港里再出一枚。";
-        return "还差一枚。按守灯公约，若能证明散卖再也赚不到更多，港里补这一枚。";
-    }
-    return "还差 "+(lampPrice-b.total)+" 枚。"+(p.order?"船餐不能用公款。":"")+"灯不亮，今晚的船只能停在外湾。";
+    if(b.total>=lampPrice)return "灯款够了！"+(b.total>lampPrice?"钱匣里还能留 "+(b.total-lampPrice)+" 枚。":"")+"傍晚能上塔，给妈妈的船引航了。";
+    return "还差 "+(lampPrice-b.total)+" 枚。灯不亮，邮船会开去外岛。错过今晚的生日，下次见妈妈要等一个月。";
 }
 function lastLog(s,b){
     return dayBox("炉边 · 一捆柴",dayReceipt(b)+
@@ -92,19 +88,15 @@ function boardLine(s,b){
     const p=book.dawn;
     if(s.note)return s.note;
     if(p.order&&b.y<3)return '船餐　'+min(b.y,3)+' / 3 甜卷　·　整包 8 枚';
-    if(!p.last.length&&!b.raw&&b.total===lampPrice)return '灯钱齐了　·　还能留一颗杏';
-    if(p.last.length&&!b.raw){
+    if(!b.raw&&(p.last.length||b.total>=lampPrice)){
+        const verdict=b.total>lampPrice?'够了，结余 '+(b.total-lampPrice)+' 枚':b.total===lampPrice?'灯款正好':'还差 '+(lampPrice-b.total)+' 枚';
+        if(!p.last.length)return verdict+'　·　能上塔引航了';
         const was=quayPrice(...p.last),diff=b.total-was;
-        const verdict=b.total===lampPrice?'灯钱齐了':b.total===10&&!p.order?(p.proved?'公约能补齐':'还差 1 枚'):'还差 '+(lampPrice-b.total)+' 枚';
         return (diff?'比上回'+(diff>0?'多 ':'少 ')+abs(diff)+' 枚':'上回 '+was+' 枚')+'　·　'+verdict;
-    }
-    if(!b.raw&&b.total===10){
-        if(p.order)return '还差 1 枚　·　整包以外照常卖';
-        return p.proved?'守灯公约可补 1 枚':'还差 1 枚　·　能再多卖一点吗？';
     }
     if(!p.history.length&&b.dough===4)return '点或拖动面团和杏子';
     if(b.raw)return '裸面团 '+b.raw+' 份　·　未计入';
-    if(s.focus>=0)return panName(s.focus,p.board[s.focus])+'　再点取回';
+    if(s.focus>=0)return panName(s.focus,p.board[s.focus])+'　·　还差 '+(lampPrice-b.total)+' 枚';
     return '炉火未点　·　随时能改';
 }
 function boardHtml(s){
@@ -115,12 +107,12 @@ function boardHtml(s){
     return '<div class="board-day '+v.kind+(v.scene.width<366?' thin-bar':'')+'">'+
      '<div class="bench-top" style="'+v.row+'">'+
        shoreButton("street","出门","wind","teal")+
-       shoreButton("post",v.scene.width<306?"灯 11":v.scene.width<398?"灯泡 11 枚":"灯泡 11 枚 · 留言",
-            "mail","ivory quote",'aria-label="窗边的留言，灯泡十一枚，守灯公约"')+
+       shoreButton("post",v.scene.width<306?"筹 10":v.scene.width<398?"筹 10 枚":"灯款 10 枚 · 留言",
+            "mail","ivory quote",'aria-label="窗边的留言，今日要筹十枚"')+
        '<i></i>'+shoreIcon("tips","手势说明","handhelp")+rotateButton()+'</div>'+
      deskPieces(p.board,b)+
      '<section class="day-card" style="'+v.card+'">'+
-       '<div class="bench-sum"><span>'+(p.order&&b.ready?'含船餐':p.order?'散卖价':'预计')+'</span><strong>'+b.total+'<small> 枚</small></strong>'+
+       '<div class="bench-sum"><span>'+(p.order&&b.ready?'含船餐':p.order?'散卖价':'预计')+'</span><strong>'+b.total+'<small> / '+lampPrice+' 枚</small></strong>'+
        '<div>'+icon("pie")+b.x+'　'+icon("roll")+b.y+'</div>'+
        (note?shoreButton("offer",p.order?"订条":"询单","bag",p.order?"jade":"light"):"")+'</div>'+
        '<div class="desk-caption" id="work-caption">'+boardLine(s,b)+'</div>'+
@@ -262,7 +254,7 @@ function cottageCounter(r,t,x,z,s,price,sc=1){
     const base=trs(x,prepY+.018,z,.018,sc);
     r.prop("Soroban",base);
     const old=s.oldValue===undefined?price:s.oldValue;
-    for(let i=0;i<11;i++){
+    for(let i=0;i<(price>lampPrice||old>lampPrice?11:10);i++){
         const start=i<old,end=i<price;
         const f=book.calm?1:ramp(0,.21,s.age-s.diff-.026*abs(i-min(old,price)));
         const slide=lerp(start?0:1,end?0:1,f);

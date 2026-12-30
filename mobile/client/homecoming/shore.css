@@ -580,3 +580,19 @@ html:not(.horizon) .bay-title b{margin-top:24px}
 .look-caption>div{margin-top:10px}
 .low-goal .look-caption>div{margin-top:3px}
 .low-goal #hud .look-caption button{min-height:36px;font-size:14px}
+
+/* The touch band follows the camera, including landscape-in-portrait. */
+#hud button.birthday-pair{left:0;top:0;position:absolute;visibility:hidden;height:76px;padding:0;border:0;background:none;box-shadow:none;min-width:0;pointer-events:auto}
+#hud button.birthday-pair:focus-visible{outline:2px solid #ffe2a3}
+.subtitles.postal-line{background:linear-gradient(90deg,transparent,#0d273ad9 14%,#142b3fc9 84%,transparent);padding:12px 16px;color:#fff5d9;text-shadow:0 1px 3px #172433;line-height:1.54;letter-spacing:.025em;max-width:624px;width:calc(100% - var(--left) - var(--right) - 8px);text-wrap:balance}
+.horizon .postal-line{bottom:calc(var(--bottom) + 9px);padding:7px 20px}
+
+/* Leave a finger's width between the envelope and the sound switch. */
+.tight:not(.horizon) #hud .begin-btn{padding-left:15px;padding-right:15px;min-width:182px;font-size:17px}
+.tight:not(.horizon) #hud .sound-btn{right:8px}
+.tight .postal-line,.short .postal-line{font-size:16px}
+html.horizon #hud .postal-line{padding-top:6px;padding-bottom:6px;font-size:17px}
+
+.dawn-airmail .mail-flight{transform-origin:110px 94px;animation:delivery 2.4s ease-in-out infinite alternate}
+@keyframes delivery{from{transform:translateY(-5px) rotate(-2deg)}to{transform:translateY(5px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.dawn-airmail .mail-flight{animation:none}}

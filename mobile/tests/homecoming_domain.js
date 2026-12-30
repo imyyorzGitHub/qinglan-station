@@ -5,6 +5,7 @@
     const fresh=P.dayDiary();
     const before=JSON.stringify(P.book);
     const summary={courses:0,harbour:0,landfalls:0,stock:0,legal:0,orders:0,states:0,ceilings:0,invalid:0,subsets:0,cuts:0};
+    const funded=summary.funded={};
     const recipes=[1,2,3,1,1,2];
     const plans=[[],[]];
     const bad=d=>{
@@ -21,7 +22,7 @@
     };
     good(fresh);
     bad(P.newDiary());bad(Object.assign(copy(fresh),{day:2}));
-    for(const wrong of [{board:[2,2,2,1]},{history:[[2,2,2,2]]},{board:[-1,-1,-1,8]},
+    for(const wrong of [{wishes:1},{wishes:-1},{wishes:32},{wishes:1.5},{version:1},{board:[2,2,2,1]},{history:[[2,2,2,2]]},{board:[-1,-1,-1,8]},
         {spend:0},{marks:[1,0]},{marks:[-6,1]},{marks:[1.2,1]},{marks:[0]},{sent:true},{tags:[1,1]},{proved:true},{packedProof:true},{departed:true},{order:true},{paperBag:true},
         {prints:[[1,2,1]]},{prints:[[3,1,0]]},{tested:true},{last:[2,2,0,10]},{last:[1,3,1,12]},{weights:[9,9]},{matrix:[1,2,3,1]}]){
         const d=copy(fresh);Object.assign(d.dawn,wrong);bad(d);
@@ -173,25 +174,34 @@
                 e.coins-=price;e.dawn.spend=price;e.story=4;
                 if(e.coins<0){bad(e);continue}
                 if(!price){
-                    if(d.take>=11){bad(e);continue}
+                    if(d.take>=10){bad(e);continue}
                     good(e);
                     const late=copy(e);late.dawn.departed=true;bad(late);
                     late.dawn.marks=[2,-2];late.dawn.sent=true;bad(late);
                     late.story=5;late.home=late.hung=true;late.rings=3;bad(late);
                     continue;
                 }
-                if(price===10){
-                    bad(e);  // a ten-coin sale is never enough on its own
-                    e.dawn.proved=true;bad(e);
-                    e.dawn.tags=[0,1];bad(e);
-                    e.dawn.tags=[1,1];
-                    if(bag){
-                        // A proof about the board price cannot fund a ship order.
-                        e.dawn.prints.push([2,2,0]);bad(e);
-                        continue;
+                if(price!==10){bad(e);continue}
+                // Every tray with enough cash, including four rolls in a
+                // ship order, can pay. An optional argument is never money.
+                check(!P.goldenSail(e)&&P.lampAccount(e).cost===10&&e.coins===d.take-10,["funding",e]);
+                const kind=[bag?"ship":"street",x,y,d.take].join("/");
+                funded[kind]=(funded[kind]||0)+1;
+                const oneMore=copy(e);oneMore.coins++;bad(oneMore);
+                const merit=copy(e);
+                if(bag){
+                    merit.dawn.prints.push([2,2,0]);
+                    merit.dawn.proved=true;merit.dawn.tags=[1,1];good(merit);
+                    check(!P.goldenSail(merit),["mixed markets",merit]);
+                    if(x===1){
+                        merit.dawn.packedProof=true;merit.dawn.packTags=[3,0];good(merit);
+                        check(P.goldenSail(merit),["missing trophy",merit]);
                     }
-                    check(P.harbourCoin(e)===1&&P.lampAccount(e).cost===10,["funding",e]);
-                    const oneMore=copy(e);oneMore.coins++;bad(oneMore);
+                }else{
+                    merit.dawn.proved=true;bad(merit);
+                    merit.dawn.tags=[0,1];bad(merit);
+                    merit.dawn.tags=[1,1];good(merit);
+                    check(P.goldenSail(merit),["missing trophy",merit]);
                 }
                 good(e);
                 e.hung=true;bad(e);e.hung=false;
@@ -203,14 +213,22 @@
                     home.dawn.marks=[a,b];home.dawn.departed=false;good(home);
                     home.dawn.sent=true;good(home);
                     home.dawn.departed=true;good(home);
-                    home.story=5;home.home=true;bad(home);
-                    home.hung=true;home.rings=3;good(home);
+                    home.dawn.wishes=4;bad(home);
+                    home.story=5;home.home=true;
+                    for(let i=0;i<32;i++){home.dawn.wishes=i;good(home)}
+                    home.hung=true;bad(home);home.hung=false;
+                    home.rings=3;bad(home);home.rings=0;
                     home.dawn.sent=false;bad(home);
                     summary.landfalls++;
                 }
             }
         }
     }
+    // Count recipes separately from permutations of the four physical slots.
+    // The ordinary street must always have a way home on its own.
+    check(Object.keys(funded).length===3&&funded["street/2/2/10"]===6&&
+        funded["ship/0/4/10"]===1&&funded["ship/1/3/11"]===4,["routes to funding",funded]);
+    check(safe.length===6&&summary.landfalls===66,["reachable birthdays",summary]);
     check(JSON.stringify(P.book)===before,"oracle changed the game");
     return summary;
 }

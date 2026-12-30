@@ -1,6 +1,7 @@
 // Pose interpolation on the original joint hierarchy. Body, eyes, accessories
 // and a parcel all use the same world transform, even mid-stride.
 const cast=Object.create(null);
+const armBone=/^(Arm|Fore|Hand|Index|Middle|Ring|Little|Thumb)(Tip)?[LR]$/;
 const neutral=[0,0,0,1,0,0,0];
 const actorName={man:"小满",lin:"外婆",tao:"陶叔",lan:"妈妈",gu:"顾先生",pu:"阿浦",zhu:"阿珠",su:"阿穗",cat:"麦粒"};
 const actorSizes={man:1,lin:.99,tao:1.173,lan:1.167,pu:.896,gu:1.164,zhu:.917,su:1.048};
@@ -24,7 +25,11 @@ class Person {
         this.joints={};this.mapping=[];
         this.phase=(atlas.people[name][0]*7.12)%1;
         for(const [bone,id,x,y,z] of this.rig){
-            this.mapping.push(atlas.bones.indexOf(bone));
+            // The base Godot clip has no skirt joints. These two extra
+            // joints on skirted neighbours pivot at the same hip as the
+            // corresponding thigh. A still skirt clips on a long stride.
+            const mapped=name==="su"&&book.dawn?bone.replace(/^Pleat([LR])$/,"Thigh$1"):bone;
+            this.mapping.push(atlas.bones.indexOf(mapped));
             this.joints[bone]=this.bind.length;
             const prev=id>=0?this.bind[id]:[0,0,0];
             this.bind.push([x+prev[0],y+prev[1],z+prev[2]]);
@@ -64,11 +69,34 @@ class Person {
         const len=clip.length,f=clamp(tick)*(opt.once?len-1:len);
         const index=floor(f),t=f-index,a=index%len*clip.width,b=(index+1)%len*clip.width;
         const transition=this.initial||opt.snap?1:follow(opt.motion||26,dt);
+        // A carried prop still follows the running spine and the wrist
+        // sockets. Only the local joints below each shoulder use the grip.
+        const grip=opt.arms&&(clips[this.name+"_"+opt.arms]||clips[opt.arms]);
+        const tickGrip=grip?mod(time/grip.duration,1)*grip.length:0;
         const temp=this.sample;
         for(let i=0;i<this.rig.length;i++){
             const rig=this.rig[i],id=this.mapping[i];
             if(id!==-1){
-                sampleBone(temp,clip,id,a,b,t);
+                if(grip&&armBone.test(rig[0])){
+                    const j=floor(tickGrip);
+                    sampleBone(temp,grip,id,j*grip.width,(j+1)%grip.length*grip.width,tickGrip-j);
+                }else sampleBone(temp,clip,id,a,b,t);
+                const pleat=rig[0]==="PleatR"||rig[0]==="PleatL";
+                if(key==="run"&&grip&&this.joints.PleatR!==undefined&&
+                    (pleat||rig[0]==="ThighR"||rig[0]==="ThighL")){
+                    // Leave every support phase intact. A messenger carrying
+                    // glass lifts the free knee less than a sprinting child.
+                    const lift=-(temp[0]*temp[3]+temp[1]*temp[2])*2;
+                    slerpFast(temp,neutral,temp,1-.229*ramp(.8,.932,lift));
+                }
+                if(pleat){
+                    // The hem bridges both knees. Follow some of the hip
+                    // rotation, then let the leading knee push it forward.
+                    const bend=clamp(-2*(temp[0]*temp[3]+temp[1]*temp[2]));
+                    slerpFast(temp,neutral,temp,.49);
+                    temp[5]-=.042*bend*bend;
+                    temp[6]+=.213*bend*bend;
+                }
                 slerpFast(this.q[i],this.q[i],temp,transition);
             }
             const q=this.q[i],m=this.local[i];

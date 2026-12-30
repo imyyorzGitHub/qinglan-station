@@ -1,9 +1,10 @@
 // One tide. The kitchen, the written estimate and the immutable sale keep
 // separate records. A pencil mark never creates a pastry, an order or money.
-const morningKey="windbell.beacon.v1";
+const morningKey="windbell.birthday.v1";
 inkPaths.lamp='<path d="M3 13H1m30 0h-2M16 2V1M7 5 5 3m20 2 2-2M12 26h8m-7 3h6"/><path d="M11 23c0-5-4-5-4-11.1a9 9 0 0 1 18 0c0 6.1-4 6.1-4 11.1Z" class="fill"/><path d="M16 23v-8l-4-3m4 3 4-3"/>';
 inkPaths.course='<path d="M6 24 14 8l8 16 4-14"/><circle cx="6" cy="24" r="3" class="fill"/><circle cx="14" cy="8" r="3" class="fill"/><circle cx="22" cy="24" r="3" class="fill"/><circle cx="26" cy="10" r="3" class="fill"/>';
-const lampPrice=11;
+// The harbour has already committed its share. Nothing is added to the till.
+const bulbPrice=30,portFund=20,lampPrice=bulbPrice-portFund;
 // A pledge is tied to a demonstrable upper bound, never to the mere fact
 // that the bill says ten. Preserve the argument if the pencil moves later.
 function proofWitness(p,pack){
@@ -14,13 +15,16 @@ function proofWitness(p,pack){
     const t=checkEstimate(a[0],a[1]);
     return t.covers&&best.value===(pack?8+a[0]+3*a[1]:t.all);
 }
-function harbourCoin(d){
-    const p=d.dawn;
-    return !p.order&&p.proved&&d.take===lampPrice-1&&proofWitness(p,false)?1:0;
-}
 function lampAccount(d){
-    const share=harbourCoin(d);
-    return {share,short:max(0,lampPrice-d.take-share),cost:lampPrice-share};
+    return {short:max(0,lampPrice-d.take),cost:lampPrice};
+}
+// A separate, optional trophy. The player must actually sell an optimal
+// tray under the rules they used, and account for the ceiling.
+function goldenSail(d){
+    const p=d.dawn;
+    return d.phase===4&&d.take>=lampPrice&&
+        (p.order?p.packedProof:p.proved)&&proofWitness(p,p.order)&&
+        salesRecord(p,p.order).value===d.take;
 }
 const rawBoard=()=>[-1,-1,-1,-1];
 const quoteStock=[4,6];
@@ -29,7 +33,7 @@ function dayDiary(){
     const d=newDiary();
     d.guide=false;
     d.dawn={
-        version:1,marks:[0,0],sent:false,tags:[],packTags:[],board:rawBoard(),history:[],desk:false,heard:0,order:false,
+        version:2,wishes:0,marks:[0,0],sent:false,tags:[],packTags:[],board:rawBoard(),history:[],desk:false,heard:0,order:false,
         spend:-1,departed:false,post:false,spoke:0,last:[],
         prints:[],matrix:[-1,-1,-1,-1,-1,-1],knobs:[0,0],paperBag:false,
         weights:[0,0],tested:false,proved:false,packedProof:false,compare:false
@@ -89,7 +93,7 @@ function readMorning(src){
     const arr=(a,size)=>Array.isArray(a)&&a.length===size;
     const vector=(a,size,lo,hi)=>arr(a,size)&&a.every(v=>n(v,lo,hi));
     const validSlots=v=>vector(v,4,-1,2)&&countPan(v,false).stock;
-    check(src&&src.format===1&&!src.plan&&p&&p.version===1&&src.day===1);
+    check(src&&src.format===1&&!src.plan&&p&&p.version===2&&n(p.wishes,0,31)&&src.day===1);
     for(const key of ["story","phase","heat","coins","take","sold","rings","stickMode","detail","pet","letters"]){
         check(n(src[key],0,1000000));d[key]=src[key];
     }
@@ -121,12 +125,9 @@ function readMorning(src){
     const last=p.last;
     check(Array.isArray(last));
     if(last.length){
-        check(arr(last,4)&&[0,10,11].includes(last[3]));
+        check(arr(last,4)&&[0,lampPrice].includes(last[3]));
         check(p.prints.some(row=>row.every((a,i)=>a===last[i])));
-        if(last[3]!==0){
-            check(last[3]===quayPrice(last[0],last[1],!!last[2]));
-            check(last[3]===11||!last[2]&&p.proved);
-        }
+        check((last[3]===lampPrice)===(quayPrice(last[0],last[1],!!last[2])>=lampPrice));
     }
     for(const key of Object.keys(d.dawn))if(key!=="last")d.dawn[key]=p[key];
     d.dawn.last=last.slice();
@@ -144,7 +145,7 @@ function readMorning(src){
     check((d.phase>=2)===(d.heat>0));
     check(d.take===counterSum(d));
     if(d.phase)check(p.prints.some(a=>a[0]===food.x&&a[1]===food.y&&a[2]===+p.order));
-    check([-1,0,10,11].includes(p.spend)&&p.spend<=d.take);
+    check([-1,0,lampPrice].includes(p.spend)&&p.spend<=d.take);
     check((p.spend>=0)===(d.story>=4)&&(!d.home||p.departed));
     check(!p.departed||p.sent);
     check(!p.sent||p.spend>0&&pilotCourse(p.marks).clear);
@@ -155,7 +156,8 @@ function readMorning(src){
     }
     if(p.spend===0)check(d.take<lampPrice);
     check(d.story<4||d.phase===4);
-    check(d.home===(d.story===5)&&d.hung===d.home&&d.rings===(d.home?3:0));
+    check(d.home===(d.story===5)&&!d.hung&&!d.rings);
+    check(d.home||!p.wishes);
     check(d.coins===d.take-max(p.spend,0));
     return d;
 }
@@ -221,7 +223,7 @@ function receiveTide(d,i){
     return paid;
 }
 // This is the only debit. A shortfall never grants a lamp, a departure
-// or a family portrait. A shared purchase consumes an earned public coin.
+// or a family portrait. Surplus stays in the shop, never in the harbour fund.
 function paySmith(price){
     const p=book.dawn;
     if(book.story!==3||book.phase!==4||p.spend>=0||stage.key!=="smith")return;
@@ -238,11 +240,11 @@ function safeResume(){
     resetTour();tintCurtain(0);
     const p=book.dawn;
     if(!book.story){
-        setStage("intro",{start:chime.angle});cue("dawn","harbor",.269);
+        setStage("intro");
         return;
     }
     landHere(book.position[0],book.position[1],book.position[2]);
-    if(book.home){closeEvening();return}
+    if(book.home){if(p.wishes===31)closeEvening();else setStage("candles",{resumed:true});return}
     if(p.departed){returning();return}
     if(book.story===4){
         if(!p.spend)setStage("anchorage");
@@ -271,7 +273,7 @@ function rewindMorning(){
     const d=dayDiary();
     for(const key of ["calm","detail","haptics","stickMode","volume","pet","steps"])d[key]=old[key];
     d.story=3;d.dawn=p;d.position=[-5.334,1.72,-2.725];
-    p.last=[b.x,b.y,+p.order,p.spend];p.spend=-1;p.departed=false;
+    p.last=[b.x,b.y,+p.order,p.spend];p.spend=-1;p.departed=false;p.wishes=0;
     p.desk=true;p.history=[];p.sent=false;p.marks=[0,0];
     book=d;
     chime.angle=0;chime.pressed=false;
@@ -283,7 +285,7 @@ function rewindMorning(){
 function previousSlip(p,now){
     if(!p.last.length)return "";
     const a=p.last,then=quayPrice(...a);
-    const how=a[3]===11?"船餐点灯":a[3]?"合力点灯":"外湾过夜";
+    const how=a[3]?(a[2]?"船餐点灯":"散卖点灯"):"错过生日";
     const gap=now-then;
     const more=gap?"这次"+(gap>0?"多 ":"少 ")+abs(gap)+" 枚":"两次一样多";
     return '<div class="before-today"><b>上回 · '+how+'</b><span>'+a[0]+' 派 '+a[1]+' 卷 · '+
@@ -291,15 +293,14 @@ function previousSlip(p,now){
 }
 function morningCover(){
     const title=[..."风铃面包房"].map((v,i)=>'<i class="glyph g'+i+'">'+v+'</i>').join("");
-    const text=book.home?"回看归港合照":book.story?"继续今天":"拨一拨风铃";
+    const text=book.home?(book.dawn.wishes===31?"回看归港合照":"继续吹蜡烛"):book.story?"继续今天":"拆妈妈的来信";
     return '<div class="title-wash"></div><div class="title-safe">'+
         '<div class="brand"><div class="edition"><i></i>晴 岚 港<span></span>第 一 天<i></i></div>'+
-        '<h1 aria-label="风铃面包房">'+title+'</h1><div class="see-breeze">'+icon("wheat")+' 雾 中 的 灯 塔 '+icon("wheat")+'</div></div>'+
+        '<h1 aria-label="风铃面包房">'+title+'</h1><div class="see-breeze">'+icon("wheat")+' 十 岁 的 约 定 '+icon("wheat")+'</div></div>'+
         '<div class="begin">'+(port.error?'<span class="storage-alert">'+escapeText(port.error)+'</span>':'')+
-        action("morning",text,"bell","begin-btn gold")+
+        action("morning",text,"mail","begin-btn gold")+
         '<span class="unavailable" id="save-state">'+saveLabel()+'</span></div>'+
-        soundButton()+rotateButton()+'</div>'+
-        '<div id="chime-hit" class="fixed-point"><i class="twinkle"></i><i class="twinkle"></i></div>';
+        soundButton()+rotateButton()+'</div>';
 }
 function homeToTitle(){
     if(stage.key==="town")remember();else checkpoint();
@@ -322,15 +323,14 @@ function dayBox(name,inner,footer="",limit=428,tone=""){
         (footer?'<footer>'+footer+'</footer>':'')+'</section></div>';
 }
 function dayStatus(){
-    return '<div class="day-status">'+icon("lamp")+'灯泡 '+lampPrice+' 枚<span></span>'+icon("boat")+'等灯进港</div>';
+    return '<div class="day-status">'+icon("lamp")+'灯泡 '+bulbPrice+' − 已筹 '+portFund+' ＝ 还需 '+lampPrice+'</div>';
 }
 daybreak={read:readMorning,open:safeResume,paper:paperOven,intro:introMorning,stops:dockStops,street:seaLane,
     visit:stopBy,customer:quayBuyer,earn:quaySale,pastry:passLunch,welcome:arrivalScene};
 book=dayDiary();
 port.key=morningKey;
 document.documentElement.classList.add("homecoming");
-Object.assign(routes.cover,{
-    html:morningCover,
-    up(p){if(p.bell){chime.pressed=false;safeResume()}},
-    action(id){if(id==="morning")safeResume()}
-});
+routes.cover={
+    frame:birthdayCover,html:morningCover,
+    action(id){if(id==="morning"&&port.ready)safeResume()}
+};

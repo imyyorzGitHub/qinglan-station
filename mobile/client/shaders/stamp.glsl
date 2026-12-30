@@ -1,7 +1,22 @@
 precision highp float;
 varying vec2 uv;
 uniform vec4 style;
+uniform vec4 weather;
 void main(){
+    if(style.w>=6.){
+        // Cabin light on moving water. Wide glints break up toward the viewer.
+        float t=weather.x;
+        float v=uv.y;
+        float wave=sin(21.3*v+t*1.9)+.52*sin(37.6*v-t*2.3);
+        float x=abs(uv.x+.116*wave);
+        float f=.5+.5*v;
+        float band=sin(v*62.+t*2.6+wave+.72*uv.x)+.64*cos(v*137.-t*2.15);
+        float crest=smoothstep(-.49,1.06,band);
+        float reflection=1.-smoothstep(.01,.153+f*.28+crest*.45,x);
+        float falloff=(1.-smoothstep(.36,1.,f))*smoothstep(.0,.073,f);
+        gl_FragColor=vec4(style.rgb,fract(style.w)*(.234+.741*crest)*reflection*falloff);
+        return;
+    }
     // Signals use the same depth-tested plane as the contact shadows.
     // Rounded light strip, directional lighthouse beam, and dotted cable.
     if(style.w>=5.){

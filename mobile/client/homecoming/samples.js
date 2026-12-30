@@ -124,15 +124,15 @@ function paperOven(){
         const goodsLine=boothMenu.map((recipe,i)=>keyButton("mix"+i,counterPastry(i,6+i)+
             '<div>'+goods[i]+' '+recipe[2]+' 枚<small>面团 1 · 杏 '+recipe[1]+'</small></div>',"","",
             !b.dough||b.fruit<recipe[1]||sold?"disabled":"")).join("");
-        const result=b.total===10?"这盘还差一枚。散卖还能更多吗？":"离灯泡还差 "+(lampPrice-b.total)+" 枚。";
-        const note=sold?result:"一捆柴，灯泡十一枚。散卖能到多少？";
-        el.innerHTML='<section><div class="paper-crown"><b>'+icon("wheat")+'守灯日 · 试炉</b>'+
+        const result=b.total===lampPrice?"这盘筹够了十枚。散卖还能更多吗？":"灯款还差 "+(lampPrice-b.total)+" 枚。";
+        const note=sold?result:"一捆柴，要筹十枚。散卖能到多少？";
+        el.innerHTML='<section><div class="paper-crown"><b>'+icon("wheat")+'生日这天 · 试炉</b>'+
             '<button id="back-to-harbour" data-id="retry">重试小镇</button></div>'+
             '<div class="paper-stats"><b>'+icon("dough")+'面团 '+b.dough+'</b><b>'+icon("fruit")+'杏 '+b.fruit+
             '</b><b>'+icon("coin")+b.total+' 枚</b></div><div class="paper-rack">'+trays+'</div>'+
             '<div class="paper-hint" aria-live="polite">'+note+'</div><div class="paper-prices">'+goodsLine+
             '</div><div class="paper-nav">'+keyButton("again","重新摆","again")+
-            keyButton("wrap",sold?"收摊了":"开炉","bell","",sold||!b.canFire?"disabled":"")+
+            keyButton("wrap",sold?"收摊了":"开炉","flame","",sold||!b.canFire?"disabled":"")+
             '</div><div class="paper-small">纸上试做散卖，不影响三维小镇的进度。</div></section>';
     }
     el.addEventListener("click",e=>{

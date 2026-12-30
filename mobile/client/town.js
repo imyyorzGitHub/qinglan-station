@@ -57,17 +57,13 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false,no
     const simple=far||r.low||playable;
     if(!far||!r.casting&&camera.eye[2]>shopZ+2.44)
         r.prop(simple?'CupboardLo':'Cupboard',product(shop,trs(2.59,0,.06)),STYLE,"prop",lane?lane.Cupboard:0);
-    r.prop(tiny?'HookTiny':simple?'HookLo':'Hook',product(shop,trs(4.4,2.68,3.24)));
+    if(!book.dawn)r.prop(tiny?'HookTiny':simple?'HookLo':'Hook',product(shop,trs(4.4,2.68,3.24)));
     if(r.casting)return null;
     const sway=touch;
     const bell=trs(chimeX,chimeY,chimeZ,0,1,0,sway);
-    r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell,paintCharm[outfit[2]]);
+    if(!book.dawn)r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell,paintCharm[outfit[2]]);
     if(!tiny&&book.plan&&book.plan.ribbon)redBow(r,bell,time);
-    if(!tiny&&book.dawn&&book.home&&stage.key!=="cover"){
-        const tied=book.hung?1:0;
-        if(tied>.03)redBow(r,bell,time,tied*(1+.136*sin(Math.PI*tied)));
-    }
-    if(repaired)r.prop(tiny?'ClapperTiny':simple?'ClapperLo':'Clapper',product(bell,trs(0,-.304,0,0,1,-.02,.123*sin(2.38*time-.56)+1.67*touch)));
+    if(!book.dawn&&repaired)r.prop(tiny?'ClapperTiny':simple?'ClapperLo':'Clapper',product(bell,trs(0,-.304,0,0,1,-.02,.123*sin(2.38*time-.56)+1.67*touch)));
     ink(r,'house',product(shop,trs(2.59,3.152,3.786,0,1.504,0,0,.218)),1024,128,shopSign,paintLetters[outfit[1]]);
     if(!far&&!playable&&!r.low){
         const ledge=product(shop,trs(2.59,0,3.75));

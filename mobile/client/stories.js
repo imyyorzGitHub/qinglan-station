@@ -225,7 +225,10 @@ function conversationsFrame(r,time,dt,s){
         (duo?2.091:1.771)+.051*cos(time*.572),1,.5,cy);
     const light=s.options.night===undefined?(book.night?1.681:book.phase===4?.76:.04):s.options.night;
     country(r,time,{x,y,z},true,light);
-    if(s.place==='quay'&&s.npc==='lan'&&!book.home)sailHome(r,time);
+    if(s.place==='quay'&&s.npc==='lan'&&!book.home){
+        const ship=sailHome(r,time);
+        if(s.options.deckLights)s.options.deckLights(r,time,ship);
+    }
     const disk=s.npc==="tao"&&s.options.bread&&s.index===2;
     const handover=s.options.bread||s.options.copper||s.options.flower||present;
     const his=handover&&(present||s.options.copper?s.index===0:s.options.flower?s.index>=1:s.index<2);
@@ -666,10 +669,11 @@ function crossing(r,t,dt,s){
         camera.frame(x+2.143,2.308-.114*k,z-.361,Math.PI+.536-.338*k,.006,portrait?2.781-.621*k:2.342,1,.533,.494);
     }else{
         const k=ramp(6.27,8.41,a)*motion;
-        camera.frame(3.312+.521*k,1.287+.067*k,21.199,2.893+.138*k,.032,.821*(portrait?5.118:5.067)-.73*k,
+        if(portrait&&s.quayPortrait)s.quayPortrait(k);
+        else camera.frame(3.312+.521*k,1.287+.067*k,21.199,2.893+.138*k,.032,.821*(portrait?5.118:5.067)-.73*k,
             .818,.506,.557);
     }
-    r.start(t,.981,.019);
+    r.start(t,.981,s.twilight||.019);
     r.backdrop();
     vista(r,t);
     if(a>=6.276){
@@ -681,7 +685,8 @@ function crossing(r,t,dt,s){
     const p=point(base,2.141,1.266,-.491);
     showActor(r,"lan",p[0],p[1],p[2],3.309,dt,{action:a>2.119?"wave":"idle",phase:mod((a-2.119)*.479,1),
         close:a>=3.69&&a<6.276,joy:.627,mouth:a>4.677&&a<5.516?.52+.268*sin(a*11.76):.051});
-    birds(r,t,true);
+    if(s.arrivalLights)s.arrivalLights(r,t,a,base);
+    else birds(r,t,true);
     if(!s.horn&&a>.432){s.horn=true;playCue("horn",1.461)}
     if(!s.wav&&a>3.561){s.wav=true;playCue("gull",.922)}
     if(!s.hello&&a>6.271){s.hello=true;playCue("mew",1.22)}

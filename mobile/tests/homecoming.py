@@ -14,13 +14,22 @@ from mobile_page import browser
 
 
 HERE = Path(__file__).resolve().parent
-SLOT = "windbell.beacon.v1"
+SLOT = "windbell.birthday.v1"
+
+
+def check_day_text(text):
+    # The shared renderer also ships multi-day code. Only the bakery sign
+    # may still mention a wind chime on this playable day.
+    copy="".join(text.split()).replace("风铃面包房","")
+    for old in ("undefined","NaN","风铃","修铃","铃舌","铜料","外港","外湾下锚",
+                "守灯公约","筹11枚","灯款11枚","交11枚","补一枚"):
+        assert old not in copy,(old,text)
 
 
 class Player(Touch):
     def step(self,dt=.24):
         super().step(dt)
-        assert "undefined" not in self.hud() and "NaN" not in self.hud(), self.hud()
+        check_day_text(self.hud())
 
     def point_btn(self,name):
         e=self.page.locator('button[data-id="'+name+'"]').last
@@ -65,17 +74,22 @@ class Player(Touch):
 
     def get_baking(self,slow=False):
         self.check("P.book.story===0&&P.port.key==='"+SLOT+"'")
-        if slow:
-            self.drag(self.point("P.chime.point"),(self.page.viewport_size['width']*.33,self.page.viewport_size['height']*.54),.25)
-        else:self.tap("morning")
+        self.tap("morning")
         self.expect("intro")
         if slow:
             self.step(1.46)
-            assert "叮当" in self.hud()
+            assert "今晚妈妈的邮船" in self.hud()
             self.step(3.31)
+            assert "一起吹" in self.hud()
+            self.step(4.6)
         else:self.tap("skip")
         self.expect("bluesky")
-        if slow:self.step(6.01)
+        if slow:
+            self.step(2.91)
+            assert "灯塔的灯泡烧了" in self.hud()
+            self.step(3.79)
+            assert "海雾" in self.hud()
+            self.step(4.48)
         else:self.tap("skip")
         self.expect("chat")
         if slow:
@@ -119,7 +133,7 @@ class Player(Touch):
     def light(self):
         self.tap("fire")
         self.check("P.stage.popup==='fire'")
-        assert "等灯进港" in self.hud() and "今夜靠岸" not in self.hud()
+        assert "还需 10" in self.hud() and "今夜靠岸" not in self.hud()
         self.tap("leave")
         self.check("!P.stage.popup&&P.book.phase===0")
         self.tap("fire")
@@ -143,7 +157,7 @@ class Player(Touch):
             self.check("P.book.phase===3&&P.book.sold!==(1<<P.book.tray.length)-1")
             if self.page.evaluate("P.dawn.order"):self.check("P.book.sold===7&&P.book.take===8")
             self.resume("shop")
-        stranded=expected<10 or (expected==10 and self.page.evaluate("P.dawn.order"))
+        stranded=expected<10
         target="anchorage" if stranded else "smith"
         self.advance_until("P.stage.key==='"+target+"'")
         self.check(f"P.book.phase===4&&P.book.take==={expected}&&P.book.coins==={expected}")
@@ -153,17 +167,16 @@ class Player(Touch):
             self.check("P.dawn.spend===0&&!P.dawn.sent")
         else:
             self.check("P.dawn.spend===-1&&P.book.story===3")
-            self.check("!!document.querySelector('[data-id=pay-10]')===!!P.harbourCoin(P.book)")
-            self.check("!!document.querySelector('[data-id=pay-11]')===(P.book.coins===11)")
+            self.check("!!document.querySelector('[data-id=pay-10]')===true")
+            self.check("!document.querySelector('[data-id=pay-11]')&&!document.querySelector('[data-id=pay-0]')")
 
     def claim(self):
         self.expect("smith")
-        self.tap("pay-0");self.tap("rethink")
         self.check("!P.dawn.proved&&P.book.take===10&&P.dawn.spend===-1")
         self.tap("argue")
         self.check("P.stage.page==='proof'&&!P.dawn.paperBag")
         self.press("seal-proof")
-        self.check("!P.dawn.proved&&!P.harbourCoin(P.book)")
+        self.check("!P.dawn.proved&&!P.goldenSail(P.book)")
         self.press("fruit-value+")
         self.press("fruit-value+")
         self.press("seal-proof")
@@ -171,7 +184,7 @@ class Player(Touch):
         assert "不能断定" in self.hud(),self.hud()
         self.press("fruit-value-");self.press("dough-value+")
         self.press("seal-proof")
-        self.check("P.dawn.proved&&P.dawn.tags.join()==='1,1'&&P.harbourCoin(P.book)===1")
+        self.check("P.dawn.proved&&P.dawn.tags.join()==='1,1'&&P.goldenSail(P.book)")
         self.capture("pledge")
         self.tap("leave")
         self.expect("smith")
@@ -217,10 +230,10 @@ class Player(Touch):
         self.step(16.82)
         self.expect("anchorage")
         self.check("!P.book.hung&&!P.book.rings&&!P.book.home&&P.book.coins===P.book.take")
-        self.capture("at-anchor")
-        assert "船没有靠岸" in self.hud() and "别等妈妈了" in self.hud()
+        self.capture("missed-birthday")
+        assert "妈妈没赶上生日" in self.hud() and "再过一个月" in self.hud()
         self.tap("receipt");self.expect("notebook")
-        assert "灯泡还差" in self.hud() and "运筹学" in self.hud()
+        assert "灯款还差" in self.hud() and "运筹学" in self.hud()
         self.tap("leave");self.expect("anchorage")
         old=self.page.evaluate("P.dawn.board")
         self.tap("rewind");self.expect("workbench")
@@ -232,11 +245,11 @@ class Player(Touch):
         if not price:
             self.stranded(reload);return
         cash=self.page.evaluate("P.book.take")
-        if price==10 and not self.page.evaluate("P.dawn.proved"):self.claim()
-        self.tap("pay-"+str(price))
-        self.check(f"P.dawn.spend==={price}&&P.book.coins==={cash-price}")
+        if rewind and not self.page.evaluate("P.dawn.proved"):self.claim()
+        self.tap("pay-10")
+        self.check(f"P.dawn.spend===10&&P.book.coins==={cash-10}&&P.book.take==={price}")
         self.expect("lamp")
-        self.step(1.41);self.capture("light")
+        self.step(4.21);self.capture("light")
         self.advance_until("P.stage.key==='pilot'")
         self.sail(reload)
         self.expect("returning")
@@ -249,8 +262,15 @@ class Player(Touch):
         self.meet()
         self.expect("handinhand")
         self.step(2.461);self.capture("mother")
-        self.advance_until("P.stage.key==='chime'")
-        self.check("P.book.hung&&P.book.rings===3&&P.book.home&&P.dawn.departed")
+        self.advance_until("P.stage.key==='candles'")
+        self.check("!P.book.hung&&!P.book.rings&&P.book.home&&P.dawn.departed&&!P.dawn.wishes")
+        self.step(2.84)
+        self.capture("cake")
+        self.tap("wick-4")
+        self.check("P.dawn.wishes===16")
+        if reload:self.resume("candles")
+        self.drag(self.point_btn("wick-3"),self.point_btn("wick-0"))
+        self.check("P.dawn.wishes===31")
         self.advance_until("P.stage.key==='homeward'")
         self.check("P.book.story===5&&P.book.home&&P.book.day===1")
         self.step(1.201)
@@ -259,7 +279,7 @@ class Player(Touch):
         self.tap("receipt")
         self.expect("notebook")
         assert "运筹学" in self.hud()
-        self.check("!!document.querySelector('.captain-note')===(P.dawn.proved||P.dawn.packedProof)")
+        self.check("!!document.querySelector('.captain-note')===P.goldenSail(P.book)")
         self.check("P.stage.page==='bill'")
         self.press("try-bill")
         self.check("P.dawn.knobs.join()===[P.totals.x,P.totals.y].join()&&!document.querySelector('button[data-id=transfer]')")
@@ -273,7 +293,7 @@ class Player(Touch):
             old=self.page.evaluate("[P.dawn.prints,P.dawn.knobs,P.dawn.matrix,P.dawn.board,P.dawn.order]")
             self.tap("rewind")
             self.expect("workbench")
-            self.check("!P.book.coins&&!P.book.take&&!P.book.sold&&!P.book.heat&&!P.book.rings&&!P.book.hung&&!P.book.home&&!P.dawn.departed")
+            self.check("!P.book.coins&&!P.book.take&&!P.book.sold&&!P.book.heat&&!P.book.rings&&!P.book.hung&&!P.book.home&&!P.dawn.departed&&!P.dawn.wishes")
             self.check("P.dawn.desk&&P.dawn.last.length===4&&P.dawn.spend===-1&&P.book.story===3")
             assert self.page.evaluate("[P.dawn.prints,P.dawn.knobs,P.dawn.matrix,P.dawn.board,P.dawn.order]")==old
             self.resume("workbench");self.tap("notes");assert "上回" in self.hud()
@@ -383,11 +403,8 @@ def wave(g,deep):
         g.knead(2);g.move_piece("spot-0","spot-2")
         g.check("P.totals.total===10&&!P.dawn.proved")
         g.tap("fire");g.tap("fast-burn");g.expect("smith")
-        g.tap("pay-0");g.tap("commit")
-        g.stranded()
-        # If the keeper has no proof it stays dark, even with a perfect sale.
-        g.check("P.dawn.last.join()==='2,2,0,0'&&!P.harbourCoin(P.book)")
-        g.tap("fire");g.tap("fast-burn")
+        # No proof, no special order and no hidden contribution needed.
+        g.check("!P.dawn.proved&&!P.goldenSail(P.book)&&P.book.coins===10")
         g.close(10)
 
 

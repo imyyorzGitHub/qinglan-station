@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from zipfile import ZipFile
 
 from archive import inspect_bundle
+from homecoming import check_day_text
 from mobile_page import browser, mobile
 
 
@@ -39,7 +40,8 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
     def shot(label):
         text=hud.inner_text().replace("\n"," ")
         print(label,text[:75],flush=True)
-        assert not any(w in text for w in ["undefined","NaN","获取更多"])
+        check_day_text(text)
+        assert "获取更多" not in text
         if out:p.screenshot(path=out/(label+".png"))
 
     def speak(last):
@@ -77,13 +79,21 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         tap("signal")
         see("起锚")
         mode("returning")
-        tap("skip")
+        if uninterrupted:
+            see("汽笛声从港里传来了")
+            shot("11-fog")
+            see("小满——");see("妈妈！")
+        else:tap("skip")
         speak("牵手回家")
         mode("handinhand")
         see("今天长高了")
         shot("12-walk")
-        mode("homeward",timeout=200000)
-        see("全港的一盏灯" if route=="bell" else "蓝布包里的灯")
+        mode("candles",timeout=130000)
+        see("一起吹蜡烛");shot("12-candles")
+        tap("wick-0 wick-1 wick-2 wick-3 wick-4")
+        mode("homeward",timeout=100000)
+        see("十岁生日快乐")
+        see({"bell":"金帆船","silk":"留着一枚贝币","wave":"十根蜡烛"}[route])
         shot("13-home")
 
     try:
@@ -98,8 +108,8 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             p.set_content(standalone.read_text(encoding="utf-8"))
         else:
             p.goto(url)
-        see("拨一拨风铃")
-        assert p.title()=="风铃面包房 · 雾中的灯塔"
+        see("拆妈妈的来信")
+        assert p.title()=="风铃面包房 · 十岁的约定"
         p.wait_for_load_state("networkidle")
         assert p.evaluate("typeof window.Pocket==='undefined'&&typeof window.xhs==='undefined'")
         assert '临时' in hud.inner_text()
@@ -109,14 +119,18 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             assert [u for u in requests if not u.startswith(("data:","blob:"))]==expected
         before=len(requests)
         p.context.set_offline(True)
+        p.wait_for_function("()=>getComputedStyle(document.querySelector('.brand')).opacity>.99")
         shot("01-cover")
         tap("morning")
         mode("intro")
-        if uninterrupted:see("麦粒脖子")
+        if uninterrupted:
+            see("今晚妈妈的邮船");see("一起吹");shot("01-ship")
         else:tap("skip")
         mode("bluesky")
         if uninterrupted:
-            see("蓝旗");see("没有回信");shot("01-dark")
+            see("灯泡烧了");shot("01-run");see("海雾");shot("01-dark")
+            see("港里凑了二十，还差十枚");shot("01-fund")
+            see("下次靠港就得等一个月");shot("01-promise")
         else:tap("skip")
         speak("柴")
         mode("town")
@@ -127,7 +141,7 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         if route=="bell" and not standalone:
             tap("day-chart walk-tower")
             mode("lookout")
-            see("灯塔下");shot("03-base")
+            see("灯塔下");see("阿穗交给我的灯泡");shot("03-base")
             tap("coast-view")
             see("二十里");shot("04-bay")
             tap("leave");mode("town")
@@ -150,7 +164,7 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             if route=="bell":tap("apricot-bin")
             tap("spot-0 apricot-bin spot-3 apricot-bin")
         expected={"silk":11,"bell":10,"wave":3}[route]
-        see(str(expected)+" 枚")
+        see(str(expected)+" / 10 枚")
         if uninterrupted:
             shot("06-pan")
         else:
@@ -165,7 +179,7 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             mode("workbench")
         tap("fire")
         see("一捆柴")
-        see("等灯进港")
+        see("还需 10")
         assert "今夜靠岸" not in hud.inner_text()
         shot("08-promise")
         if through:
@@ -177,8 +191,8 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             if uninterrupted:
                 mode("anchorage",timeout=330000)
                 see("回到点火前")
-                see("还差 8 枚")
-                see("面包趁热吃，别等妈妈了")
+                see("还差 7 枚")
+                see("妈妈没赶上生日");see("再过一个月")
                 shot("10-anchored")
                 assert actions=="morning day-desk spot-1 apricot-bin apricot-bin fire burn".split(),actions
                 assert not p.locator('button[data-id="skip"],button[data-id="replay"]').count()
@@ -190,11 +204,11 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
                     tap("argue")
                     mode("notebook")
                     tap("fruit-value+ dough-value+ seal-proof")
-                    see("守灯款")
+                    see("赢得金帆船")
                     shot("10-pact")
                     tap("leave")
                     mode("smith")
-                tap("pay-"+str(expected))
+                tap("pay-10")
                 mode("lamp")
                 see("灯亮了")
                 shot("11-lit")
@@ -209,6 +223,25 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
                 mode("workbench")
                 see("上回")
                 shot("15-replay")
+                # A fresh player may simply choose the pricier pastry.
+                # Try it, then make a single exchange on the retained tray.
+                tap("spot-0 apricot-bin apricot-bin spot-2 apricot-bin apricot-bin")
+                see("9 / 10 枚");see("还差 1 枚")
+                tap("fire fast-burn");mode("anchorage")
+                see("回到点火前",timeout=240000)
+                see("还差 1 枚");see("妈妈没赶上生日")
+                shot("16-one-short")
+                tap("rewind");mode("workbench");see("上回 9 枚")
+                tap("spot-2 spot-2 spot-3 apricot-bin")
+                see("10 / 10 枚");see("比上回多 1 枚")
+                shot("17-exchange")
+                tap("fire fast-burn");mode("smith")
+                see("实收 10");tap("pay-10");mode("lamp")
+                assert "argue" not in actions and "take-order" not in actions
+                pilot()
+                tap("receipt");mode("notebook");see("我交的灯款")
+                assert "证明最优" not in hud.inner_text()
+                shot("18-repaired")
             else:
                 tap("leave")
                 mode("homeward")
@@ -239,8 +272,10 @@ if __name__=="__main__":
     from fontTools.ttLib import TTFont
     from io import BytesIO
     with ZipFile(args.zip) as paper:
+        page_text=paper.read("index.html").decode("utf-8")
+        assert "dawn-airmail" in page_text and "dawn-bell" not in page_text and "修好风铃" not in page_text
         cmap=TTFont(BytesIO(paper.read("seal.woff2"))).getBestCmap()
-    titles="雾中的灯塔全港的一盏灯蓝布包里的灯今夜船没有靠岸灯塔引航进港中灯塔下外湾屋檐下杏树下水磨旁海风吹来的地方守灯日"
+    titles="十岁的约定晴岚港妈妈没赶上生日十岁生日快乐今夜靠岸灯塔引航进港中灯塔下外湾杏树下水磨旁海风吹来的地方"
     assert all(ord(c) in cmap for c in titles)
     with TemporaryDirectory() as root:
         if args.page:

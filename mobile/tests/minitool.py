@@ -233,7 +233,7 @@ class Simulator:
         self.tap("morning")
         self.read("略过")
         self.tap("skip")
-        self.read("蓝旗")
+        self.read("灯泡烧了")
         self.tap("skip")
         self.read("快进")
         self.tap("skip")
@@ -264,7 +264,7 @@ class Simulator:
         self.read("竖屏")
         self.tap("fire")
         self.read("一捆柴")
-        self.read("等灯进港")
+        self.read("还需 10")
         self.capture("HoldFire")
         self.run("e2e_interact", action="tap", selector="footer [data-id='leave']")
         self.read("开炉")
@@ -272,9 +272,10 @@ class Simulator:
         self.read("一捆柴")
         self.tap("burn")
         # Let the oven and the customer run on the real simulator clock.
-        self.read("今夜，船没有靠岸",timeout=300)
+        self.read("妈妈没赶上生日",timeout=300)
         self.read("实收 3")
-        self.read("别等妈妈了")
+        self.read("再过一个月")
+        self.read("还差 7 枚")
         self.read("回到点火前")
         self.capture("AtAnchor")
         self.tap("receipt")
@@ -286,8 +287,8 @@ class Simulator:
         self.read("上回 3 枚")
         self.capture("SameTray")
 
-        # Change the failed bake in place. Without a second grant of cash
-        # this must still fall short by one, even with a perfect sale.
+        # Change the failed bake in place. The till now covers the entire
+        # shortfall, before we choose to earn the optional sail.
         self.tap("rotate")
         self.read("横屏")
         for spot, fruit in [(2, 2), (0, 1), (3, 1)]:
@@ -304,10 +305,10 @@ class Simulator:
         self.tap("fruit-value+")
         self.tap("dough-value+")
         self.tap("seal-proof")
-        self.read("守灯款")
+        self.read("赢得金帆船")
         self.capture("Pledge")
         self.run("e2e_interact", action="tap", selector=".book-tabs [data-id='leave']")
-        self.read("合付灯款")
+        self.read("交 10 枚修灯")
         self.tap("pay-10")
         self.read("遇礁", timeout=180)
         self.tap("signal")
@@ -329,8 +330,13 @@ class Simulator:
         self.capture("Fairway")
         self.tap("signal")
         self.read("起锚")
-        self.read("今夜靠岸", timeout=450)
-        self.read("全港的一盏灯")
+        self.read("一起吹蜡烛", timeout=450)
+        self.capture("TenCandles")
+        for i in range(5):
+            self.tap("wick-" + str(i))
+        self.read("今夜靠岸", timeout=120)
+        self.read("十岁生日快乐")
+        self.read("金帆船")
         self.capture("Family")
         self.tap("receipt")
         self.capture("FinalBill")
@@ -346,7 +352,7 @@ class Simulator:
         info = json.loads(self.run("e2e_open", distDir=str(directory), viewport=view))
         try:
             assert info["entry"] == "index.html" and info["fileCount"] == count
-            self.read("拨一拨" if homecoming else "摇响")
+            self.read("拆妈妈的来信" if homecoming else "摇响")
             self.capture("Cover")
             if homecoming:
                 self.homecoming()

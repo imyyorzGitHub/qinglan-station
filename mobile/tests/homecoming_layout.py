@@ -93,7 +93,7 @@ CHECK = r"""()=>{
     for(const action of ["tips","post","offer"]){
         P.runAction(action);check(action);P.runAction("leave");P.renderNow(.01);
     }
-    Object.assign(z,{board:[1,2,1,1],prints:[[1,3,1],[0,1,0],[2,0,0],[2,2,0]],last:[2,2,0,0]});
+    Object.assign(z,{board:[1,2,1,1],prints:[[1,3,1],[0,1,0],[2,0,0],[2,2,0]],last:[2,2,0,10]});
     P.editCopy(d);P.openBoard();check("filled");
     P.runAction("press-tool");check("stamped");
     P.runAction("fire");check("fire");
@@ -107,27 +107,29 @@ CHECK = r"""()=>{
     P.editCopy(d);
     book("model",{algebra:true});book("proof",{why:true});
     Object.assign(d,{phase:4,tray:[1,1,1,0],sold:15,coins:11,take:11,heat:2});
-    P.editCopy(d);draw("smith");P.runAction("pay-11");check("spend");
-    d.story=4;d.coins=0;z.spend=11;
+    P.editCopy(d);draw("smith");P.runAction("pay-10");check("spend");
+    d.story=4;d.coins=1;z.spend=10;
     P.editCopy(d);draw("pilot");
     P.runAction("pilot-help");check("help-pilot");P.runAction("leave");
     for(const pair of [[-5,5],[5,-5],[2,-2],[4,-4]]){
         z.marks=pair;P.editCopy(d);draw("pilot",{},"lights-"+pair.join());
     }
     z.marks=[2,-2];z.sent=true;P.editCopy(d);draw("pilot",{},"boat");
-    d.story=5;z.departed=true;d.hung=d.home=true;d.rings=3;
-    P.editCopy(d);draw("chime");
+    d.story=5;z.departed=true;d.home=true;
+    P.editCopy(d);draw("candles");z.wishes=31;
     P.editCopy(d);draw("homeward");P.runAction("replay");check("time");
     book("bill");
     Object.assign(d,{story:3,coins:10,take:10,hung:false,home:false,rings:0,tray:[0,0,1,1]});
-    Object.assign(z,{board:[2,2,1,1],order:false,departed:false,sent:false,marks:[0,0],paperBag:false,spend:-1});
+    Object.assign(z,{board:[2,2,1,1],order:false,departed:false,wishes:0,sent:false,marks:[0,0],paperBag:false,spend:-1});
     P.editCopy(d);draw("smith",{},"ask-for-proof");
     P.runAction("argue");check("pact");
     P.runAction("seal-proof");check("too-low");
     P.runAction("fruit-value+");P.runAction("dough-value+");P.runAction("seal-proof");check("pact-covered");
     P.runAction("leave");check("pact-stamp");
-    P.editCopy(d);draw("smith",{},"decline");P.runAction("pay-0");check("decline-confirm");
-    P.runAction("commit");P.renderNow(.02);draw("anchorage",{revisit:true});
+    Object.assign(d,{story:4,coins:9,take:9,sold:7,tray:[0,0,0]});
+    Object.assign(z,{board:[2,2,2,-1],spend:0});
+    z.prints.unshift([3,0,0]);
+    P.editCopy(d);draw("anchorage",{revisit:true});
     P.runAction("receipt");check("ending-bill");
     P.setStage("cover");P.renderNow(.01);
     return {problems,sheets,scroll};

@@ -61,6 +61,7 @@ class Cargo:
         data = json.loads((work/"sculpt.json").read_bytes())
         buf = (work/"sculpt.dat").read_bytes()
         if HOMECOMING:
+            data["voices"]={}
             local = json.loads((CLIENT/"homecoming"/"voices.json").read_text())
             script_lines = "".join(f.read_text() for f in (CLIENT/"homecoming").glob("*.js"))
             names = set()
@@ -178,9 +179,9 @@ def brush_text(programs):
         headings.extend(words)
     if HOMECOMING:
         headings.extend((
-            "晴岚港 守灯日 第一天 雾中的灯塔 屋檐下 杏树下 水磨旁 灯塔下 外湾 海风吹来的地方",
-            "今夜船没有靠岸 灯塔引航 进港中 全港的一盏灯 蓝布包里的灯",
-            "窗边的留言 守灯公约 店里的账 手账收据 留样 试算 上限 运筹学",
+            "晴岚港 生日夜 第一天 十岁的约定 十岁这一天 杏树下 水磨旁 灯塔下 外湾 海风吹来的地方",
+            "今夜靠岸 邮船开走了 妈妈没赶上 灯塔引航 进港中 一起吹蜡烛 十岁生日快乐 三个人的生日 小满十岁 妈妈到家了",
+            "窗边的留言 港口灯款 店里的账 手账收据 留样 试算 上限 运筹学 金帆小掌柜 十枚从哪里来",
             "阿浦的船餐 杏派 甜卷 袋子 红绸 用面 用杏 小镇 港口 栈桥",
         ))
     return ''.join(headings)
@@ -246,7 +247,7 @@ def js_code(out,debug):
     if HOMECOMING:
         morning=CLIENT/"homecoming"
         chapter=[morning/(name+".js") for name in
-                 "day town corners bench notebook samples market beacon sunset".split()]
+                 "day town corners bench notebook samples market beacon sunset birthday".split()]
         if set(morning.glob("*.js"))!=set(chapter):
             raise ValueError("Homecoming chapter files disagree")
         files[-1:-1]=chapter
@@ -310,18 +311,29 @@ def build(work,output,debug):
         cargo.flush()
         paths.extend(cargo.parts[len(paths)-1:])
     html = (CLIENT/'index.html').read_text()
+    badge = (CLIENT/'bell.svg').read_text()
     if HOMECOMING:
-        html = html.replace('<title>风铃面包房</title>', '<title>风铃面包房 · 雾中的灯塔</title>')
+        # The loading screen and browser tab are part of the opening shot.
+        # Use the same airmail motif as the physical envelope in her hands.
+        badge = (CLIENT/'homecoming'/'postage.svg').read_text()
+        letter = (CLIENT/'homecoming'/'ship-mail.svg').read_text()
+        start = html.index('<svg class="dawn-bell"')
+        stop = html.index('</svg>', start) + len('</svg>')
+        envelope = letter.replace('<svg ', '<svg aria-hidden="true" class="dawn-airmail" ', 1)
+        html = html[:start] + envelope.rstrip() + html[stop:]
+        html = html.replace('麦粒在窗台等你…','从海上捎来的信…')
+        html = html.replace('<title>风铃面包房</title>', '<title>风铃面包房 · 十岁的约定</title>')
         html = html.replace('晴 岚 港　·　第 一 章', '晴 岚 港　·　第 一 天')
-        html = html.replace('和小满一起开店，赶在妈妈归航前修好风铃。','雾要来了。妈妈的船，今夜能靠岸吗？')
+        html = html.replace('和小满一起开店，赶在妈妈归航前修好风铃。','妈妈的邮船今晚到港。小满要和她一起吹生日蜡烛。')
     # Chrome can fetch the implicit website icon long after the host went offline.
-    icon = base64.b64encode((CLIENT/'bell.svg').read_bytes()).decode("ascii")
+    icon = base64.b64encode(badge.encode()).decode("ascii")
     html = html.replace('href="./bell.svg"', 'href="data:image/svg+xml;base64,'+icon+'"')
     html = html.replace('<!--scripts-->','\n'.join(map(script,paths)))
     html = html.replace(script(last_model),script(last_model).replace(' defer ', ' defer id="scenery-end" '))
     (output/'index.html').write_text(html)
     styles=(CLIENT/'sea.css').read_text()
     if HOMECOMING:
+        styles=styles.replace(".dawn-bell",".dawn-airmail")
         styles+="\n"+(CLIENT/"homecoming"/"shore.css").read_text()
     (output/'sea.css').write_text(compatibility_css(styles))
     source = js_code(output/'harbour.js',debug)

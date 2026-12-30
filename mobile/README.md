@@ -1,20 +1,20 @@
 # 风铃面包房 · 触屏版
 
-**第一章　等风铃响**　·　中文单人 3D 经营冒险　·　小红书小工具适配分支
+**第一天　十岁的约定**　·　中文单人 3D 经营冒险　·　触屏试玩
 
-### 只玩第一天 · 雾中的灯塔
-
-面包房的风铃没响。清晨，海面传来一声长笛，对岸的灯塔也没亮。今天轮到小满家守灯，偏偏妈妈的船今晚就要进港。
+妈妈的邮船今晚到晴岚港。生日蛋糕已经摆上桌，妈妈那把嵌着船锚的椅子也擦干净了。阿穗忽然从码头跑过来，手里抱着一只烧黑的灯泡。
 
 <p>
-  <img src="notes/stills/beacon-base.png" width="31%" alt="灯塔下，小满捧着烧坏的灯泡">
-  <img src="notes/stills/beacon-desk.png" width="31%" alt="面团、杏子、四张纸托和一把十一颗珠子的算盘">
-  <img src="notes/stills/beacon-pilot.png" width="31%" alt="夜间，两个可以移动的浮灯和礁石间的一条试航线">
+  <img src="notes/stills/birthday-letter.png" width="31%" alt="小满在蛋糕前捧着妈妈的来信">
+  <img src="notes/stills/birthday-news.png" width="31%" alt="阿穗从码头赶来，怀里抱着烧黑的灯泡">
+  <img src="notes/stills/birthday-board.png" width="31%" alt="案板上摆着面团、杏、四张圆纸和十颗算珠">
 </p>
 
-从 `mobile/` 下运行 `bash build/make.sh --homecoming`。详见[试玩、构建与验收](notes/雾中的灯塔.md)。初次游玩建议先不展开文末的解法。
+一只新灯泡要 30 枚贝币。港里凑了 20 枚，还差 10 枚。今天只够烤一炉，点火前可以随意试摆。用这一炉挣够灯款，上塔为妈妈的船引航。
 
-[上一版《归航日》](notes/归航日.md)保留在 `mobile/homecoming`。下文记录的是原多日版。
+在 `mobile/` 下运行 `bash build/make.sh --homecoming`。详见[操作、构建与验收](notes/十岁的约定.md)。解法收在折叠区，首次游玩可以跳过。
+
+旧试玩[《雾中的灯塔》](notes/雾中的灯塔.md)和[《归航日》](notes/归航日.md)分别保留在 `mobile/beacon` 与 `mobile/homecoming`。下文记录原多日版。
 
 ### 原多日版
 

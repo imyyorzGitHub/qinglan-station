@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 187">
+<defs>
+  <linearGradient id="mail-fold" x1="0" x2="0" y1="0" y2="1">
+    <stop stop-color="#fffbda"/><stop offset="1" stop-color="#ffdeb0"/>
+  </linearGradient>
+  <linearGradient id="mail-wax" x1=".2" y1="0" x2=".73" y2="1">
+    <stop stop-color="#ff8250"/><stop offset="1" stop-color="#c02e26"/>
+  </linearGradient>
+</defs>
+<g fill="none" stroke="#a6e9e6" stroke-width="2" stroke-linecap="round">
+  <path d="M9 83q15-6 28-5M6 90l14-2M28 161q23-9 57-8M180 50q21-3 29-8M192 57l15-5"/>
+</g>
+<path d="M29 34q-1 10-10 12 9 1 10 12 2-10 10-12-9-1-10-12m154 103q-1 14-12 16 11 0 12 15 2-14 12-15-10-1-12-16M62 18q0 7-6 8 6 0 6 8 2-8 7-8-6-1-7-8" fill="#fff8bd"/>
+<g class="mail-flight" stroke="#77462d" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="rotate(-9 110 97)">
+    <rect x="34" y="49" width="152" height="99" rx="8" fill="#d49159" stroke-width="3"/>
+    <rect x="34" y="46" width="152" height="98" rx="8" fill="#ffddaa" stroke-width="3"/>
+    <path d="M36 139l71-53q3-2 6 0l71 53q-2 5-7 5H43q-5 0-7-5Z" fill="#fff3cc" stroke="#d79763" stroke-width="2.6"/>
+    <path d="M35 54q0-7 7-7h136q7 0 7 7l-70 59q-4 4-10 0Z" fill="#d99761" stroke="none"/>
+    <path d="M35 53q0-6 7-6h136q7 0 7 6l-70 54q-5 4-10 0Z" fill="url(#mail-fold)" stroke-width="2.8"/>
+    <rect x="35" y="46" width="150" height="98" rx="8" fill="none" stroke-width="2.5"/>
+    <g stroke-width="5" stroke-linecap="butt" fill="none" stroke-dasharray="12 14">
+      <path d="M44 53h138M44 137h138" stroke="#e85d46"/>
+      <path d="M57 53h113M57 137h113" stroke="#358787"/>
+    </g>
+    <circle cx="110" cy="104" r="19.6" fill="#9c3724" stroke-width="2"/>
+    <circle cx="110" cy="101" r="18.6" fill="url(#mail-wax)" stroke="#a73526" stroke-width="1.9"/>
+    <circle cx="110" cy="101" r="15.2" stroke="#ffb875" stroke-width="1.2" fill="none"/>
+    <g fill="none" stroke="#ffe9a1" stroke-width="2.8">
+      <circle cx="110" cy="94" r="2.6"/>
+      <path d="M110 97v14m-5-12h10m-14 4q1 5 9 8 8-3 9-8m-19 4 1-4 3 3m12 0 3-3 1 4"/>
+    </g>
+  </g>
+</g>
+</svg>

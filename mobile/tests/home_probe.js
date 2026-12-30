@@ -1,6 +1,6 @@
 // Only in build/make.sh --homecoming --probe.
 extendProbe({
-    pilotCourse,shortestCrossing,coursePoint,tideLimit,pilotRocks,fairway,proofWitness,lampAccount,harbourCoin,paySmith,signalShip,
+    pilotCourse,shortestCrossing,coursePoint,tideLimit,pilotRocks,fairway,proofWitness,lampAccount,goldenSail,paySmith,signalShip,
     morningKey,dayDiary,readMorning,countPan,quayPrice,checkEstimate,trialSum,measured,boundGap,
     tagTrial,matchRecipe,trayCover,peelTicket,counterSum,ovenList,doughList,receiveTide,openBoard,turnPan,imprint,
     get dawn(){return book.dawn},get totals(){return balanceDay()},

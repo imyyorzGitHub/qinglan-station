@@ -4,8 +4,8 @@ function onRequest(){
     const b=balanceDay(),p=book.dawn;
     let look,question;
     if(!b.x&&!b.y){
-        look="黑板上，价钱是街坊们说好的。四团面、六颗杏，也是今天的全部。";
-        question="那，案板上哪两个数，可以由你说了算？";
+        return [say("lin","今天的生意交给你。柴只够一炉，点火前，爱怎么试都行。","hand"),
+            say("lin","价钱是街坊们说好的，面和杏也只有这些。案板上哪两个数，由你说了算？","listen","ask")];
     }else if(p.order&&b.y<3){
         look="蓝布包一扎紧，里面的东西就不能再单卖啦。";
         question="把答应阿浦的那一份先搁在一边。剩下的，还能做什么？";
@@ -34,7 +34,7 @@ function backChat(key,lines){
     const p=book.dawn,b=balanceDay();
     if(key==="tao"){
         if(!b.x&&!b.y)return lines;
-        const msg=p.order?"船上的生意价钱好。接了单，十一枚灯钱可就得店里付清了。":"最高能赚多少，得让我看得懂。你把试过的几盘拓下来，或者给面团和杏子贴贴价签。";
+        const msg=p.order?"船餐只能卖一包。除了那一包，橱窗里能摆什么？":"最高能赚多少，得让我看得懂。你把试过的几盘拓下来，或者给面团和杏子贴贴价签。";
         return [say("tao",msg,"hand")];
     }
     if(key==="su")return [say("su",p.order?"正好，我的汽水也能和你的蓝包一块儿上船。":"卖得贵的那瓶，我得用两颗柠檬呢。有时候先卖光的是小瓶的。","wave","laugh")];
@@ -50,10 +50,9 @@ function windThrough(s){
     const b=balanceDay(),p=book.dawn;
     if(s.place==="tower")return s.bay?
         ["外湾","两盏浮灯拴在两道横缆上。今晚的潮水，只够船走二十里。"]:
-        ["灯塔下",b.total===11||b.total===10&&!p.order&&p.proved?
-         "这个黑漆漆的灯泡，可以换下来了。只要那盘点心卖得出去……":
-         "灯泡烧得乌黑。陶叔留了个新的，十一枚。妈妈，你再等等我。"];
-    if(s.place==="bell")return ["屋檐下",p.post?"她的左边口袋里，会不会也有一声叮当？":"只剩下空空的铜环。妈妈说，等她回来，一起把新铃舌挂上。"];
+        ["灯塔下",b.total>=lampPrice&&b.canFire?
+         "只要卖掉案板上这一炉，陶叔就能把新灯泡装上去。妈妈，等我！":
+         "阿穗交给我的灯泡，连里面都烧黑了。还差十枚。妈妈，再等我一会儿。"];
     if(s.place==="tree")return ["杏树下",b.fruit?"枝头的还是青的。熟透的六颗，今早全摘进了竹篮。":"枝头没有熟杏了。我的六颗，全包进点心里了。"];
     if(s.place==="mill")return ["水磨旁",b.dough?"水轮歇了。今天的面粉只揉出了四团面。":"水轮歇了，四团面都在烤盘里。"];
     return ["海风吹来的地方",p.order?"阿浦还在往三个饭兜上绣名字呢。":"蓝旗底下，阿浦摊开一块蓝布，朝街上望了又望。"];
@@ -122,14 +121,6 @@ function towerSteps(r,t,dt,s,c,slide){
         {action:"copper",phase:mod(t*.183,1),snap:true,joy:.022,tilt:-.195,eyes:.061,turn:.032,close:true});
     r.prop("BlownBulb",product(parcel(girl),trs(0,-.015,0,2.328*slide-.157,.717,.444,-.14)));
 }
-function oldBell(r,t,dt,s,c,slide){
-    frameAt(chimeX,2.336,chimeZ,.995+slide*.55,-.393,2.217,min(c.width/1.417,c.height/1.486),c);
-    r.start(t,.093,0);r.sunlight("porch");r.backdrop();vista(r,t);
-    r.prop(r.low?"GoldenLo":"Golden",trs(-7.67,0,.31,.06,1.066));
-    bakery(r,t,.112,s.angle+.042*sin(t*2.32),false);
-    const k=min(dt,.071);
-    s.velocity+=(-26.1*s.angle-3.37*s.velocity)*k;s.angle=clamp(s.angle+s.velocity*k,-.55,.55);
-}
 routes.lookout={
     html(s){
         const line=windThrough(s);
@@ -139,27 +130,20 @@ routes.lookout={
               '<div>'+shoreButton('coast-view',s.bay?"看看灯泡":"眺望外湾",s.bay?"lamp":"boat","jade")+'</div>':"")+'</div></div>';
     },
     enter(s){
-        s.turn=0;s.spin=.007;s.angle=0;s.velocity=.18;
+        s.turn=0;s.spin=.007;
         cue("","harbor",0);
-        playCue(s.place==="bell"?"flutter":s.place==="tree"?"runner":s.place==="mill"?"cog3":"gull",.67);
+        playCue(s.place==="tree"?"runner":s.place==="mill"?"cog3":"gull",.67);
     },
     frame(r,t,dt,s){
         const c=centreScreen(50,s.place==="tower"?137:69,.492,.477);
         s.spin=lerp(s.spin,s.turn,follow(11,dt));
-        const frameShot=s.place==="tree"?earlyFruit:s.place==="mill"?restingWheel:s.place==="bell"?oldBell:s.place==="tower"?towerSteps:seawardBench;
+        const frameShot=s.place==="tree"?earlyFruit:s.place==="mill"?restingWheel:s.place==="tower"?towerSteps:seawardBench;
         frameShot(r,t,dt,s,c,s.spin+(book.calm?0:.059*sin(s.age*.413)));
     },
     move(p){
         if(p.button)return;
         const s=stage;
         s.turn=clamp(s.turn-(p.x-p.px)*.004,-.512,.512);
-        if(s.place==="bell")s.velocity=clamp(s.velocity-(p.x-p.px)*.039,-2.4,2.4);
-    },
-    up(p){
-        if(!p.button&&stage.place==="bell"){
-            if(p.travel<8)stage.velocity=stage.velocity<0?2.503:-2.503;
-            playCue("flutter",.552);haptic();
-        }
     },
     action(id){
         if(id==="leave")shoreWalk();

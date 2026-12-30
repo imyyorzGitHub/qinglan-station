@@ -32,21 +32,20 @@ function quayBuyer(s){
     const slot=bundle?1:book.tray.findIndex((v,i)=>!(book.sold&(1<<i)));
     const k=book.tray[slot],sold=count(book.sold);
     const index=sold-(p.order?2:0);
-    const who=bundle?"pu":(["su","gu","zhu","lin"])[index];
+    const who=bundle?"pu":(["su","gu","zhu","pu"])[index];
     const name=goods[k];
     const wants={
-        pu:"说好的三个甜卷。嘿，我的蓝布包！",
+        pu:bundle?"说好的三个甜卷。嘿，我的蓝布包！":"给我来只"+name+"！船还没开，赶上了。",
         su:"一只"+name+"。趁汽水还凉，正好！",
         gu:"给我个"+name+"吧，好带去灯塔上。",
-        zhu:"要一个"+name+"，一会儿去海边野餐。",
-        lin:"给我留一份"+name+"，和老姐妹分。"
+        zhu:"给我来一只"+name+"吧。去灯塔路上吃。"
     };
     // The same neighbours walk back to the shop when the shutters open.
     if(p.spoke&(1<<guestKeys.indexOf(who))){
         wants.su=p.order?"汽水送到船上了。这个"+name+"，犒劳我自己！":"三瓶汽水送完啦，轮到我尝尝"+name+"了。";
         wants.gu="给我一个"+name+"。船长帽子上的金边，已经看得见啦！";
         wants.zhu="我循着香味来的！要这只"+name+"。";
-        wants.lin="给外婆留一个"+name+"吧，我一早就惦记上啦。";
+        if(!bundle)wants.pu="徒弟们吃过了，我还饿着。来只"+name+"！";
     }
     Object.assign(s,{who,sale:sold,slot,bundle,traces:null,want:k,wish:wants[who],
        welcome:s.age,tx:-1,hold:0,response:"",heard:false});
@@ -74,9 +73,8 @@ function quaySale(s){
     const paid=receiveTide(book,s.tx);
     if(!paid)return;
     const thanks={
-        pu:"一人一只，不用再掰着分啦！",su:"我去海边给你占个位子。",
-        gu:"远处起雾了，船就在外湾。",zhu:"边走边吃，碎屑都归海鸥。",
-        lin:"这是我家小店长的手艺。"
+        pu:s.bundle?"一人一只，不用再掰着分啦！":"汽笛响了，我去叫陶叔。",su:"我这就去码头送信儿！",
+        gu:"远处起雾了，船就在外湾。",zhu:"小满，今天可要吃上妈妈切的蛋糕啊。"
     };
     s.price=paid;s.response=thanks[s.who];s.returned=s.age;
     playCue("drawer",.841);playCue("coin",1.28);haptic("medium");
@@ -84,7 +82,7 @@ function quaySale(s){
     keepToday();
 }
 function salesHtml(s){
-    const list=marketTag("售卖窗",book.take+" 枚");
+    const list=marketTag("售卖窗",book.take+" / "+lampPrice+" 枚");
     if(book.phase===2)return list+'<div class="quiet-caption">巷子里已经有人等着了。</div>';
     return list+'<div class="order street-order">'+icon(s.bundle?"bag":s.want?"roll":"pie")+
        '<div><b>'+actorName[s.who]+'</b><span>'+escapeText(s.response||s.wish)+'</span></div>'+
@@ -130,48 +128,29 @@ function smithChoice(revisit=false){
     if(book.phase!==4||book.story!==3)return;
     hideToast();
     setStage("smith",{revisit});
-    // There is nothing to haggle over if even the public coin cannot help.
-    if(book.coins<10||book.coins===10&&book.dawn.order)paySmith(0);
+    if(lampAccount(book).short)paySmith(0);
 }
-const taoPact="按黑板上的价钱，要是再也多卖不出一枚呢？";
-function eveningOptions(s){
-    const b=balanceDay(),cash=book.coins,a=lampAccount(book);
-    const why=a.short?"「"+taoPact+"拿账证明了，港里补一枚。」":
-        a.share?"「街坊这边确实卖到顶了。你出十枚，公账上添一枚。灯泡交给你！」":
-        "「十一枚，一枚不差。守灯人，咱们上塔去！」";
-    let options="";
-    if(a.short){
-        options=shoreButton("argue","拿账给陶叔看","book","jade pact-main")+
-            shoreButton("pay-0","今晚先不点灯","boat","pact-rest light");
-    }else{
-        options=shoreButton("pay-"+a.cost,a.share?"合付灯款 · 上塔":"买灯泡 · 11 枚","lamp","jade pact-main")+
-            shoreButton("check-bill","看收据","note","pact-rest light");
-    }
-    if(s.cost===0){
-        options=shoreButton("rethink","再想想","back","light pact-rest")+
-            shoreButton("commit","去岸边","wind","teal pact-main");
-    }
-    const line=s.cost===0?"雾里没有灯，妈妈得在外湾下锚，今晚就回不了家。":why;
-    return '<div class="smith-safe"><section class="day-card smith-sheet lamp-purchase"><h2>陶叔来了 <span>实收 '+cash+icon("coin")+'</span></h2>'+
-        dayReceipt(b)+'<p class="smith-line">'+line+'</p><div class="lamp-deal">'+options+'</div></section>'+
+function eveningOptions(){
+    const b=balanceDay(),sail=goldenSail(book);
+    const higher=b.ready&&b.dough===0&&b.fruit>=2;
+    const clue=higher?"「十枚，灯款够了。金帆船还差一点……包外那只甜卷，能换个馅儿吗？」":sail?"陶叔把金帆船放在柜台上。「你算到头了！给你的蛋糕添艘小船。」":
+        "「灯款够了！能讲清楚这炉已经卖到顶，金帆船就归你啦。」";
+    const action=sail||higher?shoreButton("check-bill","看收据","note","pact-rest light"):
+        shoreButton("argue","赢金帆船","book","pact-rest light");
+    return '<div class="smith-safe"><section class="day-card smith-sheet lamp-purchase"><h2>陶叔来了 <span>实收 '+book.take+icon("coin")+'</span></h2>'+
+        dayReceipt(b)+'<p class="smith-line">'+clue+'</p><div class="lamp-deal">'+
+        shoreButton("pay-10","交 10 枚修灯","lamp","jade pact-main")+action+'</div></section>'+
         '<div class="smith-turn">'+rotateButton()+'</div></div>';
 }
 routes.smith={
-    enter(s){
-        s.cost=-1;cue("evening","harbor",.322);
-        if(!s.revisit&&book.coins===10&&!book.dawn.order&&!book.dawn.proved)sayLine("tao",taoPact);
-    },
+    enter(){cue("evening","harbor",.322)},
     leave:hush,html:eveningOptions,
     action(id){
-        const s=stage,a=lampAccount(book);
-        if(id==="rethink"||id==="leave"){s.cost=-1;touchUp();return}
-        if(s.cost===0){if(id==="commit")paySmith(0);return}
-        if(id==="argue"&&a.short){
-            book.dawn.paperBag=false;showNotes("proof","smith");return;
+        if(id==="argue"){
+            book.dawn.paperBag=book.dawn.order;showNotes("proof","smith");return;
         }
         if(id==="check-bill"){showNotes("bill","smith");return}
-        if(id==="pay-0"&&a.short){s.cost=0;hush();touchUp();return}
-        if(!a.short&&id==="pay-"+a.cost)paySmith(a.cost);
+        if(id==="pay-10")paySmith(lampPrice);
     },
     frame(r,t,dt,s){
         const land=view.land;
@@ -184,12 +163,11 @@ routes.smith={
             ppm*2.58/min(view.h*1.28,max(view.w*1.06,view.h*.91)),midX,midY);
         country(r,t,null,true,.82);
         r.prop("Worktable",trs(x,0,windowZ-.177,Math.PI,1.44,0,0,1.116,1.354));
-        const mood=book.coins===10&&!book.dawn.proved&&!s.revisit&&s.cost!==0?
-            mouth(s.age,taoPact):{mouth:.045};
+        const mood={mouth:.045};
         const old=showActor(r,"tao",x,0,z,Math.PI,dt,Object.assign(
             {action:"copper",phase:mod(t*.266,1),snap:true,joy:lampAccount(book).short?.212:.564,tilt:.113,close:true},mood));
         r.prop("SignalBulb",product(parcel(old),trs(0,-.016,0,-.052,.742,.299,.018)));
-        r.prop("Letterpress",trs(x-.415,.993,z-.537,1.334,1.334));
+        r.prop("GoldenSail",trs(x-.365,1.,z-.537,3.36,1.27));
         smallTill(r,trs(x+.521,1.,z-.713,-.129,.644),book.take,0);
     }
 };
