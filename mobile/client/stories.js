@@ -2,18 +2,20 @@
 // pre-rendered portraits or separate talking heads.
 const chime={angle:0,speed:0,grip:0,pressed:false,point:null,display:0};
 function coverHtml(){
-    const resumed=book.story>0;
+    const resumed=book.story>0,other=loafSlot.story;
     const headline=[...'风铃面包房'].map((v,i)=>'<i class="glyph g'+i+'">'+v+'</i>').join('');
     return '<div class="title-wash"></div><div class="title-safe">'+
         '<div class="brand"><div class="edition"><i></i>晴 岚 港<span></span>第 一 章<i></i></div>'+
         '<h1 aria-label="风铃面包房">'+headline+'</h1>'+
         '<div class="see-breeze">'+icon('wheat')+' 等 风 铃 响 '+icon('wheat')+'</div></div>'+
         '<div class="begin">'+(port.error?'<span class="storage-alert">'+escapeText(port.error)+'</span>':'')+
-        (port.ready?action('begin',resumed?'回到第 '+book.day+' 天':'摇响风铃',resumed?'home':'bell','begin-btn'):
+        (port.ready?loafSlot.loading?'<div class="read-diary">翻开小满的手账…</div>':
+            action("loaf",other?"店长 · 第 "+other.day+" 天":"第一炉 · 当店长","wheat","begin-btn gold")+
+            keyButton("begin",resumed?"原旅程 · 第 "+book.day+" 天":"自由漫游 · 摇响风铃",resumed?"home":"bell","legacy-start"):
                         '<div class="read-diary">收拾手记…</div>')+
-        '<span class="pull-hint">'+(!resumed?'也可以用手指拨动金铃':escapeText(job()[1]))+'</span>'+
+
         (port.store&&!port.error?'':'<span class="unavailable">'+(port.ready?saveLabel():'')+'</span>')+
-        '</div>'+soundButton()+rotateButton()+(port.ready?keyButton("tickets","一日票","ticket","tour-cover"):"")+'</div>'+
+        '</div>'+soundButton()+rotateButton()+(port.ready&&!loafSlot.loading?keyButton("tickets","一日票","ticket","tour-cover"):"")+'</div>'+
         (!resumed?'<div id="chime-hit" class="fixed-point"><i class="twinkle"></i><i class="twinkle"></i></div>':'');
 }
 function stageBell(r,t,dt,s){
@@ -107,7 +109,7 @@ function stageBell(r,t,dt,s){
     }
 }
 function beginTrip(){
-    if(!port.ready)return;
+    if(!port.ready||loafSlot.loading)return;
     haptic('light');
     if(book.story){
         landHere(book.position[0],book.position[1],book.position[2]);
@@ -126,7 +128,7 @@ routes.cover={
         if(m&&$('chime-hit'))positionTag('chime-hit',{x:m.x,y:m.y-12,depth:m.depth},!chime.pressed);
     },
     down(p){
-        if(!chime.point||p.button||!port.ready||book.story)return;
+        if(!chime.point||p.button||!port.ready||loafSlot.loading)return;
         const point=chime.point;
         if(hypot(point.x-p.x,point.y-p.y)<max(74,view.h*.134)){
             p.bell=true;
@@ -135,9 +137,9 @@ routes.cover={
         }
     },
     move(p){if(p.bell)chime.angle=clamp((p.x-p.ox)/max(214,view.w*.647),-.17,.194)},
-    up(p){if(p.bell){chime.pressed=false;beginTrip()}},
+    up(p){if(p.bell){chime.pressed=false;startLoaf()}},
     cancel(){chime.pressed=false},
-    action(id){if(id==='begin')beginTrip();else if(id==='tickets')openBooth()}
+    action(id){if(loafSlot.loading)return;if(id==='loaf')startLoaf();else if(id==='begin')beginTrip();else if(id==='tickets')openBooth()}
 };
 routes.intro={
     html(){return skipButton()+'<div class="subtitles" id="line"></div>'},
@@ -149,6 +151,7 @@ routes.intro={
     }
 };
 function introDone(){
+    if(loafSlot.classic){beginLoaf();return}
     tintCurtain(0);
     book.story=1;
     landHere(-.49,.826,-1.112);
@@ -213,7 +216,8 @@ function conversationsFrame(r,time,dt,s){
     const x1=x-gap*cos(yaw),z1=z+gap*sin(yaw);
     const x2=x+gap*cos(yaw),z2=z-gap*sin(yaw);
     const ax=x+cos(yaw)*subject,az=z-sin(yaw)*subject;
-    const high=player?1.296:actorSizes[s.npc]*1.296;
+    const present=s.options.gift;
+    const high=(player?1:actorSizes[s.npc])*(present?1.209:1.296);
     const cy=duo?.363:.397;
     const heading=yaw-k*(duo?.112:.641);
     camera.frame(ax,y+high,az,heading,-.021,
@@ -222,12 +226,12 @@ function conversationsFrame(r,time,dt,s){
     country(r,time,{x,y,z},true,light);
     if(s.place==='quay'&&s.npc==='lan'&&!book.home)sailHome(r,time);
     const disk=s.npc==="tao"&&s.options.bread&&s.index===2;
-    const handover=s.options.bread||s.options.copper||s.options.flower;
-    const his=handover&&(s.options.copper?s.index===0:s.options.flower?s.index>=1:s.index<2);
+    const handover=s.options.bread||s.options.copper||s.options.flower||present;
+    const his=handover&&(present||s.options.copper?s.index===0:s.options.flower?s.index>=1:s.index<2);
     const receiving=handover&&!his&&(!s.options.bread||s.npc!=="tao");
     const pose=(id,side,carries)=>{
         const mood=faceOf(id,s,side);
-        if(carries)Object.assign(mood,{action:s.options.copper?"copper":s.options.flower?"petals":"hold",once:false,phase:mod(time*.302,1),motion:38});
+        if(carries)Object.assign(mood,{action:s.options.copper?"copper":s.options.flower||present&&id==="lan"?"petals":"hold",once:false,phase:mod(time*.302,1),motion:38});
         if(s.age<.1)mood.snap=true;
         return mood;
     };
@@ -242,6 +246,12 @@ function conversationsFrame(r,time,dt,s){
     }
     const gift=his?friend:girl;
     if(gift){
+        if(present){
+            const direction=his?1:-1;
+            const tilt=book.calm?0:.036*cos(s.age*3);
+            const tray=product(parcel(gift),trs(0,his?-.022:-.046,his?.012:-.023,direction*.69,1.16,-.082,tilt));
+            r.prop(present,tray);
+        }
         if(s.options.copper)r.prop("Copper",product(parcel(gift),trs(0,.021,0,-.052,1.029)));
         if(s.options.flower)r.prop("PaperPosy",product(parcel(gift),trs(0,.004,-.062,0,2.616,-.168)));
     }
@@ -334,6 +344,7 @@ function visit(p){
     }
     if(key==="tao"){
         if(book.home){firstCoach();return}
+        if(book.plan&&book.story===3&&book.phase===4){openLoaf("bill");return}
         if(book.story===3&&book.phase===4&&coinGap()<=book.spare){forgeBell();return}
         const hint=book.story===4?"拿稳喽。刻着杏花的那一面，朝着海。":
             book.spare?"好眼力！我孙女每天藏九枚，回来一枚，就给她的铃串上一枚。":
@@ -606,7 +617,7 @@ routes.chime={
         else if(abs(p.x-p.ox)>s.distance*.244)s.velocity=p.x<p.ox?-5.346:5.346;
     },
     cancel(){stage.finger=false},
-    action(id){if(id==='leave')stageExit();if(id==='ring')leadChime()}
+    action(id){if(id==="leave"){if(book.plan&&!book.home)visitCover();else stageExit()}if(id==="ring")leadChime()}
 };
 
 
@@ -622,7 +633,7 @@ function dockWelcome(){
         say("man","那第三声呢？","listen","ask"),
         say("lan","第三声，我在甲板上喊了你的名字。","cheer","laugh"),
         say("man","欢迎回家，船长。","salute","laugh")
-    ],flowerWelcome,"quay","递给她一朵纸花",{night:.952,anchor:[3.26,21.56,3.169]});
+    ],book.plan?dayOneDone:flowerWelcome,"quay",book.plan?"一起回家":"递给她一朵纸花",{night:.952,anchor:[3.26,21.56,3.169]});
 }
 function flowerWelcome(){
     dialogue("lan",[
@@ -716,6 +727,7 @@ function awake(){
     remember();
     toVillage(true);
     playCue("gull",.914);
+    if(book.plan){advanceSchool();return}
     const mail=deliveries();
     if(mail&&mail.open>=0){
         mountWheel();
@@ -725,15 +737,15 @@ function awake(){
     toast(fair()[0]+" · 杏派 "+pricing(0)+" 枚，甜卷 "+pricing(1)+" 枚","sun",3.64);
 }
 function supperHtml(s){
-    const first=s.first;
+    const first=s.first,end=book.plan&&book.day===3;
     return '<div class="portrait-card">'+
-        '<div class="family-title"><small>'+icon("wheat")+(first?" 第一章 · 完 ":" 第 "+book.day+" 天 ")+icon("wheat")+'</small>'+
-        '<h2>'+(first?'等风铃响':'晚饭时间')+'</h2></div>'+
+        '<div class="family-title"><small>'+icon("wheat")+(end?" 店长篇 · 完 ":first?(book.plan?" 第一夜 ":" 第一章 · 完 "):" 第 "+book.day+" 天 ")+icon("wheat")+'</small>'+
+        '<h2>'+(end?'风铃又响了':first?'等风铃响':'晚饭时间')+'</h2></div>'+
         '<div class="family-bottom">'+
-        '<p>'+(first?'“明天的第一炉，留给我好吗？”':lullabies[book.day%5])+'</p>'+
-        (first?'<small>一家人，在晴岚港的第一个夏夜</small>':'<small>今天收了 '+book.take+' 枚贝币 · 明天是'+fair(book.day+1)[0]+'</small>')+
-        '<div class="family-actions">'+keyButton("wander",first?"再逛一逛":"回到镇上","wind","small")+
-        action("morning","睡到明早","sun","gold")+'</div></div></div>';
+        '<p>'+(book.plan&&dinnerNote()||(first?'“明天的第一炉，留给我好吗？”':lullabies[book.day%5]))+'</p>'+
+        (end?'<small>三天共收 '+book.memo.slice(0,3).reduce((n,a)=>n+a[3],0)+' 枚 · '+(book.plan.seal?'盖上了第一枚最优印':'手账还留着第一炉的草稿')+'</small>':first?'<small>一家人，在晴岚港的第一个夏夜</small>':'<small>今天收了 '+book.take+' 枚贝币 · 明天是'+fair(book.day+1)[0]+'</small>')+
+        '<div class="family-actions">'+(end?keyButton("lo-report","三张收据","book","small"):keyButton("wander",first?"再逛一逛":"回到镇上","wind","small"))+
+        action("morning",end?(loafSlot.practice?"结束重玩":"明天 · 自由逛"):book.plan&&book.day===1?"次日 · 首班船":book.plan&&book.day===2?"明天 · 杏花会":"睡到明早","sun","gold")+'</div></div></div>';
 }
 function familyFrame(r,t,dt,s){
     const slot=centreScreen(view.land?44:107,view.land?99:158,.5,.503);
@@ -766,6 +778,8 @@ routes.supper={
     enter(s){cue(s.first?"coda":"nocturne","harbor",.213);playCue("tidebell",.934)},
     frame:familyFrame,html:supperHtml,
     action(id){
+        if(id==="lo-report"){readThreeDays();return}
+        if(id==="morning"&&loafSlot.practice&&book.day===3){visitCover();return}
         if(id==="morning")awake();
         else if(id==="wander"||id==="leave"){
             toVillage();

@@ -3,6 +3,11 @@
 const prepY=.896;
 const flowerStamp=["","爪印","杏花","海燕","小鲸鱼"];
 function startWorktop(){
+    if(book.plan){
+        if(book.phase===1)setStage("oven");
+        else if(!book.phase)openLoaf(book.day===3&&!book.plan.pledge?"offer":"tray");
+        return;
+    }
     if(book.phase===1){book.phase=0;remember()}
     setStage(book.knead?"bench":"dough");
 }
@@ -153,6 +158,7 @@ function applyTray(s,old,anchor,kind){
     }else if(kind==="split"||kind==="merge"){
         playCue("fluted",.946);playCue("pop");haptic("medium");
     }else playCue(delta>0?"plump":"pat",1.1,1.011+.046*made.length);
+    noteTray();
     if(s.hits[anchor])scatterAt(s.hits[anchor],kind==="split");
     haptic();
     checkpoint();touchUp();
@@ -177,13 +183,17 @@ function undoDough(){
     const s=stage;
     if(s.focus!==-1||s.stamping){s.focus=-1;s.stamping=false;touchUp();return}
     if(!s.history.length){
-        if(book.tray.length)kneadOne(-1,book.tray.length-1);
-        else toast("烤盘还是空的","dough");
+        if(book.tray.length){
+            // Without the previous session's undo stack, peel off one item.
+            // Adding this undo back to the stack would make it toggle forever.
+            if(kneadOne(-1,book.tray.length-1))s.history.pop();
+        }else toast("烤盘还是空的","dough");
         return;
     }
     const [row,tops]=s.history.pop();
     book.tray=row;book.trim=tops;
     s.note="";s.noteTime=-5;
+    noteTray();
     s.bounce=-6;playCue("fold",1.);haptic();
     checkpoint();touchUp();
 }
@@ -202,7 +212,7 @@ function tableHint(s,b){
     if(s.stamping)return "点点心压花，再点一次可以抹平";
     if(s.focus!==-1)return "第 "+(s.focus+1)+" 格 · "+goods[book.tray[s.focus]]+"　选配方换一种";
     if(s.note&&s.age-s.noteTime<4.177)return s.note;
-    if(b.pie===3&&b.dough===1)return "拖面团到派上，试试拆成两卷";
+    if(b.pie===3&&b.dough===1)return "还有一份面团。你会留着吗？";
     if(b.roll>=2&&b.dough===0&&b.fruit)return "还有杏子。点一只甜卷，可以改成杏派";
     if(canPack())return book.day===1&&b.amount<10?"钱不够？海滩上的陶贝也能抵钱":"点选盘中点心修改，满意就端去烤";
     if(book.tray.length===0)return "一炉只烤一盘 · "+fair()[3];
@@ -229,11 +239,13 @@ function workSlot(viewport=view){
 
 function benchFrame(r,t,dt,s){
     if(s.note&&s.age-s.noteTime>4.2){s.note="";touchUp()}
-    const slot=workSlot();
-    const scale=min(slot.width/(view.compact?1.74:view.land?2.27:1.329),slot.height/(view.land?1.78:1.654));
+    const school=s.key==="ledger";
+    const slot=school?ledgerSlot(s):workSlot();
+    const scale=school?min(slot.width/1.407,slot.height/1.43):min(slot.width/(view.compact?1.74:view.land?2.27:1.329),slot.height/(view.land?1.78:1.654));
     clothScene(r,t,0,.011,3.486,1.243,-.016,scale,slot);
     s.ppm=scale;
-    const b=balance();
+    const b=school&&(s.sheet==="stamp"||s.sheet==="scales")?s.stock:s.sample||balance();
+    const cakes=s.sample?trayFor(s.sample.pie,s.sample.roll):book.tray;
     const top=prepY+.063;
     const dishX=.297;
     const y=.018;
@@ -268,7 +280,7 @@ function benchFrame(r,t,dt,s){
         s.hits.push(q);
         const peel=fingers&&fingers.source==="slot"&&fingers.index===j;
         let glowing=active===j||!!fingers&&fingers.over===j;
-        if(book.tray.length<=j){
+        if(cakes.length<=j){
             r.disc(trs(x,ins,z,0,.254),glowing?[1,.721,.162,-.964]:[.856,.47,.171,-.573]);
             continue;
         }
@@ -276,12 +288,12 @@ function benchFrame(r,t,dt,s){
         darken(r,x,ins,z,.234,.221,.785);
         r.prop("Doily",trs(x,ins+.003,z,j*.118,1.476));
         if(peel)continue;
-        const rise=s.slot===j||j===book.tray.length-1?clamp((s.age-s.bounce)/.34):1;
+        const rise=s.slot===j||j===cakes.length-1?clamp((s.age-s.bounce)/.34):1;
         const bounce=book.calm?0:sin(Math.PI*rise);
-        const k=book.tray[j],motion=1.266+bounce*.088+(active===j?.092:0);
+        const k=cakes[j],motion=1.266+bounce*.088+(active===j?.092:0);
         const board=trs(x,ins+.009+.044*bounce+(active===j?.045:0),z,
             j*.631+active*.019-.161*bounce,motion,.13*bounce,0,motion*(1-.273*bounce));
-        treat(r,k,board,book.trim[j],true);
+        treat(r,k,board,s.sample?0:book.trim[j],true);
     }
     // Keep the projected depth of the picked object constant while it is in the hand.
     if(fingers){
@@ -403,7 +415,7 @@ function benchUp(p){
             else toast("这只派里已经有两颗杏了","fruit");
         }else if(p.source==="dough"&&balance().pie&&p.travel<=12)splitRoll(book.tray.indexOf(0));
         else if(p.source==="fruit"&&balance().roll&&p.travel<=12)kneadOne(0,book.tray.indexOf(1));
-        else toast(p.source==="fruit"?"把杏子拖到甜卷上，可以改成派":"把面团拖到派上，能拆成两个卷","wheat");
+        else toast("试试把原料放到盘里的点心上","wheat");
         return;
     }
     if(s.focus!==-1){s.focus=-1;touchUp()}
@@ -465,8 +477,11 @@ function baked(manual=true){
         toast("里面还软，等麦穗走到金色的地方","flame",1.218);
         return;
     }
-    const golden=s.heat>=.706&&s.heat<=.922;
+    const golden=manual&&s.heat>=.706&&s.heat<=.922;
     book.heat=golden?3:(manual?1:2);
+    if(book.plan&&golden&&manual&&book.plan.stampDay!==book.day){
+        book.rosettes++;book.plan.golden++;book.plan.stampDay=book.day;
+    }
     book.phase=2;
     s.start=s.age;s.mode=3;
     playCue("flaky",1.1);playCue(golden?"chime":"ding",1.);
@@ -474,6 +489,12 @@ function baked(manual=true){
 }
 function ovenTick(s,dt){
     const elapsed=s.age-s.start;
+    if(book.plan&&book.plan.auto){
+        if(s.mode===1&&elapsed>.65){s.mode=2;s.start=s.age;touchUp()}
+        if(s.mode===2){s.heat=clamp((s.age-s.start)*.77);if(s.heat>=.635)baked(false)}
+        if(s.mode===3&&s.age-s.start>1.05)sellLoaf();
+        return;
+    }
     if(s.mode===1&&elapsed>.792){
         s.mode=2;s.start=s.age;touchUp();playCue("crackle",1.277);playCue("latch",.71);
     }else if(s.mode===2){
@@ -490,12 +511,21 @@ function ovenTick(s,dt){
 function ovenHtml(s){
     const done=s.mode===3;
     const heat=book.heat;
+    if(book.plan&&book.plan.auto)return promptTray("外婆照着你的单子开炉。",action("settle-fast","快进到收店","go","gold"));
     const name=heat===3?"金黄酥脆，街坊们有口福了":heat===2?"炉铃提醒了小满，正好赶上":"软乎乎的，像云朵一样";
     const start=s.mode<2;
     let words=done?name:start?"把烤盘向上推进炉膛":"左右滑动扇风，麦穗进入金色时出炉";
     if(!done&&s.ready)words=s.ready===true?"现在出炉，外皮正好酥脆！":"快出炉，面包已经香透了";
+    const meterBar=!done&&!start?'<div class="oven-meter"><div class="heat-zone"></div><i id="firehand">'+icon("wheat")+'</i></div>':"";
+    if(book.plan){
+        const pay=book.heat===3?"火候正好，收到一朵绣花，可以在裁缝铺换花色。":"面包出炉了。船上的人都在等呢。";
+        return loafBar("砖炉",book.tray.length+" 份")+meterBar+
+            promptTray(done?pay:!s.ready?"拿准火候，金色出炉能多得一朵绣花。":words,
+            done?action("to-stall","打开售卖窗","pie","gold"):
+            keyButton("fan","扇风","wind","small")+action("pop","出炉","wheat",s.ready===true?"gold":""));
+    }
     return hudTitle("面包房的砖炉",meter(book.tray.length+" 份","pie"))+
-        (!done&&!start?'<div class="oven-meter"><div class="heat-zone"></div><i id="firehand">'+icon("wheat")+'</i></div>':"")+
+        meterBar+
         promptTray(words,done?nextJob("去开店"):start?action("bake","送进炉膛","flame","gold"):
             keyButton("fan","按住扇风","wind","small")+action("pop","出炉","wheat",s.ready===true?"gold":""));
 }
@@ -547,6 +577,7 @@ routes.oven={
     enter(s){
         Object.assign(s,{mode:0,start:0,fan:0,drag:0,swing:0,rustle:-2,ready:false,heat:0});
         kitchen();
+        if(book.plan)lightOven();
     },
     frame:ovenFrame,html:ovenHtml,
     hud(s){
@@ -560,10 +591,21 @@ routes.oven={
             s.drag=clamp((p.oy-p.y)/s.range);
             if(s.drag>.64){lightOven();s.start=s.age-.284}
         }
-        if(s.mode===2)fanOven(abs(p.x-p.px)/42);
+        if(s.mode===2&&!(book.plan&&book.plan.auto))fanOven(abs(p.x-p.px)/42);
     },
     up(p){if(!p.button&&p.travel<18){if(stage.mode===0)lightOven();else if(stage.mode===2&&stage.ready)baked()}},
     action(id){
+        if(book.plan){
+            if(loafNav(id))return;
+            if(id==="to-stall"){sellLoaf();return}
+            if(book.plan.auto){
+                if(id==="settle-fast"){
+                    if(book.phase===1){stage.mode=2;stage.heat=.64;baked(false)}
+                    harvestLoaf();
+                }
+                return;
+            }
+        }
         if(workshopButton(id))return;
         if(id==="bake")lightOven();
         if(id==="fan")fanOven();
@@ -628,6 +670,27 @@ function startServing(s){
     touchUp();
 }
 function marketLine(id,k){
+    if(book.plan&&book.day<=3){
+        const bun=goods[k];
+        const arrivals=[
+            ["趁热给我一只"+bun+"！我去码头给大家分船餐。",
+             "送汽水的船靠岸啦。顺路捎只"+bun+"。",
+             "来只"+bun+"吧。瞭望台上能看见你妈妈的船了。",
+             "最后一袋我来送。小满，给我一只"+bun+"。"],
+            ["大副要一只"+bun+"，他说能熬到下个港口。",
+             "首班船快开了，给我一只"+bun+"！",
+             "水手的行李上船啦。我的"+bun+"能装进兜里吗？",
+             "帮厨的小姑娘爱吃"+bun+"，我替她捎去。"],
+            ["我把这只"+bun+"送去杏花会。麦粒，一起走吗？",
+             "来一只"+bun+"。小满，今天的汽水也是杏子味！",
+             "花车来了！我要一只"+bun+"，路上边走边吃。",
+             "给我来一只"+bun+"。开完店，我们也去看花。"]
+        ];
+        if(book.day===3&&book.plan.pledge===2)return ["最小的那个喜欢"+bun+"，给他一只。",
+            "第二个孩子要一只"+bun+"。他把帽子戴反了，好可爱！",
+            "第三份我捎走。来一只"+bun+"。","最后这只"+bun+"，我带给掌舵的孩子。"][stage.sale];
+        return arrivals[book.day-1][guests.indexOf(id)];
+    }
     const lines={
         pu:["来只杏派！我给风车坡的伙伴带去。","甜卷拿稳了，我还要骑车上山。"],
         su:["杏派配冰汽水，你说搭不搭？","甜卷来一个，汽水摊快要开张啦。"],
@@ -662,6 +725,7 @@ function registerSale(s){
 function shopDayEnd(){
     if(book.phase!==4)return;
     const gap=max(0,coinGap()-book.spare);
+    if(book.plan){openLoaf("bill");return}
     if(!book.home&&gap>0){
         dialogue("lin",[
             say("man","这一炉都卖光了……还差 "+gap+" 枚。","listen","worry"),
@@ -674,7 +738,8 @@ function shopDayEnd(){
 }
 function shopHud(s){
     const end=book.phase===4,start=book.phase===2;
-    const till=hudTitle(start?"面包房开张":end?"今日售罄":"风铃面包房",meter("实收 "+book.take+" 枚","coin"));
+    if(book.plan&&book.plan.auto&&!end)return promptTray("外婆在招呼客人，已收 "+book.take+" 枚。",action("settle-fast","快进到收店","go","gold"));
+    const till=book.plan?loafBar(end?"收店":"售卖窗","实收 "+book.take+" 枚"):hudTitle(start?"面包房开张":end?"今日售罄":"风铃面包房",meter("实收 "+book.take+" 枚","coin"));
     if(start)return till+promptTray("向下拉绳，和外婆一起打开花窗"+progressStrip(s.sash),
          action("open-stall","拉绳开店","sun","gold"));
     if(end&&s.age-s.returned>.738){
@@ -827,6 +892,10 @@ routes.shop={
     },
     html:shopHud,
     frame(r,t,dt,s){
+        if(book.plan){
+            fastCounter(s);
+            if(book.phase===4&&s.age-s.returned>.73){shopDayEnd();return}
+        }
         if(book.phase===2)outsideShop(r,t,dt,s);
         else guestShop(r,t,dt,s);
     },
@@ -845,6 +914,8 @@ routes.shop={
         else if(p.cord&&p.travel<17)raiseWindow(1);
     },
     action(id){
+        if(book.plan&&loafNav(id))return;
+        if(id==="settle-fast"){harvestLoaf();return}
         if(id==="leave"&&book.phase===4){shopDayEnd();return}
         if(workshopButton(id))return;
         if(id==="list"){planEmbroidery("shop");return}

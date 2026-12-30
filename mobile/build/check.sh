@@ -40,6 +40,7 @@ run_case package python3 -u tests/archive.py "$archive"
 run_case poses python3 -u tests/poses.py "$archive"
 run_case pace python3 -u tests/pacing.py
 run_case economy python3 -u tests/economy.py "$target"
+run_case model python3 -u tests/loaf_math.py "$target"
 run_case contracts python3 -u tests/host_contract.py "$target"
 run_case chromium python3 -u tests/release.py "$archive" --out "$results/chromium"
 run_case webkit run_kit tests/release.py "$archive" --out "$results/webkit"
@@ -50,7 +51,15 @@ run_case paths python3 -u tests/paths.py "$target"
 run_case framing python3 -u tests/framing.py "$target"
 run_case recovery python3 -u tests/lifecycle.py "$target" --frames "$results/recovery"
 run_case chapter python3 -u tests/chapter.py "$target" --route split --shots "$results/chapter"
+run_case keeper python3 -u tests/firstloaf.py "$target" --fast --pies 2 --reload
 if [[ "${1:-}" != "--quick" ]]; then
+    run_case shopkeeper-layout python3 -u tests/loaf_layout.py "$target" -o "$results/shopkeeper-layout.json"
+    run_case shopkeeper-hands python3 -u tests/loaf_edges.py "$target" --case hands
+    run_case shopkeeper-independent python3 -u tests/loaf_edges.py "$target" --case independent
+    run_case shopkeeper-storage python3 -u tests/loaf_edges.py "$target" --case storage
+    run_case keeper-rolls python3 -u tests/firstloaf.py "$target" --size 320x568 --fast --pies 0
+    run_case keeper-mix python3 -u tests/firstloaf.py "$target" --size 375x667 --fast --pies 1
+    run_case keeper-pies python3 -u tests/firstloaf.py "$target" --size 640x320 --fast --pies 3
     run_case layout python3 -u tests/layout.py "$target" -o "$results/layout.json"
     run_case rotation python3 -u tests/rotation.py "$target"
     run_case press python3 -u tests/press.py "$target" "$results/press"

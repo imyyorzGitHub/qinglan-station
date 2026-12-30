@@ -2,7 +2,7 @@
 // including fresh arrays, wallet, garden and every order. No save slot or
 // other personal data are needed. The town and its rules are the usual ones.
 const outings=[
-    ["三只派之后","案板","pie","还差一枚贝币。最后一团面，能把三只派变成四份点心吗？"],
+    ["三只派之后","案板","pie","还差一枚贝币。只够开一炉，你会怎样用剩下的原料？"],
     ["借一阵风","面包房上空","fly","白色风圈能把你托上屋顶。等伞高过屋脊，从右下角的伞向上拖，去拿那封信。"],
     ["落进篮子里","向阳杏林","fruit","摇动最后一棵树，拖着篮子接杏。掉在草地上也能捡起来。"],
     ["清早的第二声铃","海边小路","bike","第一声车铃送早餐，第二声向街坊问早。先去谁家？"],

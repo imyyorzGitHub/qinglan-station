@@ -28,7 +28,15 @@ def test(b,url,size,legacy,shots):
     def send(phase,*points):
         g.driver.send("Input.dispatchTouchEvent",dict(type="touch"+phase,touchPoints=[
             dict(x=x,y=y,id=k,radiusX=5,radiusY=5,force=.7) for k,x,y in points]))
-        if phase=="Move":p.wait_for_timeout(66)
+        # Chromium can acknowledge CDP dispatch before the compositor
+        # delivers a move or cancellation. Check each contact at the sent
+        # coordinates before testing the resulting camera and movement.
+        if phase=="Move":
+            p.wait_for_function("""points=>points.every(([id,x,y])=>
+                [P.input,P.partner].some(t=>t&&Math.abs(t.x-x)<1&&Math.abs(t.y-y)<1))""",
+                arg=points,polling=16,timeout=2500)
+        elif phase=="Cancel":
+            p.wait_for_function("!P.input&&!P.partner",polling=16,timeout=2500)
     def advance(n):
         p.evaluate("n=>P.advance(n)",n)
         g.step(.022)

@@ -176,7 +176,7 @@ function pauseGame(hide){
         quietAudio(true);
     }else{
         resize();if(port.ready)measurePort();
-        if(!paused){if(port.warning)checkpoint();quietAudio(false);startClock()}
+        if(!paused){if(volume().warning)checkpoint();quietAudio(false);startClock()}
     }
 }
 function complexity(dt,cost){

@@ -25,10 +25,12 @@ function canGlaze(order){
 function validEmbroidery(d,integer){
     if(!integer(d.nightHoney,0,14)||(d.nightHoney&&d.phase!==4)||(d.nightHoney&1)||(d.bloom&1))return false;
     if(!integer(d.honey,0,3)||!integer(d.rosettes,0,10000000)||!integer(d.poured,0,(1<<count(d.sold))-1))return false;
-    if(!d.home&&(d.nightHoney||d.rosettes||d.honey||d.bloom))return false;
-    if(d.honey!==count(d.bloom)||d.day===1&&(d.honey||d.rosettes))return false;
+    // Skill rewards can be earned before the first flower order.
+    const flowers=d.rosettes-(d.plan?d.plan.golden+(d.plan.twins===3?1:0)+(d.plan.matched?1:0):0);
+    if(!d.home&&(d.nightHoney||flowers||d.honey||d.bloom))return false;
+    if(d.honey!==count(d.bloom)||d.day===1&&(d.honey||flowers))return false;
     const drawn=embroidery(d.day,d.poured);
-    if(drawn.cost>d.honey||drawn.value>d.rosettes||d.rosettes>max(0,d.day-2)*6+drawn.value)return false;
+    if(drawn.cost>d.honey||drawn.value>flowers||flowers>max(0,d.day-2)*6+drawn.value)return false;
     return d.outfit.length===3&&d.outfit.every(k=>integer(k,0,4)&&atlas.nectar.cost[k]<=d.rosettes);
 }
 function planEmbroidery(from,diaryTab=2){

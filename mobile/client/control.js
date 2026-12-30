@@ -219,7 +219,7 @@ function wire(){
             e.preventDefault();audioReady();
             if(stage.key==="town"){
                 if(key===" ")soar();else if(village.nearest)atSpot(village.nearest);else findJob();
-            }else if(stage.key==="cover")beginTrip();
+            }else if(stage.key==="cover")startLoaf();
             else if(stage.key==="chat")talkNext(stage);
             else if(stage.key==="intro")introDone();
         }

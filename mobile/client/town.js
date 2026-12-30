@@ -62,6 +62,7 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false,no
     const sway=touch;
     const bell=trs(chimeX,chimeY,chimeZ,0,1,0,sway);
     r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell,paintCharm[outfit[2]]);
+    if(book.plan&&book.plan.ribbon&&!tiny)redBow(r,bell,time);
     if(repaired)r.prop(tiny?'ClapperTiny':simple?'ClapperLo':'Clapper',product(bell,trs(0,-.304,0,0,1,-.02,.123*sin(2.38*time-.56)+1.67*touch)));
     ink(r,'house',product(shop,trs(2.59,3.152,3.786,0,1.504,0,0,.218)),1024,128,shopSign,paintLetters[outfit[1]]);
     if(!far&&!playable&&!r.low){
@@ -354,4 +355,68 @@ function country(r,t,hero=null,simple=false,timeOfDay=-1){
     if(r.active&&r.active.subject)r.gl.uniform4fv(r.active.subject,STYLE);
     if(stage.key==="town")r.batching=true;
     birds(r,t,(hero?hero.z:camera.look[2])>7.);
+}
+
+// Silk tied around the crown of the bell. The folds, gold hems and cut
+// tails are geometry, so the prize can be seen from both sides of the lane.
+function stitchBow(r){
+    if(r.cache.RibbonKnot)return;
+    const fabric=[-1,-.94,-.83,-.77,-.48,0,.48,.77,.83,.94,1];
+    const hem=(u,v)=>abs(v)>.8&&abs(v)<.96?[255,190,75]:
+        [242-36*cos(6*v)*cos(u*8),41+18*cos(v*5),30+13*sin(8*u-3*v)];
+    function piece(name,layers){
+        const vertices=[],faces=[];
+        for(const [count,surface,paint] of layers){
+            const width=fabric.length;
+            for(const side of [-1,1]){
+                for(let i=0;i<=count;i++)for(let j=0;j<width;j++){
+                    const u=i/count,v=fabric[j],q=surface(u,v);
+                    const A=surface(u-.001,v),B=surface(u+.001,v);
+                    const C=surface(u,v-.001),D=surface(u,v+.001);
+                    const [a,b,c]=B.map((val,k)=>val-A[k]),[d,e,f]=D.map((val,k)=>val-C[k]);
+                    const x=b*f-c*e,y=c*d-a*f,z=a*e-b*d,L=127*side/max(1e-15,hypot(x,y,z));
+                    const k=vertices.length;
+                    vertices.push([q,[round(x*L),round(y*L),round(z*L)],paint(u,v)]);
+                    if(i&&j){
+                        const h=k-width;
+                        if(side>0)faces.push(h-1,k-1,k,k,h,h-1);
+                        else faces.push(k,k-1,h-1,h-1,h,k);
+                    }
+                }
+            }
+        }
+        const stride=20,data=new ArrayBuffer(vertices.length*stride);
+        const positions=new Float32Array(data),bytes=new Uint8Array(data);
+        vertices.forEach(([q,n,c],i)=>{
+            positions.set(q,i*5);
+            bytes.set(n,i*stride+12);
+            bytes.set(c.map(v=>clamp(round(v),0,255)),i*stride+16);
+            bytes[i*stride+19]=255;
+        });
+        r.uploadModel(name,{data,idx:new Uint16Array(faces),body:faces.length,stride});
+    }
+    const loops=[-1,1].map(sign=>[19,(u,v)=>{
+        const m=sin(Math.PI*u),a=sin(TAU*u),wide=.021+.052*m*m;
+        return [sign*(m*.201-.017*v*m),m*(.068+.007*sign)+wide*v-.016*a,
+            .062*a+.017*m-.015*v*v+.011*cos(6*v)*(1-m)];
+    },hem]);
+    loops.push([20,(u,v)=>[.039*v,.045*cos(TAU*u)*(1-.157*v*v),
+      .044*sin(TAU*u)*(1-.112*cos(7*v))+.025],hem]);
+    piece("RibbonKnot",loops);
+    piece("RibbonEnd",[[18,(u,v)=>{
+        const t=u-(1-abs(v))*.108*pow(max(0,u),6);
+        const curl=.37+1.22*t+.27*sin(t*7),w=v*(.028+.016*t);
+        return [.233*t+.034*sin(4.14*t)+w*cos(curl),
+            -.315*t+.019*sin(7*t)+.017*v,.24*t-.024*sin(9*t)+w*sin(curl)+.012*cos(5*v)*t];
+    },hem]]);
+}
+function redBow(r,bell,t){
+    stitchBow(r);
+    const pos=product(bell,trs(.078,-.081,.081,.762,1,.091,.048));
+    r.prop("RibbonKnot",pos);
+    for(const sign of [-1,1]){
+        const wind=book.calm?0:.049*sin(2.67*t+sign)+.027*sin(4.55*t);
+        r.prop("RibbonEnd",product(pos,trs(.014*sign,0,-.022,.034*sign,sign,wind,
+            .024*sign+wind,sign===1?.923:1.024,1)));
+    }
 }

@@ -81,6 +81,13 @@ class Touch:
             return [frame.key,frame.gl,P.port.error,P.port.warning];
         }""",dt)
         assert not any(state[1:]),(state,self.hud())
+        # A browser can cancel and reissue a local audio range in between
+        # two simulated frames. A failed read is cleared by mobile_page
+        # only if the very same blob URL subsequently finishes.
+        for _ in range(40):
+            if not self.errors or not all(e.startswith("failed media net::ERR_ABORTED blob:") for e in self.errors):
+                break
+            self.page.wait_for_timeout(25)
         assert not self.errors,self.errors
 
     def tap(self,name,dt=.21,walk=False):

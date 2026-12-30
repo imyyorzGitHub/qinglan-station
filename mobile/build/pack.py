@@ -18,7 +18,7 @@ import mix
 CLIENT = HERE / 'client'
 ART = GAME.parent / 'art'
 OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
-FILES = "math assets bridge screen readings renderer batches actors sound tide ground town quarters markets nectar trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal daypass icons interface control paper main".split()
+FILES = "math assets bridge screen readings renderer batches actors sound tide loaf ledger ground town quarters markets nectar trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal daypass icons interface control paper main".split()
 
 
 def compact(data):
@@ -140,7 +140,11 @@ def brush_text(programs):
         return json.JSONDecoder().raw_decode(programs,declaration.start(1))[0]
 
     headings = ["风铃面包房 等风铃响 晚饭时间 晴岚港的夏天",
-                "小镇海图 北 小满 同行的约定 各家的试吃单 第0123456789船"]
+                "小镇海图 北 小满 同行的约定 各家的试吃单 第0123456789船",
+                "风铃又响了 修铃 10 枚 红绸另加 1 枚 早船 我猜最多 早船收货 杏派涨价了",
+                "杏花会 给妈妈留团面 四个小水手 今天的订单 归航日 早航日 赶集日 长夏节",
+                "四种摆法 选哪盘 一盘也不漏 第一炉的账 今日收据"]
+    headings.extend(re.findall(r'\breturn loafInk\("([^"]+)"',programs))
     headings.extend(row[0] for row in table("outings"))
     headings.extend(row[0]+row[1] for row in table("postLetters"))
     headings.extend(table("cruises"))

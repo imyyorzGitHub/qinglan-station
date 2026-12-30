@@ -225,8 +225,8 @@ function dailyJournal(s){
         (book.hung?"屋檐下的铃响了 "+book.rings+" 次":"捧着新修好的铃舌"):book.phase===4?
         "一炉卖了 "+book.take+" 枚"+(book.home?"":" · 修铃还差 "+max(0,10-book.spare-book.coins)+" 枚"):
         book.phase===2||book.phase===3?"还剩 "+(book.tray.length-count(book.sold))+" 份点心":
-        "面团 "+(book.flour?4:0)+" 份　杏子 "+count(book.fruit)+" 颗";
-    const next=book.home?book.day===1?"明天是野餐日。外婆说，带着甜卷出门的人会多起来。":
+        "面团 "+(book.flour?4-reserved():0)+" 份　杏子 "+(count(book.fruit)-reserved())+" 颗";
+    const next=book.plan&&book.day===1?dinnerNote():book.home?book.day===1?"明天是野餐日。外婆说，带着甜卷出门的人会多起来。":
         "明天是"+fair(book.day+1)[0]+"。街边的木牌已经换了新价钱。":
         (book.story<3?"家门口的风铃响不起来了。等妈妈的船回来，她听不见怎么办？":
         book.story===4?"杏花往外，纸条往下。风一吹，能一直响到海的那一头吧。":
@@ -242,7 +242,8 @@ function dailyJournal(s){
 }
 function planValues(s){
     const x=s.pie,y=s.roll;
-    const d=4-x-y,f=6-2*x-y,value=x*pricing(0,s.day)+y*pricing(1,s.day);
+    const [flour,fruit]=ingredients(book,s.day);
+    const d=flour-x-y,f=fruit-2*x-y,value=incomeFor(s.day,x,y);
     return {d,f,value,valid:d>=0&&f>=0,whole:x%1===0&&y%1===0};
 }
 function trialPlan(s,x,y){
@@ -258,7 +259,9 @@ function trialAtPointer(s,p){
     const a=p.plot;
     trialPlan(s,((p.x-a.left)/a.width*304-54)/51,(228-(p.y-a.top)/a.height*263)/33);
 }
-function trialArt(s){
+function trialArt(s,small=false){
+    const [flour,fruit]=ingredients(book,s.day);
+    const edge=fruit-flour;
     const X=x=>54+x*51,Y=y=>228-y*33;
     const p=pricing(0,s.day),q=pricing(1,s.day);
     const {value,valid}=planValues(s);
@@ -267,7 +270,7 @@ function trialArt(s){
     const path=(d,color,w,fill="none",attrs="")=>bg+='<path fill="'+fill+'" d="'+d+'" stroke="'+color+'" stroke-width="'+w+'" '+attrs+'/>';
     const mark=(x,y,r,color,edge="none",w=1)=>bg+='<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="'+r+'" fill="'+color+'" stroke="'+edge+'" stroke-width="'+w+'"/>';
     const label=(x,y,text,color="#435549",size=12)=>bg+='<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="middle" font-size="'+size+'" font-weight="600">'+text+'</text>';
-    path("M54 228V96L156 162L207 228Z","none",0,"#9ad6b0");
+    path("M54 228V"+Y(flour)+"L"+X(edge)+" "+Y(flour-edge)+"L"+X(fruit/2)+" 228Z","none",0,"#9ad6b0");
     for(let i=0;i<=6;i++){
         const x=X(i),y=Y(i);
         if(i<=4){
@@ -280,19 +283,20 @@ function trialArt(s){
     label(54,15,"甜卷","#146463",14);
     label(284,234,"派","#146463",14);
     path("M54 27V228H268","#35574a",2);
-    path("M54 96L258 228","#0d7671",3.5);
-    path("M54 30L207 228","#da8730",3.5);
-    label(194,119,"面团","#186c67",13);
-    label(126,58,"杏子","#985621",13);
-    path("M165 122l-24 28","#186c67",1.3);
-    path("M106 60l-23 8","#a2652e",1.3);
+    path("M54 "+Y(flour)+"L"+X(flour)+" 228","#0d7671",3.5);
+    path("M54 "+Y(fruit)+"L"+X(fruit/2)+" 228","#da8730",3.5);
+    const dy=Y(flour)-96;
+    label(194,119+dy,"面团","#186c67",small?17:13);
+    label(126,58+dy,"杏子","#985621",small?17:13);
+    path("M165 "+(122+dy)+"l-24 28","#186c67",1.3);
+    path("M106 "+(60+dy)+"l-23 8","#a2652e",1.3);
     const lo=max(0,(value-6*q)/p),hi=min(4,value/p);
     if(value>0)path("M"+X(lo)+" "+Y((value-p*lo)/q)+"L"+X(hi)+" "+Y((value-p*hi)/q),c,2,"none",'stroke-dasharray="3 4"');
     for(let x=0;x<=4;x++)for(let y=0;y<=6;y++){
-        const ok=x+y<=4&&2*x+y<=6;
-        mark(x,y,ok?4.4:2.5,ok?"#fffbde":"#c9b58d",ok?"#155447":"none",2);
+        const ok=x+y<=flour&&2*x+y<=fruit;
+        mark(x,y,ok?(small?7:4.4):2.5,ok?"#fffbde":"#c9b58d",ok?"#155447":"none",2);
     }
-    mark(s.pie,s.roll,11,"#fff4ce",c,2.9);mark(s.pie,s.roll,5.4,c);
+    mark(s.pie,s.roll,11,"#fff4ce",c,2.9);mark(s.pie,s.roll,small?8:5.4,c);
     return bg+'</svg>';
 }
 function leafToggle(id,text,active=false){
@@ -311,7 +315,7 @@ function trialSpread(s){
     const hint=!valid?"绿色范围里的配方才做得出来。试着挪近一点。":
         !whole?"半只派可以画在纸上，烤炉只收整只。":
         d>0&&f>0?"还能再做一份，试试向上挪一格。":
-        d>0?"面团还有剩。拿一只杏派，能不能换成两只甜卷？":
+        d>0?book.plan?"换掉一只派能再烤两只卷。先比比今天的价钱。":"面团还有剩。拿一只杏派，能不能换成两只甜卷？":
         f>0?"杏子还有剩。甜卷加一颗杏，就能改成派。":"两条线在这里相遇。面团和杏子都用完了。";
     const resize=leafToggle("paper",s.free?"半格试算":"整只试算",s.free);
     const lay=s.station==="bench"?leafToggle("use-plan","照着摆",true):"";
@@ -329,27 +333,32 @@ function trialSpread(s){
 function explainRecipe(s){
     const {d,f,value}=planValues(s);
     const p=pricing(0,s.day),q=pricing(1,s.day);
-    const done=book.memo.some(m=>mod(m[0]-s.day,5)===0);
-    const solution=best(s.day);
+    const [flour,fruit]=ingredients(book,s.day);
+    const done=book.memo.some(m=>samePantry(m[0],s.day));
+    const solution=dayHigh(book,s.day);
     const plans=solution.plans;
     let extra=done?'<p>最高 '+solution.value+' 枚。能端出来的整盘有 '+plans.map(([i,j])=>i+' 派 '+j+' 卷').join('、')+'。</p>':"";
     if(done&&plans.length>1)extra+='<p>两端之间的整条边，收入相同。中间有能画出来却端不出来的点。</p>';
     if(done&&p===3&&q===2)extra+='<p>两条上限相加，正好是 3x + 2y ≤ 10。只要有一项原料剩下，就收不到第十枚。</p>';
     return '<div class="formula"><p>杏派 x，甜卷 y。每只点心都用一份面团，派用两颗杏，卷只用一颗。</p>'+
-        '<b>面团　x + y = '+(4-d)+'　上限 4<br>杏子　2x + y = '+(6-f)+'　上限 6<br>营业额　'+p+'x + '+q+'y = '+value+'</b>'+
+        '<b>面团　x + y = '+(flour-d)+'　上限 '+flour+'<br>杏子　2x + y = '+(fruit-f)+'　上限 '+fruit+'<br>营业额　'+p+'x + '+q+'y = '+value+'</b>'+
         '<p>绿色部分表示满足两条上限、数量非负的所有配方。白点表示整只点心。试着把虚线往外推到最后一个白点。</p>'+extra+'</div>';
 }
 
 
+function samePantry(a,b){
+    return mod(a-b,5)===0&&pricing(0,a)===pricing(0,b)&&pricing(1,a)===pricing(1,b)&&reserved(book,a)===reserved(book,b);
+}
 function tillPage(s){
-    const seals=atlas.fairs.map((v,i)=>'<span class="'+((book.stamps>>i)&1?"stamped":"")+'">'+icon("wheat")+'<small>'+v[0]+'</small></span>').join('');
+    const seals=atlas.fairs.map((v,i)=>'<span class="'+((book.stamps>>i)&1?"stamped":"")+'">'+icon("wheat")+'<small>'+(i===1&&book.plan?"早航/野餐":v[0])+'</small></span>').join('');
     const rows=book.memo.map(([day,a,b,take,high,heat],i)=>{
         const today=a*pricing(0)+b*pricing(1);
         const event=fair(day)[0];
         const cost=high-take;
-        const same=mod(day-book.day,5)===0;
+        const same=samePantry(day,book.day);
+        const fits=a+b<=4-reserved()&&2*a+b<=6-reserved();
         return linkRow("past-"+i,"第 "+day+" 天　"+event+"　"+take+" 枚",
-            a+" 派 "+b+" 卷　"+(same?cost?"少收 "+cost+" 枚":"满印":'今天值 '+today+' 枚'),
+            a+" 派 "+b+" 卷　"+(same?cost?"少收 "+cost+" 枚":"满印":fits?'今天值 '+today+' 枚':'今日余料不足'),
             cost?"pie":"star");
     }).join('');
     return (book.home?linkRow("blossoms","花蜜和绣花","一天收三勺蜜，给哪些客人？","seed"):"")+
@@ -367,7 +376,7 @@ function settingsPage(s){
     const detail=book.detail===1?"省电":book.detail===2?"精细":quality?"自动 · 精细":"自动 · 省电";
     const vib=supported(9500,"vibrateShort");
     return '<div class="storage-hint"><b id="save-state">'+saveLabel()+'</b>'+
-      (daypass.home?ticketMark():port.store?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
+      (daypass.home?ticketMark():port.store&&!loafSlot.practice?keyButton("save","记一笔","book","small"):"")+'<p id="save-line">'+escapeText(save)+'</p></div>'+
       '<h3>屏幕方向　<small>本次游玩</small></h3>'+
       '<div class="preference">'+leafToggle("screen-auto","跟随窗口",display.mode==="auto")+
       leafToggle("screen-portrait","竖屏",display.mode==="portrait")+
@@ -385,9 +394,11 @@ function settingsPage(s){
       '<h3>带麦粒出门</h3>'+
       '<p class="note-p">点左上角的目标，小满会自己找路，再点一次停下。路上也能滑动看风景，双指捏合或张开调远近。点罗盘，镜头就回到身后。</p>'+
       '<p class="note-p">长按跳跃撑伞，拖动右下角的伞转向，轻点收伞。白色风圈能把你托上屋顶。想逛别处，打开海图点地名。</p>'+
-      '<p class="note-p">案板上的点心可以拖动。原料还没用完时，拿面团碰一只派，试试能不能拆成甜卷。压花只改变模样，不会涨价。</p>'+
+      '<p class="note-p">案板上的点心可以拖动。轻点盘里的点心可以换配方。压花只改变模样，不会涨价。</p>'+
       '<p class="note-p">键盘也能用方向键或 WASD 走路，空格跳跃，E 互动。点下方可回到封面。</p>'+
       keyButton("j-cover","回到封面","bell","small")+
+      (book.plan&&book.day>=2&&!loafSlot.practice?keyButton("j-retry","重玩第一炉","again","small")+
+        '<p class="note-p">重玩不会改写店长进度。回到封面就能回来。</p>':"")+
       '<h3>关于晴岚港</h3><p class="note-p">风铃面包房 · 第一章。立体模型、角色动作和配音来自这座小镇的原作。手写标题使用马善政毛笔楷体（SIL OFL）。</p>';
 }
 function journalHTML(s){
@@ -428,11 +439,9 @@ function changeSettings(id,s){
         if(gfx)gfx.low=!quality;
         sampling.bad=0;sampling.thin=false;resize();
     }else if(id==="save"){remember();syncIcon()}
+    else if(id==="j-retry"){anotherLoaf();return}
     else if(id==="j-cover"){
-        if(daypass.home){leaveTrip(true);return}
-        remember();hush();
-        chime.angle=0;chime.pressed=false;
-        setStage("cover");cue("dawn","harbor",.21);return;
+        remember();visitCover();return;
     }else return;
     checkpoint();
     redrawPage(s);
@@ -465,7 +474,7 @@ function journalAction(id){
     if(s.tab===3){changeSettings(id,s);return}
     if(s.tab!==1)return;
     if(id.startsWith("market-")){
-        s.day=mod(s.day-1+(id==="market-next"?1:-1),5)+1;
+        s.day=5*floor((s.day-1)/5)+mod(s.day-1+(id==="market-next"?1:-1),5)+1;
         playCue("pencil",.62);redrawPage(s);return;
     }
     if(id==="use-plan"){layTrial(s);return}

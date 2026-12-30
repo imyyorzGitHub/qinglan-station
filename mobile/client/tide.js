@@ -51,8 +51,10 @@ function loadDiary(record){
     // every nested collection before allowing even an autosave to run.
     const row=(a,n)=>Array.isArray(a)&&a.length===n;
     const tuple=(a,n,lo,hi)=>row(a,n)&&a.every(k=>integer(k,lo,hi));
+    if(record.plan!==undefined){d.plan=record.plan;checkPlan(d,check,integer,tuple)}
     const receipt=(a,b,total,day)=>integer(a,0,3)&&integer(b,0,4)&&a+b<=4&&2*a+b<=6&&
-        (a+b===4||2*a+b===6)&&a*pricing(0,day)+b*pricing(1,day)===total;
+        a+b<=4-reserved(d,day)&&2*a+b<=6-reserved(d,day)&&
+        (a+b===4-reserved(d,day)||2*a+b===6-reserved(d,day))&&incomeFor(day,a,b,d)===total;
     check(integer(d.fallen,0,7)&&integer(d.heat,0,3)&&integer(d.stamps,0,31));
     check(integer(d.smile,0,6)&&integer(d.bloom,0,14)&&integer(d.letters,0,7));
     check(integer(d.knead,0,1)&&integer(d.flour,0,1)&&integer(d.take,0,100));
@@ -65,13 +67,13 @@ function loadDiary(record){
     check(d.phase>=3||!d.sold);
     check(d.phase!==3||count(d.sold)<d.tray.length);
     const [a,b]=split(d.tray);
-    check(!d.phase||receipt(a,b,a*pricing(0,d.day)+b*pricing(1,d.day),d.day));
-    check(d.tray.reduce((n,k,i)=>n+((d.sold&(1<<i))?pricing(k,d.day):0),0)===d.take);
+    check(!d.phase||receipt(a,b,incomeFor(d.day,a,b,d),d.day));
+    check(d.tray.reduce((n,k,i)=>n+((d.sold&(1<<i))?marketRate(d.day,d)[k+1]:0),0)===d.take);
     check(!d.first.length||row(d.first,4)&&receipt(d.first[0],d.first[1],d.first[2],1)&&integer(d.first[3],0,3));
     check(d.memo.every(item=>{
         if(!row(item,6))return false;
         const [night,pies,rolls,sum,high,fire]=item;
-        return integer(night,1,d.day)&&receipt(pies,rolls,sum,night)&&high===best(night).value&&integer(fire,0,3);
+        return integer(night,1,d.day)&&receipt(pies,rolls,sum,night)&&high===dayHigh(d,night).value&&integer(fire,0,3);
     }));
     check(d.garden.length<=16&&d.garden.every(([k,x,z,yaw,spent])=>
         abs(x-plot.x)<=plot.wide&&abs(z-plot.z)<=plot.deep&&abs(yaw)<=TAU+.01&&
@@ -145,7 +147,7 @@ function note(key){
     book.flags.push(key);
     return true;
 }
-function fair(day=book.day){return atlas.fairs[mod(day-1,atlas.fairs.length)]}
+function fair(day=book.day){return marketRate(day,book)}
 function pricing(k,day=book.day){return fair(day)[k+1]}
 function split(row=book.tray){
     let pie=0;
@@ -154,13 +156,14 @@ function split(row=book.tray){
 }
 function balance(row=book.tray){
     const [a,b]=split(row);
-    return {dough:(book.flour?4:0)-a-b,fruit:count(book.fruit)-2*a-b,amount:a*pricing(0)+b*pricing(1),pie:a,roll:b};
+    const r=reserved();
+    return {dough:(book.flour?4:0)-r-a-b,fruit:count(book.fruit)-r-2*a-b,amount:a*pricing(0)+b*pricing(1),pie:a,roll:b};
 }
-function best(day=book.day,dough=4,fruit=6,order=-1){
+function best(day=book.day,dough=4,fruit=6,order=-1,diaryRecord=book){
     let value=-1,plans=[];
     for(let a=0;a<=dough;a++)for(let b=0;b<=dough-a;b++){
         if(2*a+b>fruit||(order===0&&!a)||(order===1&&!b))continue;
-        const profit=a*pricing(0,day)+b*pricing(1,day);
+        const profit=incomeFor(day,a,b,diaryRecord);
         if(profit>value){value=profit;plans=[]}
         if(profit===value)plans.push([a,b]);
     }
@@ -186,7 +189,7 @@ function shape(k,i=-1){
 function reshape(i,j=-1){
     if(book.phase||i<0||i>=book.tray.length)return false;
     if(j===-1){
-        if(book.tray[i]!==0||book.tray.length>=4)return false;
+        if(book.tray[i]!==0||book.tray.length>=4-reserved())return false;
         book.tray[i]=1;book.tray.push(1);book.trim.push(0);
         note("split");
     }else{
@@ -211,13 +214,20 @@ function serve(slot,glazed=false){
     book.sold|=1<<slot;
     if(count(book.sold)===book.tray.length){
         book.phase=4;
+        if(book.plan)book.plan.page="bill";
         const [a,b]=split();
         if(book.day===1)book.first=[a,b,book.take,book.heat];
-        const optimum=best().value;
+        const optimum=dayHigh().value;
         book.memo.unshift([book.day,a,b,book.take,optimum,book.heat]);
         if(book.memo.length>30)book.memo.length=30;
         book.score+=book.take;
-        if(book.take===optimum)book.stamps|=1<<((book.day-1)%5);
+        if(book.take===optimum){
+            book.stamps|=1<<((book.day-1)%5);
+            if(book.plan&&book.day===2&&book.plan.guess===book.take){
+                book.plan.matched=true;book.rosettes++;
+            }
+            if(book.plan&&book.day===3)book.plan.twins=a===3?1:2;
+        }
     }
     checkpoint();
     return value;
@@ -231,6 +241,7 @@ function tomorrow(){
     if(book.day>1){book.water=3;book.turns=[0,2,0]}
     book.position=[-2.975,2.534,.071];book.night=false;
     book.bonus=0;
+    if(book.plan)stockFirstThing();
     checkpoint();
 }
 function coinGap(){return max(0,10-book.coins)}
@@ -242,12 +253,14 @@ function job(){
     if(book.story===2)return ["tao","给陶叔送海盐包","到南边的码头去，趁它还热"];
     if(book.phase===4){
         if(book.story===3){
+            if(book.plan)return ["tao","去见陶叔","修铃的账，今天结清或明早还卷"];
             if(coinGap()>book.spare)return ["shell","去海边找陶贝","还差 "+(coinGap()-book.spare)+" 枚，一只陶贝能换一枚"];
             return ["tao","去码头换铃舌","带上十枚贝币和麦粒"];
         }
         if(book.story===4)return ["bell",book.rings===3?"去看归航的船":"让风铃响三声",book.hung?"还要再摇 "+(3-book.rings)+" 声":"把杏花朝向海面"];
         return ["home","回家吃晚饭","也可以再逛逛，或者布置小院"];
     }
+    if(book.plan&&!book.phase)return ["table","今天的生意","杏派 "+pricing(0)+" 枚 · 甜卷 "+pricing(1)+" 枚"];
     if(book.water!==3)return ["sluice","接通山上的水槽","转动三段木槽，把水引向磨坊"];
     if(!book.flour&&(!book.fruit||book.fruit===63))return ["mill","到水磨取面粉","磨好一袋，能揉四个面团"];
     if(book.fruit!==63)return ["tree","去东边的杏林","收集杏子　"+count(book.fruit)+" / 6"];

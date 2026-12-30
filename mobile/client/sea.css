@@ -722,7 +722,7 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:var(--brand-size,6.364vw
 /* The ticket case and wind-up models share the warm paper and lacquer
    of the ledger. The numbers and the legend stay clear of host controls. */
 #hud .tour-cover,#hud .tour-tag,#hud .trip-label{border:1.5px solid #ffe1a4;background:#153e39ee;color:#fff1c7;min-height:43px;padding:0 11px;box-shadow:0 3px 3px #32181444;font-size:14px;border-radius:16px;white-space:nowrap}
-#hud .tour-cover{position:absolute;left:13px;bottom:calc(5% + 8px);flex-direction:column;font-size:11px;border-radius:15px;min-height:50px;min-width:48px;padding:0 5px}
+#hud .tour-cover{position:absolute;left:13px;bottom:calc(4.86% - 5px);flex-direction:column;font-size:11px;border-radius:15px;min-height:50px;min-width:48px;padding:0 5px}
 #hud .tour-tag{color:#331f16;background:linear-gradient(#ffefb1,#ffc365);border:1px solid #fff6cb;border-radius:14px;min-height:40px;font-weight:700}
 #hud .tour-tag .symbol,.tour-cover .symbol{color:#a5492e;width:22px;height:22px;margin-right:4px}
 #hud .tour-cover .symbol{margin:0 0 2px;color:#ffdb87}
@@ -960,3 +960,265 @@ html.horizon .brand{width:44%;left:2%;top:12%;font-size:var(--brand-size,6.364vw
 .compact #hud.mode-breadcat .task-hint{padding:3px 6px;font-size:12px}
 .compact #hud.mode-breadcat .round{width:40px;height:40px}
 .compact #hud.mode-breadcat .primary{min-width:80px;font-size:14px}
+
+/* The shopkeeper's paper leaves share the bunting, brass and teal of the shop.
+   Only the paper scrolls. The pan keeps its own independent touch plane. */
+#hud .legacy-start{color:#fff6d2;background:#133f39dc;border:1px solid #e3c680a6;border-radius:24px;min-height:39px;padding:5px 14px;font-size:14px;letter-spacing:.03em;margin-top:12px}
+.legacy-start .symbol{width:19px;height:19px;color:#ffd775;margin-right:6px}
+.horizon #hud .legacy-start{margin-top:8px}
+.tight #hud .legacy-start{padding-left:9px;padding-right:9px;font-size:13px}
+html:not(.horizon) #hud .sound-btn{bottom:calc(4.86% - 2px)}
+.loaf-desk{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,#47240770,transparent 18%,transparent 56%,#4e210a40 99%);font-size:15px;--edge:#b38146;--rust:#964121;--pale:#f8e7bc;--tap:44px;--space:8px}
+.loaf-desk.lf-side{background:linear-gradient(122deg,#2a160b42,transparent 34%,#42200b33)}
+.loaf-desk aside{position:absolute;height:61px}
+.loaf-bar{position:absolute;left:calc(var(--left) + 10px);top:calc(var(--top) + 9px);right:calc(var(--right) + 10px);display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.loaf-desk .loaf-bar{left:8px;top:8px;right:8px}
+.loaf-bar>div{display:flex;flex-direction:column;align-items:center;color:#fff9d8;text-shadow:0 2px 4px #361505,0 1px 3px #291401;font-size:16px;line-height:1.35;letter-spacing:.04em}
+.loaf-bar>div span{font-size:13px;color:#ffedc6;letter-spacing:.05em}
+#hud .loaf-bar .lf-exit,#hud .loaf-bar .turn-btn{height:44px;width:44px;min-width:44px;color:#fff3d4;border-radius:50%;padding:0}
+#hud .loaf-bar .turn-btn{height:45px;width:50px;border-radius:16px;font-size:11px;flex-direction:column}
+#hud .loaf-bar .turn-btn .symbol{width:22px;height:22px;margin:0}
+.lf-stock{display:flex;align-items:center;padding:4px 10px;border-radius:4px 11px 9px 8px;font-weight:600;background:#fff1c8;border:1.5px solid #b98049;box-shadow:0 3px 0 #69443077;font-size:14px;line-height:1.15;white-space:nowrap}
+.lf-credit{display:flex;align-items:center;gap:3px;font-size:15px;line-height:1.13;color:#fff8ca;background:#155345f7;box-shadow:0 2px 3px #672c175e;padding:2px 7px;border-radius:11px;border:1px solid #ffe394;pointer-events:none}
+.lf-credit .symbol{width:16px;height:16px;color:#ffc754}
+.lf-tiny .lf-credit,.lf-thin .lf-credit{font-size:12px;padding:1px 4px;gap:1px}
+.lf-tiny .lf-credit .symbol,.lf-thin .lf-credit .symbol{width:12px;height:12px}
+.lf-stock .symbol{height:20px;width:20px;margin-right:4px;color:#9a4d26}
+.lf-stock b{font-size:17px;padding-left:6px;color:#82381e}
+.lf-anchor{position:absolute;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+.loaf-desk:not(.lf-side) .lf-anchor{justify-content:flex-end}
+.lf-page{display:flex;position:relative;flex-direction:column;max-height:100%;min-height:0;padding:15px 17px 14px;border:1.5px solid #986432;border-radius:16px 16px 20px 15px;background:linear-gradient(104deg,#fff4d6,#fff9e6 54%,#fff0cb);color:#26483c;box-shadow:inset 0 0 0 3px #fff8dc,inset 0 0 0 4px #d6a869,0 3px #e3bf79,0 5px #86603c,0 9px 22px #401e0e60;pointer-events:auto}
+.lf-page:before{content:"";position:absolute;left:23px;top:-4px;width:47px;height:8px;transform:rotate(-5deg);background:repeating-linear-gradient(120deg,#e3995eb3 0,#e3995eb3 4px,#fcd899bf 4px,#fcd899bf 8px)}
+.lf-page header,.lf-page footer,.lf-pair,.lf-order,.lf-rule,.lf-sum,.lf-bound,.lf-lights,.lf-news,.lf-quote{display:flex;align-items:center}
+.lf-page header,.lf-page footer{flex:none}
+.lf-page header{min-height:32px;justify-content:flex-start;margin-bottom:var(--space)}
+.lf-page header i{height:1px;flex:1 1 8px;margin:0 5px 0 14px;background:#be8d536b;position:relative}
+.lf-page header i:after{content:"";position:absolute;right:-3px;top:-2px;width:5px;height:5px;transform:rotate(45deg);background:#c7995b}
+.lf-page header .symbol{margin-right:7px;color:var(--rust);width:23px;height:23px}
+.lf-page h2{font:normal 23px/1.16 Bell,serif;margin:0;color:#18463a;letter-spacing:.018em}
+.lf-page h4{font-size:1em;margin:13px 0 7px}
+.lf-inside{min-height:0;flex:0 1 auto;margin:0 -5px;padding:0 5px 2px;line-height:1.5}
+.lf-inside::-webkit-scrollbar{width:3px}
+.lf-inside::-webkit-scrollbar-thumb{background:#bf8c47;border-radius:4px}
+.lf-page footer{margin-top:var(--space);padding:0 0 2px}
+.lf-page footer>*+*,.lf-pair>*+*{margin-left:var(--space)!important}
+.lf-pair>*{flex:1 1 0;min-width:0}
+#hud .lf-page .lf-key{min-height:var(--tap);font-size:1em;line-height:1.25;white-space:nowrap;border-radius:13px;border:1px solid #cea66a;padding:5px 9px;background:#fff6da;color:#375240;box-shadow:0 2px 0 #a47a463f}
+#hud .lf-page .lf-key.pressed,#hud .lf-page .lf-card.pressed{transform:translateY(1.5px);box-shadow:none}
+.lf-key .symbol{margin-right:5px;width:20px;height:20px}
+#hud .lf-page .lf-icon{width:var(--tap);flex-shrink:0}
+#hud .lf-page .lf-prev{min-height:32px;width:33px;border:0;box-shadow:none;margin:-4px 5px -4px -3px;border-radius:50%;background:#eddbaf}
+.lf-prev .symbol,.lf-icon .symbol,.lf-change .symbol{margin:0!important}
+#hud .lf-page footer .lf-go{flex:1;background:linear-gradient(#226754,#174e45);color:#fff4d5;box-shadow:0 2px #133a32;border-color:#194839;letter-spacing:.04em}
+#hud .lf-page .lf-go .symbol{color:#ffdc86}
+#hud .lf-page footer .lf-light{background:#ffdd8e;border-color:#d29c48;color:#5f371a}
+#hud .lf-page footer .lf-lock{flex:1;background:#ecdfbf;border-color:#d7bd8a;color:#796446}
+#hud .lf-page footer .lf-soft{border-color:#b99a626b;box-shadow:none}
+#hud .lf-page .lf-pick.on,#hud .lf-page .lf-key.lf-digit:active{background:#d9efd8;border-color:#427c5d;box-shadow:0 1px 0 #85a179;color:#14563e}
+#hud .loaf-bar .lf-off{min-height:29px;padding:1px 9px;font-size:13px;border-radius:19px;color:#fff5c9;background:#164737ea;border:1px solid #f5d998aa;pointer-events:auto}
+#hud .lf-off .symbol{width:16px;height:16px}
+.lf-margin{position:absolute;bottom:6px;left:10px;right:3px;pointer-events:none}
+.lf-margin .lf-explain,.lf-margin .lf-permit{margin:0;padding:5px 8px;background:#fff6dffa;border:1px solid #ab763c;box-shadow:0 2px 4px #89391265;border-radius:11px;line-height:1.37}
+.lf-margin .lf-permit{background:#e3f1d2}
+.lf-sum{justify-content:space-between;line-height:1.2;font-weight:650;color:#225244}
+.lf-sum .symbol{margin-right:5px;color:#965820;width:25px;height:25px}
+.lf-sum strong,.lf-bound strong{font-size:1.7em;font-weight:800;padding:0 .16em;color:#ae4723;font-variant-numeric:tabular-nums}
+.lf-sum i{flex:1}
+.lf-sum span{color:#7e5026;font-size:.94em}
+.lf-explain,.lf-note,.lf-reason,.lf-result,.lf-debt{margin:var(--space) 0 0;font-weight:500;font-size:.952em;line-height:1.53}
+.lf-explain{color:#4d4934;min-height:2.97em}
+.lf-explain.lf-good{color:#19634a}
+.lf-explain.lf-oops{color:#a1391d}
+.lf-explain+.lf-pair{margin-top:var(--space)}
+.lf-tray .lf-explain{min-height:2.85em;line-height:1.44}
+#hud .lf-card{position:relative;min-height:66px;justify-content:space-around;padding:5px 5px;white-space:nowrap;border:1px solid #c59757;color:#173f37;background:linear-gradient(164deg,#fff9e1,#ffecbe);border-radius:13px;box-shadow:0 2px #bf9454;text-align:left}
+#hud .lf-card span{display:flex;align-items:center;font-size:1em}
+.lf-card .symbol{height:24px;width:24px;margin-right:3px;color:#ac5627}
+.lf-card em,.lf-pick em{padding-left:5px;color:#a44a21;font-size:.96em;font-style:normal}
+.lf-card small{font-size:.81em;display:block;line-height:1.35;letter-spacing:.06em;margin:4px 0 0;text-align:center;color:#725436}
+.lf-card i{width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:#fff5d4;background:#206550;border-radius:50%}
+.lf-card i .symbol{width:18px;height:18px;margin:0;color:inherit}
+#hud .lf-dim{border-color:#d2b88e;background:#f3e5c5;box-shadow:0 2px #c8ad79}
+.lf-dim i{background:#918267}
+.lf-grid{display:grid;grid-template-columns:1fr 1fr;grid-gap:var(--space);padding-bottom:2px}
+.lf-pick em{font:bold italic 1.28em Georgia,serif}
+.lf-unit{color:#77471d;font-size:.88em;white-space:nowrap;background:#f1d69b69;border-radius:8px;line-height:1.6;text-align:center;padding:4px 0}
+.lf-rules{margin:var(--space) 0}
+.lf-rule{padding:3px 4px;line-height:1.15;border-radius:9px;transition:background .14s}
+.lf-rule.here,.lf-rule.drop{background:#f2d49e99}
+.lf-rule.drop{outline:1px dashed #128475;outline-offset:-2px}
+.lf-rule>b{flex:0 0 3.16em;font-size:.95em;text-align:center}
+.lf-rule>span{flex:0 0 6em;text-align:center;font-size:.91em;color:#804622}
+.lf-rule>strong{width:2.2em;text-align:center}
+#hud .lf-rule .lf-hole,#hud .lf-rule .lf-op{min-height:38px;border-radius:7px;box-shadow:none}
+#hud .lf-rule .lf-hole{flex:1;color:#0e5a4b;background:#e4f1d7;border-color:#87a678}
+#hud .lf-rule .lf-op{width:3.22em;margin-left:6px;background:#fffcf0;color:#8b4721;font-size:1.11em}
+#hud .lf-rule .blank{border:1px dashed #b2854f;background:#fffdf146;color:#916e42;font-weight:500}
+#hud .lf-page .lf-slip{color:#6f3b1c;border-radius:7px;background:#ffe19c;touch-action:none;transform-origin:50% 50%;cursor:grab;font:bold 1.03em Georgia,serif}
+#hud .lf-page .lf-slip.taken{background:#f1dfbf;color:#817052}
+#hud .lf-page .lf-slip.moving{position:relative;z-index:3;box-shadow:0 4px 8px #50321960}
+
+
+#hud .lf-page .lf-case{display:flex;align-items:center;justify-content:space-between;padding:9px 8px;min-height:53px}
+#hud .lf-page .lf-case.done{background:#f7eccb}
+#hud .lf-page .lf-case.active{background:#ffdf87;border-color:#b8692d;box-shadow:inset 0 0 0 1px #b8692d}
+.lf-case .symbol{width:20px;height:20px;color:#9e4524;margin:0 3px 0 0}
+.lf-case b{margin-right:auto}
+.lf-case span{margin-left:6px;font-weight:500;color:#695340}
+.lf-case strong{margin-left:7px;color:var(--rust)}
+.lf-ask{font-size:.96em;font-weight:650;margin:11px 0 5px}
+#hud .lf-digits .lf-digit{font-size:1.15em;border-radius:18px}
+.lf-quote{justify-content:center;flex-wrap:wrap;padding:7px 2px;background:#f6e6bf;border-radius:12px}
+.lf-quote span{width:100%;text-align:center;font-weight:700;margin-bottom:5px}
+.lf-quote span .symbol{color:var(--rust);margin-right:4px}
+.lf-quote b{font-size:1.35em;width:1.67em;text-align:center;color:var(--rust)}
+#hud .lf-page .lf-change{min-width:38px;min-height:38px;border-radius:12px}
+.lf-lights{justify-content:space-around;flex-wrap:wrap;line-height:2.5;font-size:.91em;font-variant-numeric:tabular-nums}
+.lf-scale{padding:0 1px;color:#a8491e;white-space:nowrap}
+.lf-scale.good{color:#1b654d}
+.lf-scale .symbol{width:15px;height:15px;margin-left:3px}
+.lf-bound{justify-content:center;background:#1d5548;color:#fff1ce;padding:6px 2px;border-radius:10px;font-size:.94em}
+.lf-bound strong{color:#ffd776}
+.lf-bound span{margin-left:15px;padding-left:15px;border-left:1px solid #fff0ab60}
+.lf-equations{position:relative;font-size:1em;letter-spacing:.035em;font-variant-numeric:tabular-nums;background:repeating-linear-gradient(#fbebc6 0,#fbebc6 1.88em,#dec798 1.9em);line-height:1.9;border-radius:9px;padding:0 .89em}
+.lf-equations div:last-of-type{font-weight:750;color:#963c23}
+.lf-equations i{color:#b14a32;font-style:normal;width:4em;height:4em;border:3px double #b14a32;border-radius:50%;display:flex;justify-content:center;align-items:center;text-align:center;position:absolute;right:1em;top:.72em;transform:rotate(-14deg);line-height:1.34;font-weight:750}
+.lf-permit,.lf-news{background:#dce9cd;border-radius:11px;padding:9px 12px;line-height:1.5;color:#205a45;font-size:.92em}
+.lf-permit{margin-top:var(--space);text-align:center;font-weight:650}
+.lf-permit .symbol{width:21px;height:21px;margin-right:6px}
+.lf-order{font-weight:650;justify-content:space-between;line-height:2.7;font-variant-numeric:tabular-nums;border-bottom:1px dashed #cca464}
+.lf-order strong{font-size:1.2em;color:var(--rust)}
+.lf-order .symbol{margin-right:5px;color:#a8542e}
+.lf-order+div{margin-top:13px}
+.lf-news .symbol{width:52px;height:52px;margin-right:12px}
+.lf-news p{margin:0;font-size:1.08em}
+.lf-news small{display:block;text-align:right;font-size:.84em;margin-top:5px}
+.lf-result,.lf-reminder{text-align:center;font-weight:600;padding:4px 0;color:#875222;font-size:.91em}
+.lf-result:empty{display:none}
+.lf-reminder{width:100%;font-weight:500}
+.lf-debt b,.lf-note b,.lf-reason b{color:var(--rust)}
+.lf-note{margin-top:5px}
+#hud .lf-list .lf-letter{width:100%;display:flex;text-align:left;justify-content:flex-start;white-space:normal;min-height:71px;margin:10px 0 0;background:#fff1c9}
+.lf-letter .symbol{width:32px;height:32px;color:#974520;margin-right:9px}
+.lf-letter small{display:block;font-size:.875em;color:#625036;font-weight:500;margin-top:4px}
+.lf-small{--space:5px;--tap:39px;font-size:14px}
+.lf-small .lf-page{padding:10px 12px}
+.lf-small .lf-page h2{font-size:21px}
+.lf-small .lf-page header{min-height:28px}
+.lf-small .lf-page header i{margin-left:7px}
+.lf-small .lf-explain{min-height:0}
+.lf-small .lf-rule{padding:2px 3px}
+.lf-small .lf-lights{font-size:.86em}
+.lf-small .lf-unit{font-size:.84em;padding:2px 0}
+.lf-small .lf-card .symbol{width:20px;height:20px;margin-right:2px}
+.lf-small .lf-card i{width:20px;height:20px}
+.lf-small .lf-card i .symbol{height:16px;width:16px;margin:0}
+.lf-small .lf-key .symbol{width:18px;height:18px}
+.lf-report.lf-small .lf-page footer .symbol{display:none}
+.lf-small .lf-quote span{font-size:.88em}
+.lf-small .lf-quote{padding:4px 0}
+.lf-small .lf-sum strong{font-size:1.44em}
+.lf-small .lf-lights .symbol,.lf-small .lf-case .symbol{display:none}
+#hud .lf-small .lf-page .lf-key{padding:3px 6px}
+#hud .lf-small .lf-rule .lf-key{min-height:31px}
+#hud .lf-small .lf-card{min-height:54px}
+.lf-small .lf-card em{padding-left:4px}
+#hud .lf-small .lf-case{min-height:42px}
+.lf-small .lf-ask{margin-top:5px}
+.lf-small .lf-page .lf-permit{padding:5px 2px}
+.lf-small .loaf-bar>div,.lf-side.lf-small .loaf-bar>div{font-size:14px}
+.lf-tiny{font-size:13px;--tap:35px;--space:4px}
+.lf-tiny .lf-page{padding:9px 10px}
+.lf-tiny .lf-page h2{font-size:19px}
+.lf-tiny .lf-page header{min-height:25px}
+.lf-tiny .lf-unit{line-height:1.3}
+.lf-tiny .lf-page h4{margin:6px 0 4px}
+.lf-tiny .lf-ask{margin-bottom:3px}
+.lf-tiny .lf-rule+.lf-rule{margin-top:1px}
+.lf-tiny .lf-card small{margin-top:1px}
+.lf-small .lf-order+div{margin-top:6px}
+#hud .lf-small .lf-list .lf-letter{min-height:55px;margin-top:6px}
+#hud .lf-tiny .lf-list .lf-letter{min-height:47px;margin-top:4px}
+.lf-small .lf-letter small{margin-top:2px}
+.lf-small .lf-news{padding:6px 8px}
+.lf-small .lf-news .symbol{width:37px;height:37px;margin-right:7px}
+.lf-tiny .lf-order{line-height:2.12}
+#hud .lf-tiny .lf-page .lf-case{min-height:35px;padding:3px 6px}
+#hud .lf-tiny .lf-digits .lf-digit{min-height:32px}
+#hud .lf-tiny .lf-page .lf-slip{min-height:30px}
+.lf-tiny .lf-explain{line-height:1.35}
+.lf-tiny .lf-rule{padding:1px 2px}
+.lf-tiny .lf-lights{line-height:2}
+.lf-tiny .lf-stock{font-size:12px;padding:2px 6px}
+.lf-tiny .lf-stock .symbol{width:16px;height:16px}
+.lf-tiny .loaf-bar>div{font-size:13px}
+.lf-tiny .loaf-bar>div span{font-size:11px}
+#hud .lf-tiny .loaf-bar .round,#hud .lf-tiny .loaf-bar .turn-btn{min-width:36px;width:36px;height:36px}
+#hud .lf-tiny .lf-page .lf-key{padding:3px 4px}
+#hud .lf-tiny .lf-page .lf-change{min-width:33px;min-height:32px}
+#hud .lf-tiny .lf-card{min-height:47px}
+#hud .lf-tiny .lf-rule .lf-key{min-height:28px}
+#hud .lf-tiny .lf-pick .symbol{display:none}
+
+
+.lf-figure,.lf-wager,.lf-formula{display:flex;align-items:center;justify-content:space-between}
+.lf-wager{margin:12px 0 2px;padding:9px 8px;border-radius:10px;background:#ffeab6}
+.lf-wager>span{margin-right:auto;font-weight:650}
+.lf-wager small{display:block;font-weight:500;color:#755224}
+.lf-wager strong{min-width:4.1em;text-align:center;color:#984019;font-size:1.15em}
+.lf-small .lf-wager{margin:6px 0 1px;padding:4px}
+.lf-tiny .lf-debt{font-size:.96em;line-height:1.35}
+.lf-tiny .lf-news small{display:none}
+.lf-figure{min-height:0}
+.lf-pencil{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;min-width:96px}
+.lf-pencil>strong{font-size:1.87em;color:#a5491f}
+.lf-pencil>small{color:#76552a;font-size:.88em;font-weight:550}
+.lf-pencil .lf-pair{flex:none;margin-top:10px}
+.lf-figure .trial-art{display:block;margin:0;max-width:218px;width:64%;height:auto;flex:0 1 auto;touch-action:none}
+.lf-formula{border-radius:9px;background:#1e594d;color:#ffe7a0;font-size:.95em;padding:6px 9px;margin:5px 0 0}
+.lf-formula span{color:#fff7db}
+.lf-small .lf-figure .trial-art{width:62%;max-width:168px}
+.lf-tiny .lf-figure .trial-art{width:57%;max-width:140px}
+.lf-small .lf-formula{padding:4px 6px;font-size:.9em}
+.lf-small .lf-pencil .lf-pair{margin-top:5px}
+.lf-tiny .lf-pencil>strong{font-size:1.55em}
+
+
+.lf-stub span,.lf-stub b,.lf-stub small{display:block}
+.lf-stub b{font-size:1.31em;margin:3px 0;color:#985427}
+.lf-stub small{font-weight:500}
+.lf-day-note{display:flex;justify-content:space-between;align-items:center;padding-top:13px}
+.lf-day-note b{color:#195540}
+.lf-day-note span{color:#87532b;font-weight:650}
+.lf-tiny .lf-stub b{margin:0}
+.lf-tiny .lf-day-note{padding-top:5px}
+.lf-tiny .lf-stub b{font-size:1.18em}
+
+.lf-thin .loaf-bar{left:5px;right:5px}
+.lf-thin .loaf-bar>div{font-size:12px!important;letter-spacing:0;white-space:nowrap}
+.lf-thin .loaf-bar>div span{font-size:11px;letter-spacing:0}
+#hud .lf-thin .loaf-bar .round,#hud .lf-thin .loaf-bar .turn-btn{min-width:34px;width:34px;height:34px}
+#hud .lf-thin .loaf-bar .turn-btn{font-size:0}
+.lf-thin .lf-stock{font-size:12px;padding:3px 6px}
+.lf-thin .lf-stock .symbol{height:16px;width:16px}
+#hud .lf-thin .lf-off{font-size:12px;padding:0 4px;min-height:25px}
+.lf-nano .loaf-bar>div{position:absolute;top:37px;left:0;right:0}
+.lf-nano .loaf-bar>div span,.lf-nano .lf-stock .symbol,.lf-nano .loaf-bar>div b,.lf-nano .lf-card i,.lf-nano .lf-off svg{display:none}
+.lf-nano .lf-stock{padding:2px 4px}
+.lf-nano .lf-page{font-size:12px;padding:7px 9px}
+.lf-nano .lf-page .lf-key .symbol{display:none}
+.lf-nano .lf-page .lf-change .symbol,.lf-nano .lf-page .lf-icon .symbol,.lf-nano .lf-page .lf-prev .symbol{display:block}
+.lf-nano .lf-case b,.lf-nano .lf-case span,.lf-nano .lf-case strong{margin:0}
+.lf-nano .lf-page h2{font-size:16px}
+.lf-nano .lf-rule>b{flex-basis:2.6em}
+.lf-nano .lf-rule>span{flex-basis:5.65em}
+.lf-nano .lf-rule>strong{width:1.46em}
+.lf-nano .lf-wager{padding:3px 2px}
+.lf-nano .lf-wager strong{min-width:3em}
+.lf-nano .lf-unit{white-space:normal}
+.lf-nano .lf-wager small{font-size:10px}
+.lf-nano .lf-figure .trial-art{width:55%}
+.lf-nano .lf-lights{font-size:11px}
+#hud .lf-nano .lf-quote .lf-change{min-width:29px;min-height:30px}
+.lf-nano .lf-page .lf-change .symbol{width:15px}
+.lf-nano .lf-equations{font-size:.93em}

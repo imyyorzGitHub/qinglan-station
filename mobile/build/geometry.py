@@ -17,6 +17,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[1]
 GAME = HERE.parent / "game"
 MODELS = {p.stem: p for p in (GAME / "assets").glob("*/*.glb")}
+MODELS["gifts"] = HERE / "art/gifts.glb"
 
 # Identifiers within the 4th component of the normal, not draw calls.
 MATERIAL = {"Glass":1, "Brass":2, "Glow":3, "Leaves":4, "Hair":5,
@@ -357,6 +358,7 @@ def builds(out):
 
 
 TOWN = {
+    "gifts": dict(GullBun=2090, FoldedBoat=820),
     "village": {**{"Oven/OvenLo":559,"Door/DoorLo":261,"Worktable/WorktableLo":662,"Awning/AwningLo":673},**{"Bakery/BakeryMid":12800,"Cupboard/CupboardLo":1540},**dict(Bakery=24480, Awning=1850, Oven=1410, Door=710, Worktable=1510,
                     Cupboard=8370, Coral=4260, Fern=3560, Blue=3620, Rose=3210)},
     "distance": {key+"/"+key+"Lo": amt for key, amt in zip(

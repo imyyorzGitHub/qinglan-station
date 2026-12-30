@@ -20,6 +20,16 @@ function bounded(task,ms){
 function supported(minimum,method){
     return port.version>=minimum&&!!port.api&&typeof port.api[method]==="function";
 }
+// Old and new journeys never share a writer, even while an earlier save
+// is awaiting a reply and the player has already switched at the cover.
+function volume(){return loafSlot.classic?loafSlot:port}
+async function readVolume(key){
+    const stored=await bounded(port.api.getStorage({key}),2600);
+    if(!stored||!Object.prototype.hasOwnProperty.call(stored,"data")||
+        (stored.errMsg&&stored.errMsg!=="getStorage:ok"))throw Error("读取失败");
+    if(stored.data!==null&&typeof stored.data!=="string")throw Error("存档格式有误");
+    return stored.data;
+}
 async function connectPort(){
     const host=window.xhs;
     try{
@@ -36,16 +46,13 @@ async function connectPort(){
         const started=performance.now();
         try{
             port.reading="request";
-            const stored=await bounded(port.api.getStorage({key:port.key}),2600);
-            port.reading="format";
-            if(!stored||!Object.prototype.hasOwnProperty.call(stored,"data")||
-              (stored.errMsg&&stored.errMsg!=="getStorage:ok"))throw Error("读取失败");
-            if(stored.data!==null&&stored.data!==""){
-                if(typeof stored.data!=="string")throw Error('存档格式有误');
+            const raw=await readVolume(port.key);
+            if(raw){
                 port.reading="decode";
-                const previous=loadDiary(JSON.parse(stored.data));
-                book=previous;
-                port.confirmed=stored.data;
+                const old=loadDiary(JSON.parse(raw));
+                if(old.plan)throw Error("存档位置有误");
+                book=old;
+                port.confirmed=raw;
             }
             port.store=true;port.reading="ready";
         }catch(ignore){
@@ -127,66 +134,73 @@ function fieldMargins(w,h,root){
     root.style.setProperty('--unit',clamp(min((view.w-view.left-view.right)/390,(view.h-view.bottom-view.top)/741),.79,1.32).toFixed(3));
 }
 function storageHelp(){
+    if(loafSlot.practice)return "重玩不存档。回到封面，可以继续原来的店长进度。";
     if(daypass.home)return "一日票不存进度。轻点「换一站」就能换一张，再从票亭回到封面。";
-    return port.error||port.warning||(!port.store?"这里没能连接小红书存档。本次可以完整游玩，关闭页面后进度会清空。":"进度保存在小红书提供的本地空间。清理缓存或更换设备可能丢失手记。");
+    return volume().error||port.error||volume().warning||(!port.store?"这里没能连接小红书存档。本次可以完整游玩，关闭页面后进度会清空。":"进度保存在小红书提供的本地空间。清理缓存或更换设备可能丢失手记。");
 }
 function syncIcon(){
     const node=$('save-state');
     if(node)node.textContent=saveLabel();
     const line=$('save-line');
     if(line)line.textContent=storageHelp();
+    // The host can acknowledge after the HUD has already been drawn.
+    if(loafSlot.classic&&!loafSlot.practice&&panel.querySelector(".loaf-bar")&&
+      !!(loafSlot.warning||loafSlot.error||port.error)!==!!panel.querySelector('[data-id="loaf-save"]'))touchUp();
 }
 function saveLabel(){
+    if(loafSlot.practice)return "本次重玩不存档";
+    const slot=volume();
     if(daypass.home)return '正在试乘';
-    if(port.error)return '旧手记已保护';
+    if(slot.error||port.error)return '旧手记已保护';
     if(!port.store)return '本次临时游玩';
-    if(port.warning)return '暂未存好';
-    if(port.writing||port.next!==null)return '正在存手记';
-    return port.confirmed?"手记已保存":"自动存手记";
+    if(slot.warning)return '暂未存好';
+    if(slot.writing||slot.next!==null)return '正在存手记';
+    return slot.confirmed?"手记已保存":"自动存手记";
 }
 function checkpoint(){
-    if(daypass.home)return;
-    if(!port.store||!port.ready)return;
+    const slot=volume();
+    if(daypass.home||loafSlot.practice)return;
+    if(slot.error||!port.store||!port.ready||slot===loafSlot&&!book.plan)return;
     const snapshot=JSON.stringify(book);
-    if(snapshot===port.confirmed&&port.next===null&&!port.writing)return;
-    if(port.writing){
+    if(snapshot===slot.confirmed&&slot.next===null&&!slot.writing)return;
+    if(slot.writing){
         // The player can return to the very snapshot in flight. Forget an
         // older queued change, but never start a competing write.
-        port.next=snapshot===port.sent?null:snapshot;
+        slot.next=snapshot===slot.sent?null:snapshot;
         return;
     }
-    port.next=snapshot;
-    port.warning="";
-    drain();
+    slot.next=snapshot;
+    slot.warning="";
+    drain(slot);
 }
-async function drain(){
-    if(port.writing||!port.store||port.next===null)return;
-    port.writing=true;syncIcon();
+async function drain(slot){
+    if(slot.writing||!port.store||slot.next===null)return;
+    slot.writing=true;syncIcon();
     try{
-        while(port.next!==null){
-            const raw=port.sent=port.next;
-            port.next=null;
+        while(slot.next!==null){
+            const raw=slot.sent=slot.next;
+            slot.next=null;
             let ack;
             const lag=setTimeout(()=>{
-                port.warning="小红书还没确认写入，请稍等片刻再离开。";
+                slot.warning="小红书还没确认写入，请稍等片刻再离开。";
                 syncIcon();
             },3600);
             try{
                 // One writer. A slow write must never race a newer capture.
-                ack=await port.api.setStorage({key:port.key,data:raw});
+                ack=await port.api.setStorage({key:slot.key,data:raw});
             }catch(ignore){}
             clearTimeout(lag);
             if(!ack||ack.errMsg!=="setStorage:ok"){
-                if(port.next===null)port.next=raw;
-                port.warning="手记还没确认保存。请在离开前点「记一笔」重试。";
-                if(!document.hidden)toast("暂未记下进度，请在手记里重试","book",4.36);
+                if(slot.next===null)slot.next=raw;
+                slot.warning="手记还没确认保存。请在离开前点「记一笔」重试。";
+                if(slot===volume()&&!document.hidden)toast("暂未记下进度，请在手记里重试","book",4.36);
                 break;
             }
-            port.confirmed=raw;port.warning='';port.revision++;
+            slot.confirmed=raw;slot.warning='';slot.revision++;
         }
     }finally{
-        port.sent=null;
-        port.writing=false;
+        slot.sent=null;
+        slot.writing=false;
         syncIcon();
     }
 }

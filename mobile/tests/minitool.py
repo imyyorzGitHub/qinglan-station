@@ -187,14 +187,57 @@ class Simulator:
         self.read("收购 2 / 10")
         self.capture("Train")
 
-    def exercise(self, directory, count, *, town=False, rotate=False):
+    def first_loaf(self):
+        # Real release archive, ordinary phone viewport, DOM and gestures only.
+        def choose(name,word):
+            self.tap(name)
+            self.read(word)
+
+        choose("loaf","快进")
+        choose("skip","看看案板")
+        choose("next","试排不扣料")
+        for n in [1,2,3]:
+            choose("pie",str(n)+" 派")
+        self.capture("FirstPan")
+        choose("rotate","竖屏")
+        choose("lo-book","我能决定什么")
+        self.tap("var-0")
+        self.tap("var-3")
+        choose("aim-0","决策变量")
+        choose("write-rule","贴算式")
+        for k in [1,0,2]:
+            self.tap("tag-"+str(k))
+        self.tap("op-1")
+        self.tap("op-2")
+        choose("test-rule","等号却")
+        self.capture("FirstRule")
+        self.tap("op-1")
+        self.tap("op-2")
+        choose("test-rule","一盘也不漏")
+        for n in (4,3,2):
+            self.tap("try-"+str(n))
+        self.read("就选这盘")
+        self.tap("case-2")
+        choose("pick-case","第十一枚")
+        self.tap("val-0-u")
+        self.tap("val-1-u")
+        choose("ink-seal","整数线性规划")
+        self.capture("FirstSeal")
+        choose("copy-proof","这盘正好碰到上限")
+        choose("rotate","横屏")
+        choose("lo-fire","刚好修铃")
+        self.capture("FirstOrder")
+
+    def exercise(self, directory, count, *, town=False, rotate=False, loaf=False):
         view = {"width": 390, "height": 844, "deviceScaleFactor": 1}
         info = json.loads(self.run("e2e_open", distDir=str(directory), viewport=view))
         try:
             assert info["entry"] == "index.html" and info["fileCount"] == count
             self.read("摇响")
             self.capture("Cover")
-            if rotate:
+            if loaf:
+                self.first_loaf()
+            elif rotate:
                 self.rotate()
             else:
                 self.tap("tickets")
@@ -218,6 +261,7 @@ def main():
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument("--town", action="store_true", help="Check the bicycle camera and optional stick")
     cases.add_argument("--rotate", action="store_true", help="Turn and flip the game in a portrait WebView")
+    cases.add_argument("--loaf", action="store_true", help="Try the first-day worksheet and lock the tray")
     parser.add_argument("--cli", default="redminitool-manage")
     parser.add_argument("--browser", default=shutil.which("chromium"))
     parser.add_argument("--out", type=Path, default=Path(".private/results/mcp"))
@@ -243,7 +287,7 @@ def main():
         with subprocess.Popen([str(Path(cli).absolute()), "mcp"], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, cwd=home, env=env) as pipe:
             try:
-                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town, rotate=args.rotate)
+                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town, rotate=args.rotate, loaf=args.loaf)
             finally:
                 pipe.stdin.close()
                 try:
