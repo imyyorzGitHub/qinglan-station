@@ -14,7 +14,7 @@ from mobile_page import browser, mobile
 def exercise(client,url,out,through,route,rotate,size,standalone=False):
     errors,requests,actions=[],[],[]
     # The short bake is also our independent-player route. No skip, advance,
-    # notebook, shopping list, map or consultation until the family photo.
+    # notebook, list, map or consultation until we see the consequence.
     uninterrupted=through and route=="wave"
     p=mobile(client,size,errors=errors)
     p.set_default_timeout(110000)
@@ -50,6 +50,42 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             tap("skip")
             see(last);tap("next")
 
+    def pilot():
+        mode("pilot")
+        see("遇礁")
+        shot("11-approach")
+        tap("signal")
+        see("挡住")
+        # Use only visible touch targets. The two parallel cables are
+        # perpendicular to the centreline between their gold buoys.
+        def centre(i):
+            el=p.locator('button[data-id="buoy'+str(i)+'"]')
+            box=el.bounding_box()
+            return (box["x"]+.5*box["width"],box["y"]+.5*box["height"])
+        a,b=centre(0),centre(1)
+        k=.39 if rotate or size[0]>size[1] else .49
+        dx,dy=(a[1]-b[1])*k,(b[0]-a[0])*k
+        for i,(x,y) in enumerate([a,b]):
+            sign=1-2*i
+            p.touchscreen.tap(x+sign*dx,y+sign*dy)
+            p.wait_for_function("""([i,x,y])=>{
+                const r=document.getElementById("buoy-"+i).getBoundingClientRect();
+                return Math.hypot(r.left+.5*r.width-x,r.top+.5*r.height-y)>5;
+            }""",arg=[i,x,y],timeout=14000)
+        see("可通航",timeout=16000)
+        shot("11-safe")
+        tap("signal")
+        see("起锚")
+        mode("returning")
+        tap("skip")
+        speak("牵手回家")
+        mode("handinhand")
+        see("今天长高了")
+        shot("12-walk")
+        mode("homeward",timeout=200000)
+        see("全港的一盏灯" if route=="bell" else "蓝布包里的灯")
+        shot("13-home")
+
     try:
         if url.startswith("file:"):
             # The WebKit network emulator rejects even a local file: document
@@ -63,6 +99,7 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         else:
             p.goto(url)
         see("拨一拨风铃")
+        assert p.title()=="风铃面包房 · 雾中的灯塔"
         p.wait_for_load_state("networkidle")
         assert p.evaluate("typeof window.Pocket==='undefined'&&typeof window.xhs==='undefined'")
         assert '临时' in hud.inner_text()
@@ -78,7 +115,8 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         if uninterrupted:see("麦粒脖子")
         else:tap("skip")
         mode("bluesky")
-        if uninterrupted:see("蓝旗")
+        if uninterrupted:
+            see("蓝旗");see("没有回信");shot("01-dark")
         else:tap("skip")
         speak("柴")
         mode("town")
@@ -86,6 +124,13 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             tap("rotate")
             see("竖屏")
         shot("02-town")
+        if route=="bell" and not standalone:
+            tap("day-chart walk-tower")
+            mode("lookout")
+            see("灯塔下");shot("03-base")
+            tap("coast-view")
+            see("二十里");shot("04-bay")
+            tap("leave");mode("town")
         if route=="silk":
             tap("day-chart")
             mode("birdview")
@@ -120,6 +165,8 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             mode("workbench")
         tap("fire")
         see("一捆柴")
+        see("等灯进港")
+        assert "今夜靠岸" not in hud.inner_text()
         shot("08-promise")
         if through:
             tap("burn")
@@ -127,41 +174,44 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             shot("09-oven")
             mode("shop")
             see("售卖窗")
-            mode("smith",timeout=330000)
-            see("实收 "+str(expected))
-            shot("10-money")
-            if not expected==3:
-                tap("pay-"+str(expected)+" commit")
-                speak("回到屋檐下")
-                mode("chime")
-                tap("ring")
-                see("拨一拨")
-                shot("11-new")
-                tap("ring")
-                see("第一声")
-            else:
-                tap("pay-0")
-                mode("breakwater")
-                shot("11-wave")
-                if uninterrupted:see("妈妈——")
-                else:tap("skip")
-            mode("returning")
-            if uninterrupted:see("小满——")
-            else:tap("skip")
-            speak("牵手回家")
-            mode("handinhand")
-            shot("12-walk")
-            mode("homeward",timeout=200000)
-            title={"wave":"岸边的草帽","bell":"第三声风铃","silk":"会动的红绸"}[route]
-            see(title)
-            shot("13-home")
             if uninterrupted:
-                assert actions=="morning day-desk spot-1 apricot-bin apricot-bin fire burn pay-0".split(),actions
-                print("PASS from cover to reunion with only these choices",actions,flush=True)
+                mode("anchorage",timeout=330000)
+                see("回到点火前")
+                see("还差 8 枚")
+                see("面包趁热吃，别等妈妈了")
+                shot("10-anchored")
+                assert actions=="morning day-desk spot-1 apricot-bin apricot-bin fire burn".split(),actions
+                assert not p.locator('button[data-id="skip"],button[data-id="replay"]').count()
+            else:
+                mode("smith",timeout=330000)
+                see("实收 "+str(expected))
+                shot("10-money")
+                if route=="bell":
+                    tap("argue")
+                    mode("notebook")
+                    tap("fruit-value+ dough-value+ seal-proof")
+                    see("守灯款")
+                    shot("10-pact")
+                    tap("leave")
+                    mode("smith")
+                tap("pay-"+str(expected))
+                mode("lamp")
+                see("灯亮了")
+                shot("11-lit")
+                pilot()
             tap("receipt")
             mode("notebook")
             see("整数规划")
             shot("14-bill")
+            if not uninterrupted:see("今夜的航程")
+            if uninterrupted:
+                tap("leave rewind")
+                mode("workbench")
+                see("上回")
+                shot("15-replay")
+            else:
+                tap("leave")
+                mode("homeward")
         after=[u for u in requests[before:] if not u.startswith(("blob:","data:"))]
         assert not after,after
         assert not errors,errors
@@ -185,6 +235,13 @@ if __name__=="__main__":
     parser.add_argument("--size",default="390x844")
     args=parser.parse_args()
     print("ZIP",inspect_bundle(args.zip)["sha256"],flush=True)
+    # The baked WOFF2 must include the hand-lettered titles on every device.
+    from fontTools.ttLib import TTFont
+    from io import BytesIO
+    with ZipFile(args.zip) as paper:
+        cmap=TTFont(BytesIO(paper.read("seal.woff2"))).getBestCmap()
+    titles="雾中的灯塔全港的一盏灯蓝布包里的灯今夜船没有靠岸灯塔引航进港中灯塔下外湾屋檐下杏树下水磨旁海风吹来的地方守灯日"
+    assert all(ord(c) in cmap for c in titles)
     with TemporaryDirectory() as root:
         if args.page:
             from playfile import single_page

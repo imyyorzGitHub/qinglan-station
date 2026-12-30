@@ -79,7 +79,7 @@ class Cargo:
                     assert syllables == sum(ch.isalpha() for ch in text), text
                     names.add(entry[0])
                     cast[text] = entry
-            assert names == {p.stem for p in (HERE/"art/homevoices").glob("*.ogg")}
+            assert names == {p.stem for p in mix.VOICE if p.parent.name=="homevoices"}
         self.put("deck",data)
         offset = sum(n * (len(data['bones'])*4+3*len(shift))*2 for n,_,_,shift in data['motion'].values())
         self.put_bytes("steps",buf[:offset])
@@ -177,7 +177,12 @@ def brush_text(programs):
             raise ValueError("Declare brush glyphs for page title " + title)
         headings.extend(words)
     if HOMECOMING:
-        headings.append("等风铃响 杏子与海风 归航日 夏天第一炉 晴岚港手绘海图 库存 试摆 收藏的配方 我的小算盘 外婆的笔记 贝币换算 原料 面团 杏子 甜卷 杏派 散卖 报价 约定 记下一盘 营业 码头 阿浦 纸袋 三个小水手 留给小满的信 今天的账 掌心里的海 铜匠的工具袋 屋檐下 红绸未响 三声 风把歌送到海上 岸边有一顶草帽 妈妈欢迎回家 在甲板上 相册 柜台 今日收据 回忆 出炉前 出海饭袋 第一天 黄昏 小镇 招呼 算盘里的秘密 运筹学 晨报 海上来信 晚潮 将落日带回家 岸边的草帽 第三声风铃 会动的红绸")
+        headings.extend((
+            "晴岚港 守灯日 第一天 雾中的灯塔 屋檐下 杏树下 水磨旁 灯塔下 外湾 海风吹来的地方",
+            "今夜船没有靠岸 灯塔引航 进港中 全港的一盏灯 蓝布包里的灯",
+            "窗边的留言 守灯公约 店里的账 手账收据 留样 试算 上限 运筹学",
+            "阿浦的船餐 杏派 甜卷 袋子 红绸 用面 用杏 小镇 港口 栈桥",
+        ))
     return ''.join(headings)
 
 
@@ -241,7 +246,7 @@ def js_code(out,debug):
     if HOMECOMING:
         morning=CLIENT/"homecoming"
         chapter=[morning/(name+".js") for name in
-                 "day town corners bench notebook samples market sunset".split()]
+                 "day town corners bench notebook samples market beacon sunset".split()]
         if set(morning.glob("*.js"))!=set(chapter):
             raise ValueError("Homecoming chapter files disagree")
         files[-1:-1]=chapter
@@ -305,6 +310,10 @@ def build(work,output,debug):
         cargo.flush()
         paths.extend(cargo.parts[len(paths)-1:])
     html = (CLIENT/'index.html').read_text()
+    if HOMECOMING:
+        html = html.replace('<title>风铃面包房</title>', '<title>风铃面包房 · 雾中的灯塔</title>')
+        html = html.replace('晴 岚 港　·　第 一 章', '晴 岚 港　·　第 一 天')
+        html = html.replace('和小满一起开店，赶在妈妈归航前修好风铃。','雾要来了。妈妈的船，今夜能靠岸吗？')
     # Chrome can fetch the implicit website icon long after the host went offline.
     icon = base64.b64encode((CLIENT/'bell.svg').read_bytes()).decode("ascii")
     html = html.replace('href="./bell.svg"', 'href="data:image/svg+xml;base64,'+icon+'"')

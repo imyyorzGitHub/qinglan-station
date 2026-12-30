@@ -4,7 +4,7 @@
     const copy=v=>JSON.parse(JSON.stringify(v));
     const fresh=P.dayDiary();
     const before=JSON.stringify(P.book);
-    const summary={stock:0,legal:0,orders:0,states:0,ceilings:0,invalid:0,subsets:0,cuts:0};
+    const summary={courses:0,harbour:0,landfalls:0,stock:0,legal:0,orders:0,states:0,ceilings:0,invalid:0,subsets:0,cuts:0};
     const recipes=[1,2,3,1,1,2];
     const plans=[[],[]];
     const bad=d=>{
@@ -22,7 +22,7 @@
     good(fresh);
     bad(P.newDiary());bad(Object.assign(copy(fresh),{day:2}));
     for(const wrong of [{board:[2,2,2,1]},{history:[[2,2,2,2]]},{board:[-1,-1,-1,8]},
-        {spend:0},{proved:true},{packedProof:true},{departed:true},{order:true},{paperBag:true},
+        {spend:0},{marks:[1,0]},{marks:[-6,1]},{marks:[1.2,1]},{marks:[0]},{sent:true},{tags:[1,1]},{proved:true},{packedProof:true},{departed:true},{order:true},{paperBag:true},
         {prints:[[1,2,1]]},{prints:[[3,1,0]]},{tested:true},{last:[2,2,0,10]},{last:[1,3,1,12]},{weights:[9,9]},{matrix:[1,2,3,1]}]){
         const d=copy(fresh);Object.assign(d.dawn,wrong);bad(d);
     }
@@ -101,6 +101,41 @@
         }
         check(minimal.length===1&&minimal[0].join()===(mode?"3,0":"1,1"),["tight bound",mode,minimal]);
     }
+    // Compare the plotted route with a separate point-to-segment test.
+    // Sample the boat along every leg, including the exact two moorings.
+    const safe=[];
+    for(let a=-5;a<=5;a++)for(let b=-5;b<=5;b++){
+        const c=P.pilotCourse([a,b]);
+        const points=[[0,7.5],[a,2.5],[b,-2.5],[0,-7.5]];
+        let length=0,blocked=false;
+        for(let i=0;i<3;i++){
+            const [x,z]=points[i], [u,v]=points[i+1];
+            const m=u-x,n=v-z,d=Math.hypot(m,n);
+            for(const [rx,rz,size] of P.pilotRocks){
+                const distToLine=Math.abs(m*(rz-z)-n*(rx-x))/d;
+                const interior=(rx-x)*m+(rz-z)*n>=0&&(rx-u)*m+(rz-v)*n<=0;
+                const distance=interior?distToLine:Math.min(Math.hypot(x-rx,z-rz),Math.hypot(u-rx,v-rz));
+                if(distance<size+P.fairway)blocked=true;
+            }
+            for(let j=0;j<=25;j++){
+                const q=P.coursePoint(c,length+j*d/25);
+                check(Number.isFinite(q.yaw)&&Math.hypot(q.x-x-j*m/25,q.z-z-j*n/25)<1e-7,["drift",i,j,c,q]);
+            }
+            length+=d;
+        }
+        check(Math.abs(c.length-length)<1e-6&&c.late===(length>20)&&!!c.first===blocked&&c.clear===(!blocked&&length<=20),
+            ["route",a,b,c]);
+        if(c.first){
+            const hit=P.coursePoint(c,c.first.at),[x,z,r]=P.pilotRocks[c.first.rock];
+            check(Math.abs(Math.hypot(hit.x-x,hit.z-z)-r-P.fairway)<1e-6,["flash missed the reef",c]);
+        }
+        check(P.shortestCrossing(c)===(a===2&&b===-2),["shortest",a,b,c]);
+        if(c.clear)safe.push([a,b,length]);
+        summary.courses++;
+    }
+    safe.sort((a,b)=>a[2]-b[2]);
+    check(safe.length===6&&safe[0][0]===2&&safe[0][1]===-2&&safe[0][2].toFixed(1)==="17.2",["clear",safe]);
+    summary.harbour=safe.length;
     // Every arrangement of four slots, including raw dough, gaps and duplicates.
     for(let bits=0;bits<256;bits++){
         const board=[0,1,2,3].map(j=>((bits>>(2*j))&3)-1);
@@ -120,7 +155,7 @@
             d.tray=P.ovenList(board,bag);
             check(d.tray.length===x+y&&d.tray.filter(v=>v===0).length===x,["tray",board,d.tray]);
             if(bag){check(d.tray.slice(0,3).join()==="1,1,1",["not together",board]);summary.orders++}
-            d.phase=1;good(d);
+            d.phase=1;bad(d);d.dawn.prints=[[x,y,+bag]];good(d);
             d.phase=2;d.heat=2;good(d);
             d.phase=3;good(d);
             if(bag){const invalid=copy(d);invalid.sold=1;invalid.coins=invalid.take=8;bad(invalid)}
@@ -137,13 +172,42 @@
                 const e=copy(d);
                 e.coins-=price;e.dawn.spend=price;e.story=4;
                 if(e.coins<0){bad(e);continue}
-                good(e);
-                if(price){
-                    e.hung=true;good(e);
-                    for(let k=1;k<=3;k++){e.rings=k;good(e)}
+                if(!price){
+                    if(d.take>=11){bad(e);continue}
+                    good(e);
+                    const late=copy(e);late.dawn.departed=true;bad(late);
+                    late.dawn.marks=[2,-2];late.dawn.sent=true;bad(late);
+                    late.story=5;late.home=late.hung=true;late.rings=3;bad(late);
+                    continue;
                 }
-                e.dawn.departed=true;good(e);
-                e.story=5;e.home=true;good(e);
+                if(price===10){
+                    bad(e);  // a ten-coin sale is never enough on its own
+                    e.dawn.proved=true;bad(e);
+                    e.dawn.tags=[0,1];bad(e);
+                    e.dawn.tags=[1,1];
+                    if(bag){
+                        // A proof about the board price cannot fund a ship order.
+                        e.dawn.prints.push([2,2,0]);bad(e);
+                        continue;
+                    }
+                    check(P.harbourCoin(e)===1&&P.lampAccount(e).cost===10,["funding",e]);
+                    const oneMore=copy(e);oneMore.coins++;bad(oneMore);
+                }
+                good(e);
+                e.hung=true;bad(e);e.hung=false;
+                e.dawn.sent=true;bad(e); // straight line
+                e.dawn.marks=[4,-4];bad(e); // misses the tide
+                e.dawn.departed=true;e.dawn.sent=false;bad(e);
+                for(const [a,b] of safe){
+                    const home=copy(e);
+                    home.dawn.marks=[a,b];home.dawn.departed=false;good(home);
+                    home.dawn.sent=true;good(home);
+                    home.dawn.departed=true;good(home);
+                    home.story=5;home.home=true;bad(home);
+                    home.hung=true;home.rings=3;good(home);
+                    home.dawn.sent=false;bad(home);
+                    summary.landfalls++;
+                }
             }
         }
     }

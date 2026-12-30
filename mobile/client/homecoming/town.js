@@ -11,6 +11,7 @@ const pieStalls=[
     location("slate",-4.13,.35,-4.146,1.27,.942),
     location("post",-.216,-.699,-.254,.67,1.085),
     location("tender",4.022,12.419,3.21,11.782,.84,0,1.48),
+    location("tower",19.05,7.07,16.38,7.92,5.44,0,3.47),
     location("chair",7.924,6.671,7.568,7.6,.84),
     location("tree",6.6,-1.9,6.063,-.857,1.824,0,2.12),
     location("mill",-14.612,-6.835,-14.631,-5.827,1.31,0,1.95),
@@ -19,7 +20,7 @@ const pieStalls=[
 const quayNames={
     lin:"外婆",pu:"阿浦",su:"阿穗",tao:"陶叔",gu:"顾先生",zhu:"阿珠",
     slate:"价目牌",tender:"船班留言",table:"案板",bell:"风铃",post:"读信",
-    oven:"砖炉",counter:"售卖窗",home:"面包房",chair:"望海",tree:"杏树",cat:"摸摸麦粒",mill:"水磨"
+    oven:"砖炉",counter:"售卖窗",home:"面包房",chair:"望海",tree:"杏树",cat:"摸摸麦粒",mill:"水磨",tower:"灯塔"
 };
 function dockStops(withCat=true){
     const a=village;
@@ -30,7 +31,7 @@ function handChalk(c,w,h,harbor){
     c.fillRect(0,0,w,h);
     c.textAlign="center";c.textBaseline="middle";
     c.font="76px Bell,serif";c.fillStyle="#ffde81";
-    c.fillText(harbor?"归航日":"风铃面包房",w/2,74);
+    c.fillText(harbor?"守灯日":"风铃面包房",w/2,74);
     c.font="bold 57px sans-serif";c.fillStyle="#fff3ce";
     c.fillText(harbor?"船　餐":"杏派　３",w/2,192);
     c.fillText(harbor?"阿浦 留":"甜卷　２",w/2,293);
@@ -79,22 +80,30 @@ function firstWhistle(){
     village.turn=.424;village.focusY=village.y;village.pitch=.341;
     remember();
     dialogue("lin",[
-        say("man","风铃没了舌头。妈妈的船进港时，怎么知道咱们在等她？","listen","worry"),
-        say("lin","陶叔傍晚过来。换个铃舌要十枚贝币，再添一枚，还能系上红绸。","hand"),
-        say("man","妈妈来信说，要从甲板上找屋檐下那抹红。","listen","ask"),
+        say("man","妈妈带了新铃舌，今晚就到。咦，那边的灯塔怎么也没亮？","listen","ask"),
+        say("lin","昨晚那场雷雨，把灯塔的灯泡也烧坏了。","hand","worry"),
+        say("lin","灯要是没亮，妈妈的船就得在外湾等到天明。","listen","worry"),
+        say("man","今年轮到咱家守灯。新灯泡要十一枚……我想让她今晚就吃上热面包。","hand"),
         say("lin","今天的生意交给你。柴只够一炉，点火前，爱怎么试都行。","pass","laugh")
     ],()=>toVillage(true),"shop","嗯",{});
 }
 routes.bluesky={
-    enter(){playCue("gull",.854)},
-    html(){return skipButton()+'<div class="subtitles">蓝旗升起来了，妈妈傍晚到！</div>'},
+    enter(){playCue("gull",.672)},
+    html(){return skipButton()+'<div class="subtitles" id="fog-hint">蓝旗升起来了，妈妈的船傍晚到！</div>'},
+    hud(s){setText("fog-hint",s.age<2.02?"蓝旗升起来了，妈妈的船傍晚到！":"汽笛响了，灯塔怎么没有回信？")},
     frame(r,t,dt,s){
-        const a=book.calm?1:ramp(0,3.61,s.age),u=2.15,z=12.17;
+        if(!s.hailed&&s.age>1.14){s.hailed=true;playCue("horn",.86,1.08)}
+        if(s.age>=2.02){
+            beaconView(r,t,s.age-2.02,false);
+            tintCurtain(book.calm?0:.744*(1-ramp(0,.311,min(s.age-2.02,5.75-s.age))));
+            if(s.age>5.75)firstWhistle();
+            return;
+        }
+        const a=book.calm?1:ramp(0,2.26,s.age),u=2.15,z=12.17;
         camera.frame(u-.28+a*.412,2.62-a*.84,z,3.825+.362*a,-.051+.215*a,2.05+4.24*a,1,.506,.447);
         country(r,t,null,true,.061);
         dayFlag(r,t,trs(u,.049,z,Math.PI),1.12);
-        tintCurtain(book.calm?0:.63*(1-ramp(0,.39,min(s.age,3.49-s.age))));
-        if(s.age>3.49)firstWhistle();
+        tintCurtain(book.calm?0:.74*(1-ramp(0,.32,min(s.age,2.02-s.age))));
     },
     action(id){if(id==="skip")firstWhistle()},leave(){tintCurtain(0)}
 };
@@ -108,7 +117,7 @@ function restOnSteps(){
     shoreWalk();
 }
 function townSpotArt(k){
-    return ({post:"mail",table:"wheat",oven:"flame",pu:"boat",cat:"cat",bell:"bell",tao:"wrench",tender:"note",slate:"coin",tree:"fruit"})[k]||"go";
+    return ({post:"mail",table:"wheat",oven:"flame",pu:"boat",cat:"cat",bell:"bell",tao:"wrench",tender:"note",slate:"coin",tower:"lamp",tree:"fruit"})[k]||"go";
 }
 function dayTownHud(){
     const a=village,p=book.dawn,near=a.nearest,pad=townHasPad();
@@ -129,7 +138,7 @@ function dayTownHud(){
 }
 const sideTalk={
     pu:"三个徒弟，三双沾了油的手……",lin:"新出炉的面包，会有夏天的香气。",tao:"叮，叮。铜片得慢慢敲。",zhu:"听，蓝旗在唱歌。",
-    gu:"今天风真顺。",su:"叮当。汽水瓶回来了！",post:"信封上画着一只船。",tender:"船餐 · 今早贴的留言",
+    gu:"海雾爬上来啦。",su:"叮当。汽水瓶回来了！",post:"信封上画着一只船。",tender:"船餐 · 今早贴的留言",
     cat:"喵……",slate:"杏派 3 枚　甜卷 2 枚",table:"桌上有四团面、六颗杏。"
 };
 function dayTownPins(){
@@ -176,7 +185,7 @@ function stopBy(p){
     const who=guestKeys.indexOf(key);
     const seen=who>=0&&!!(d.spoke&(1<<who));
     if(who>=0&&!seen){d.spoke|=1<<who;keepToday()}
-    if(key==="tree"||key==="mill"||key==="chair"||key==="bell"){somewhere(key);return}
+    if(key==="tree"||key==="mill"||key==="chair"||key==="bell"||key==="tower"){somewhere(key);return}
     if(key==="cat"){patCat();return}
     if(key==="table"||key==="home"){openBoard();return}
     if(key==="lin"){townPage("grandma");return}
@@ -197,9 +206,10 @@ function stopBy(p){
     }
     let lines;
     if(key==="tao")lines=[
-        say("tao","磨成一枚新铃舌，还得添十枚贝币的铜料。","hand"),
-        say("tao","红绸？就剩这最后一小截了，再多一枚。收摊前我带着它去找你。","listen","laugh")];
-    else if(key==="gu")lines=[say("gu","北边的云让风吹薄了。傍晚在防波堤上，连船长帽子上的金边都能瞧见。","hand")];
+        say("tao","新灯泡十一枚，仓里还剩最后一只。我给你留着，收摊时送到店里。","hand"),
+        say("tao","按黑板上的价钱，要是再也多卖不出一枚呢？","listen","ask"),
+        say("tao","咱们有守灯公约。街坊的生意做到顶了还差一枚，有账为证，就从港里的公款出。","hand")];
+    else if(key==="gu")lines=[say("gu","起雾时，船长只看得清两盏浮灯。靠塔上的绞盘，把它们挪到安全的水面上。","hand")];
     else if(key==="zhu")lines=[say("zhu","听说阿浦这一趟要带三个小徒弟出海。刚才还看见他在栈桥上缝饭兜呢。","wave")];
     else lines=[say("su","阿浦刚买走三瓶汽水。说呀，船上有三个饿肚子的小家伙。","hand","laugh")];
     encounter(key,seen||d.order&&key!=="tao"?backChat(key,lines):lines);
@@ -261,11 +271,11 @@ function doorstepHtml(s){
     }
     if(s.leaf==="grandma"){
         return dayBox("外婆",'<p>「我把账本搁在窗台上了。小满，今天你来做主。」</p><div class="choice-list">'+
-            shoreButton("memory","妈妈为什么喜欢红绸？","heart","preference")+
-            shoreButton("price","修铃要多少钱来着？","bell","preference")+
+            shoreButton("memory","妈妈怎么认得出咱们家？","heart","preference")+
+            shoreButton("price","这回为什么是咱家守灯？","bell","preference")+
             shoreButton("idea","能陪我想一想吗？","book","preference")+'</div>',"");
     }
-    if(s.leaf==="letter")return dayBox("海上来信",'<div class="letter-line">我的小店长，</div><p>港口一升蓝旗，我就快到了。你小时候踮着脚够风铃，还要我把红绸系低点。</p><p>今年不用抱了吧？傍晚我从甲板上找那一抹红。</p><div class="hand-sign">想你的船长 · 妈妈</div>',shoreButton("leave","折好信","mail","jade"));
+    if(s.leaf==="letter")return dayBox("海上来信",'<div class="letter-line">我的小店长，</div><p>你画在信纸上的杏花，铜匠已经刻到小铃舌上了。放在我左边口袋里，一走路就叮当响。</p><p>等我回家，一起把它挂上吧。晚饭给我留个座，靠窗那个。</p><div class="hand-sign">想你的船长 · 妈妈</div>',shoreButton("leave","折好信","mail","jade"));
     if(s.leaf==="slate"||s.leaf==="counter"){
         return dayBox("窗边的小黑板",recipePair()+
             '<p>杏派和甜卷都有人要，做多少，收多少。卖掉的贝币留在小满的钱匣里。</p>'+
@@ -301,7 +311,8 @@ routes.doorstep={
         if(id==="title"){homeToTitle();return}
         if(id==="memory")encounter("lin",[say("lin","你妈妈头一回当船长，离岸前，把辫子上的红绸解下来系在了风铃上。","listen"),
             say("lin","她说，从那么远看回来，满岸都是红瓦，只有咱们家的红会动。","hand","laugh")]);
-        if(id==="price")encounter("lin",[say("lin","换个铃舌要十枚，红绸再添一枚。收摊时陶叔会把东西带过来。","listen")]);
+        if(id==="price")encounter("lin",[say("lin","湾里每家铺子轮流守灯。上回轮到咱家，是你妈妈带我去的。","listen"),
+            say("lin","灯泡十一枚。街坊这边的收入要是再也上不去了，港里能补一枚。接船上的买卖，就得自己付清。","hand")]);
         if(id==="idea"){
             encounter("lin",onRequest());return;
         }
@@ -320,7 +331,7 @@ routes.doorstep={
 // A real bird's-eye view. Avoid assigning destinations to the player.
 // They can choose a street and interrupt the walk at any time.
 const neighbourhood=[
-    ["table","面包房","wheat"],["pu","栈桥","boat"],["tree","杏树林","fruit"],["mill","水磨","wind"]
+    ["table","面包房","wheat"],["pu","栈桥","boat"],["tree","杏树林","fruit"],["mill","水磨","wind"],["tower","灯塔","lamp"]
 ];
 routes.birdview={
     enter(){stopWalking();playCue("fold",.821)},
@@ -333,8 +344,8 @@ routes.birdview={
     },
     frame(r,t,dt,s){
         const zone=centreScreen(51,32,.5,.498);
-        const zoom=min((zone.width-44)/34.75,(zone.height-12)/28);
-        frameAt(-2.43,.18,3.68,-.001,1.14,38.15,zoom,zone);
+        const zoom=min((zone.width-18)/44.18,(zone.height-12)/28);
+        frameAt(.098,.18,3.68,-.001,1.14,38.15,zoom,zone);
         country(r,t,null,true,.058);
         const a=village;
         s.pins=neighbourhood.map(q=>spotProjection(pieStalls.find(b=>b.key===q[0])));
@@ -351,6 +362,10 @@ routes.birdview={
             if(i===3)p.x=min(p.x,s.pins[0].x-(w<352?82:103));
             if(i===2)p.x=max(p.x,s.pins[0].x+(w<352?82:103));
             if(i===1)p.y=max(p.y,s.pins[0].y+55);
+            if(i===4){
+                p.x=max(p.x,s.pins[1].x+(w<352?80:101));
+                p.y=min(view.top+h-52,max(p.y+12,s.pins[2].y+54));
+            }
             if(h<296&&i===0)p.y=min(p.y,view.top+h*.445);
             p.x=clamp(p.x,view.left+41,view.w-view.right-41);
             positionTag("pin-"+neighbourhood[i][0],p);

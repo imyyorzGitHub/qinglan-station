@@ -79,10 +79,10 @@ class Simulator:
             (self.output / (shot + ".png")).write_bytes(raw)
         return " ".join(t["text"] for t in content if t.get("type") == "text")
 
-    def read(self, label, timeout=60):
+    def read(self, label, timeout=60, *, selector="#hud"):
         until = time.monotonic() + timeout
         while time.monotonic() < until:
-            hud = self.run("e2e_dom", selector="#hud", maxNodes=70)
+            hud = self.run("e2e_dom", selector=selector, maxNodes=70)
             if label in hud:
                 print("HUD", label, flush=True)
                 return
@@ -264,6 +264,7 @@ class Simulator:
         self.read("竖屏")
         self.tap("fire")
         self.read("一捆柴")
+        self.read("等灯进港")
         self.capture("HoldFire")
         self.run("e2e_interact", action="tap", selector="footer [data-id='leave']")
         self.read("开炉")
@@ -271,21 +272,74 @@ class Simulator:
         self.read("一捆柴")
         self.tap("burn")
         # Let the oven and the customer run on the real simulator clock.
-        self.read("陶叔来了",timeout=300)
+        self.read("今夜，船没有靠岸",timeout=300)
         self.read("实收 3")
-        self.capture("OnePie")
-        self.tap("pay-0")
-        self.read("岸边的草帽",timeout=390)
-        self.capture("Reunion")
+        self.read("别等妈妈了")
+        self.read("回到点火前")
+        self.capture("AtAnchor")
         self.tap("receipt")
         self.read("整数规划")
         self.tap("leave")
-        self.read("再试一次")
-        self.tap("replay")
         self.read("回到点火前")
         self.tap("rewind")
         self.read("开炉")
+        self.read("上回 3 枚")
         self.capture("SameTray")
+
+        # Change the failed bake in place. Without a second grant of cash
+        # this must still fall short by one, even with a perfect sale.
+        self.tap("rotate")
+        self.read("横屏")
+        for spot, fruit in [(2, 2), (0, 1), (3, 1)]:
+            self.tap("spot-" + str(spot))
+            for _ in range(fruit):
+                self.tap("apricot-bin")
+        self.read("多 7 枚")
+        self.tap("fire")
+        self.read("直接结账")
+        self.tap("fast-burn")
+        self.read("实收 10")
+        self.tap("argue")
+        self.read("第十一枚")
+        self.tap("fruit-value+")
+        self.tap("dough-value+")
+        self.tap("seal-proof")
+        self.read("守灯款")
+        self.capture("Pledge")
+        self.run("e2e_interact", action="tap", selector=".book-tabs [data-id='leave']")
+        self.read("合付灯款")
+        self.tap("pay-10")
+        self.read("遇礁", timeout=180)
+        self.tap("signal")
+        self.read("挡住")
+        self.capture("Reef")
+
+        # Pick the two destinations from positions actually drawn on this
+        # phone. A tap anywhere on the rope can move the corresponding lamp.
+        def buoy(i):
+            dom = json.loads(self.run("e2e_dom", selector="#buoy-" + str(i), maxNodes=5))
+            rect = dom["sampledNodes"][0]["rect"]
+            return rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2
+
+        a, b = buoy(0), buoy(1)
+        dx, dy = (a[1] - b[1]) * .49, (b[0] - a[0]) * .49
+        for sign, (x, y) in [(1, a), (-1, b)]:
+            self.run("e2e_interact", action="tap", x=round(x + sign * dx), y=round(y + sign * dy))
+        self.read("可通航")
+        self.capture("Fairway")
+        self.tap("signal")
+        self.read("起锚")
+        self.read("今夜靠岸", timeout=450)
+        self.read("全港的一盏灯")
+        self.capture("Family")
+        self.tap("receipt")
+        self.capture("FinalBill")
+        # A second receipt includes the comparison ticket and a letter.
+        # Its second page can be outside the first 70 sampled HUD nodes.
+        self.read("今夜的航程", selector=".ink-bill")
+        self.run("e2e_interact", action="scroll", selector="#book-body", deltaY=480)
+        self.capture("Lesson")
+        self.read("整数规划", selector=".ink-lesson")
 
     def exercise(self, directory, count, *, town=False, rotate=False, loaf=False, homecoming=False):
         view = {"width": 390, "height": 844, "deviceScaleFactor": 1}

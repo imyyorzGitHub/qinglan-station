@@ -21,7 +21,10 @@ FX=sorted(FX)
 assert len(FX)==len(set(FX))
 VOICE=sorted((GAME/'assets/voices').glob('*.ogg'))
 if HOMECOMING:
-    VOICE+=sorted((HERE/'art/homevoices').glob('*.ogg'))
+    import json
+    script=json.loads((HERE/"client/homecoming/voices.json").read_text())
+    VOICE+=sorted(HERE/"art/homevoices"/(line[0]+".ogg")
+                  for cast in script.values() for line in cast.values())
 
 
 def files(work):

@@ -124,9 +124,9 @@ function paperOven(){
         const goodsLine=boothMenu.map((recipe,i)=>keyButton("mix"+i,counterPastry(i,6+i)+
             '<div>'+goods[i]+' '+recipe[2]+' 枚<small>面团 1 · 杏 '+recipe[1]+'</small></div>',"","",
             !b.dough||b.fruit<recipe[1]||sold?"disabled":"")).join("");
-        const result=b.total>=10?"屋檐下响起三声铃。":"小满奔到岸边，把草帽举得高高的。";
-        const note=sold?result+" 妈妈回家啦！":"今天只有一炉。换一枚铃舌要十枚贝币。";
-        el.innerHTML='<section><div class="paper-crown"><b>'+icon("wheat")+'归航日 · 试炉</b>'+
+        const result=b.total===10?"这盘还差一枚。散卖还能更多吗？":"离灯泡还差 "+(lampPrice-b.total)+" 枚。";
+        const note=sold?result:"一捆柴，灯泡十一枚。散卖能到多少？";
+        el.innerHTML='<section><div class="paper-crown"><b>'+icon("wheat")+'守灯日 · 试炉</b>'+
             '<button id="back-to-harbour" data-id="retry">重试小镇</button></div>'+
             '<div class="paper-stats"><b>'+icon("dough")+'面团 '+b.dough+'</b><b>'+icon("fruit")+'杏 '+b.fruit+
             '</b><b>'+icon("coin")+b.total+' 枚</b></div><div class="paper-rack">'+trays+'</div>'+

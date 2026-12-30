@@ -63,12 +63,16 @@ def inspect_world(g):
     g.expect("doorstep")
     g.check("P.stage.leaf==='slate'&&!P.dawn.heard")
     g.tap("leave");g.expect("town")
-    for mode in ("tree","mill"):
+    for mode in ("tree","tower","mill"):
         g.tap("day-chart");g.drive("walk-"+mode)
         g.expect("lookout")
         g.check("P.stage.place==='"+mode+"'")
         g.drag((203,300),(88,310))
         g.check("P.stage.turn>.19")
+        if mode=="tower":
+            g.tap("coast-view")
+            assert "二十里" in g.hud()
+            g.tap("coast-view")
         g.tap("leave")
     g.check("!P.dawn.heard&&!P.book.coins&&P.book.phase===0&&!P.dawn.prints.length")
 
@@ -141,10 +145,35 @@ def compare_trays(g):
     g.check("P.totals.total===11&&P.dawn.order&&P.dawn.prints.length===6")
     g.tap("leave");g.resume("workbench")
     g.check("P.dawn.packedProof&&P.dawn.proved")
-    g.light();g.shop(11)
-    # Deliberately keep all the money. An optimum never forces a style of reunion.
-    g.close(0)
-    print("PASS two physical proofs and a voluntary wave",g.events)
+    g.tap("street");g.tap("settings");g.tap("side");g.tap("leave")
+    g.bench();g.light();g.shop(11)
+    # Proof by stock coverage is independent of the price stamp sliders.
+    g.tap("pay-11");g.tap("skip");g.expect("pilot")
+    g.tap("rotate")
+    # A locked portrait host can still be held with the earpiece on the right.
+    g.check("P.display.turn===-1")
+    for i,k in enumerate([3,-3]):
+        g.drag(g.mooring(i,0),g.mooring(i,k))
+    g.check("P.stage.course.clear&&P.dawn.marks.join()==='3,-3'")
+    g.tap("reset-lights");g.tap("rotate")
+    g.check("P.display.turn===0")
+    g.sail();g.tap("skip");g.meet();g.tap("skip");g.tap("skip")
+    g.expect("homeward")
+    g.tap("replay");g.tap("rewind")
+    # The signed contract matters. A correct street proof cannot subsidise
+    # the same total earned on an order accepted at a different price.
+    g.tap("spot-1");g.tap("spot-1")
+    g.check("P.dawn.order&&P.dawn.proved&&P.totals.total===10")
+    g.tap("fire");g.tap("fast-burn");g.expect("anchorage")
+    g.check("P.book.take===10&&!P.harbourCoin(P.book)")
+    g.stranded()
+    g.tap("offer");g.tap("release-order")
+    g.tap("notes")
+    g.press("pick-4");g.press("lay-out")
+    g.check("P.totals.total===10&&P.dawn.proved&&!P.dawn.tags.length")
+    g.tap("fire");g.tap("fast-burn");g.expect("smith")
+    g.check("P.harbourCoin(P.book)===1&&!P.dawn.order")
+    print("PASS two physical proofs, rotated buoy drags and a public claim",g.events)
 
 
 def paper_oven(b,url):
@@ -156,16 +185,16 @@ def paper_oven(b,url):
     p.evaluate("window.P=Pocket;window.first=JSON.stringify(P.book);true")
     tap(p,"#compat")
     panel=p.locator("#paper-bakery")
-    assert "归航日" in panel.inner_text()
+    assert "守灯日" in panel.inner_text()
     def choose(key):
         tap(p,'#paper-bakery [data-id="'+key+'"]')
     choose("mix0");choose("wrap")
-    assert "草帽" in panel.inner_text()
+    assert "还差 8 枚" in panel.inner_text()
     choose("again");choose("mix1");choose("take0")
     assert "面团 4" in panel.inner_text()
     for i in [1,0,1,0]:choose("mix"+str(i))
     choose("wrap")
-    assert "三声铃" in panel.inner_text() and "下一场" not in panel.inner_text()
+    assert "还差一枚" in panel.inner_text() and "下一场" not in panel.inner_text()
     choose("retry")
     wait(p,"P.failures.length===2")
     assert p.evaluate("JSON.stringify(P.book)===window.first&&!writes.length")

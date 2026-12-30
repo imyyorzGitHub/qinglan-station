@@ -211,6 +211,12 @@
 .low #hud .smith-sheet .buy-row,.compact #hud .smith-sheet .buy-row,.short #hud .smith-sheet .buy-row{min-height:39px;font-size:15px;margin-bottom:5px}
 .low .smith-sheet .money-line i,.compact .smith-sheet .money-line i,.short .smith-sheet .money-line i{margin:0 4px}
 .photo-turn{position:absolute;top:calc(var(--top) + 10px);right:calc(var(--right) + 11px)}
+html:not(.horizon) #hud .photo-turn .turn-btn,.compact #hud .bay-safe .turn-btn{flex-direction:column;width:47px;height:47px;padding:0;border-radius:16px;font-size:11px}
+html:not(.horizon) #hud .photo-turn .symbol,.compact #hud .bay-safe .turn-btn .symbol{width:22px;height:22px;margin:0}
+html:not(.horizon) #hud.mode-homeward .family-title small{font-size:13px;letter-spacing:.115em}
+html:not(.horizon) #hud.mode-homeward .family-title .symbol{margin:0 5px;width:17px}
+.tight #hud.mode-homeward .family-title .symbol{display:none}
+.compact #hud .route-title .symbol{display:none}
 #hud .family-actions .shore-btn+.shore-btn{margin-left:13px}
 #hud.mode-homeward .portrait-card{background:linear-gradient(#1e263ea1,transparent 36%,transparent 56%,#301710d6 94%)}
 .horizon .mode-homeward .family-title,.short .mode-homeward .family-title{top:calc(var(--top) + 11px)}
@@ -466,3 +472,111 @@
 .captain-note{display:flex;align-items:center;margin:17px 0 6px;padding:9px 12px 7px;border:1px solid #b9b583;border-radius:8px 17px 7px 10px;background:#e9f0d4;color:#234d47;font-size:14px;line-height:1.61;transform:rotate(-.94deg)}
 .captain-note .symbol{width:39px;height:39px;padding:4px;border:3px double #a74a37;border-radius:50%;margin-right:11px;color:#a74a37;transform:rotate(-11deg);flex:none}
 .captain-note b{display:block;text-align:right;color:#8a4a31;letter-spacing:.18em}
+
+/* Lighthouse and outer anchorage. A cut crossing the island never pays out.
+   All field coordinates are relative to the player's chosen orientation. */
+.lamp-deal,.bay-buttons,.pilot-top,.pilot-depth,.pilot-controls,.route-title,.bay-gap{display:flex;align-items:center}
+.lamp-deal{justify-content:space-between;margin-top:10px}
+.lamp-deal .pact-main{flex:1.16}
+.lamp-deal .pact-rest{flex:1}
+.lamp-deal button+button,.bay-buttons button+button{margin-left:8px}
+#hud .lamp-deal .shore-btn{padding:5px 9px;font-size:15px}
+#hud .lamp-deal .pact-rest{font-size:14px}
+.lamp-purchase{max-height:100%}
+.lamp-purchase h2,.lamp-purchase .money-line{flex:none}
+.smith-sheet .lamp-deal{flex:none}
+#hud .fire-decision .fate-line{color:#8c4123;font-weight:700;background:#f6dfa7;padding:8px 12px;border-radius:12px;margin:7px auto}
+#hud .fire-decision footer button{padding-left:10px;padding-right:10px}
+#hud .fire-decision footer button+button{margin-left:6px}
+.compact #hud .lamp-deal .shore-btn,.tight #hud .lamp-deal .shore-btn,
+.shallow #hud .lamp-deal .shore-btn,.short #hud .lamp-deal .shore-btn{font-size:13px;padding:4px 6px;min-height:39px}
+.tight #hud .lamp-deal .shore-btn .symbol,.shallow #hud .lamp-deal .shore-btn .symbol,.compact #hud .lamp-deal .pact-rest .symbol{display:none}
+.tight #hud .fire-decision footer .shore-btn,.compact #hud .fire-decision footer .shore-btn{font-size:14px;padding:4px 7px}
+.tight #hud .fire-decision footer .symbol,.compact #hud .fire-decision footer .symbol{display:none}
+.bay-safe,.bay-foot,.pilot-top,.pilot-lower,.below-fog{position:absolute;left:var(--left);right:var(--right);display:flex;justify-content:center}
+.bay-safe,.pilot-top{top:var(--top)}
+.bay-foot,.pilot-lower,.below-fog{bottom:var(--bottom)}
+.bay-safe{padding:20px 10px}
+.bay-safe .turn-btn{position:absolute;right:10px;top:9px}
+.bay-title{text-align:center;color:#fff1c8;line-height:1.4;text-shadow:0 2px 7px #101c33}
+.bay-title small,.bay-title b{display:block}
+.bay-title small{letter-spacing:.21em;font-size:14px;color:#ffda82}
+.bay-title b{font-family:Bell,serif;font-size:31px;letter-spacing:.06em;margin-top:13px}
+.mode-anchorage{background:linear-gradient(#0d253584,transparent 34%,transparent 51%,#052035ec)}
+.bay-foot{padding:10px 16px 16px}
+.bay-letter{max-width:462px;color:#fff3d9;width:100%;text-align:center;line-height:1.55;font-size:15px}
+.bay-letter>b{font-weight:500;letter-spacing:.025em}
+.bay-letter>b span{display:inline-block;white-space:nowrap}
+.bay-gap{border:1px solid #eac07087;border-width:1px 0;padding:8px 2px;justify-content:center;font-weight:600;color:#ffe2a2;margin:9px 0 7px}
+.bay-gap i{width:1px;height:15px;background:#efb66c85;margin:0 13px}
+.bay-gap em{color:#ffb58e;font-style:normal}
+.bay-letter p{color:#f7efdd;margin-top:2px;font-size:14px}
+.bay-buttons{margin-top:13px;justify-content:center}
+#hud .bay-buttons button{min-width:127px}
+.horizon .bay-safe{padding:8px}
+.horizon .bay-title small,.horizon .bay-letter p{display:none}
+.horizon .bay-title b{font-size:24px;margin-top:1px}
+.horizon .bay-foot{padding:0 10px 12px}
+.horizon .bay-gap{display:inline-flex;padding:0;margin:4px auto;border:none}
+.horizon .bay-letter>b{display:block}
+.horizon .bay-buttons{margin-top:4px}
+.horizon .bay-letter,.compact .bay-letter,.short .bay-letter{font-size:13px}
+.short .bay-letter p{display:none}
+.tight .bay-title b,.compact .bay-title b{font-size:23px}
+.tight .bay-safe,.compact .bay-safe{padding:10px 6px}
+html:not(.horizon) .bay-title b{margin-top:24px}
+.compact .bay-foot,.short .bay-foot,.tight .bay-foot{padding:4px 8px 10px}
+.tight .bay-letter{font-size:13px}
+.compact #hud .bay-buttons button,.tight #hud .bay-buttons button{padding:5px 10px;min-width:112px;font-size:14px}
+.mode-pilot{background:linear-gradient(180deg,#05233977,transparent 20%,transparent 78%,#0b162c96)}
+.pilot-top{padding:11px 13px;justify-content:flex-start}
+.pilot-top>i{flex:1}
+.pilot-top>.turn-btn{margin-left:8px}
+.route-title{color:#ffefbe;border-radius:30px;border:1px solid #f7db9888;background:#0d2e3eda;font-family:Bell,serif;font-size:19px;padding:8px 14px;letter-spacing:.1em;white-space:nowrap}
+#hud .route-title .symbol{width:23px;height:23px;color:#ffda7b;margin-right:7px}
+.nautical:before{position:absolute;top:0;left:0;right:0;bottom:0;content:"";box-shadow:inset 0 0 50px 4px #031e3745;pointer-events:none}
+.pilot-lower{padding:12px 17px;align-items:center;color:#fff7da;font-feature-settings:"tnum";background:linear-gradient(transparent,#082639a1 14%,#0b283dfa)}
+.pilot-depth{height:25px;justify-content:center;font-weight:600;letter-spacing:.045em}
+.pilot-depth strong{margin-left:8px;color:#ffe298;font-size:19px}
+.pilot-depth strong.late{color:#ffa77e}
+.pilot-depth small{margin-left:4px;font-size:14px;color:#e6e0ca}
+.pilot-depth b{margin-left:12px;font-size:13px;border:1px solid #f5cb848c;border-radius:16px;padding:2px 8px;color:#fce5ad}
+#hud .pilot-depth .symbol{height:21px;width:21px;color:#ffc666;margin-right:6px}
+.pilot-sense{font-size:15px;text-align:center}
+.pilot-sense p{font-size:14px;margin-top:3px;color:#fff5d8;line-height:1.4}
+.pilot-controls .shore-btn{margin-left:10px;min-width:104px}
+.sea-wide .pilot-controls{margin-left:26px}
+.sea-tall .pilot-lower{flex-direction:column}
+.sea-tall .pilot-controls{margin-top:8px}
+.sea-tall #hud .turn-btn{display:flex}
+.sea-short .pilot-top{padding:4px 9px}
+.sea-short .pilot-lower{padding:6px 10px 8px}
+.sea-short .route-title{font-size:15px;padding:4px 11px}
+.sea-short .pilot-controls{margin-left:15px}
+#hud .sea-short .pilot-top button,#hud .sea-short .pilot-controls button{min-height:36px;height:36px}
+#hud .sea-short .day-dot{width:36px}
+.sea-short .pilot-depth{height:21px}
+.sea-short .pilot-depth strong{font-size:16px}
+.sea-short .pilot-sense{font-size:14px}
+.sea-short .pilot-sense p,.sea-small .pilot-sense p{font-size:12px;margin-top:2px}
+.sea-small .pilot-top{padding:7px 9px}
+.sea-small .pilot-lower{padding:7px 9px 10px}
+.sea-small .route-title{font-size:16px;padding:8px 10px}
+.sea-small .pilot-controls{margin-top:6px}
+.below-fog{color:#fff3cd;font-size:17px;text-shadow:0 2px 4px #0c1d30;text-align:center;padding:16px}
+/* The transparent hit target moves with the 3D lantern. */
+.homecoming #hud button.buoy-handle{width:52px;height:52px;padding:0;cursor:grab;pointer-events:auto;background:transparent;border:none;box-shadow:none;touch-action:none;z-index:3;transition:none}
+#hud .buoy-handle.lifting{cursor:grabbing}
+#hud .buoy-handle i{width:47px;height:47px;border-radius:50%;box-shadow:0 0 0 1px #fff0a19c,0 0 12px #ffca4b36}
+#hud .buoy-handle.lifting i{box-shadow:0 0 0 2px #fff0ac,0 0 16px #ffdc5557}
+
+.keeper-imprint,.proof-brass{display:flex;justify-content:center;align-items:center;color:#794223;border-radius:10px;background:#ffe9ad94;min-height:44px;font-size:15px;font-weight:bold;white-space:pre-wrap}
+.keeper-imprint strong{color:#ac4821;margin-left:5px}
+.keeper-imprint .symbol,.proof-brass .symbol{width:21px;height:21px;margin-right:4px}
+.proof-brass{margin-top:5px;background:#22594f;color:#ffe486;font-weight:700}
+.slim-book .keeper-imprint{font-size:13px}
+.slim-book .keeper-imprint .symbol{width:17px;height:17px}
+
+.look-caption>div{margin-top:10px}
+.low-goal .look-caption>div{margin-top:3px}
+.low-goal #hud .look-caption button{min-height:36px;font-size:14px}

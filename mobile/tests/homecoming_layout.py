@@ -26,11 +26,26 @@ CHECK = r"""()=>{
         sheets.push([label,unique.length]);
         const edges=[a.left,a.top,a.w-a.right,a.h-a.bottom];
         const error=(item,code,...rest)=>problems.push([label,item,code,...rest]);
-        for(const el of page.querySelectorAll("[data-scroll],.smith-sheet,.day-card,.book-tabs,.bench-tools,.recipe-pair")){
+        for(const el of page.querySelectorAll("[data-scroll],.smith-sheet,.day-card,.book-tabs,.bench-tools,.recipe-pair,.pilot-lower,.bay-gap,.bay-letter,.keeper-imprint,.lamp-deal")){
             if(el.scrollWidth-el.clientWidth>3)error(el.className,'wide',...area(el));
             if(el.hasAttribute("data-scroll")){
                 if(el.scrollHeight-el.clientHeight>1)scroll.push([label,el.scrollHeight-el.clientHeight]);
             }else if(el.scrollHeight-el.clientHeight>4)error(el.className,'tall',...area(el));
+        }
+        // A centred label may fit in its own box while a floating rotate
+        // control covers the actual last glyph, including on a turned host.
+        for(const labelNode of page.querySelectorAll(".bay-title small,.bay-title b,.map-heading b,.family-title small,.family-title h2,.route-title")){
+            if(!labelNode.offsetHeight)continue;
+            const content=document.createRange();
+            content.selectNodeContents(labelNode);
+            for(const el of unique){
+                const button=el.getBoundingClientRect();
+                for(const ink of content.getClientRects()){
+                    const w=Math.min(ink.right,button.right)-Math.max(ink.left,button.left);
+                    const h=Math.min(ink.bottom,button.bottom)-Math.max(ink.top,button.top);
+                    if(w>1&&h>1)error(el.dataset.id,"over text",labelNode.innerText,Math.ceil(w),Math.ceil(h));
+                }
+            }
         }
         for(const el of unique){
             const id=el.dataset.id,body=el.closest("[data-scroll]");
@@ -72,11 +87,13 @@ CHECK = r"""()=>{
     draw("birdview");
     for(const leaf of ['settings','slip','grandma','letter','slate'])draw("doorstep",{leaf},leaf);
     draw("lookout",{place:"chair"});
+    draw("lookout",{place:"tower"},"black-bulb");
+    P.runAction("coast-view");check("daytime-sea");
     P.openBoard();check("empty");
     for(const action of ["tips","post","offer"]){
         P.runAction(action);check(action);P.runAction("leave");P.renderNow(.01);
     }
-    Object.assign(z,{board:[1,2,1,1],prints:[[1,3,1],[0,1,0],[2,0,0],[2,2,0]],last:[2,2,0,10]});
+    Object.assign(z,{board:[1,2,1,1],prints:[[1,3,1],[0,1,0],[2,0,0],[2,2,0]],last:[2,2,0,0]});
     P.editCopy(d);P.openBoard();check("filled");
     P.runAction("press-tool");check("stamped");
     P.runAction("fire");check("fire");
@@ -92,10 +109,26 @@ CHECK = r"""()=>{
     Object.assign(d,{phase:4,tray:[1,1,1,0],sold:15,coins:11,take:11,heat:2});
     P.editCopy(d);draw("smith");P.runAction("pay-11");check("spend");
     d.story=4;d.coins=0;z.spend=11;
-    P.editCopy(d);draw("chime");
+    P.editCopy(d);draw("pilot");
+    P.runAction("pilot-help");check("help-pilot");P.runAction("leave");
+    for(const pair of [[-5,5],[5,-5],[2,-2],[4,-4]]){
+        z.marks=pair;P.editCopy(d);draw("pilot",{},"lights-"+pair.join());
+    }
+    z.marks=[2,-2];z.sent=true;P.editCopy(d);draw("pilot",{},"boat");
     d.story=5;z.departed=true;d.hung=d.home=true;d.rings=3;
+    P.editCopy(d);draw("chime");
     P.editCopy(d);draw("homeward");P.runAction("replay");check("time");
     book("bill");
+    Object.assign(d,{story:3,coins:10,take:10,hung:false,home:false,rings:0,tray:[0,0,1,1]});
+    Object.assign(z,{board:[2,2,1,1],order:false,departed:false,sent:false,marks:[0,0],paperBag:false,spend:-1});
+    P.editCopy(d);draw("smith",{},"ask-for-proof");
+    P.runAction("argue");check("pact");
+    P.runAction("seal-proof");check("too-low");
+    P.runAction("fruit-value+");P.runAction("dough-value+");P.runAction("seal-proof");check("pact-covered");
+    P.runAction("leave");check("pact-stamp");
+    P.editCopy(d);draw("smith",{},"decline");P.runAction("pay-0");check("decline-confirm");
+    P.runAction("commit");P.renderNow(.02);draw("anchorage",{revisit:true});
+    P.runAction("receipt");check("ending-bill");
     P.setStage("cover");P.renderNow(.01);
     return {problems,sheets,scroll};
 }"""

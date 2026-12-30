@@ -63,8 +63,8 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false,no
     const bell=trs(chimeX,chimeY,chimeZ,0,1,0,sway);
     r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell,paintCharm[outfit[2]]);
     if(!tiny&&book.plan&&book.plan.ribbon)redBow(r,bell,time);
-    if(!tiny&&book.dawn&&book.dawn.spend===11&&stage.key!=="cover"){
-        const tied=stage.key==="chime"?ramp(.48,1,stage.slide):book.hung?1:0;
+    if(!tiny&&book.dawn&&book.home&&stage.key!=="cover"){
+        const tied=book.hung?1:0;
         if(tied>.03)redBow(r,bell,time,tied*(1+.136*sin(Math.PI*tied)));
     }
     if(repaired)r.prop(tiny?'ClapperTiny':simple?'ClapperLo':'Clapper',product(bell,trs(0,-.304,0,0,1,-.02,.123*sin(2.38*time-.56)+1.67*touch)));
@@ -293,7 +293,8 @@ function hillside(r,t,subject=null,small=false){
         if(!casting&&!sailsAcross(m,subject))r.prop("Sails",product(m,trs(0,5.91,3.57,0,1,0,.29+t*.217)));
     }
     if(visible(19.061,4.9,7.061,6.)&&!behind(19.061,7.061,1.98,10.04)){
-        r.prop(low||dist2eye(19,7)>16.432?"BeaconLo":"Beacon",at(19.061,7.061,-.623,.888));
+        const towerShot=book.dawn&&!casting&&(stage.key==="bluesky"||stage.key==="lamp");
+        r.prop(!towerShot&&(low||dist2eye(19,7)>16.432)?"BeaconLo":"Beacon",at(19.061,7.061,-.623,.888));
     }
     for(let i=0;i<neighbours.length;i++){
         const [key,x,z,yaw,scale]=neighbours[i];

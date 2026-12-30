@@ -75,7 +75,7 @@ function quaySale(s){
     if(!paid)return;
     const thanks={
         pu:"一人一只，不用再掰着分啦！",su:"我去海边给你占个位子。",
-        gu:"看守说，快能看见船头的白漆啦。",zhu:"边走边吃，碎屑都归海鸥。",
+        gu:"远处起雾了，船就在外湾。",zhu:"边走边吃，碎屑都归海鸥。",
         lin:"这是我家小店长的手艺。"
     };
     s.price=paid;s.response=thanks[s.who];s.returned=s.age;
@@ -115,45 +115,63 @@ Object.assign(routes.shop,{
         else if(p.relay&&(p.travel<16||p.y<p.oy-18))sendBag(stage);
     }
 });
-function smithChoice(){
-    if(book.phase!==4||book.story!==3)return;
-    hideToast();setStage("smith");
-}
-function eveningOptions(s){
+// Replaying a receipt does not require watching the same service again.
+// Run the same debits and the same atomic sale, then show the changed bill.
+function replayTrade(){
     const b=balanceDay();
-    const cash=book.coins;
-    const ticket=(v,iconName,name)=>shoreButton("pay-"+v,
-        '<b>'+name+'</b><span>'+v+' 枚</span>',iconName,'buy-row '+(v>cash?'unpaid':''),
-        v>cash?'disabled aria-label="'+name+'，钱不够"':"");
-    const voice=cash>=10?"「磨成一枚新铃舌，还得添十枚贝币的铜料。」":"「铃舌我先收好。快听，海那边有动静。」";
-    let options=ticket(10,"bell","换铃舌")+ticket(11,"heart","铃舌和红绸")+
-       shoreButton("pay-0",cash>=10?"留着钱，去挥手":"去防波堤挥手","wind","shore-wave");
-    if(s.cost!==-1){
-        const what=s.cost===11?"请陶叔装上新铃舌，带上红绸。":s.cost===10?"请陶叔装上杏花铃舌。":"风铃今天留着。去岸边迎妈妈。";
-        options='<p class="settle-say">'+what+' 钱匣里会留下 '+(cash-s.cost)+' 枚。</p><div class="pay-twice">'+
-          shoreButton("rethink","再想想","back","light")+shoreButton("commit",s.cost?"付钱":"去海边",s.cost?"coin":"boat","jade")+'</div>';
+    if(!book.dawn.last.length||!b.canFire||book.phase||book.story!==3)return;
+    lightOnce();
+    book.phase=3;book.heat=2;
+    for(let i=0;i<book.tray.length;i++)receiveTide(book,i);
+    playCue("drawer",.854);haptic();
+    checkpoint();smithChoice();
+}
+function smithChoice(revisit=false){
+    if(book.phase!==4||book.story!==3)return;
+    hideToast();
+    setStage("smith",{revisit});
+    // There is nothing to haggle over if even the public coin cannot help.
+    if(book.coins<10||book.coins===10&&book.dawn.order)paySmith(0);
+}
+const taoPact="按黑板上的价钱，要是再也多卖不出一枚呢？";
+function eveningOptions(s){
+    const b=balanceDay(),cash=book.coins,a=lampAccount(book);
+    const why=a.short?"「"+taoPact+"拿账证明了，港里补一枚。」":
+        a.share?"「街坊这边确实卖到顶了。你出十枚，公账上添一枚。灯泡交给你！」":
+        "「十一枚，一枚不差。守灯人，咱们上塔去！」";
+    let options="";
+    if(a.short){
+        options=shoreButton("argue","拿账给陶叔看","book","jade pact-main")+
+            shoreButton("pay-0","今晚先不点灯","boat","pact-rest light");
+    }else{
+        options=shoreButton("pay-"+a.cost,a.share?"合付灯款 · 上塔":"买灯泡 · 11 枚","lamp","jade pact-main")+
+            shoreButton("check-bill","看收据","note","pact-rest light");
     }
-    return '<div class="smith-safe"><section class="day-card smith-sheet"><h2>陶叔来了 <span>实收 '+cash+icon("coin")+'</span></h2>'+
-        dayReceipt(b)+(s.cost<0?'<p class="smith-line">'+voice+'</p>':'')+'<div class="smith-options">'+options+'</div></section>'+
+    if(s.cost===0){
+        options=shoreButton("rethink","再想想","back","light pact-rest")+
+            shoreButton("commit","去岸边","wind","teal pact-main");
+    }
+    const line=s.cost===0?"雾里没有灯，妈妈得在外湾下锚，今晚就回不了家。":why;
+    return '<div class="smith-safe"><section class="day-card smith-sheet lamp-purchase"><h2>陶叔来了 <span>实收 '+cash+icon("coin")+'</span></h2>'+
+        dayReceipt(b)+'<p class="smith-line">'+line+'</p><div class="lamp-deal">'+options+'</div></section>'+
         '<div class="smith-turn">'+rotateButton()+'</div></div>';
 }
 routes.smith={
     enter(s){
         s.cost=-1;cue("evening","harbor",.322);
-        if(book.coins>=10)sayLine("tao","磨成一枚新铃舌，还得添十枚贝币的铜料。");
+        if(!s.revisit&&book.coins===10&&!book.dawn.order&&!book.dawn.proved)sayLine("tao",taoPact);
     },
     leave:hush,html:eveningOptions,
     action(id){
-        const s=stage;
-        if(id==="rethink"||id==="leave"){s.cost=-1;touchUp()}
-        if(/^pay-(0|10|11)$/.test(id)&&s.cost===-1){
-            const n=Number(id.slice(4));
-            if(n<=book.coins){
-                playCue("tap_shell",.88);s.cost=n;touchUp();
-                if(!n&&book.coins<10)paySmith(n);
-            }
+        const s=stage,a=lampAccount(book);
+        if(id==="rethink"||id==="leave"){s.cost=-1;touchUp();return}
+        if(s.cost===0){if(id==="commit")paySmith(0);return}
+        if(id==="argue"&&a.short){
+            book.dawn.paperBag=false;showNotes("proof","smith");return;
         }
-        if(id==="commit"&&s.cost!==-1)paySmith(s.cost);
+        if(id==="check-bill"){showNotes("bill","smith");return}
+        if(id==="pay-0"&&a.short){s.cost=0;hush();touchUp();return}
+        if(!a.short&&id==="pay-"+a.cost)paySmith(a.cost);
     },
     frame(r,t,dt,s){
         const land=view.land;
@@ -166,17 +184,12 @@ routes.smith={
             ppm*2.58/min(view.h*1.28,max(view.w*1.06,view.h*.91)),midX,midY);
         country(r,t,null,true,.82);
         r.prop("Worktable",trs(x,0,windowZ-.177,Math.PI,1.44,0,0,1.116,1.354));
-        const mood=mouth(s.age,book.coins>=10?"磨成一枚新铃舌，还得添十枚贝币的铜料。":"铃舌我先收好。快听，海那边有动静。");
+        const mood=book.coins===10&&!book.dawn.proved&&!s.revisit&&s.cost!==0?
+            mouth(s.age,taoPact):{mouth:.045};
         const old=showActor(r,"tao",x,0,z,Math.PI,dt,Object.assign(
-            {action:"copper",phase:mod(t*.266,1),joy:.286,tilt:.113,close:true},mood));
-        r.prop("Copper",product(parcel(old),trs(0,.021,0,-.052,1.071)));
-        r.prop("SilkSample",trs(x-.431,.998,z-.582,2.136,1.429));
+            {action:"copper",phase:mod(t*.266,1),snap:true,joy:lampAccount(book).short?.212:.564,tilt:.113,close:true},mood));
+        r.prop("SignalBulb",product(parcel(old),trs(0,-.016,0,-.052,.742,.299,.018)));
+        r.prop("Letterpress",trs(x-.415,.993,z-.537,1.334,1.334));
         smallTill(r,trs(x+.521,1.,z-.713,-.129,.644),book.take,0);
     }
 };
-function handOverBell(){
-    playCue("paid",1.18);haptic();
-    const lines=[say("tao","你瞧，铜片上这朵杏花，是你妈妈小时候刻的。","hand"),
-        say("man",book.dawn.spend===11?"她一眼就能看见。陶叔，帮我系个大大的蝴蝶结吧！":"小时候的妈妈……她也得踮脚才够得着风铃吗？","cheer","laugh")];
-    dialogue("tao",lines,()=>mountChime(),"shop","回到屋檐下",{night:.791,copper:true});
-}

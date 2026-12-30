@@ -2,17 +2,19 @@
 
 **第一章　等风铃响**　·　中文单人 3D 经营冒险　·　小红书小工具适配分支
 
-### 只玩第一天 · 归航日
+### 只玩第一天 · 雾中的灯塔
 
-拨一拨屋檐下的风铃。今天可以去小镇散步、跟人聊聊，也可以直接开店。点火前，摆在案板上的东西随时能改。妈妈回来的时候，你会知道自己的选择留下了什么。
+面包房的风铃没响。清晨，海面传来一声长笛，对岸的灯塔也没亮。今天轮到小满家守灯，偏偏妈妈的船今晚就要进港。
 
 <p>
-  <img src="notes/stills/day-cover.png" width="31%" alt="清晨，小满伸手拨动店前的风铃">
-  <img src="notes/stills/day-town.png" width="31%" alt="外婆在店前等客，麦粒挨在小满身旁">
-  <img src="notes/stills/day-bench.png" width="31%" alt="厨房里可以随手摆放食材的四张试烤纸">
+  <img src="notes/stills/beacon-base.png" width="31%" alt="灯塔下，小满捧着烧坏的灯泡">
+  <img src="notes/stills/beacon-desk.png" width="31%" alt="面团、杏子、四张纸托和一把十一颗珠子的算盘">
+  <img src="notes/stills/beacon-pilot.png" width="31%" alt="夜间，两个可以移动的浮灯和礁石间的一条试航线">
 </p>
 
-在 `mobile/` 下执行 `bash build/make.sh --homecoming`。用浏览器打开本机服务即可游玩，详见[归航日试玩与验收](notes/归航日.md)。试玩版有独立入口、构建目录和手记。下文记录的是原先的多日版。
+从 `mobile/` 下运行 `bash build/make.sh --homecoming`。详见[试玩、构建与验收](notes/雾中的灯塔.md)。初次游玩建议先不展开文末的解法。
+
+[上一版《归航日》](notes/归航日.md)保留在 `mobile/homecoming`。下文记录的是原多日版。
 
 ### 原多日版
 

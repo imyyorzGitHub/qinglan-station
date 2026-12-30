@@ -14,7 +14,7 @@ from mobile_page import browser
 
 
 HERE = Path(__file__).resolve().parent
-SLOT = "windbell.homecoming.v1"
+SLOT = "windbell.beacon.v1"
 
 
 class Player(Touch):
@@ -75,7 +75,7 @@ class Player(Touch):
             self.step(3.31)
         else:self.tap("skip")
         self.expect("bluesky")
-        if slow:self.step(3.63)
+        if slow:self.step(6.01)
         else:self.tap("skip")
         self.expect("chat")
         if slow:
@@ -119,6 +119,7 @@ class Player(Touch):
     def light(self):
         self.tap("fire")
         self.check("P.stage.popup==='fire'")
+        assert "等灯进港" in self.hud() and "今夜靠岸" not in self.hud()
         self.tap("leave")
         self.check("!P.stage.popup&&P.book.phase===0")
         self.tap("fire")
@@ -142,60 +143,114 @@ class Player(Touch):
             self.check("P.book.phase===3&&P.book.sold!==(1<<P.book.tray.length)-1")
             if self.page.evaluate("P.dawn.order"):self.check("P.book.sold===7&&P.book.take===8")
             self.resume("shop")
-        self.advance_until("P.stage.key==='smith'")
+        stranded=expected<10 or (expected==10 and self.page.evaluate("P.dawn.order"))
+        target="anchorage" if stranded else "smith"
+        self.advance_until("P.stage.key==='"+target+"'")
         self.check(f"P.book.phase===4&&P.book.take==={expected}&&P.book.coins==={expected}")
-        self.capture("smith-"+str(expected))
-        if reload:self.resume("smith")
-        self.check("P.dawn.spend===-1")
-        for v in [10,11]:
-            assert self.page.locator("button[data-id=pay-"+str(v)+"]").is_disabled()==(v>expected)
+        self.capture(target+"-"+str(expected))
+        if reload:self.resume(target)
+        if stranded:
+            self.check("P.dawn.spend===0&&!P.dawn.sent")
+        else:
+            self.check("P.dawn.spend===-1&&P.book.story===3")
+            self.check("!!document.querySelector('[data-id=pay-10]')===!!P.harbourCoin(P.book)")
+            self.check("!!document.querySelector('[data-id=pay-11]')===(P.book.coins===11)")
+
+    def claim(self):
+        self.expect("smith")
+        self.tap("pay-0");self.tap("rethink")
+        self.check("!P.dawn.proved&&P.book.take===10&&P.dawn.spend===-1")
+        self.tap("argue")
+        self.check("P.stage.page==='proof'&&!P.dawn.paperBag")
+        self.press("seal-proof")
+        self.check("!P.dawn.proved&&!P.harbourCoin(P.book)")
+        self.press("fruit-value+")
+        self.press("fruit-value+")
+        self.press("seal-proof")
+        self.check("!P.dawn.proved")
+        assert "不能断定" in self.hud(),self.hud()
+        self.press("fruit-value-");self.press("dough-value+")
+        self.press("seal-proof")
+        self.check("P.dawn.proved&&P.dawn.tags.join()==='1,1'&&P.harbourCoin(P.book)===1")
+        self.capture("pledge")
+        self.tap("leave")
+        self.expect("smith")
+        self.check("P.book.coins===10&&P.dawn.spend===-1")
+
+    def mooring(self,i,k):
+        return self.page.evaluate("""([i,k])=>{
+            const pt=P.stage.rails[i][k+5],d=P.display;
+            return !d.turn?[pt.x,pt.y]:d.turn===1?[d.width-pt.y,pt.x]:[pt.y,d.height-pt.x];
+        }""",[i,k])
+
+    def sail(self,reload=False):
+        self.expect("pilot")
+        self.check("P.dawn.spend>0&&!P.dawn.sent&&!P.dawn.departed&&!P.book.home&&!P.stage.course.clear")
+        self.tap("pilot-help");self.tap("leave")
+        self.capture("chart")
+        self.tap("signal");self.step(2.6)
+        self.check("P.stage.blocked&&P.stage.course.first&&!P.dawn.sent")
+        self.step(9.6)
+        self.expect("pilot")
+        for i,k in enumerate([4,-4]):self.page.touchscreen.tap(*self.mooring(i,k));self.step(.2)
+        self.check("P.dawn.marks.join()==='4,-4'&&!P.stage.course.first&&P.stage.course.late")
+        self.tap("signal");self.step(3)
+        self.check("P.stage.blocked&&!P.dawn.sent&&!P.dawn.departed")
+        if reload:self.resume("pilot")
+        self.tap("reset-lights")
+        self.check("P.dawn.marks.join()==='0,0'")
+        for i,k in enumerate([2,-2]):self.drag(self.mooring(i,0),self.mooring(i,k))
+        self.check("P.dawn.marks.join()==='2,-2'&&P.stage.course.clear&&!P.dawn.sent")
+        if reload:self.resume("pilot")
+        self.tap("signal")
+        self.check("P.dawn.sent&&!P.dawn.departed&&!P.book.home&&P.stage.course.clear")
+        if reload:self.resume("pilot")
+        self.step(2.8)
+        self.capture("pass")
+        self.check("!P.dawn.departed&&!P.book.home")
+        self.advance_until("P.stage.key==='returning'")
+
+    def stranded(self,reload=False):
+        self.expect("anchorage")
+        self.check("P.book.story===4&&!P.dawn.spend&&!P.dawn.departed&&!P.dawn.sent")
+        if reload:self.resume("anchorage")
+        self.step(16.82)
+        self.expect("anchorage")
+        self.check("!P.book.hung&&!P.book.rings&&!P.book.home&&P.book.coins===P.book.take")
+        self.capture("at-anchor")
+        assert "船没有靠岸" in self.hud() and "别等妈妈了" in self.hud()
+        self.tap("receipt");self.expect("notebook")
+        assert "灯泡还差" in self.hud() and "运筹学" in self.hud()
+        self.tap("leave");self.expect("anchorage")
+        old=self.page.evaluate("P.dawn.board")
+        self.tap("rewind");self.expect("workbench")
+        assert self.page.evaluate("P.dawn.board")==old
+        self.check("P.dawn.last[3]===0&&!P.book.home&&!P.book.coins&&!P.book.sold&&!P.book.take&&!P.dawn.sent")
+        if reload:self.resume("workbench")
 
     def close(self,price,reload=False,rewind=False):
+        if not price:
+            self.stranded(reload);return
         cash=self.page.evaluate("P.book.take")
+        if price==10 and not self.page.evaluate("P.dawn.proved"):self.claim()
         self.tap("pay-"+str(price))
-        if price or cash>=10:
-            self.tap("rethink")
-            self.check("P.dawn.spend===-1&&P.book.coins===P.book.take")
-            self.tap("pay-"+str(price))
-            self.tap("commit")
         self.check(f"P.dawn.spend==={price}&&P.book.coins==={cash-price}")
-        if price:
-            self.meet()
-            self.expect("chime")
-            self.step(.52)
-            if price==11:
-                # Touch the actual 3D clapper, not the accessible button. Both
-                # gestures must use the same physics in a wide or narrow view.
-                self.drag(self.point("P.stage.tongue"),self.point("P.stage.hook"),.63)
-            else:
-                self.tap("ring",.63)
-            self.check("P.book.hung&&P.book.rings===0")
-            if price==11:
-                x,y=self.point("P.stage.strip")
-                width=self.page.viewport_size['width']
-                self.drag((x,y),(width*.85 if x<width/2 else width*.15,y),.372)
-            else:
-                self.tap("ring",.372)
-            self.check("P.book.rings===1")
-            if reload:self.resume("chime")
-            self.advance_until("P.stage.key==='returning'")
-            self.check("P.book.hung&&P.book.rings===3")
-        else:
-            self.expect("breakwater")
-            self.check("!P.book.hung&&!P.book.rings")
-            if reload:self.resume("breakwater")
-            self.step(4.114);self.capture("wave")
-            self.step(2.08)
+        self.expect("lamp")
+        self.step(1.41);self.capture("light")
+        self.advance_until("P.stage.key==='pilot'")
+        self.sail(reload)
         self.expect("returning")
         self.check("P.dawn.departed")
         if reload:self.resume("returning")
         self.advance_until("P.stage.key==='chat'")
         self.check("P.stage.npc==='lan'")
         lines=self.page.evaluate("P.stage.lines.map(q=>q.text).join('')")
-        assert ("草帽" if not price else "红" if price==11 else "声") in lines,lines
+        assert "草帽" in lines and "两盏灯" in lines,lines
         self.meet()
         self.expect("handinhand")
         self.step(2.461);self.capture("mother")
+        self.advance_until("P.stage.key==='chime'")
+        self.check("P.book.hung&&P.book.rings===3&&P.book.home&&P.dawn.departed")
         self.advance_until("P.stage.key==='homeward'")
         self.check("P.book.story===5&&P.book.home&&P.book.day===1")
         self.step(1.201)
@@ -265,7 +320,8 @@ def ordinary(g,deep):
         g.tap("spot-2");g.tap("spot-2")
         g.check("P.totals.x===1&&P.totals.y===3&&P.totals.total===11")
         g.tap("fire");assert "多 1 枚" in g.hud()
-        g.tap("burn");g.shop(11)
+        g.tap("fast-burn");g.expect("smith")
+        g.check("P.book.coins===11&&P.book.sold===15&&P.dawn.spend===-1")
         g.close(11)
 
 
@@ -316,6 +372,23 @@ def wave(g,deep):
     g.light()
     g.shop(3)
     g.close(0,deep)
+    if deep:
+        # Rewinding preserves the actual tray. Follow the tempting single
+        # high-price choice and then try a different use for the same fruit.
+        g.make_one(0,2);g.make_one(1,2)
+        assert "比上回多 6 枚" in g.hud()
+        g.tap("fire");g.tap("fast-burn")
+        g.check("P.book.take===9&&P.totals.dough===1&&!P.totals.fruit")
+        g.stranded()
+        g.knead(2);g.move_piece("spot-0","spot-2")
+        g.check("P.totals.total===10&&!P.dawn.proved")
+        g.tap("fire");g.tap("fast-burn");g.expect("smith")
+        g.tap("pay-0");g.tap("commit")
+        g.stranded()
+        # If the keeper has no proof it stays dark, even with a perfect sale.
+        g.check("P.dawn.last.join()==='2,2,0,0'&&!P.harbourCoin(P.book)")
+        g.tap("fire");g.tap("fast-burn")
+        g.close(10)
 
 
 def calculator(g):

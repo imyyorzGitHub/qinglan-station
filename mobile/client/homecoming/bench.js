@@ -36,9 +36,9 @@ function recipePair(){
 }
 function deskNotice(){
     const p=book.dawn;
-    return dayBox("窗边的留言",'<article class="mail-sheet"><b>陶叔的收条</b><p>杏花铃舌十枚，红绸一枚。晚上来取钱。</p></article>'+
+    return dayBox("窗边的留言",'<article class="mail-sheet"><b>灯泡 · 11 枚</b><p>雾里没有引航灯，船得在外湾过夜。收摊来结账。——陶叔</p></article>'+
         '<article class="mail-sheet sea-note"><b>栈桥来信</b><p>「第一次带徒弟们出海。谁家愿意做船餐呀？我在蓝旗底下。——阿浦」</p></article>'+
-        '<p class="minor">外婆　「今天的面包都有人要，散卖照黑板上的价。」</p>',
+        '<p class="minor">守灯公约　按黑板价卖到最高仍差一枚，凭账可从港里支一枚。船餐另计，不能动用公款。</p>',
         shoreButton("leave","折好","mail","light")+(p.heard===2?shoreButton("offer","船餐订条","bag","jade"):shoreButton("look-map","小镇地图","map","jade")),416);
 }
 function boardHelp(){
@@ -56,11 +56,21 @@ function dayReceipt(b){
     if(loose)a.push('<span>'+icon("roll")+loose+' × 2</span>');
     return '<div class="money-line">'+a.join('<i>＋</i>')+'<strong>＝'+b.total+icon("coin")+'</strong></div>';
 }
+function lampForecast(b,p){
+    if(b.total===lampPrice)return "灯款齐了。今夜，你能上塔引航。";
+    if(!p.order&&b.total===lampPrice-1){
+        if(p.proved)return "街坊的生意已经做到顶了。凭这本账，港里再出一枚。";
+        return "还差一枚。按守灯公约，若能证明散卖再也赚不到更多，港里补这一枚。";
+    }
+    return "还差 "+(lampPrice-b.total)+" 枚。"+(p.order?"船餐不能用公款。":"")+"灯不亮，今晚的船只能停在外湾。";
+}
 function lastLog(s,b){
     return dayBox("炉边 · 一捆柴",dayReceipt(b)+
         '<p>'+(b.ready?'阿浦的蓝布包里装三只甜卷。':'点心都在店里散卖。')+(b.dough||b.fruit?'今天还余 '+b.dough+' 团面、'+b.fruit+' 颗杏。':'')+'</p>'+
-        '<p class="minor">只有这一炉。点火就按这盘做，今天不再接新单。</p>'+previousSlip(book.dawn,b.total)+dayStatus(),
-        shoreButton("leave","再斟酌","back","light")+shoreButton("burn","点火","flame","brick"));
+        '<p class="minor">点火后不能改盘，也接不了新单了。</p>'+dayStatus()+
+        '<p class="fate-line">'+lampForecast(b,book.dawn)+'</p>'+previousSlip(book.dawn,b.total),
+        shoreButton("leave","再想想","back","light")+shoreButton("burn","点火","flame","brick")+
+        (book.dawn.last.length?shoreButton("fast-burn","直接结账","","jade"):""),448,"fire-decision");
 }
 function kitchenModal(s){
     const b=balanceDay();
@@ -81,7 +91,17 @@ function deskPieces(slots,b){
 function boardLine(s,b){
     const p=book.dawn;
     if(s.note)return s.note;
-    if(p.order)return '船餐　'+min(b.y,3)+' / 3 甜卷　·　整包 8 枚';
+    if(p.order&&b.y<3)return '船餐　'+min(b.y,3)+' / 3 甜卷　·　整包 8 枚';
+    if(!p.last.length&&!b.raw&&b.total===lampPrice)return '灯钱齐了　·　还能留一颗杏';
+    if(p.last.length&&!b.raw){
+        const was=quayPrice(...p.last),diff=b.total-was;
+        const verdict=b.total===lampPrice?'灯钱齐了':b.total===10&&!p.order?(p.proved?'公约能补齐':'还差 1 枚'):'还差 '+(lampPrice-b.total)+' 枚';
+        return (diff?'比上回'+(diff>0?'多 ':'少 ')+abs(diff)+' 枚':'上回 '+was+' 枚')+'　·　'+verdict;
+    }
+    if(!b.raw&&b.total===10){
+        if(p.order)return '还差 1 枚　·　整包以外照常卖';
+        return p.proved?'守灯公约可补 1 枚':'还差 1 枚　·　能再多卖一点吗？';
+    }
     if(!p.history.length&&b.dough===4)return '点或拖动面团和杏子';
     if(b.raw)return '裸面团 '+b.raw+' 份　·　未计入';
     if(s.focus>=0)return panName(s.focus,p.board[s.focus])+'　再点取回';
@@ -95,8 +115,8 @@ function boardHtml(s){
     return '<div class="board-day '+v.kind+(v.scene.width<366?' thin-bar':'')+'">'+
      '<div class="bench-top" style="'+v.row+'">'+
        shoreButton("street","出门","wind","teal")+
-       shoreButton("post",v.scene.width<306?"留言":v.scene.width<398?"铃 10 · 绸 +1":"铃舌 10 · 红绸 +1",
-            "mail","ivory quote",'aria-label="窗边的留言，铃舌十枚，红绸另加一枚"')+
+       shoreButton("post",v.scene.width<306?"灯 11":v.scene.width<398?"灯泡 11 枚":"灯泡 11 枚 · 留言",
+            "mail","ivory quote",'aria-label="窗边的留言，灯泡十一枚，守灯公约"')+
        '<i></i>'+shoreIcon("tips","手势说明","handhelp")+rotateButton()+'</div>'+
      deskPieces(p.board,b)+
      '<section class="day-card" style="'+v.card+'">'+
@@ -146,7 +166,11 @@ function pressBench(id){
         if(id==="leave"){s.popup="";touchUp();return}
         if(id==="offer"){s.popup="ship";touchUp();return}
         if(id==="look-map"){setStage("birdview",{fromTable:true});return}
-        if(s.popup==="fire"&&id==="burn"){lightOnce();return}
+        if(s.popup==="fire"&&(id==="burn"||id==="fast-burn")){
+            const zip=id==="fast-burn"&&book.dawn.last.length>0;
+            if(zip)replayTrade();else lightOnce();
+            return;
+        }
         if(s.popup==="ship")changeOrder(id,()=>{s.popup="";s.note="";touchUp()});
         return;
     }

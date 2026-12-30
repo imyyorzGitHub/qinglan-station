@@ -1,100 +1,57 @@
-// No automatic top-up. The action that calls the ship is a choice the
-// player has paid for. The boat and the family always come home.
-function runToSea(){
-    setStage("breakwater");
-}
+// The ferry can only cross once the player has physically laid a clear route.
+// The bell tongue comes home in the captain's pocket, never as a cash prize.
 function boardFerry(){
-    book.dawn.departed=true;
-    checkpoint();
-    returning();
+    const p=book.dawn;
+    if(book.story!==4||p.spend<=0||!p.sent||!pilotCourse(p.marks).clear)return;
+    p.departed=true;
+    checkpoint();returning();
 }
-routes.breakwater={
-    enter(){cue("evening","harbor",.38);playCue("gull",.76)},
-    html(){return skipButton()+'<div class="subtitles" id="shore-words"></div>'},
-    frame(r,t,dt,s){
-        const a=s.age,h=ramp(0,3.48,a),moving=a<3.43;
-        const x=3.386+.145*sin(4.12*h),z=13.68+7.54*h;
-        const k=book.calm?.5:h;
-        const focus=centreScreen(52,66,.498,.489);
-        if(a<3.29){
-            frameAt(3.28,1.04,z,.277-.421*k,.251-.116*k,4.114,min(focus.width/2.92,focus.height/2.466),focus);
-        }else{
-            const y=ramp(3.29,5.61,a);
-            frameAt(3.129,1.209,z-.138,.475-.326*y,-.032,2.712,min(focus.width/1.91,focus.height/1.626),focus);
-        }
-        country(r,t,{x,y:.052,z},true,.958);
-        showActor(r,"man",x,.054,z,.036,dt,{action:moving?"run":"wave",
-            phase:moving?mod((z-13.68)/2.233,1):clamp((a-3.43)/2.22),once:!moving,
-            close:true,joy:.728,mouth:moving?.053:.436+.194*sin(t*9.6),up:.224,tilt:-.185});
-        kitten(r,x+.423,.065,z-.389,-.167,moving?3.61:0,.72,1.03);
-        if(moving){
-            const foot=floor((z-13.68)*1.18);
-            if(foot!==s.foot){playCue("walk"+(foot%4+1),.91);s.foot=foot}
-        }else if(!s.shout){playCue("hello",1.24);haptic();s.shout=true}
-        const cut=min(a,abs(a-3.29),5.882-a);
-        tintCurtain(book.calm?0:.81*(1-ramp(0,.213,cut)));
-        if(a>=5.882)boardFerry();
-    },
-    hud(s){setText("shore-words",s.age<3.29?"跑到防波堤尽头，风把帽檐掀了起来。":"妈妈——！这里！")},
-    action(id){if(id==="skip")boardFerry()},leave(){tintCurtain(0)}
-};
-// After the first stroke the wind can finish the call. A player can make
-// the second and third strokes by hand, but needn't tap through three cues.
-const curtainChime=routes.chime.enter;
-Object.assign(routes.chime,{
-    enter(s){
-        curtainChime(s);s.onWind=!!book.rings;
-        if(book.dawn.spend===11)playCue("lanyard",.872);
-    },
-    frame(r,t,dt,s){
-        chimeFrame(r,t,dt,s);
-        if(stage!==s)return;
-        if(s.count)s.onWind=true;
-        if(!s.answer&&s.onWind&&!s.finger&&s.cool<=0&&!input&&s.age-(s.flash||0)>1.135&&s.age-(s.breath||0)>.601){
-            s.breath=s.age;leadChime();
-        }
-        if(!s.answer&&s.finger&&s.cool<=0)s.breath=s.age;
-    },
-    html(s){
-        return marketTag("屋檐下",book.dawn.spend===11?"杏花铃和红绸":"杏花铃","bell")+
-          '<div class="bell-line">'+(s.count?
-              '<span>'+["","第一声，过了杏树。","第二声，越过防波堤。","第三声，海上传来了回音。"][s.count]+'</span>':
-              shoreButton("ring",s.tied?"拨一拨":"挂上铃舌","bell","ivory"))+'</div>';
-    },
-    action(id){if(id==="ring"&&!stage.count)leadChime()}
-});
 routes.returning.enter=function(){
-    if(!book.dawn.departed){book.dawn.departed=true;checkpoint()}
     cue("coda","harbor",.335);
 };
 routes.returning.hud=function(s){
-    const f=book.dawn.spend;
-    setText("line",s.age<.969?"":s.age<3.68?f===11?"红绸迎风扬了起来。":f?"汽笛把第三声送了回来。":"汽笛响了，像在答她。":
+    setText("line",s.age<.969?"":s.age<3.68?"汽笛声从港里传来了。":
         s.age<4.374?"":s.age<6.276?"小满——！":"妈妈！");
 };
 function arrivalScene(){
+    if(!book.dawn.departed)return;
     tintCurtain(0);
-    const pay=book.dawn.spend;
-    const words=pay===11?[
-        say("man","那么多红屋顶，认得出咱们家吗？","listen","ask"),
-        say("lan","一眼就认出来了。只有咱们家的红会动呀。","wave","laugh"),
-        say("man","我还敲了三声。一声给你，一声给船……","hand","laugh"),
-        say("lan","第三声，我在甲板上喊了你的名字。","cheer","laugh"),
-        say("man","听见了！第三声就是留给你的。","salute","laugh")
-    ]:pay===10?[
-        say("man","妈妈，你在船上听见了吗？","listen","ask"),
-        say("lan","第一声很轻。第二声，船上的人都把头探出了窗。","wave"),
-        say("man","那第三声呢？","listen","ask"),
-        say("lan","第三声，我在甲板上喊了你的名字。","cheer","laugh"),
-        say("man","欢迎回家，船长。","salute","laugh")
-    ]:[
-        book.take>=10?say("man","我把贝币留在钱匣里啦。妈妈，我想自己跑来接你！","hand","laugh"):
-            say("man","你找到我了！可是风铃……今天没响。","listen","worry"),
+    const path=pilotCourse(book.dawn.marks);
+    dialogue("lan",[
+        say("man","船长！看见我给你挪的两盏灯了吗？","salute","laugh"),
+        say("lan",shortestCrossing(path)?"看见啦。你绕的路可真短。刚拐过第二道弯……":"看见啦。过了最后一块礁石，我还看见……","listen","laugh"),
         say("lan","我看见防波堤上有顶草帽，跑得比船还快。","wave","laugh"),
-        say("man","我都踮到脚尖了。","hand","laugh"),
-        say("lan","一整个夏天，我一直在等那顶草帽来接我。","listen","laugh")
-    ];
-    dialogue("lan",words,()=>setStage("handinhand"),"quay","牵手回家",{night:.943,anchor:[3.218,21.328,3.142]});
+        say("man","那是我在追你呀！","cheer","laugh"),
+        say("lan","一整个夏天，我一直在等那顶草帽来接我。","listen","laugh"),
+        say("lan","把手伸出来。答应你的杏花铃舌，还在我口袋里呢。","hand","laugh")
+    ],()=>setStage("handinhand"),"quay","牵手回家",{night:.973,anchor:[3.218,21.328,3.142]});
+}
+// A free, skippable coda. The wind does the work if the player listens.
+// The old game's paid clapper and three mandatory strikes are unreachable.
+const codaBell=routes.chime.enter;
+Object.assign(routes.chime,{
+    enter(s){s.free=true;codaBell(s);s.next=.55;playCue("lanyard",.69)},
+    frame(r,t,dt,s){
+        chimeFrame(r,t,dt,s);
+        if(!s.finger&&!input&&s.age>s.next&&s.count<3&&s.cool<=0){
+            s.next=s.age+1.55;leadChime();
+        }
+        if(s.count>=3&&s.age-s.flash>1.69)closeEvening();
+    },
+    html(s){
+        const words=["妈妈把新铃舌挂回屋檐下。","第一声，给外婆。","第二声，给妈妈。","第三声，给今天的守灯人。"];
+        return skipButton("回家")+'<div class="subtitles">'+words[min(s.count,3)]+'</div>';
+    },
+    action(id){if(id==="skip"||id==="leave")closeEvening()},
+    leave(){tintCurtain(0)}
+});
+function ringTogether(){
+    if(!book.dawn.departed)return;
+    if(!book.home){
+        book.story=5;book.hung=true;book.home=true;
+        book.rings=3;book.dawn.desk=false;checkpoint();
+    }
+    tintCurtain(0);playChime();
 }
 // Rotate a whole limb at one joint in skeleton space. Untouched animation
 // keeps the shoulder, cloth, face and footfalls on the original walk cycle.
@@ -168,31 +125,26 @@ routes.handinhand={
             s.foot=floor(walk*1.5);playCue("walk"+(1+s.foot%4),.462);
         }
         tintCurtain(book.calm?0:.966*(1-ramp(0,.465,min(s.age,6.92-s.age))));
-        if(k>=1)closeEvening();
+        if(k>=1)ringTogether();
     },
     hud(s){setText("line",s.age<1.35?"":s.age<4.08?"小满，今天长高了。":"是踮着脚呢。")},
-    action(id){if(id==="skip")closeEvening()},leave(){tintCurtain(0)}
+    action(id){if(id==="skip")ringTogether()},leave(){tintCurtain(0)}
 };
-const shoreTitles=["岸边的草帽","第三声风铃","会动的红绸"];
 function closeEvening(){
-    if(!book.home){
-        book.story=5;book.home=true;
-        book.dawn.desk=false;checkpoint();
-    }
-    setStage("homeward");
+    if(book.home&&book.dawn.departed)setStage("homeward");
 }
 function closingCard(s){
     if(s.ask){
         return dayBox("如果，再来一炉……",'<p>回到点火前，案板和订条照旧。上回的小票、算式和留样都夹在手账里。</p>'+
-            '<p class="minor">钱匣会清空，风铃会回到坏掉的时候。若想连手账也清空，可以从清晨重来。</p>',
+            '<p class="minor">钱匣清空，塔灯会熄灭，妈妈的船回到外湾。若想连手账也清空，可以从清晨重来。</p>',
             shoreButton("newday","从清晨重来","sun","light")+shoreButton("rewind","回到点火前","again","jade"),440);
     }
-    const p=book.dawn;
-    const n=p.spend===11?2:p.spend?1:0;
-    const words=["风铃没响，海那边的汽笛却答应了我。","后来，每当风来，妈妈就喊一遍我的名字。","天都黑了，妈妈还在看那一小截红绸。"];
-    return '<div class="portrait-card"><div class="family-title"><small>'+icon("wheat")+' 晴岚港 · 归航日 '+icon("wheat")+'</small>'+
-       '<h2>'+shoreTitles[n]+'</h2></div><div class="family-bottom"><p>'+words[n]+'</p>'+
-       '<small>今日收了 '+book.take+' 枚　·　钱匣里还留着 '+book.coins+' 枚</small>'+
+    const p=book.dawn,course=pilotCourse(p.marks);
+    const title=p.spend===10?"全港的一盏灯":"蓝布包里的灯";
+    const caption=p.spend===10?"小满的十枚，街坊的一枚。窗边的座位坐满了。":"灯钱一枚不差。剩下的那颗杏，留给了妈妈。";
+    return '<div class="portrait-card"><div class="family-title"><small>'+icon("wheat")+' 晴岚港 · 今夜靠岸 '+icon("wheat")+'</small>'+
+       '<h2>'+title+'</h2></div><div class="family-bottom"><p>'+caption+'</p>'+
+       '<small>引航 '+course.length.toFixed(1)+' 里　·　'+(shortestCrossing(course)?"最短安全航线":"余潮 "+(tideLimit-course.length).toFixed(1)+" 里")+'</small>'+
        '<div class="family-actions">'+shoreButton("replay","再试一次","again","teal")+
        shoreButton("receipt","这一炉的运筹学","book","amber")+'</div></div></div>'+
        '<div class="photo-turn">'+rotateButton()+'</div>';

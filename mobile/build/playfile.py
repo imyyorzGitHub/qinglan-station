@@ -39,7 +39,7 @@ def single_page(src):
             # The release uses img.src="./"+name+".webp". Fail loudly if the
             # compiler stops emitting a single, identifiable asset expression.
             JS = payload.decode("utf-8")
-            assert "windbell.homecoming" in JS
+            assert "windbell.beacon" in JS
             JS, n = re.subn(r'''\.src=["']\./["']\+([\w$]+)\+["']\.webp["']''',
                             r'.src=document.getElementById("wb-tex-"+\1).textContent', JS)
             assert n == 1, "texture loader changed"
@@ -64,7 +64,7 @@ def single_page(src):
     html = html.replace('<meta charset="UTF-8">','<meta charset="UTF-8">\n'+meta)
     html = html.replace("</body>","\n".join(scripts)+"\n</body>")
     html = html.replace(tag, '<style>'+css+'</style>\n'+assets)
-    html = html.replace("<title>风铃面包房</title>",'<title>风铃面包房 · 归航日</title>')
+    assert "<title>风铃面包房 · 雾中的灯塔</title>" in html
     html = html.replace("请退出小工具再打开一次。","请用支持 WebGL 的浏览器打开。")
     html = html.replace('<head>', '<head>\n<!-- Browser edition / Windbell.zip SHA-256 '+source+' -->')
     assert 'src="./' not in html and 'href="./' not in html
