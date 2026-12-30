@@ -8,6 +8,7 @@ import argparse
 import ctypes as C
 from functools import lru_cache
 import json
+import os
 import struct
 from pathlib import Path
 import zlib
@@ -18,6 +19,9 @@ HERE = Path(__file__).resolve().parents[1]
 GAME = HERE.parent / "game"
 MODELS = {p.stem: p for p in (GAME / "assets").glob("*/*.glb")}
 MODELS["gifts"] = HERE / "art/gifts.glb"
+HOMECOMING = os.environ.get("HARBOUR_STORY") == "homecoming"
+if HOMECOMING:
+    MODELS["dockside"] = HERE / "art/dockside.glb"
 
 # Identifiers within the 4th component of the normal, not draw calls.
 MATERIAL = {"Glass":1, "Brass":2, "Glow":3, "Leaves":4, "Hair":5,
@@ -158,6 +162,11 @@ class Glb:
             color = color.copy()
             color[:,:3] = np.maximum(0., 1.055*np.maximum(1e-7,color[:,:3])**(1./2.4)-.055)
             kind = surf if self.actor else surf.partition("_")[2].split(".")[0]
+            # On homecoming day the metalwork comes with a plain strip of
+            # sea-glass paper. Only the separately purchased silk is red.
+            if HOMECOMING and self.name=="things" and name in ("Clapper","Copper") and kind=="Cloth":
+                coral = color[:,1] < color[:,0]*.74
+                color[coral,:3] = (.448,.853,.789)
             mat = np.full((len(pos),1), MATERIAL.get(kind,0), np.uint8)
             uv = np.zeros((len(pos),2), np.float32)
             if kind in ('Portrait','Hair') and 'TEXCOORD_1' in attr:
@@ -351,6 +360,11 @@ def builds(out):
     ):
         for key,n in models.items():
             yield src,key,key+"Tiny",n,12
+    if HOMECOMING:
+        for key,n in dict(Soroban=1780,CounterBead=160,SailLunch=3920,FirstLight=870,
+                          Mooring=1360,SilkSample=1380,Letterpress=1310,BluePennant=460,
+                          FlutedPaper=1620,PaperRim=420).items():
+            yield "dockside", key, key, n, 14
     for src, bulk in TOWN.items():
         for entry, amount in bulk.items():
             key,_,alias = entry.partition("/")

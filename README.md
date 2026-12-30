@@ -1,6 +1,8 @@
 # 晴岚小站 · 风铃面包房
 
-> 在 `mobile/first-loaf` 分支，点[触屏版入口](mobile/README.md)查看「第一炉 · 当店长」的三天故事、手机玩法与本地构建。以下下载链接对应桌面版。
+> 本分支 `mobile/homecoming` 提供[《归航日》单日试玩](mobile/notes/归航日.md)。在 `mobile/` 下运行 `bash build/make.sh --homecoming`，从拨动屋檐下的风铃玩到妈妈回港。
+>
+> [触屏版说明](mobile/README.md)也保留了原 `mobile/first-loaf` 三天故事的构建和玩法。以下下载链接对应桌面版。
 
 第一章　等风铃响　|　中文单人 3D 经营冒险　|　Blender 与 Godot
 

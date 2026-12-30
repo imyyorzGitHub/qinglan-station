@@ -62,7 +62,11 @@ function bakery(r,time,open=0,touch=0,repaired=false,far=false,playable=false,no
     const sway=touch;
     const bell=trs(chimeX,chimeY,chimeZ,0,1,0,sway);
     r.prop(tiny?'BellTiny':simple?'BellLo':'Bell',bell,paintCharm[outfit[2]]);
-    if(book.plan&&book.plan.ribbon&&!tiny)redBow(r,bell,time);
+    if(!tiny&&book.plan&&book.plan.ribbon)redBow(r,bell,time);
+    if(!tiny&&book.dawn&&book.dawn.spend===11&&stage.key!=="cover"){
+        const tied=stage.key==="chime"?ramp(.48,1,stage.slide):book.hung?1:0;
+        if(tied>.03)redBow(r,bell,time,tied*(1+.136*sin(Math.PI*tied)));
+    }
     if(repaired)r.prop(tiny?'ClapperTiny':simple?'ClapperLo':'Clapper',product(bell,trs(0,-.304,0,0,1,-.02,.123*sin(2.38*time-.56)+1.67*touch)));
     ink(r,'house',product(shop,trs(2.59,3.152,3.786,0,1.504,0,0,.218)),1024,128,shopSign,paintLetters[outfit[1]]);
     if(!far&&!playable&&!r.low){
@@ -236,10 +240,10 @@ function hillside(r,t,subject=null,small=false){
     const street=!casting&&stage.key==="town";
     const wide=street&&view.land;
     if(visible(shopX,3,shopZ,7.23)&&(casting||!behind(-3.962,-5.31,4.696,7.28)&&!roofAcross(0,subject)&&!roofAcross(1,subject))&&
-       ((stage.key!=='shop'&&stage.key!=='weave')||casting)){
+       ((stage.key!=='shop'&&stage.key!=='weave'&&stage.key!=='smith')||casting)){
         const far=low||dist2eye(-2.37,-2.73)>13.61||
             street&&camera.eye[2]<.5&&dist2eye(chimeX,chimeZ)>11.91;
-        bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.hung||book.home,far,true,street&&clothAcross(subject));
+        bakery(r,t,book.phase>=2?1:0,(.028+.072*book.rings)*sin(t*2.87),book.hung||(!book.dawn&&book.home),far,true,street&&clothAcross(subject));
     }
     if(visible(-6.7,1,-.47,2.8)){
         if(!behind(-8.29,-1.18,.89,2.17)&&stage.key!=="oven"){
@@ -326,7 +330,7 @@ function hillside(r,t,subject=null,small=false){
         const tree=at(x,z,i*.557,s);
         const far=low||dist2eye(x,z)>13.179;
         r.prop(far?"ApricotLo":"Apricot",tree);
-        if(!casting&&!(book.fallen&(1<<i)))r.prop(far?"FruitLo":"Fruit",tree);
+        if(!casting&&!(book.fallen&(1<<i)))r.prop(far?"FruitLo":"Fruit",tree,book.dawn?[.497,1.427,.676,0]:STYLE);
     }
     if(!casting)r.gl.enable(r.gl.CULL_FACE);
     for(const [key,x,z,yaw,s] of clutter){
@@ -410,9 +414,9 @@ function stitchBow(r){
             -.315*t+.019*sin(7*t)+.017*v,.24*t-.024*sin(9*t)+w*sin(curl)+.012*cos(5*v)*t];
     },hem]]);
 }
-function redBow(r,bell,t){
+function redBow(r,bell,t,size=1){
     stitchBow(r);
-    const pos=product(bell,trs(.078,-.081,.081,.762,1,.091,.048));
+    const pos=product(bell,trs(.078,-.081,.081,.762,size,.091,.048));
     r.prop("RibbonKnot",pos);
     for(const sign of [-1,1]){
         const wind=book.calm?0:.049*sin(2.67*t+sign)+.027*sin(4.55*t);

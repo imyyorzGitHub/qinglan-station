@@ -49,6 +49,7 @@ function counterRedraw(){
 }
 function paperMode(){
     if($("paper-bakery"))return;
+    if(daybreak){daybreak.paper();return}
     const el=document.createElement("div");
     el.id="paper-bakery";
     el.addEventListener("click",event=>{

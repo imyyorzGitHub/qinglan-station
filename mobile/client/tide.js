@@ -1,6 +1,8 @@
 // A day is a transaction. Baking locks the tray, serving a pastry transfers
 // its price once. Repair is separate so a walk to the beach always works.
 const routes={};
+// Populated only by the independent, one-day build before boot.
+let daybreak=null;
 const goods=["杏派","甜卷"];
 const goodsMesh=["Pie","Roll"];
 const guests=["pu","su","gu","lin"];
@@ -18,6 +20,8 @@ function newDiary(){
     });
 }
 function loadDiary(record){
+    if(daybreak)return daybreak.read(record);
+    if(record&&record.dawn)throw Error('另一册手记');
     const d=newDiary();
     const integer=(n,lo,hi)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
     const array=(row,n)=>Array.isArray(row)&&row.length<=n;

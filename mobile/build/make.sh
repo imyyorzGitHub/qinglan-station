@@ -8,6 +8,18 @@ export PYTHONPATH="$work/py:$PWD/build:$PWD/tests"
 export PYTHONDONTWRITEBYTECODE=1
 export OPENBLAS_NUM_THREADS=1
 g=${GODOT:-godot}
+# The one-day playtest never replaces the three-morning or release bundle.
+export HARBOUR_STORY=classic
+if [[ "${1:-}" == "--homecoming" ]]; then
+    shift
+    export HARBOUR_STORY=homecoming
+    base="$work/dev"
+    work="$work/homecoming"
+    mkdir -p "$work/dev"
+    if [[ -f "$base/libmeshopt.so" ]]; then
+        cp -p "$base/libmeshopt.so" "$work/dev/libmeshopt.so"
+    fi
+fi
 cache="$work/dev"
 if [[ ! -s "$cache/libmeshopt.so" ]];then
     echo 'Run bash build/prepare.sh first' >&2

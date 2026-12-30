@@ -79,8 +79,8 @@ class Simulator:
             (self.output / (shot + ".png")).write_bytes(raw)
         return " ".join(t["text"] for t in content if t.get("type") == "text")
 
-    def read(self, label):
-        until = time.monotonic() + 60
+    def read(self, label, timeout=60):
+        until = time.monotonic() + timeout
         while time.monotonic() < until:
             hud = self.run("e2e_dom", selector="#hud", maxNodes=70)
             if label in hud:
@@ -228,14 +228,75 @@ class Simulator:
         choose("lo-fire","刚好修铃")
         self.capture("FirstOrder")
 
-    def exercise(self, directory, count, *, town=False, rotate=False, loaf=False):
+    def homecoming(self):
+        # Separate story. Only exercise the local simulator, with touch input.
+        self.tap("morning")
+        self.read("略过")
+        self.tap("skip")
+        self.read("蓝旗")
+        self.tap("skip")
+        self.read("快进")
+        self.tap("skip")
+        self.read("柴")
+        self.tap("next")
+        self.read("案板")
+        self.tap("day-desk")
+        self.read("出门")
+        self.capture("EmptyTin")
+        self.tap("spot-1")
+        self.read("裸面团")
+        self.tap("apricot-bin")
+        self.read("甜卷")
+        self.tap("apricot-bin")
+        self.tap("stamp")
+        self.read("手账里记下")
+        self.tap("notes")
+        self.read("留样夹")
+        self.capture("MyPaper")
+        self.tap("cuts")
+        self.read("还有遗漏吗")
+        self.tap("cut-0")
+        self.read("少收 3 枚")
+        self.capture("PaperOnly")
+        self.tap("leave")
+        self.read("出门")
+        self.tap("rotate")
+        self.read("竖屏")
+        self.tap("fire")
+        self.read("一捆柴")
+        self.capture("HoldFire")
+        self.run("e2e_interact", action="tap", selector="footer [data-id='leave']")
+        self.read("开炉")
+        self.tap("fire")
+        self.read("一捆柴")
+        self.tap("burn")
+        # Let the oven and the customer run on the real simulator clock.
+        self.read("陶叔来了",timeout=300)
+        self.read("实收 3")
+        self.capture("OnePie")
+        self.tap("pay-0")
+        self.read("岸边的草帽",timeout=390)
+        self.capture("Reunion")
+        self.tap("receipt")
+        self.read("整数规划")
+        self.tap("leave")
+        self.read("再试一次")
+        self.tap("replay")
+        self.read("回到点火前")
+        self.tap("rewind")
+        self.read("开炉")
+        self.capture("SameTray")
+
+    def exercise(self, directory, count, *, town=False, rotate=False, loaf=False, homecoming=False):
         view = {"width": 390, "height": 844, "deviceScaleFactor": 1}
         info = json.loads(self.run("e2e_open", distDir=str(directory), viewport=view))
         try:
             assert info["entry"] == "index.html" and info["fileCount"] == count
-            self.read("摇响")
+            self.read("拨一拨" if homecoming else "摇响")
             self.capture("Cover")
-            if loaf:
+            if homecoming:
+                self.homecoming()
+            elif loaf:
                 self.first_loaf()
             elif rotate:
                 self.rotate()
@@ -261,6 +322,7 @@ def main():
     cases = parser.add_mutually_exclusive_group()
     cases.add_argument("--town", action="store_true", help="Check the bicycle camera and optional stick")
     cases.add_argument("--rotate", action="store_true", help="Turn and flip the game in a portrait WebView")
+    cases.add_argument("--homecoming", action="store_true", help="Try the independent one-day build")
     cases.add_argument("--loaf", action="store_true", help="Try the first-day worksheet and lock the tray")
     parser.add_argument("--cli", default="redminitool-manage")
     parser.add_argument("--browser", default=shutil.which("chromium"))
@@ -287,7 +349,8 @@ def main():
         with subprocess.Popen([str(Path(cli).absolute()), "mcp"], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, cwd=home, env=env) as pipe:
             try:
-                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town, rotate=args.rotate, loaf=args.loaf)
+                Simulator(pipe, args.out).exercise(directory, meta["files"], town=args.town, rotate=args.rotate, loaf=args.loaf,
+                                                      homecoming=args.homecoming)
             finally:
                 pipe.stdin.close()
                 try:

@@ -218,8 +218,8 @@ function wire(){
         if(key===" "||key==="e"||key==="enter"){
             e.preventDefault();audioReady();
             if(stage.key==="town"){
-                if(key===" ")soar();else if(village.nearest)atSpot(village.nearest);else findJob();
-            }else if(stage.key==="cover")startLoaf();
+                if(key===" ")soar();else if(village.nearest)atSpot(village.nearest);else if(!daybreak)findJob();
+            }else if(stage.key==="cover")daybreak?daybreak.open():startLoaf();
             else if(stage.key==="chat")talkNext(stage);
             else if(stage.key==="intro")introDone();
         }

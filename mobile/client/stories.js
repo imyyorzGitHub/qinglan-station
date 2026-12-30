@@ -151,6 +151,7 @@ routes.intro={
     }
 };
 function introDone(){
+    if(daybreak){daybreak.intro();return}
     if(loafSlot.classic){beginLoaf();return}
     tintCurtain(0);
     book.story=1;
@@ -625,6 +626,7 @@ function returning(){
     setStage("returning");
 }
 function dockWelcome(){
+    if(daybreak){daybreak.welcome();return}
     tintCurtain(0);
     landHere(3.059,19.694,-2.834);
     dialogue("lan",[

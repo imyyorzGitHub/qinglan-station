@@ -651,6 +651,7 @@ function raiseWindow(q){
     }
 }
 function startServing(s){
+    if(daybreak){daybreak.customer(s);return}
     if(book.phase===4)return;
     const first=book.phase===2;
     if(first){book.phase=3;checkpoint()}
@@ -711,6 +712,7 @@ function offer(k){
     haptic();playCue("china",.981);touchUp();
 }
 function registerSale(s){
+    if(daybreak){daybreak.earn(s);return}
     if(s.tx<0||s.response)return;
     const value=serve(s.tx,!!s.traces);
     if(!value)return;
@@ -843,7 +845,8 @@ function guestShop(r,t,dt,s){
             const dst=camera.ray(pointer.x,pointer.y-11,1.187);
             if(dst)lift=trs(dst.x,1.193,dst.z,.033,1.12,-.22,.12);
         }
-        treat(r,k,lift,book.trim[j]);
+        if(daybreak)daybreak.pastry(r,s,k,j,lift,pan,person,hand);
+        else treat(r,k,lift,book.trim[j]);
         if(s.traces&&s.tx===j)gild(r,s.traces,lift,k,true);
     }
     if(book.honey){

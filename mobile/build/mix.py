@@ -5,7 +5,7 @@ import re
 import subprocess as sp
 from concurrent.futures import ThreadPoolExecutor
 
-from geometry import GAME
+from geometry import GAME, HERE, HOMECOMING
 
 CUES="dawn kitchen evening coda nocturne bunting porcelain".split()
 AMBIENCE="harbor mill hearth".split()
@@ -20,6 +20,8 @@ whistle blow sprinkle catch thud latch hello lanyard""".split()
 FX=sorted(FX)
 assert len(FX)==len(set(FX))
 VOICE=sorted((GAME/'assets/voices').glob('*.ogg'))
+if HOMECOMING:
+    VOICE+=sorted((HERE/'art/homevoices').glob('*.ogg'))
 
 
 def files(work):

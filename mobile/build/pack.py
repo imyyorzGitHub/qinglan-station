@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 import zlib
 
-from geometry import GAME, HERE, geometry_size
+from geometry import GAME, HERE, geometry_size, HOMECOMING
 import mix
 
 CLIENT = HERE / 'client'
@@ -60,6 +60,26 @@ class Cargo:
     def geometry(self,work):
         data = json.loads((work/"sculpt.json").read_bytes())
         buf = (work/"sculpt.dat").read_bytes()
+        if HOMECOMING:
+            local = json.loads((CLIENT/"homecoming"/"voices.json").read_text())
+            script_lines = "".join(f.read_text() for f in (CLIENT/"homecoming").glob("*.js"))
+            names = set()
+            for speaker, lines in local.items():
+                cast = data["voices"].setdefault(speaker, {})
+                for text, entry in lines.items():
+                    assert text not in cast and entry[0] not in names
+                    assert f'say("{speaker}","{text}"' in script_lines, text
+                    syllables = 0
+                    before = 0
+                    for sounds, bounds in entry[1:]:
+                        assert len(sounds.split())+1 == len(bounds)
+                        assert before <= bounds[0] and all(x<y for x,y in zip(bounds,bounds[1:]))
+                        syllables += len(bounds)-1
+                        before = bounds[-1]
+                    assert syllables == sum(ch.isalpha() for ch in text), text
+                    names.add(entry[0])
+                    cast[text] = entry
+            assert names == {p.stem for p in (HERE/"art/homevoices").glob("*.ogg")}
         self.put("deck",data)
         offset = sum(n * (len(data['bones'])*4+3*len(shift))*2 for n,_,_,shift in data['motion'].values())
         self.put_bytes("steps",buf[:offset])
@@ -156,6 +176,8 @@ def brush_text(programs):
         if not words:
             raise ValueError("Declare brush glyphs for page title " + title)
         headings.extend(words)
+    if HOMECOMING:
+        headings.append("等风铃响 杏子与海风 归航日 夏天第一炉 晴岚港手绘海图 库存 试摆 收藏的配方 我的小算盘 外婆的笔记 贝币换算 原料 面团 杏子 甜卷 杏派 散卖 报价 约定 记下一盘 营业 码头 阿浦 纸袋 三个小水手 留给小满的信 今天的账 掌心里的海 铜匠的工具袋 屋檐下 红绸未响 三声 风把歌送到海上 岸边有一顶草帽 妈妈欢迎回家 在甲板上 相册 柜台 今日收据 回忆 出炉前 出海饭袋 第一天 黄昏 小镇 招呼 算盘里的秘密 运筹学 晨报 海上来信 晚潮 将落日带回家 岸边的草帽 第三声风铃 会动的红绸")
     return ''.join(headings)
 
 
@@ -216,8 +238,17 @@ def js_code(out,debug):
     check_scenes(files)
     if set(CLIENT.glob("*.js")) != set(files):
         raise ValueError("Scripts on disk and FILES disagree")
+    if HOMECOMING:
+        morning=CLIENT/"homecoming"
+        chapter=[morning/(name+".js") for name in
+                 "day town corners bench notebook samples market sunset".split()]
+        if set(morning.glob("*.js"))!=set(chapter):
+            raise ValueError("Homecoming chapter files disagree")
+        files[-1:-1]=chapter
     if debug:
         files.append(HERE/'tests'/'probe.js')
+    if HOMECOMING and debug:
+        files.append(HERE/'tests'/'home_probe.js')
     programs = "\n".join(f.read_text() for f in files)
     shaders = {p.stem:p.read_text() for p in sorted((CLIENT/"shaders").glob("*.glsl"))}
     shaders['lantern'] = shaders['lantern'].replace('#include spinal', (GAME/"shaders"/"spine.gdshaderinc").read_text())
@@ -280,7 +311,10 @@ def build(work,output,debug):
     html = html.replace('<!--scripts-->','\n'.join(map(script,paths)))
     html = html.replace(script(last_model),script(last_model).replace(' defer ', ' defer id="scenery-end" '))
     (output/'index.html').write_text(html)
-    (output/'sea.css').write_text(compatibility_css((CLIENT/'sea.css').read_text()))
+    styles=(CLIENT/'sea.css').read_text()
+    if HOMECOMING:
+        styles+="\n"+(CLIENT/"homecoming"/"shore.css").read_text()
+    (output/'sea.css').write_text(compatibility_css(styles))
     source = js_code(output/'harbour.js',debug)
     typeset(work,output,brush_text(source))
 

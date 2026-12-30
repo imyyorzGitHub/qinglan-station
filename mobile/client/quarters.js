@@ -79,6 +79,7 @@ function occupied(x,z,pad,height){
     return false;
 }
 function allLocations(includeDecor=true){
+    if(daybreak)return daybreak.stops(includeDecor);
     const a=village;
     const list=[
         residents.lin,
@@ -132,6 +133,7 @@ function missionSpot(list,key=job()[0]){
     return chosen;
 }
 function possible(b){
+    if(daybreak)return true;
     switch(b.key){
         case "letter": return village.air>0||village.y>3.7;
         case "mill": return !book.flour;
@@ -326,7 +328,7 @@ function updateFeet(dt){
                 a.air=.081;a.fly=true;a.vy=.969;
             }
         }else a.y=nextY;
-        for(let i=0;i<envelopes.length;i++){
+        if(!daybreak)for(let i=0;i<envelopes.length;i++){
             if(book.letters&(1<<i))continue;
             const e=envelopes[i];
             if(hypot(a.x-e[0],a.z-e[1])<1.48&&abs(a.y+.926-e[2]-heightAt(e[0],e[1]))<2.73)letterPrize(i);
@@ -515,6 +517,7 @@ function atSpot(p){
     a.yaw=atan2(p.x-a.x,p.z-a.z);
     remember();touchUp();
     haptic();
+    if(daybreak){daybreak.visit(p);return}
     if(wheelVisit(p))return;
     if(p.key==="cat"){patCat();return}
     if(p.key==="lift"){takeWind();return}
@@ -552,13 +555,14 @@ function villageFrame(r,t,dt,s){
     country(r,t,a,false,book.night?1.784:-1);
     const list=allLocations();
     a.anchors=list;
-    a.active=missionSpot(list);
+    a.active=daybreak?null:missionSpot(list);
     const old=a.nearest;
     if(!a.gesture){
         a.nearest=a.air?null:nearSpot(list,a.active);
         if((a.nearest&&a.nearest.id)!==(old&&old.id))touchUp();
     }
-    collectables(r,t);
+    if(daybreak)daybreak.street(r,t,dt,a);
+    else collectables(r,t);
     villageActors(r,t,dt,list);
     if(t>mixer.nextBird){
         mixer.nextBird=t+10.566+8.472*Math.random();playCue('gull',.48,.88+Math.random()*.23);
