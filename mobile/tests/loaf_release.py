@@ -109,12 +109,23 @@ def exercise(client,url,out,full,three):
                 # strike. Only the ringing button names the next strike.
                 strike=p.locator('button[data-id="ring"]').filter(has_text=label)
                 strike.wait_for()
-                if n>1:p.wait_for_timeout(680)
-                for _ in range(14):
-                    if not strike.count():break
-                    strike.tap()
-                    p.wait_for_timeout(645)
-                else:raise AssertionError("Bell not ringing "+label)
+                if n>1:
+                    # Leave room for the bell to swing back. A long compositor
+                    # stall does not advance the pendulum by the whole pause.
+                    p.evaluate("""()=>new Promise(done=>{
+                        let prev,elapsed=0;
+                        function count(t){
+                            if(prev!==undefined)elapsed+=Math.min(80,t-prev);
+                            prev=t;
+                            if(elapsed>=720)done(true);
+                            else requestAnimationFrame(count);
+                        }
+                        requestAnimationFrame(count);
+                    })""")
+                strike.tap()
+                # Wait for this exact label to retire. A second tap during
+                # the swing can race a successful change to the next label.
+                strike.wait_for(state="hidden",timeout=90000)
                 print("rang",n,flush=True)
             p.wait_for_function("()=>document.querySelector('#hud.mode-returning,#hud.mode-chat')!==null",timeout=120000)
             if p.locator('#hud.mode-returning').count():tap("skip")

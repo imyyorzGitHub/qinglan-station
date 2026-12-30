@@ -36,7 +36,7 @@ def test(b,url,size,legacy,shots):
                 [P.input,P.partner].some(t=>t&&Math.abs(t.x-x)<1&&Math.abs(t.y-y)<1))""",
                 arg=points,polling=16,timeout=2500)
         elif phase=="Cancel":
-            p.wait_for_function("!P.input&&!P.partner",polling=16,timeout=2500)
+            p.wait_for_function("()=>!P.input&&!P.partner",polling=16,timeout=2500)
     def advance(n):
         p.evaluate("n=>P.advance(n)",n)
         g.step(.022)
