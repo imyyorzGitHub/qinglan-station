@@ -38,6 +38,7 @@ for engine in chromium webkit; do
         if [[ "$engine" == webkit && -n "${WEBKIT_LIBS:-}" ]]; then
             export LD_LIBRARY_PATH="$WEBKIT_LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
         fi
+        python3 -u tests/startup.py "$archive" --engine "$engine"
         python3 -u tests/voyage_audio.py "$suite/test" --engine "$engine"
         python3 -u tests/voyage_browser.py "$archive" --engine "$engine"
     )
