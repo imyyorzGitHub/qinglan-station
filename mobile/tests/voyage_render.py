@@ -11,7 +11,7 @@ from draw_budget import CENSUS_HEAD
 from mobile_page import browser, mobile
 
 
-TABLE=CENSUS_HEAD+"""
+SCENES="""
     sample("cover",()=>{});
     const birth=P.dayDiary();birth.story=3;P.editCopy(birth);
     for(const [name,x,z,turn] of [["bakery",-4.71,1.82,.003],["ocean",2.61,5.73,3.10],["pier",3.11,17.788,2.94]]){
@@ -58,8 +58,8 @@ TABLE=CENSUS_HEAD+"""
     w.last=[60,60,2];P.editCopy(b);
     sample("album",()=>P.setStage("longtable",{photo:1}));
     sample("old car",()=>P.setStage("oldcart"));
-    return log;
-}"""
+"""
+TABLE=CENSUS_HEAD+SCENES+"    return log;\n}"
 
 
 def run(src,dest):

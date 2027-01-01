@@ -51,7 +51,7 @@ TRACK = """
 })();
 """
 
-LOOP = """low=>{
+CLASSIC = """low=>{
     const P=Pocket,g=P.gfx;
     g.low=low;P.t=0;
     const row=(key,options,dt=.283)=>{
@@ -86,14 +86,22 @@ LOOP = """low=>{
     row("weave",{});
     P.toVillage(true);P.renderNow();
     P.loadDiary(P.book);
+"""
+
+# Count the precise objects still owned at the end of the route. The light
+# trail pass allocates one index and one streamed vertex buffer lazily.
+AUDIT="""
     if(g.gl.getError())throw Error("frame");
     const sum=Object.values(g.cache).reduce((n,v)=>n+v.byteSize,0);
     if(!Number.isSafeInteger(g.resident)||g.resident!==sum)throw Error("mesh budget");
-    if(resources.Buffer!==2*(g.blocks.pages.length+Object.keys(g.cache).length)+1)throw Error("leaked handles");
+    const wash=g.postwash?[g.postwash.ix,g.postwash.vb]:[];
+    const expected=2*(g.blocks.pages.length+Object.keys(g.cache).length)+1+wash.length;
+    if(resources.Buffer!==expected)throw Error("unowned buffer handles: "+resources.Buffer+" / "+expected);
     const meshBytes=m=>allocated(m.verts)+allocated(m.faces);
     if(Object.values(g.cache).some(m=>meshBytes(m)!==m.byteSize))throw Error("per-mesh allocation");
     const pages=g.blocks.pages.reduce((n,p)=>n+meshBytes(p.mesh),0);
-    if(resources.buffers!==sum+pages+allocated(g.quad))throw Error("unowned geometry");
+    const trail=wash.reduce((n,id)=>n+allocated(id),0);
+    if(resources.buffers!==sum+pages+allocated(g.quad)+trail)throw Error("unowned geometry");
     const textures=Object.values(g.textures).map(t=>t.id).concat(g.shade,Object.values(g.labelImages));
     if(resources.Texture!==textures.length||resources.images!==textures.reduce((n,t)=>n+allocated(t),0))
         throw Error("unowned pixels");
@@ -102,15 +110,54 @@ LOOP = """low=>{
 }"""
 
 
-def exercise(b,url,n):
+def story_route():
+    from voyage_render import SCENES
+    return """low=>{
+    const P=Pocket,g=P.gfx;
+    P.quality=low?0:1;
+    P.setStage("cover");
+    function sample(key,setup){
+        setup();
+        const first=P.renderNow(.033),next=P.renderNow(.033);
+        if(first.gl||next.gl)throw Error(key+" "+first.gl+"/"+next.gl);
+        if(g.low!==low)throw Error("Unexpected quality at "+key);
+    }
+    """+SCENES+"""
+    if(!g.postwash)throw Error("light trails were not exercised");
+    const checkSigns=(west,east)=>{
+        const keys=g.chalkKeys;
+        if(!keys||keys.join()!==west+","+east||!g.labelImages[west]||!g.labelImages[east])
+            throw Error("stale signs: "+JSON.stringify(keys));
+    };
+    checkSigns("manifest-0","manifest-1");
+    for(const chapter of [2,3]){
+        const walk=P.journeyCopy(chapter);
+        walk.voyage.page=chapter===2?"cargo":"ribbons";
+        walk.voyage.inTown=true;
+        P.editCopy(walk);
+        for(const [x,z,turn] of [[-4.71,1.82,.003],[3.11,17.788,2.94]]){
+            sample("walk",()=>{
+                P.landHere(x,z);P.toVillage(true);
+                Object.assign(P.village,{turn,focusY:P.village.y,pitch:.391});
+            });
+        }
+        const suffix=chapter===2?"":"-night";
+        checkSigns("rota"+suffix,"post"+suffix);
+    }
+    """+AUDIT
+
+
+def exercise(b,url,n,story=False):
     errors=[]
     p=mobile(b,errors=errors)
     p.add_init_script(TRACK)
     p.goto(url)
+    p.wait_for_function("()=>window.Pocket&&Pocket.port.ready",polling=35,timeout=45000)
+    loop=story_route() if story else CLASSIC+AUDIT
     c=p.context.new_cdp_session(p)
     runs=[]
     for i in range(n):
-        row=p.evaluate(LOOP,bool(i%2))
+        row=p.evaluate(loop,bool(i%2))
         c.send("HeapProfiler.collectGarbage")
         heap=c.send("Runtime.getHeapUsage")
         row["js"]=heap["usedSize"]
@@ -148,10 +195,11 @@ if __name__=="__main__":
     ap.add_argument('directory',type=Path)
     ap.add_argument('--repetitions',type=int,default=10)
     ap.add_argument('-o',type=Path)
+    ap.add_argument('--homecoming',action='store_true')
     args=ap.parse_args()
     assert args.repetitions>=6
     with browser(args.directory) as (b,url):
         print("pass low models pages buffers textures geometryMiB textureMiB depthMiB heapMiB backingMiB")
-        data=exercise(b,url,args.repetitions)
+        data=exercise(b,url,args.repetitions,story=args.homecoming)
         if args.o:args.o.write_text(json.dumps(data,indent=2))
         print("PASS allocation plateau, peak GL payload",round(max(k['peak'] for k in data)/1048576,1),"MiB")

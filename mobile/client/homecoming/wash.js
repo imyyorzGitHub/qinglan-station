@@ -17,6 +17,10 @@ class HarbourWash{
         this.values=new Float32Array(256*4*9);
         this.used=0;
     }
+    dispose(gl){
+        gl.deleteBuffer(this.ix);
+        gl.deleteBuffer(this.vb);
+    }
     add(m,c){
         let a=this.values,n=this.used;
         if(n+36>a.length){

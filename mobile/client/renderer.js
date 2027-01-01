@@ -112,6 +112,7 @@ class Harbour {
         for(const k of Object.keys(this.textures))gl.deleteTexture(this.textures[k].id);
         for(const k of Object.keys(this.labelImages))gl.deleteTexture(this.labelImages[k]);
         this.blocks.dispose(gl);
+        if(this.postwash)this.postwash.dispose(gl);
         gl.deleteBuffer(this.quad);
         gl.deleteTexture(this.shade);
     }

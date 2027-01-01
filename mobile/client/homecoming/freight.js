@@ -336,7 +336,7 @@ function glassView(r,t,dt,s){
         r.prop(i?"Yacht":"Skiff",m);
         const card=trs(x,.15+.086*u,.813,.084,1.858,.02,.041*u);
         r.prop("Mooring",card);
-        ink(r,"manifest-"+i,product(card,trs(0,.79,.123,0,.336,0,0,.262)),512,384,(c,w,h)=>signalQuote(c,w,h,i));
+        signInk(r,i,"manifest-"+i,product(card,trs(0,.79,.123,0,.336,0,0,.262)),(c,w,h)=>signalQuote(c,w,h,i));
         if(i===1)bannerAt(r,t,trs(x+.75,.261,0,0,1.412));
     }
     if(f>.871&&book.voyage.flags!==3){book.voyage.flags=3;checkpoint();playCue("clipper",.546)}

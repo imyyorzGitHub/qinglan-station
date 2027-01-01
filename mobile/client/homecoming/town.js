@@ -41,10 +41,24 @@ function dayFlag(r,t,m,scale){
     r.prop("FirstLight",product(m,trs(0,0,0,0,scale)));
     r.prop("BluePennant",product(m,trs(0,2.32*scale,0,.18+.266*sin(t*2.59),1.26*scale,.129*cos(t*2.9),.061*sin(t*3.81))));
 }
+// The two scope boards and the two town signs never share a frame.
+// Keep at most two full-resolution signs, even after a chapter replay.
+function signInk(r,side,key,where,paint){
+    const keys=r.chalkKeys||(r.chalkKeys=[]),old=keys[side];
+    if(old!==key){
+        if(old&&r.labelImages[old]){
+            r.gl.deleteTexture(r.labelImages[old]);
+            delete r.labelImages[old];
+        }
+        keys[side]=key;
+    }
+    ink(r,key,where,512,384,paint);
+}
 function quaySign(r,x,z,angle,key,portside,scale){
     const p=at(x,z,angle,scale);
     r.prop("Mooring",p);
-    if(dist2eye(x,z)<9.2)ink(r,key+(book.voyage?book.voyage.page:""),product(p,trs(0,.79,.123,0,.336,0,0,.262)),512,384,(c,w,h)=>handChalk(c,w,h,portside));
+    if(dist2eye(x,z)<9.2)signInk(r,portside?1:0,key+(hasSailed(book.voyage)?"-night":""),
+        product(p,trs(0,.79,.123,0,.336,0,0,.262)),(c,w,h)=>handChalk(c,w,h,portside));
 }
 function seaLane(r,t,dt,a){
     if(book.voyage){workingQuay(r,t,dt,a);return}

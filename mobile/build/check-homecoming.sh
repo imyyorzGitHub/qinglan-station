@@ -31,6 +31,7 @@ python3 -u tests/homecoming_hands.py "$suite/test"
 python3 -u tests/homecoming_layout.py "$suite/test" -o "$results/layouts.json"
 python3 -u tests/voyage.py "$suite/test" --fast --rotate
 python3 -u tests/voyage_render.py "$suite/test" --out "$results/workload.json"
+python3 -u tests/resources.py "$suite/test" --homecoming -o "$results/allocations.json"
 python3 -u tests/homecoming_layout.py "$suite/test" --voyage -o "$results/voyage-layouts.json"
 for engine in chromium webkit; do
     (
