@@ -71,7 +71,7 @@ const guestYaws=[.39,-2.93,2.813,.587,-1.77,-.88,1.726];
 function occupied(x,z,pad,height){
     // The same marks drive camera, contact, route finding and wave targets.
     for(const who of guestKeys){
-        if(who==="lan"&&!book.home)continue;
+        if(who==="lan"&&(!book.home||daybreak))continue;
         const p=residents[who],dx=x-p.x,dz=z-p.z;
         const width=pad+(who==="tao"?.467:.358);
         if(dx*dx+dz*dz<width*width&&height<heightAt(p.x,p.z)+1.84)return true;
@@ -505,7 +505,7 @@ function patCat(){
     playCue("purr",1.676);haptic();
     actPose("pat",()=>{
         book.pet++;
-        if(book.home&&book.petDay!==book.day){book.petDay=book.day;book.spare++;toast("麦粒给你衔来一只陶贝","cat")}
+        if(!daybreak&&book.home&&book.petDay!==book.day){book.petDay=book.day;book.spare++;toast("麦粒给你衔来一只陶贝","cat")}
         else toast(book.pet===1?"麦粒把头靠在了你手上":"呼噜噜……","cat");
         touchUp();remember();
     },1.026);
@@ -552,7 +552,7 @@ function villageFrame(r,t,dt,s){
     const angle=a.turn,range=lerp(6.333,7.813,strength*.616)*a.zoom*sky;
     const pitch=clamp(a.pitch+(a.air?.138:0)+.061*strength,.141,1.113);
     camera.frame(a.dx,a.focusY+1.173,a.dz,angle,clearRidge(a,angle,range,pitch),range,.968,.499,view.land?.558:.543);
-    country(r,t,a,false,book.night?1.784:-1);
+    country(r,t,a,false,daybreak&&book.voyage?voyageLight():book.night?1.784:-1);
     const list=allLocations();
     a.anchors=list;
     a.active=daybreak?null:missionSpot(list);
@@ -724,7 +724,8 @@ function townAction(id){
     }
 }
 function homeTune(){
-    if(book.night)cue("nocturne","harbor",.344);
+    if(daybreak&&book.voyage)cue(hasSailed(book.voyage)?"nocturne":"bunting","harbor",.318);
+    else if(book.night)cue("nocturne","harbor",.344);
     else if(book.phase===4)cue("evening","harbor",.396);
     else if(book.day%2===0)cue("bunting","harbor",.333);
     else cue("dawn","harbor",.377);

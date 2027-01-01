@@ -10,7 +10,7 @@ from pathlib import Path
 
 from mobile_page import browser, mobile
 
-CENSUS = """(low)=>{
+CENSUS_HEAD = """(low)=>{
     const P=window.Pocket,r=P.gfx, gl=r.gl;
     const log=[],calls={},stack=[];
     gl.drawElements=()=>{};gl.drawArrays=()=>{};
@@ -43,10 +43,11 @@ CENSUS = """(low)=>{
             const info=P.renderNow(.033);
             if(info.gl)throw Error(name+": GL "+info.gl);
             if(r.low!==low)throw Error("Unexpected quality change at "+name);
-            log.push({name,cold,low,draws:info.draws,tri:info.faces,calls:{...calls},sunmap:r.shadowSize,passes:r.passes});
+            log.push({name,cold,low,draws:info.draws,tri:info.faces,calls:JSON.parse(JSON.stringify(calls)),sunmap:r.shadowSize,passes:r.passes});
         }
     }
-    sample("bell",()=>{});
+"""
+CENSUS = CENSUS_HEAD + """    sample("bell",()=>{});
     P.change({story:3});
     const walks=[
         ["oven",-4.71,1.82,.003],["eaves",.733,-.21,.63],["ocean",2.61,5.73,3.10],

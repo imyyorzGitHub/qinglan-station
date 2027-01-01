@@ -18,7 +18,7 @@ import mix
 CLIENT = HERE / 'client'
 ART = GAME.parent / 'art'
 OFFLINE = ('sky', 'canopy', 'meadow', 'ochre')
-FILES = "math assets bridge screen readings renderer batches actors sound tide loaf ledger ground town quarters markets nectar trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal daypass icons interface control paper main".split()
+FILES = "math assets bridge screen readings renderer batches actors sound stream tide loaf ledger ground town quarters markets nectar trips carriage round keepsake syrup soda docks theatre skies stories playground garden journal daypass icons interface control paper main".split()
 
 
 def compact(data):
@@ -179,6 +179,8 @@ def brush_text(programs):
         headings.extend(words)
     if HOMECOMING:
         headings.extend((
+            "第一卷 第一张请柬 清晨的送别 两个心愿 多重最优 一样长的灯绸 相差丈 码头竞旗 纸船里的客人 灯鲸首航 海堤 风车 航线 运筹手账 分章试玩",
+            "长夏节来吃早饭 谁家挂旗 挂起了戏班的旗 栈桥揭榜 风车坡下 第一位客人 门外的风 第一封回信 长夏节 货单 一条亮线",
             "晴岚港 生日夜 第一天 十岁的约定 十岁这一天 杏树下 水磨旁 灯塔下 外湾 海风吹来的地方",
             "今夜靠岸 邮船开走了 妈妈没赶上 灯塔引航 进港中 一起吹蜡烛 十岁生日快乐 三个人的生日 小满十岁 妈妈到家了",
             "窗边的留言 港口灯款 店里的账 手账收据 留样 试算 上限 运筹学 金帆小掌柜 十枚从哪里来",
@@ -245,9 +247,10 @@ def js_code(out,debug):
     if set(CLIENT.glob("*.js")) != set(files):
         raise ValueError("Scripts on disk and FILES disagree")
     if HOMECOMING:
+        files.remove(CLIENT/"stream.js")
         morning=CLIENT/"homecoming"
         chapter=[morning/(name+".js") for name in
-                 "day town corners bench notebook samples market beacon sunset birthday".split()]
+                 "reels day town corners bench notebook samples market beacon sunset birthday voyage paperboat freight ribbons wash nightpost longtable lookout plot logbook".split()]
         if set(morning.glob("*.js"))!=set(chapter):
             raise ValueError("Homecoming chapter files disagree")
         files[-1:-1]=chapter
@@ -306,7 +309,9 @@ def build(work,output,debug):
     textures(work,output)
     if not (debug and os.environ.get("HARBOUR_MUTE_TESTS")):
         cargo.put("volumes",mix.levels())
-        for key,track in mix.files(work):
+        reels,tracks=mix.resources(work)
+        if reels:cargo.put("reels",reels)
+        for key,track in tracks:
             cargo.put("s_"+key,spans(track.read_bytes()))
         cargo.flush()
         paths.extend(cargo.parts[len(paths)-1:])
@@ -322,8 +327,8 @@ def build(work,output,debug):
         envelope = letter.replace('<svg ', '<svg aria-hidden="true" class="dawn-airmail" ', 1)
         html = html[:start] + envelope.rstrip() + html[stop:]
         html = html.replace('麦粒在窗台等你…','从海上捎来的信…')
-        html = html.replace('<title>风铃面包房</title>', '<title>风铃面包房 · 十岁的约定</title>')
-        html = html.replace('晴 岚 港　·　第 一 章', '晴 岚 港　·　第 一 天')
+        html = html.replace('<title>风铃面包房</title>', '<title>风铃面包房 · 第一张请柬</title>')
+        html = html.replace('晴 岚 港　·　第 一 章', '晴 岚 港　·　第 一 卷')
         html = html.replace('和小满一起开店，赶在妈妈归航前修好风铃。','妈妈的邮船今晚到港。小满要和她一起吹生日蜡烛。')
     # Chrome can fetch the implicit website icon long after the host went offline.
     icon = base64.b64encode(badge.encode()).decode("ascii")
@@ -335,6 +340,7 @@ def build(work,output,debug):
     if HOMECOMING:
         styles=styles.replace(".dawn-bell",".dawn-airmail")
         styles+="\n"+(CLIENT/"homecoming"/"shore.css").read_text()
+        styles+="\n"+(CLIENT/"homecoming"/"tide.css").read_text()
     (output/'sea.css').write_text(compatibility_css(styles))
     source = js_code(output/'harbour.js',debug)
     typeset(work,output,brush_text(source))

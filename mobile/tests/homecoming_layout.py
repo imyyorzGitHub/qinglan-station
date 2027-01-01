@@ -13,11 +13,12 @@ from mobile_page import browser
 
 PHONES = [(320,568),(568,320),(390,844),(844,390),(360,640),(375,667),
           (430,932),(640,360),(667,375),(768,1024),(1024,768),(1366,768)]
-CHECK = r"""()=>{
+RIG = r"""()=>{
     const problems=[], sheets=[],scroll=[],a=P.view;
     const main=document.getElementById('hud');
     function check(label){
         const frame=P.renderNow(.044);
+        if(!Array.from(frame.view).every(Number.isFinite))throw Error("invalid camera "+label);
         if(frame.gl)throw Error('WebGL error '+frame.gl);
         const page=main.querySelector('.writing-case')||main;
         const unique=[...page.querySelectorAll("button[data-id]")];
@@ -26,7 +27,7 @@ CHECK = r"""()=>{
         sheets.push([label,unique.length]);
         const edges=[a.left,a.top,a.w-a.right,a.h-a.bottom];
         const error=(item,code,...rest)=>problems.push([label,item,code,...rest]);
-        for(const el of page.querySelectorAll("[data-scroll],.smith-sheet,.day-card,.book-tabs,.bench-tools,.recipe-pair,.pilot-lower,.bay-gap,.bay-letter,.keeper-imprint,.lamp-deal")){
+        for(const el of page.querySelectorAll("[data-scroll],.smith-sheet,.day-card,.book-tabs,.bench-tools,.recipe-pair,.pilot-lower,.bay-gap,.bay-letter,.keeper-imprint,.lamp-deal,.port-console,.post-replies,.number-letter,.after-bid>div,.flying-keys,.log-modes")){
             if(el.scrollWidth-el.clientWidth>3)error(el.className,'wide',...area(el));
             if(el.hasAttribute("data-scroll")){
                 if(el.scrollHeight-el.clientHeight>1)scroll.push([label,el.scrollHeight-el.clientHeight]);
@@ -34,7 +35,7 @@ CHECK = r"""()=>{
         }
         // A centred label may fit in its own box while a floating rotate
         // control covers the actual last glyph, including on a turned host.
-        for(const labelNode of page.querySelectorAll(".bay-title small,.bay-title b,.map-heading b,.family-title small,.family-title h2,.route-title")){
+        for(const labelNode of page.querySelectorAll(".bay-title small,.bay-title b,.map-heading b,.family-title small,.family-title h2,.route-title,.chapter-top b,.cart-call b,.letter-flag span,.post-replies p,.small-print,.post-replies header b")){
             if(!labelNode.offsetHeight)continue;
             const content=document.createRange();
             content.selectNodeContents(labelNode);
@@ -56,7 +57,10 @@ CHECK = r"""()=>{
             }
             if(body){
                 const parent=P.fieldBox(body),e=P.fieldBox(el);
-                body.scrollTop+=e.top-parent.top-(parent.height-e.height)/2;
+                if(id.startsWith("chapter-")){
+                    if(e.top<parent.top-1||e.top+e.height>parent.top+parent.height+1)
+                        error(id,"chapter initially obscured");
+                }else body.scrollTop+=e.top-parent.top-(parent.height-e.height)/2;
             }
             const b=P.fieldBox(el),rect=el.getBoundingClientRect();
             const x=rect.left+rect.width*.5,y=rect.top+rect.height*.5;
@@ -76,6 +80,9 @@ CHECK = r"""()=>{
         }
     }
     function draw(key,props={},label=key){P.setStage(key,props);check(label)}
+"""
+
+CHECK=RIG+r"""
     const d=P.dayDiary();
     P.editCopy(d);draw("cover");
     d.story=3;
@@ -138,6 +145,7 @@ CHECK = r"""()=>{
 
 def run(args):
     records={}
+    script=RIG+(Path(__file__).with_name("voyage_layout.js")).read_text() if args.voyage else CHECK
     with browser(args.directory) as (b,url):
         g=Player(b,url,(390,844),True)
         p=g.page
@@ -154,7 +162,7 @@ def run(args):
             for mode in modes:
                 p.evaluate("s=>{P.runAction('screen-'+s);P.renderNow(.02)}",mode)
                 key=f"{w}x{h}-{mode}"
-                data=records[key]=p.evaluate(CHECK)
+                data=records[key]=p.evaluate(script)
                 assert len(data["sheets"])>=20
                 issues=data["problems"]
                 print(key,len(issues),"issues",len(data["scroll"]),"scroll",issues[:2],flush=True)
@@ -170,4 +178,5 @@ if __name__=="__main__":
     ap.add_argument("directory",nargs="?",type=Path,default=Path('.private/homecoming/test'))
     ap.add_argument("-o","--output",type=Path)
     ap.add_argument("--quick",action="store_true")
+    ap.add_argument("--voyage",action="store_true")
     run(ap.parse_args())

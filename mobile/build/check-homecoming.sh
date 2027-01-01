@@ -29,6 +29,18 @@ python3 build/playfile.py "$archive" "$page"
 python3 -u tests/homecoming.py --bundle "$suite/test" --fast
 python3 -u tests/homecoming_hands.py "$suite/test"
 python3 -u tests/homecoming_layout.py "$suite/test" -o "$results/layouts.json"
+python3 -u tests/voyage.py "$suite/test" --fast --rotate
+python3 -u tests/voyage_render.py "$suite/test" --out "$results/workload.json"
+python3 -u tests/homecoming_layout.py "$suite/test" --voyage -o "$results/voyage-layouts.json"
+for engine in chromium webkit; do
+    (
+        if [[ "$engine" == webkit && -n "${WEBKIT_LIBS:-}" ]]; then
+            export LD_LIBRARY_PATH="$WEBKIT_LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        fi
+        python3 -u tests/voyage_audio.py "$suite/test" --engine "$engine"
+        python3 -u tests/voyage_browser.py "$archive" --engine "$engine"
+    )
+done
 player(){
     local engine="$1" dest="$2"
     shift 2

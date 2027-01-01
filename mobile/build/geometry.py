@@ -24,6 +24,7 @@ if HOMECOMING:
     MODELS["dockside"] = HERE / "art/dockside.glb"
     MODELS["lightkeeper"] = HERE / "art/lightkeeper.glb"
     MODELS["birthday"] = HERE / "art/birthday.glb"
+    MODELS["starpost"] = HERE / "art/starpost.glb"
 
 # Identifiers within the 4th component of the normal, not draw calls.
 MATERIAL = {"Glass":1, "Brass":2, "Glow":3, "Leaves":4, "Hair":5,
@@ -343,6 +344,21 @@ FAR = dict(Costume=910,Hair=312,Trimming=85,Bonnet=170,
            Accents=72,Findings=185,Features=18,Portrait=240)
 
 def builds(out):
+    # This selection belongs to the volume. Leave all the other scenes in
+    # the desktop and free-roam catalogues. The harbour uses the full-size
+    # whale, but neither the toy town nor the clockwork theatre.
+    inactive = {
+        "milkround", "attic", "railway", "oldcoach", "keepsakecity",
+        "windtheatre", "magiclantern", "seltzer", "lemon", "flowerboat",
+        "pressure", "planish", "shortcrust",
+    }
+    for row in all_models():
+        if HOMECOMING and row[0] in inactive:
+            continue
+        yield row
+
+
+def all_models():
     # (asset library, group name, display name, faces, position bits)
     for name in ACTORS:
         for lod in [False,True]:
@@ -381,6 +397,16 @@ def builds(out):
                           ThreePlaces=1670, BirthdayDeck=2140, GoldenSail=396,
                           SideChair=1050, ShipMail=1050).items():
             yield "birthday", key, key, n, 14
+        for key,n in dict(FreightPier=6520, CraneHead=1050, HoistLine=40, CraneClaw=336,
+                          TartCrate=1710, RollCrate=1560, EarBanner=812, FoldMail=430,
+                          PortLight=410, MillLight=410, PinFlower=1130, KiteTail=390, MillSiding=1930,
+                          QuayCompass=783, PolePointer=172, TwoSuns=1290, Playbill=961).items():
+            yield "starpost", key, key, n, 14
+        # The same props at the far end of the pier and in the whale’s wake.
+        yield "starpost", "Playbill", "PlaybillLo", 186, 12
+        yield "lightkeeper", "FirstStar", "StarMote", 36, 12
+        yield "birthday", "SideChair", "SideChairLo", 300, 12
+        yield "birthday", "PlaceSetting", "PlaceSettingLo", 285, 12
     for src, bulk in TOWN.items():
         for entry, amount in bulk.items():
             key,_,alias = entry.partition("/")

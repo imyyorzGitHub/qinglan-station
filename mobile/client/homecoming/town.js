@@ -26,6 +26,7 @@ function dockStops(withCat=true){
     return withCat?pieStalls.concat([location("cat",a.cat.x,a.cat.z,a.cat.x+.312,a.cat.z+.212,.731)]):pieStalls.slice();
 }
 function handChalk(c,w,h,harbor){
+    if(book.voyage){harbourChalk(c,w,h,harbor);return}
     c.fillStyle="#124b47";
     c.fillRect(0,0,w,h);
     c.textAlign="center";c.textBaseline="middle";
@@ -43,9 +44,10 @@ function dayFlag(r,t,m,scale){
 function quaySign(r,x,z,angle,key,portside,scale){
     const p=at(x,z,angle,scale);
     r.prop("Mooring",p);
-    if(dist2eye(x,z)<9.2)ink(r,key,product(p,trs(0,.79,.123,0,.336,0,0,.262)),512,384,(c,w,h)=>handChalk(c,w,h,portside));
+    if(dist2eye(x,z)<9.2)ink(r,key+(book.voyage?book.voyage.page:""),product(p,trs(0,.79,.123,0,.336,0,0,.262)),512,384,(c,w,h)=>handChalk(c,w,h,portside));
 }
 function seaLane(r,t,dt,a){
+    if(book.voyage){workingQuay(r,t,dt,a);return}
     if(camera.inView(-4.1,.738,.35,1.48)&&dist2eye(-4,.35)<14.6)
         quaySign(r,-4.13,.35,.189,"pastry",false,.942);
     if(camera.inView(3.233,.941,13.071,3.642)){
@@ -83,12 +85,13 @@ function townSpotArt(k){
 function dayTownHud(){
     const a=village,p=book.dawn,near=a.nearest,pad=townHasPad();
     const context=near&&!a.gesture&&!a.walking?
-        action("interact",quayNames[near.key],townSpotArt(near.key),"context"):"";
+        action("interact",book.voyage?quayLabel(near.key):quayNames[near.key],townSpotArt(near.key),"context"):"";
     const button=(id,title,mark)=>keyButton(id,'<small>'+title+'</small>',mark,"round town-day");
     const stop=a.walking?shoreButton("halt","停步","close","walk-stop"):"";
     return '<div class="map-wash"></div><div class="shore-nav">'+
-        button("day-chart","地图","map")+button("day-desk","案板","wheat")+button("day-log","手账","book")+
-        (p.heard===2?button("offer",p.order?"已接":"询单","bag"):"")+
+        button("day-chart","地图","map")+(book.voyage?
+          button("to-post",hasSailed(book.voyage)?"灯鲸":"吊车",hasSailed(book.voyage)?"whale":"hook"):button("day-desk","案板","wheat"))+
+        button("day-log","手账","book")+(!book.voyage&&p.heard===2?button("offer",p.order?"已接":"询单","bag"):"")+
         '<i></i>'+button("settings","菜单","wind")+rotateButton()+'</div>'+
         '<div class="side-whisper" id="whisper"></div>'+
         '<div id="cursor" class="fixed-point"><span></span></div>'+
@@ -105,10 +108,11 @@ const sideTalk={
 function dayTownPins(){
     townPins();
     const a=village;
+    const chat=book.voyage?harbourTalk[+hasSailed(book.voyage)]:sideTalk;
     let key="",dist=Infinity;
     for(const obj of a.anchors){
         const d=pair(a,obj);
-        if(!sideTalk[obj.key]||d>4.486||d>=dist||obj.key==="cat"&&d>.55)continue;
+        if(!chat[obj.key]||d>4.486||d>=dist||obj.key==="cat"&&d>.55)continue;
         const at=spotProjection(obj);
         if(at.depth<1.112||at.x<view.left+90||at.x>view.w-view.right-90||
             at.y<view.top+117||at.y>view.h-view.bottom-80)continue;
@@ -119,7 +123,7 @@ function dayTownPins(){
         if($("whisper"))$("whisper").style.visibility="hidden";return;
     }
     const at=spotProjection(key);at.y-=44;
-    const text=key.key==="pu"&&book.dawn.order?"三块蓝布，三个名字。":sideTalk[key.key];
+    const text=!book.voyage&&key.key==="pu"&&book.dawn.order?"三块蓝布，三个名字。":chat[key.key];
     setText("whisper",text);positionTag("whisper",at);
 }
 function callOn(x){
@@ -132,6 +136,8 @@ function dayTownTap(id){
     if(village.gesture)return;
     if(id==="day-chart")setStage("birdview");
     else if(id==="day-desk")callOn("table");
+    else if(id==="to-post"&&book.voyage)leavePort();
+    else if(id==="day-log"&&book.voyage){stopWalking();remember();openLogbook("town")}
     else if(id==="day-log")showNotes("prints","town");
     else if(id==="settings")townPage("settings");
     else if(id==="offer")townPage("slip");
@@ -142,6 +148,7 @@ Object.assign(routes.town,{html:dayTownHud,hud:dayTownPins,action:dayTownTap});
 // The same group can be found before or after trial bakes. There is no
 // earnings trigger, level requirement or alternate contract for struggling players.
 function stopBy(p){
+    if(book.voyage){secondDayVisit(p.key);return}
     const key=p.key,d=book.dawn;
     const who=guestKeys.indexOf(key);
     const seen=who>=0&&!!(d.spoke&(1<<who));
@@ -172,7 +179,7 @@ function stopBy(p){
         say("tao","这是我给你做的金帆船。能把一炉做到顶，还讲得明白，就拿去装点生日蛋糕吧。","hand")];
     else if(key==="gu")lines=[say("gu","起雾时，船长只看得清两盏浮灯。靠塔上的绞盘，把它们挪到安全的水面上。","hand")];
     else if(key==="zhu")lines=[say("zhu","听说阿浦这一趟要带三个小徒弟出海。刚才还看见他在栈桥上缝饭兜呢。","wave")];
-    else lines=[say("su","阿浦刚买走三瓶汽水。说呀，船上有三个饿肚子的小家伙。","hand","laugh")];
+    else lines=[say("su","四团面，六颗杏。这一炉，能挣够十枚吧？","hand","ask"),say("su","阿浦刚买走三瓶汽水。说呀，船上有三个饿肚子的小家伙。","hand","laugh")];
     encounter(key,seen||d.order&&key!=="tao"?backChat(key,lines):lines);
 }
 function encounter(key,lines){
@@ -262,7 +269,7 @@ routes.doorstep={
             if(pu)r.prop("FoldedBoat",product(parcel(f),trs(0,.006,0,1.06,1.23)));
         }else{
             camera.frame(a.x,a.y+1.08,a.z,a.turn,.356,6.93,.941,.5,.5);
-            country(r,t,a,true,.051);pedestrian(r,t,0,a);
+            country(r,t,a,true,book.voyage?voyageLight():.051);pedestrian(r,t,0,a);
         }
     },
     action(id){
@@ -299,7 +306,7 @@ routes.birdview={
     html(){
         return '<div class="sea-map"></div><div class="map-heading">'+
             shoreIcon("leave","回小镇","back")+'<b>晴岚港</b>'+rotateButton()+'</div>'+
-            neighbourhood.map(q=>keyButton("walk-"+q[0],q[1],q[2],"shore-btn fixed-point map-pin",'id="pin-'+q[0]+'"')).join("")+
+            neighbourList().map(q=>keyButton("walk-"+q[0],q[1],q[2],"shore-btn fixed-point map-pin",'id="pin-'+q[0]+'"')).join("")+
             '<div id="my-dot" class="fixed-point">'+icon("heart")+'</div>'+
             '<div class="map-key">'+icon("heart")+'小满　·　点地名走过去</div>';
     },
@@ -307,9 +314,9 @@ routes.birdview={
         const zone=centreScreen(51,32,.5,.498);
         const zoom=min((zone.width-18)/44.18,(zone.height-12)/28);
         frameAt(.098,.18,3.68,-.001,1.14,38.15,zoom,zone);
-        country(r,t,null,true,.058);
+        country(r,t,null,true,book.voyage?voyageLight():.058);
         const a=village;
-        s.pins=neighbourhood.map(q=>spotProjection(pieStalls.find(b=>b.key===q[0])));
+        s.pins=neighbourList().map(q=>spotProjection(pieStalls.find(b=>b.key===q[0])));
         s.here=camera.project(a.x,a.y+1.112,a.z);
     },
     hud(s){
@@ -329,7 +336,7 @@ routes.birdview={
             }
             if(h<296&&i===0)p.y=min(p.y,view.top+h*.445);
             p.x=clamp(p.x,view.left+41,view.w-view.right-41);
-            positionTag("pin-"+neighbourhood[i][0],p);
+            positionTag("pin-"+neighbourList()[i][0],p);
         }
         positionTag("my-dot",s.here);
     },

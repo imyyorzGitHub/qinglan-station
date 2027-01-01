@@ -77,7 +77,8 @@ extendProbe({
 });
 
 extendProbe({useGarden,embroidery,flowerPlan,canGlaze,planEmbroidery,diary,traceShape,measurePort,goods,pricing,costOf,freeMarks});
-extendProbe({audioReady,cue,tickMix,setAudioVolume,quietAudio,hush,loadLayer});
+extendProbe({audioReady,cue,tickMix,setAudioVolume,quietAudio,hush});
+if(typeof loadLayer==="function")extendProbe({loadLayer});
 extendProbe({get partner(){return partner},townFinger,stopWalking,soar,inputCancel,takeWind});
 extendProbe({loafSlot,dayHigh,ingredients,validModel,correctChoice,weighed,proofValue,modelFault,pledgeMet:promiseKept});
 extendProbe({blankPlan,stockFirstThing,trayFor,planValues,trialArt,rollLimit,caseFor,marketRate,incomeFor,unfinished,

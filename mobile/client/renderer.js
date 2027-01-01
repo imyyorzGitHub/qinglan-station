@@ -348,6 +348,7 @@ class Harbour {
         this.draw(limit||mesh.count);
     }
     disc(m,rgba){
+        if(this.washes){this.washes.add(m,rgba);return}
         this.finishSky();
         const gl=this.gl,u=this.use('contact');
         gl.enable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(false);

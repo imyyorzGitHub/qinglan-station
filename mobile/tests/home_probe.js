@@ -10,3 +10,12 @@ extendProbe({
     get current(){return routes[stage.key]},
     get grid(){return counterLayout()}
 });
+extendProbe({
+    hasSailed,journeyCopy,newVoyage,resumeVoyage,firstManifest,manifest,cargoTotals,quoteFreight,
+    bidCertified,skyCertified,certifyBid,keepBid,keepRoute,litPlan,tieSilk,limitThread,
+    voyageGrade,breakfastReady,postLegs,gliding,glideAngle,deckSpace,tableRoom,silkPoint,dayExperiment,mapPin,graphOK,xyInk,openLogbook,
+    get voyage(){return book.voyage},get practice(){return !!savedJourney},
+    get past(){return savedJourney},get score(){return cargo.reels},
+    get audioFiles(){return Object.keys(cargo).filter(k=>k.slice(0,2)==="s_").map(k=>k.slice(2))},
+    unpackSound,audioReady,quietAudio,changeReel,setAudioVolume,cue,tickMix,hush
+});

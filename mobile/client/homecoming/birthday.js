@@ -174,9 +174,7 @@ function firstWhistle(){
     dialogue("su",[
         say("su","新灯泡三十枚。港里凑了二十，还差十枚！","hand","worry"),
         say("su","明早邮船得去外岛送信。错过今晚，下次靠港就得等一个月。","listen","worry"),
-        say("man","咱家的砖炉还热着呢！","hand","laugh"),
-        say("su","四团面，六颗杏。这一炉，能挣够十枚吧？","hand","ask"),
-        say("man","柴只够一炉，得卖够十枚换灯泡。妈妈说好要陪我过生日的！","listen")
+        say("man","咱家的砖炉还热着呢！","hand","laugh")
     ],()=>toVillage(true),"shop","收好信",{anchor:[-1.19,1.34,.158]});
 }
 function runnerShot(r,t,dt,s){

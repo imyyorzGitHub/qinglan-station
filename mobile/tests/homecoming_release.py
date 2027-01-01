@@ -96,6 +96,81 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         see({"bell":"金帆船","silk":"留着一枚贝币","wave":"十根蜡烛"}[route])
         shot("13-home")
 
+    def post():
+        # Only the invitation and quotes the player can see. Never look at
+        # the save, game clock or contents of the JavaScript heap.
+        mode("paperboat")
+        see("港口共募")
+        shot("20-paper")
+        tap("turn")
+        mode("cargo",timeout=350000)
+        shot("21-crane")
+        tap("scope-1")
+        mode("glass")
+        see("换成外岛");shot("22-sight")
+        tap("choose bid-now stamp-bid")
+        mode("lostbid")
+        see("戏班")
+        if route!="silk":see("十四枚")
+        shot("23-theatre")
+        tap("revise")
+        mode("cargo")
+        rolls=p.locator('button[aria-label*="甜卷匣"]')
+        sweets=p.locator('button[aria-label*="杏派匣"]')
+        assert rolls.count() in (2,3)
+        def count_freight(kind,n):
+            p.wait_for_function("""([s,n])=>[...document.querySelectorAll('#hud button[aria-label]')]
+                .filter(b=>b.getAttribute('aria-label').includes(s)).length===n""",arg=[kind,n])
+        for i in range(rolls.count()-1,-1,-1):
+            tap(rolls.first.get_attribute("data-id"))
+            count_freight("甜卷匣",i)
+        for i in range(sweets.count()+1,4):
+            tap("lift-2");count_freight("杏派匣",i)
+        assert sweets.count()==3
+        tap("bid-now");see("15 枚");shot("24-rebid")
+        tap("stamp-bid");mode("farewell")
+        see("留把椅子");shot("25-shipping")
+        mode("moonrise",timeout=250000)
+        see("点了灯")
+        shot("30-window")
+        see("捎上戏单",timeout=210000);shot("30-guest")
+        mode("ribbons")
+        tap("hear-0")
+        see("18 丈");shot("31-first-wish")
+        tap("answer hear-1")
+        see("6 丈")
+        tap("answer")
+        tap("wind-0 "*9)
+        see("18 丈");shot("32-reels")
+        tap("cast launch")
+        mode("nightpost")
+        tap("pilot")
+        see("小徒弟们",timeout=250000)
+        shot("33-blue")
+        tap("pilot")
+        mode("longtable")
+        see("运筹手账")
+        shot("34-guests")
+        tap("replies")
+        see("失约");see("守约");shot("35-promise")
+        tap("cart");mode("oldcart")
+        see("轮子");shot("36-cart")
+        tap("leave try-sky tie")
+        tap("wind-1 "*6)
+        tap("hear-0 answer cast launch")
+        mode("nightpost")
+        tap("pilot");see("借下一阵风")
+        tap("pilot")
+        see("风车开花",timeout=250000);shot("37-gold")
+        tap("pilot");mode("longtable");see("运筹手账")
+        tap("album");see("多重最优");shot("38-mornings")
+        tap("distance photo-2 album")
+        tap("replies");see("守约")
+        assert "失约" not in hud.inner_text()
+        shot("38-other")
+        tap("leave foldbook");mode("logbook");shot("39-chart")
+        tap("leave title");mode("cover")
+
     try:
         if url.startswith("file:"):
             # The WebKit network emulator rejects even a local file: document
@@ -109,10 +184,13 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         else:
             p.goto(url)
         see("拆妈妈的来信")
-        assert p.title()=="风铃面包房 · 十岁的约定"
+        assert p.title()=="风铃面包房 · 第一张请柬"
         p.wait_for_load_state("networkidle")
         assert p.evaluate("typeof window.Pocket==='undefined'&&typeof window.xhs==='undefined'")
-        assert '临时' in hud.inner_text()
+        if standalone:
+            assert "临时" in hud.inner_text() or "自动存手记" in hud.inner_text()
+        else:
+            assert '临时' in hud.inner_text()
         assert all(u.startswith(("blob:","data:")) or urlsplit(u).netloc==urlsplit(url).netloc for u in requests)
         if standalone:
             expected=[] if url=="about:blank" else [url]
@@ -121,6 +199,10 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
         p.context.set_offline(True)
         p.wait_for_function("()=>getComputedStyle(document.querySelector('.brand')).opacity>.99")
         shot("01-cover")
+        if not through and route=="silk":
+            tap("chapters chapter-2")
+            post()
+            see("拆妈妈的来信")
         tap("morning")
         mode("intro")
         if uninterrupted:
@@ -132,7 +214,7 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             see("港里凑了二十，还差十枚");shot("01-fund")
             see("下次靠港就得等一个月");shot("01-promise")
         else:tap("skip")
-        speak("柴")
+        speak("砖炉还热着")
         mode("town")
         if rotate:
             tap("rotate")
@@ -245,6 +327,8 @@ def exercise(client,url,out,through,route,rotate,size,standalone=False):
             else:
                 tap("leave")
                 mode("homeward")
+                tap("dawn")
+                post()
         after=[u for u in requests[before:] if not u.startswith(("blob:","data:"))]
         assert not after,after
         assert not errors,errors
@@ -275,7 +359,7 @@ if __name__=="__main__":
         page_text=paper.read("index.html").decode("utf-8")
         assert "dawn-airmail" in page_text and "dawn-bell" not in page_text and "修好风铃" not in page_text
         cmap=TTFont(BytesIO(paper.read("seal.woff2"))).getBestCmap()
-    titles="十岁的约定晴岚港妈妈没赶上生日十岁生日快乐今夜靠岸灯塔引航进港中灯塔下外湾杏树下水磨旁海风吹来的地方"
+    titles="十岁的约定晴岚港妈妈没赶上生日十岁生日快乐今夜靠岸灯塔引航进港中灯塔下外湾杏树下水磨旁海风吹来的地方清晨的送别两个心愿谁家挂旗风车坡下第一位客人门外的风"
     assert all(ord(c) in cmap for c in titles)
     with TemporaryDirectory() as root:
         if args.page:

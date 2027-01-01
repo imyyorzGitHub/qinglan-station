@@ -133,10 +133,23 @@ def inspect_bundle(src):
         deck=cargo['deck']
         audio={k[2:] for k in cargo if k.startswith("s_")}
         stereo=set("dawn kitchen evening coda nocturne bunting porcelain harbor mill hearth".split())
+        if "SunCake" in deck["meshes"]:
+            assert not ({"ToyFoot", "Engine", "CoachCase"} & set(deck["meshes"]))
+            assert "porcelain" not in audio
+            stereo.remove("porcelain")
+            assert not re.search(r"data:audio/|createObjectURL|new Audio\(",program)
+            reels=cargo["reels"]
+            assert reels["rate"]==48000 and reels["lap"]==3840
+            assert set(reels["sheets"])==stereo
+            for song,parts in reels["sheets"].items():
+                assert all(48000<n<=6*48000 for n in parts)
+                stereo.update(f"{song}_{j}" for j in range(1,len(parts)))
+            assert size < 10_000_000, "seaside volume exceeds its decimal 10 MB budget"
         assert stereo<=audio
-        assert set(cargo)=={'deck','steps','volumes'}|set(deck['meshes'])|{'s_'+k for k in audio}
+        extra={"reels"} if "SunCake" in deck["meshes"] else set()
+        assert set(cargo)=={'deck','steps','volumes'}|extra|set(deck['meshes'])|{'s_'+k for k in audio}
         for key,record in cargo.items():
-            if key in ('deck','volumes'):continue
+            if key in ('deck','volumes','reels'):continue
             spans=record if key.startswith('s_') else record[1]
             decoded=[base64.b64decode(chunk,validate=True) for chunk in spans]
             assert all(len(part)%3==0 for part in decoded[:-1])

@@ -7,6 +7,7 @@ function showNotes(page,origin){
 }
 function leaveNotes(s){
     playCue("fold",.73);
+    if(s.origin==="volume"){openLogbook(s.backTo,0);return}
     if(s.origin==="workbench"){openBoard(s.pointing);return}
     if(s.origin==="homeward"){closeEvening();return}
     if(s.origin==="anchorage"){setStage("anchorage",{revisit:true});return}

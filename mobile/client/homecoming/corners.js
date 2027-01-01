@@ -47,6 +47,7 @@ function somewhere(place){
     setStage("lookout",{place});
 }
 function windThrough(s){
+    if(book.voyage)return quayMemory(s.place);
     const b=balanceDay(),p=book.dawn;
     if(s.place==="tower")return s.bay?
         ["外湾","两盏浮灯拴在两道横缆上。今晚的潮水，只够船走二十里。"]:
@@ -62,7 +63,7 @@ function earlyFruit(r,t,dt,s,c,slide){
     const y=heightAt(x,z);
     frameAt(x-.253,y+1.921,z+.437,-.421+slide,.127,5.214,min(c.width/3.49,c.height/4.332),c);
     const a={x:x-.53,z:z+1.046,y:heightAt(x-.53,z+1.046)};
-    country(r,t,a,false,.071);
+    country(r,t,a,false,book.voyage?voyageLight():.071);
     showActor(r,"man",a.x,a.y,a.z,2.579-.119*sin(t*.691),dt,
         {action:"reach",phase:.592+.184*sin(t*1.763),up:.416,eyes:.388,joy:.224,tilt:-.203,close:true});
     kitten(r,5.489,heightAt(5.489,-.702),-.702,2.56,.054,.243,1.);
@@ -78,7 +79,7 @@ function restingWheel(r,t,dt,s,c,slide){
     const x=-13.365,z=-8.27;
     frameAt(x,2.177,z,.649+slide*.699,.111,9.616,min(c.width/6.52,c.height/5.282),c);
     const a={x:-13.153,z:-6.276,y:heightAt(-13.153,-6.276)};
-    country(r,t,a,false,.104);
+    country(r,t,a,false,book.voyage?voyageLight():.104);
     showActor(r,"man",a.x,a.y,a.z,2.731,dt,{action:"idle",up:.544,turn:.305*sin(t*.74),tilt:-.19,joy:.117,close:true});
     kitten(r,a.x+.548,a.y+.006,a.z+.151,2.76,0,.235,1.);
     r.prop("Sack",at(a.x-1.096,a.z-.152,.56,1.413));
@@ -88,13 +89,14 @@ function seawardBench(r,t,dt,s,c,slide){
     const x=7.932,z=6.662,y=heightAt(x,z),yaw=-.216;
     const m=trs(x,y,z,yaw,.96);
     frameAt(x-.128,y+.821,z+.131,yaw+3.31+slide,.228,3.25,min(c.width/2.687,c.height/1.94),c);
-    country(r,t,{x,y,z},false,.117);
+    country(r,t,{x,y,z},false,book.voyage?voyageLight():.117);
     dayFlag(r,t,trs(2.15,.049,12.17,Math.PI),1.12);
     const p=point(m,-.251,-.018,.059),q=point(m,.423,.497,.056);
     showActor(r,"man",...p,yaw,dt,{action:"seated",joy:.494,turn:.247+.146*sin(.811*t),tilt:.143,close:true});
     kitten(r,...q,yaw-.517,0,.551+.367*cos(t),1.);
 }
 function towerSteps(r,t,dt,s,c,slide){
+    if(book.voyage){beaconView(r,t,s.age,hasSailed(book.voyage));return}
     // This optional stop changes no inventory or mooring. From the headland
     // the two cables already lie between the same rocks used at dusk.
     if(s.bay){
@@ -126,7 +128,7 @@ routes.lookout={
         const line=windThrough(s);
         return '<div class="slow-look"><div class="map-heading">'+shoreIcon("leave","回到小镇","back")+
             '<b>'+line[0]+'</b>'+rotateButton()+'</div>'+
-            '<div class="look-caption">'+line[1]+(s.place==="tower"?
+            '<div class="look-caption">'+line[1]+(s.place==="tower"&&!book.voyage?
               '<div>'+shoreButton('coast-view',s.bay?"看看灯泡":"眺望外湾",s.bay?"lamp":"boat","jade")+'</div>':"")+'</div></div>';
     },
     enter(s){

@@ -159,6 +159,7 @@ function readMorning(src){
     check(d.home===(d.story===5)&&!d.hung&&!d.rings);
     check(d.home||!p.wishes);
     check(d.coins===d.take-max(p.spend,0));
+    if(src.voyage!==undefined)d.voyage=resumeVoyage(src.voyage,d);
     return d;
 }
 function keepToday(){
@@ -239,6 +240,11 @@ function paySmith(price){
 function safeResume(){
     resetTour();tintCurtain(0);
     const p=book.dawn;
+    if(book.voyage){
+        if(book.voyage.inTown)wanderPort(true);
+        else setStage(book.voyage.page,{resumed:true});
+        return;
+    }
     if(!book.story){
         setStage("intro");
         return;
@@ -293,18 +299,18 @@ function previousSlip(p,now){
 }
 function morningCover(){
     const title=[..."风铃面包房"].map((v,i)=>'<i class="glyph g'+i+'">'+v+'</i>').join("");
-    const text=book.home?(book.dawn.wishes===31?"回看归港合照":"继续吹蜡烛"):book.story?"继续今天":"拆妈妈的来信";
+    const text=book.voyage?returnLabel(book.voyage):book.home?(book.dawn.wishes===31?"回看归港合照":"继续吹蜡烛"):book.story?"继续今天":"拆妈妈的来信";
     return '<div class="title-wash"></div><div class="title-safe">'+
-        '<div class="brand"><div class="edition"><i></i>晴 岚 港<span></span>第 一 天<i></i></div>'+
-        '<h1 aria-label="风铃面包房">'+title+'</h1><div class="see-breeze">'+icon("wheat")+' 十 岁 的 约 定 '+icon("wheat")+'</div></div>'+
+        '<div class="brand"><div class="edition"><i></i>晴 岚 港<span></span>第 一 卷<i></i></div>'+
+        '<h1 aria-label="风铃面包房">'+title+'</h1><div class="see-breeze">'+icon("wheat")+' 第 一 张 请 柬 '+icon("wheat")+'</div></div>'+
         '<div class="begin">'+(port.error?'<span class="storage-alert">'+escapeText(port.error)+'</span>':'')+
         action("morning",text,"mail","begin-btn gold")+
         '<span class="unavailable" id="save-state">'+saveLabel()+'</span></div>'+
-        soundButton()+rotateButton()+'</div>';
+        keyButton("chapters","分章试玩","book","select-chapter")+soundButton()+rotateButton()+'</div>';
 }
 function homeToTitle(){
     if(stage.key==="town")remember();else checkpoint();
-    resetTour();hush();tintCurtain(0);
+    putBackJourney();resetTour();hush();tintCurtain(0);
     chime.pressed=false;chime.angle=0;
     setStage("cover");cue("dawn","harbor",.212);
 }
@@ -332,5 +338,5 @@ port.key=morningKey;
 document.documentElement.classList.add("homecoming");
 routes.cover={
     frame:birthdayCover,html:morningCover,
-    action(id){if(id==="morning"&&port.ready)safeResume()}
+    action(id){if(id==="morning"&&port.ready)safeResume();if(id==="chapters"&&port.ready)setStage("contents")}
 };

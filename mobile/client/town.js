@@ -332,6 +332,7 @@ function hillside(r,t,subject=null,small=false){
     if(!casting)r.gl.enable(r.gl.CULL_FACE);
     for(const [key,x,z,yaw,s] of clutter){
         if(stage.key==="shop"&&key==="Postbox")continue;
+        if(stage.key==="oldcart"&&key==="Streetlight"&&dist2eye(x,z)<7.11)continue;
         if(!visible(x,1,z,1.311)||(!casting&&dist2eye(x,z)>(low?11.3:16.16))||behind(x,z,key==='Streetlight'?.674:.557,key==='Streetlight'?3.819:2.659,.017))continue;
         const far=street&&dist2eye(x,z)>(r.low?5.92:9.86)&&atlas.meshes[key+"Tiny"];
         r.prop(far?key+"Tiny":key,at(x,z,yaw,s));
@@ -347,7 +348,8 @@ function country(r,t,hero=null,simple=false,timeOfDay=-1){
     r.backdrop();
     r.batching=true;
     vista(r,t);
-    if(book.home&&stage.key!=="returning")sailHome(r,t);
+    if(book.home&&stage.key!=="returning"&&stage.key!=="farewell"&&
+       !(daybreak&&book.voyage&&hasSailed(book.voyage)))sailHome(r,t);
     drawGround(r,!simple);
     hillside(r,t,hero,simple);
     // Clip foreground buildings only. Keep hands and parcels intact.

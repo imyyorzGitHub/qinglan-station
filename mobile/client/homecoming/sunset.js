@@ -144,14 +144,16 @@ function closingCard(s){
     return '<div class="portrait-card"><div class="family-title"><small>'+icon("wheat")+' 晴岚港 · 今夜靠岸 '+icon("wheat")+'</small>'+
        '<h2>'+title+'</h2></div><div class="family-bottom"><p>'+caption+'</p>'+
        '<small>引航 '+course.length.toFixed(1)+' 里　·　'+(shortestCrossing(course)?"最短安全航线":"余潮 "+(tideLimit-course.length).toFixed(1)+" 里")+'</small>'+
-       '<div class="family-actions">'+shoreButton("replay","再试一次","again","teal")+
-       shoreButton("receipt","这一炉的运筹学","book","amber")+'</div></div></div>'+
+       '<div class="family-actions">'+shoreButton("replay","重试","","teal")+
+       shoreButton("receipt","运筹手账","book","teal")+
+       shoreButton("dawn","去送妈妈","sun","amber")+'</div></div></div>'+
        '<div class="photo-turn">'+rotateButton()+'</div>';
 }
 routes.homeward={
     enter(){cue("nocturne","harbor",.26)},
     html:closingCard,frame:familyPicture,
     action(id){
+        if(id==="dawn"&&!stage.ask)newTide();
         if(id==="receipt")showNotes("bill","homeward");
         if(id==="leave"){stage.ask=false;touchUp()}
         if(id==="replay"){stage.ask=true;touchUp()}

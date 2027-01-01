@@ -1,6 +1,10 @@
 precision highp float;
 varying vec2 uv;
+#ifdef POST_WASH
+varying vec4 style;
+#else
 uniform vec4 style;
+#endif
 uniform vec4 weather;
 void main(){
     if(style.w>=6.){

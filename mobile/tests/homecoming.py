@@ -241,7 +241,7 @@ class Player(Touch):
         self.check("P.dawn.last[3]===0&&!P.book.home&&!P.book.coins&&!P.book.sold&&!P.book.take&&!P.dawn.sent")
         if reload:self.resume("workbench")
 
-    def close(self,price,reload=False,rewind=False):
+    def close(self,price,reload=False,rewind=False,carry_on=False):
         if not price:
             self.stranded(reload);return
         cash=self.page.evaluate("P.book.take")
@@ -275,6 +275,7 @@ class Player(Touch):
         self.check("P.book.story===5&&P.book.home&&P.book.day===1")
         self.step(1.201)
         self.capture("sunset-"+str(price))
+        if carry_on:return
         if reload:self.resume("homeward")
         self.tap("receipt")
         self.expect("notebook")
