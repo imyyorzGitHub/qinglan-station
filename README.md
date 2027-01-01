@@ -1,8 +1,10 @@
 # 晴岚小站 · 风铃面包房
 
-> 本分支 `mobile/birthday` 提供[第一天试玩《十岁的约定》](mobile/notes/十岁的约定.md)。小满收到妈妈的来信，答应把十根蜡烛分成两排。阿穗抱着烧黑的灯泡从码头跑来，今晚的邮船会不会靠岸？
+> 在 `mobile&剧情化` 分支可连续试玩触屏版[第一卷《第一张请柬》](mobile/notes/第一张请柬.md)。迎妈妈进港、去栈桥竞航、骑灯鲸给两班工人送信。小满十岁那年，想把一张长桌摆到海边。
 >
-> 在 `mobile/` 目录运行 `bash build/make.sh --homecoming`。其他触屏版本见[触屏版说明](mobile/README.md)。下文下载链接仍指向桌面版。
+> [三章操作与本地试玩](mobile/notes/第一张请柬.md)　·　[七章主线与教学编排](mobile/notes/长桌与航线.md)　·　[触屏版工程](mobile/README.md)
+>
+> 在 `mobile/` 运行 `bash build/make.sh --homecoming`。下文下载链接仍指向桌面版。
 
 第一章　等风铃响　|　中文单人 3D 经营冒险　|　Blender 与 Godot
 
